@@ -1,0 +1,20 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.vite/
+
+# Built APKs go to GitHub Releases, not into git.
+release/
+*.apk
+*.aab
+
+# Release signing key and its passwords: never commit, keep a private backup.
+android/keystore/
+*.jks
+*.keystore
+keystore.properties
+
+# Local machine paths and tool state.
+android/local.properties
+.claude/

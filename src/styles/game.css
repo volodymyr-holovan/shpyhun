@@ -1,0 +1,992 @@
+/* ═════════════ Game screens: always night stock, no grain, no fluoro glow ═════════════ */
+
+.screen--game {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+@media (min-width: 900px) {
+  .screen--game {
+    max-width: 1040px;
+  }
+}
+
+.stage,
+.deal,
+.round {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: calc(10px + var(--safe-t)) var(--pad) calc(24px + var(--safe-b));
+}
+.stage--center {
+  justify-content: center;
+  gap: 14px;
+}
+.stage__eyebrow {
+  font: 700 0.9375rem/1.25 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+  color: var(--ink-half);
+}
+.stage__title {
+  font: 1000 clamp(3.25rem, 15vw, 4.5rem) / 0.86 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.stage__lead {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  max-width: 34ch;
+}
+.stage__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+/* ───────────── Deal: hand-over ⇄ card ───────────── */
+
+.deal {
+  padding-bottom: 0;
+}
+.deal__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  margin-right: -10px;
+}
+.deal__count {
+  display: flex;
+  align-items: baseline;
+  margin-right: auto;
+  padding-top: 4px;
+  font: 700 2rem/1 var(--face-dots);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-half);
+  white-space: nowrap;
+}
+.deal__count b {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* «Далі: Ігор» — small, top-right, nowhere near the pad. Invisible until the card was seen. */
+.deal__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  max-width: 62%;
+  padding: 0 12px 0 14px;
+  border: var(--rule-bold) solid var(--ink);
+  border-radius: var(--cut);
+  font: 850 1.375rem/1 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.deal__next-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deal__next:disabled {
+  visibility: hidden;
+}
+.deal__next:active:not(:disabled) {
+  background: var(--lift);
+  transform: translateY(1px);
+}
+
+.deal__stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 8px 0 20px;
+}
+.deal__controls {
+  padding-bottom: calc(24px + var(--safe-b));
+}
+
+/* The hand-over (cover). */
+.role-card--cover {
+  display: flex;
+  flex-direction: column;
+}
+.handover__lead {
+  font: 950 2.75rem/0.9 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+.handover__name {
+  width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.handover__name .fit {
+  line-height: 0.84;
+  padding-top: 0.04em;
+}
+.handover__hint {
+  margin-top: 18px;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 550;
+}
+
+/* Redaction bars: the hidden card, blacked out. */
+.redacted {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+}
+.redacted i {
+  display: block;
+  height: 18px;
+  background: var(--redact);
+}
+
+/* ───────────── The role card: one slab template for every role ───────────── */
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+}
+.role-card__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.role-card__secret {
+  flex: none;
+  padding: 5px 9px 4px;
+  border: var(--rule-bold) solid var(--ink);
+  border-radius: var(--cut);
+  font: 900 1.0625rem/1 var(--face-poster);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.role-card__who {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The slab: each line is a word, then an ink bar to the edge; an empty line is all bar.
+   Bar weight is tuned so a line of bar prints about as much ink as a line of letters
+   (the squint test: spy and civilian cards carry the same light). */
+.role-card__title {
+  --bar: 0.46em;
+  font: 1000 var(--slab, 64px) / 0.92 var(--face-poster);
+  letter-spacing: -0.008em;
+  text-transform: uppercase;
+}
+.slab__line {
+  display: flex;
+  align-items: center;
+  gap: 0.14em;
+  height: 0.92em;
+  overflow: hidden;
+}
+.slab__word {
+  flex: none;
+  white-space: nowrap;
+  padding-top: 0.04em;
+}
+.slab__bar {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--bar);
+  margin-top: -0.02em;
+  background: var(--ink);
+}
+.slab__line + .slab__line {
+  margin-top: 0.06em;
+}
+
+.role-card__note {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: var(--rule-bold) solid var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.role-card__hint {
+  margin-top: 8px;
+  min-height: calc(2 * 1.4em);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  color: var(--ink-half);
+  max-width: 32ch;
+}
+
+/* ───────────── The reveal pad ───────────── */
+
+.reveal-pad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: clamp(150px, 26vh, 216px);
+  padding: 18px 20px 16px;
+  border: var(--rule-bold) solid var(--ink);
+  border-radius: var(--cut);
+  overflow: hidden;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+/* Progress is fluoro halftone (≈50 % dots), about half the glow of a solid orange block. */
+.reveal-pad__fill {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at center, var(--fluoro) 0 2.4px, transparent 2.9px);
+  background-size: var(--halftone-cell) var(--halftone-cell);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.reveal-pad:active .reveal-pad__fill {
+  transform: scaleX(1);
+  transition: transform 150ms linear;
+}
+.reveal-pad.is-active .reveal-pad__fill {
+  transform: scaleX(1);
+}
+.reveal-pad--tap:active .reveal-pad__fill {
+  transform: scaleX(0);
+  transition: none;
+}
+.reveal-pad__word {
+  position: relative;
+  font: 1000 min(96px, calc((min(100vw, var(--col)) - 2 * var(--pad) - 40px) / 3.45)) / 0.8 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+.reveal-pad__label {
+  position: relative;
+  align-self: flex-start;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.reveal-pad.is-active .reveal-pad__word,
+.reveal-pad.is-active .reveal-pad__label {
+  background-color: var(--stock);
+  box-shadow: 0 0 0 4px var(--stock);
+}
+.reveal-pad.is-active .reveal-pad__word {
+  align-self: flex-start;
+}
+
+/* ───────────── Ready: corner registration marks ───────────── */
+
+.ready {
+  position: relative;
+}
+.ready::before {
+  content: '';
+  position: absolute;
+  inset: calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b));
+  pointer-events: none;
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23a89e8c' stroke-width='1.2'%3E%3Ccircle cx='14' cy='14' r='6.5'/%3E%3Cpath d='M14 1v26M1 14h26'/%3E%3C/g%3E%3C/svg%3E");
+  background: var(--mark) left top / 28px no-repeat, var(--mark) right top / 28px no-repeat, var(--mark) left bottom / 28px no-repeat, var(--mark) right bottom / 28px no-repeat;
+  opacity: 0.8;
+}
+.ready .codeline {
+  margin-top: auto;
+}
+.ready .stage__title {
+  margin-top: 4px;
+}
+.ready .stage__actions {
+  margin-top: auto;
+}
+
+/* ───────────── Round ───────────── */
+
+.round {
+  gap: 14px;
+}
+.round > .codeline {
+  order: 0;
+  padding-top: 6px;
+}
+.round__top {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-right: -10px;
+  border-bottom: var(--rule) solid var(--hairline);
+}
+.round__mode {
+  font: 700 0.9375rem/1.25 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+}
+.round__spies {
+  margin-left: auto;
+  font-size: 0.9375rem;
+  color: var(--ink-half);
+}
+.timer {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0 4px;
+}
+.round__lead {
+  order: 3;
+  padding-top: 12px;
+  border-top: var(--rule-bold) solid var(--ink);
+}
+.round__audit {
+  order: 4;
+}
+.round__actions {
+  order: 5;
+  margin-top: auto;
+}
+
+.timer__label {
+  font: 700 0.9375rem/1.25 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+  color: var(--ink-half);
+}
+/* The signature: halftone digits, the whole width, readable across a table. */
+.timer__digits {
+  margin: 6px -2px 0;
+  font: 680 min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), 30vh) / 0.8 var(--face-dots);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.timer__digits.is-paused {
+  color: var(--ink-half);
+}
+.timer__over {
+  padding: 18px 0 8px;
+  font: 1000 clamp(3.5rem, 17vw, 5.5rem) / 0.86 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.timer__none {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  color: var(--ink-half);
+  padding: 8px 0;
+}
+.timer__controls {
+  display: flex;
+  gap: 4px;
+  margin: 8px -12px 0;
+}
+
+/* The ruler: minutes left drain towards zero; blinks in the last minute (hatched if reduced motion). */
+.ruler {
+  margin-top: 14px;
+}
+.ruler__track {
+  position: relative;
+  height: 12px;
+  box-shadow: inset 0 0 0 1px var(--ink-half);
+}
+.ruler__left {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left center;
+  transition: transform 250ms linear;
+}
+.ruler__ticks {
+  height: 8px;
+  border-left: 1px solid var(--ink-half);
+  border-right: 1px solid var(--ink-half);
+  background-image: repeating-linear-gradient(to right, var(--ink-half) 0 1px, transparent 1px calc(100% / var(--mins, 8)));
+}
+.ruler__nums {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px -3px 0;
+  font: 500 0.8125rem/1 var(--face-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-half);
+}
+.timer.is-low .ruler__left {
+  animation: blink 1s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timer.is-low .ruler__left {
+    animation: none;
+    background: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 7px);
+  }
+}
+
+.round.is-over .timer {
+  flex: 1;
+  justify-content: center;
+}
+
+.round__who {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 700 0.9375rem/1.25 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+  color: var(--ink-half);
+}
+.round__who strong {
+  font: 1000 clamp(3.25rem, 17vw, 5.5rem) / 0.84 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.round__rule {
+  margin-top: 10px;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink-half);
+}
+.round__audit {
+  padding: 10px 14px;
+  border: var(--rule-bold) dashed var(--ink-half);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.round__audit p + p {
+  margin-top: 4px;
+}
+.round__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+.round__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.round__pair .btn:not(.btn--ghost) {
+  min-height: 56px;
+  font-size: 1.375rem;
+}
+.round__pair .btn:only-child {
+  grid-column: span 2;
+}
+
+/* Desktop: timer | actions side by side. */
+@media (min-width: 900px) {
+  .round {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 56px;
+    align-content: start;
+  }
+  .round > .codeline,
+  .round__top {
+    grid-column: 1 / -1;
+  }
+  .timer {
+    grid-column: 1;
+    grid-row: 3 / span 3;
+  }
+  .timer__digits {
+    font-size: min(calc((1040px * 0.55 - 40px) / 1.76), 34vh);
+  }
+  .round__lead,
+  .round__audit,
+  .round__actions {
+    grid-column: 2;
+  }
+  .round__actions {
+    grid-row: 5;
+  }
+}
+
+/* Public list of locations */
+.loc-grid {
+  list-style: none;
+  columns: 2;
+  column-gap: 20px;
+}
+.loc-grid li {
+  break-inside: avoid;
+  padding: 9px 0;
+  border-bottom: var(--rule) solid var(--hairline);
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  .loc-grid {
+    columns: 1;
+  }
+}
+
+/* Re-check sheet */
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+.pick {
+  min-height: 52px;
+  padding: 8px 12px;
+  border: var(--rule-bold) solid var(--ink-half);
+  border-radius: var(--cut);
+  font-size: 1rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.pick:active {
+  background: var(--lift);
+}
+.recheck {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.recheck__stage {
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.recheck .reveal-pad {
+  height: 150px;
+}
+
+/* ───────────── Reveal ───────────── */
+
+.reveal {
+  gap: 10px;
+}
+.reveal .classified {
+  margin: 8px 0 18px;
+}
+.reveal__location {
+  width: 100%;
+  overflow: hidden;
+}
+.reveal__location .fit {
+  line-height: 0.86;
+}
+.reveal__module {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink-half);
+}
+.reveal__spies {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: var(--rule-bold) solid var(--ink);
+}
+.reveal__spies ul {
+  list-style: none;
+  margin-top: 4px;
+}
+.reveal__spies li {
+  font: 950 clamp(2.5rem, 12vw, 3.5rem) / 0.95 var(--face-poster);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+
+/* Less than half an em left after the word: no stub of a bar. */
+.slab__line--full .slab__bar {
+  display: none;
+}
+
+/* ═════════════ Review 1 fixes ═════════════ */
+
+/* M7: the open card rides at the top of the stage, the role word is the biggest thing on screen. */
+.deal__stage > .role-card:not(.role-card--cover) {
+  margin-bottom: auto;
+}
+/* M6 + M7: while a role is open the pad is a quiet ink outline with a small label: no fluoro
+   glow across the table, and «Відпусти» no longer outshouts the role. Fluoro stays for the
+   hold progress only. */
+.reveal-pad.is-active .reveal-pad__fill {
+  background-image: radial-gradient(circle at center, var(--hairline) 0 1.6px, transparent 2px);
+}
+.reveal-pad.is-active .reveal-pad__word {
+  font-size: 1.75rem;
+  line-height: 1;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-half);
+}
+.reveal-pad.is-active .reveal-pad__label {
+  background: none;
+  box-shadow: none;
+  color: var(--ink-half);
+}
+.reveal-pad.is-active {
+  border-color: var(--ink-half);
+  justify-content: center;
+  gap: 6px;
+}
+
+/* m4: the corner marks sit clear of the start button. */
+.ready {
+  padding-bottom: calc(56px + var(--safe-b));
+}
+.ready::before {
+  inset: calc(10px + var(--safe-t)) 8px calc(12px + var(--safe-b));
+}
+
+/* m11: time over is the dramatic beat: a fluoro snipe, and the stale "first asks" block goes. */
+.timer__over {
+  align-self: flex-start;
+  padding: 12px 22px 10px 18px;
+  margin: 12px -4px;
+  background: var(--fluoro);
+  color: var(--on-fluoro);
+  transform: rotate(-3deg);
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 2px 100%, 0 86%, 5px 70%, 1px 52%, 6px 36%, 1px 18%);
+}
+.round.is-over .round__lead {
+  display: none;
+}
+
+/* M5: without a timer the starter is the hero of the table screen. */
+.round--notimer .timer--none {
+  order: 2;
+  padding: 0;
+}
+.round--notimer .round__lead {
+  order: 3;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-top: 0;
+}
+.round--notimer .round__who {
+  gap: 10px;
+  font-size: 1.0625rem;
+}
+.round--notimer .round__who strong {
+  font-size: min(clamp(3.5rem, 20vw, 8.5rem), 13vh);
+  line-height: 0.84;
+}
+.round--notimer .round__rule {
+  margin-top: 18px;
+  font-size: 1.0625rem;
+  max-width: 34ch;
+}
+
+/* M4: the reveal fills the screen top to bottom; the spy's name is as loud as the place. */
+.reveal {
+  justify-content: flex-start;
+}
+.reveal__spies {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 22px;
+}
+.reveal__spies li {
+  font: 1000 clamp(3.75rem, 22vw, 7rem) / 0.86 var(--face-poster);
+  letter-spacing: -0.01em;
+}
+.reveal__spies li + li {
+  margin-top: 8px;
+}
+.reveal__spies .stage__eyebrow {
+  font-size: 1.0625rem;
+}
+
+/* ═════════════ B1: landscape phones — everything in one screen, no page scroll ═════════════ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen--game {
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .deal,
+  .stage,
+  .round {
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    padding: calc(6px + var(--safe-t)) max(var(--pad), env(safe-area-inset-right)) calc(10px + var(--safe-b)) max(var(--pad), env(safe-area-inset-left));
+  }
+
+  /* Deal: hand-over / card on the left, the pad as a tall column on the right. */
+  .deal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 36%);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 24px;
+  }
+  .deal__top {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 48px;
+    margin-right: 0;
+  }
+  .deal__stage {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 4px 0 0;
+    overflow: hidden;
+  }
+  .deal__controls {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: flex;
+    padding: 0;
+  }
+  .reveal-pad {
+    height: 100%;
+  }
+  .reveal-pad__word {
+    font-size: min(96px, 16vh, calc((36vw - 40px) / 3.45));
+  }
+  .handover__lead {
+    font-size: 1.75rem;
+  }
+  .handover__name {
+    height: 26vh;
+  }
+  .handover__hint {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+  .redacted {
+    display: none;
+  }
+  .role-card__label {
+    margin-bottom: 8px;
+  }
+  .role-card__note {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .role-card__hint {
+    margin-top: 4px;
+    font-size: 0.9375rem;
+  }
+
+  /* Ready: the instruction on the left, the start on the right. */
+  .ready {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(240px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 32px;
+    align-content: center;
+    padding: calc(28px + var(--safe-t)) 52px calc(28px + var(--safe-b));
+  }
+  .ready .codeline {
+    grid-column: 1;
+    margin-top: 0;
+  }
+  .ready .stage__title {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    font-size: min(4.5rem, 17vh);
+  }
+  .ready .stage__lead {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+  }
+  .ready .stage__actions {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 0;
+    padding-top: 14px;
+    align-self: start;
+  }
+
+  /* Round: timer on the left; who, actions on the right (the desktop layout, by height). */
+  .round {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 32px;
+    row-gap: 6px;
+  }
+  .round > .codeline {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 2px;
+  }
+  .round__top {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 40px;
+  }
+  .timer {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    padding: 0;
+    justify-content: center;
+  }
+  .timer__digits {
+    font-size: min(calc((50vw - 60px) / 1.76), 34vh);
+  }
+  .ruler {
+    margin-top: 8px;
+  }
+  .timer__controls {
+    margin-top: 2px;
+  }
+  .round__lead {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .round__who strong {
+    font-size: min(3.5rem, 14vh);
+  }
+  .round__rule {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .round__audit {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    padding: 6px 10px;
+    font-size: 0.8125rem;
+  }
+  .round__actions {
+    grid-column: 2;
+    grid-row: 4;
+    gap: 8px;
+    padding-top: 0;
+  }
+  .round__pair .btn:not(.btn--ghost),
+  .round__actions .btn--hold {
+    min-height: 48px;
+  }
+  .round--notimer .timer--none {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .round--notimer .round__lead {
+    grid-column: 1;
+    grid-row: 3 / -1;
+    border-top: 0;
+  }
+  .round--notimer .round__who strong {
+    font-size: min(6rem, 22vh);
+  }
+  .round.is-over .timer {
+    grid-row: 2 / -1;
+  }
+
+  /* Reveal: place and spy side by side. */
+  .reveal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto 1fr auto;
+    column-gap: 32px;
+    row-gap: 4px;
+  }
+  .reveal > * {
+    grid-column: 1;
+  }
+  .reveal .classified {
+    margin: 0 0 6px;
+    justify-self: start;
+  }
+  .reveal__spies {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+  }
+  .reveal__spies li {
+    font-size: min(5rem, 18vh);
+  }
+  .reveal__location {
+    height: 30vh;
+  }
+  .reveal .stage__actions {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    flex-direction: row;
+    padding-top: 10px;
+  }
+  .reveal .stage__actions > * {
+    flex: 1;
+  }
+}
+
+/* A long word split across two slab lines: the hyphen is drawn, not part of the text. */
+.slab__word--cut::after {
+  content: '-';
+}
+
+/* Reveal: «Налаштувати гру» keeps its whole label next to the quiet «На головну». */
+.reveal .round__pair {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.reveal .round__pair .btn:not(.btn--ghost) {
+  font-size: 1.25rem;
+  padding: 0 12px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .ready .btn--lg {
+    font-size: 1.375rem;
+  }
+}
+
+/* Short portrait screens (small phones with on-screen keys, split-screen): the hold pad must stay in view. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .redacted {
+    display: none;
+  }
+  .handover__lead {
+    font-size: 2.25rem;
+  }
+  .handover__hint {
+    margin-top: 10px;
+  }
+  .deal__stage {
+    padding: 0 0 8px;
+  }
+  .deal__controls {
+    padding-bottom: calc(6px + var(--safe-b));
+  }
+  .deal .reveal-pad {
+    height: 128px;
+  }
+}

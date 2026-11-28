@@ -1,0 +1,313 @@
+package com.volodymyrholovan.shpyhun;
+
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+/**
+ * Updates from the project's GitHub releases.
+ * - check: reads the latest release (public API, no account, nothing about the user is sent).
+ * - download: fetches the APK into the app cache, only from this repository's release assets.
+ * - install: verifies package name, newer version and the same signing key, then opens the
+ *   system installer (Android always asks the user to confirm a sideloaded update).
+ */
+@CapacitorPlugin(name = "Updater")
+public class UpdaterPlugin extends Plugin {
+
+    /** The only repository this app updates from. */
+    static final String REPO = "volodymyr-holovan/shpyhun";
+    private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    private static final String ASSET_PREFIX = "https://github.com/" + REPO + "/releases/download/";
+    private static final long MAX_APK_BYTES = 60L * 1024 * 1024;
+    private static final String UA = "Shpyhun-Android-Updater";
+
+    private volatile boolean downloading = false;
+
+    private File apkFile() {
+        File dir = new File(getContext().getCacheDir(), "updates");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        return new File(dir, "update.apk");
+    }
+
+    private PackageInfo self() throws PackageManager.NameNotFoundException {
+        return getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static long codeOf(PackageInfo p) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? p.getLongVersionCode() : p.versionCode;
+    }
+
+    @PluginMethod
+    public void current(PluginCall call) {
+        try {
+            PackageInfo p = self();
+            JSObject r = new JSObject();
+            r.put("version", p.versionName);
+            r.put("code", codeOf(p));
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("no package info");
+        }
+    }
+
+    /** Latest release: { tag, name, notes, apkUrl, apkSize } or { status: "none" }. */
+    @PluginMethod
+    public void check(PluginCall call) {
+        getBridge().execute(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(API).openConnection();
+                c.setConnectTimeout(10_000);
+                c.setReadTimeout(15_000);
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", UA);
+                int code = c.getResponseCode();
+                if (code == 404) {
+                    JSObject r = new JSObject();
+                    r.put("status", "none");
+                    call.resolve(r);
+                    return;
+                }
+                if (code != 200) {
+                    call.reject("http " + code);
+                    return;
+                }
+                String body;
+                try (InputStream in = c.getInputStream()) {
+                    body = readAll(in, 2_000_000);
+                }
+                JSONObject rel = new JSONObject(body);
+                if (rel.optBoolean("draft") || rel.optBoolean("prerelease")) {
+                    JSObject r = new JSObject();
+                    r.put("status", "none");
+                    call.resolve(r);
+                    return;
+                }
+                JSObject r = new JSObject();
+                r.put("status", "ok");
+                r.put("tag", rel.optString("tag_name", ""));
+                r.put("name", rel.optString("name", ""));
+                String notes = rel.optString("body", "");
+                r.put("notes", notes.length() > 4000 ? notes.substring(0, 4000) : notes);
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.getJSONObject(i);
+                        String url = a.optString("browser_download_url", "");
+                        if (a.optString("name", "").endsWith(".apk") && url.startsWith(ASSET_PREFIX)) {
+                            r.put("apkUrl", url);
+                            r.put("apkSize", a.optLong("size", 0));
+                            break;
+                        }
+                    }
+                }
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("offline");
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        });
+    }
+
+    private static String readAll(InputStream in, int max) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            out.write(buf, 0, n);
+            if (out.size() > max) throw new Exception("too big");
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    /** Download the APK (progress events "progress": {loaded, total}). Resolves { status: "ready" | "failed" | "busy" }. */
+    @PluginMethod
+    public void download(PluginCall call) {
+        final String url = call.getString("url", "");
+        if (!url.startsWith(ASSET_PREFIX) || !url.endsWith(".apk")) {
+            call.reject("not an asset of " + REPO);
+            return;
+        }
+        if (downloading) {
+            JSObject r = new JSObject();
+            r.put("status", "busy");
+            call.resolve(r);
+            return;
+        }
+        downloading = true;
+        new Thread(() -> {
+            File out = apkFile();
+            File part = new File(out.getPath() + ".part");
+            JSObject r = new JSObject();
+            try {
+                URL u = new URL(url);
+                HttpURLConnection c = null;
+                // Follow GitHub's redirect to its download host by hand, HTTPS only.
+                for (int hop = 0; hop < 5; hop++) {
+                    c = (HttpURLConnection) u.openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(15_000);
+                    c.setReadTimeout(30_000);
+                    c.setRequestProperty("User-Agent", UA);
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400) {
+                        String loc = c.getHeaderField("Location");
+                        c.disconnect();
+                        if (loc == null) throw new Exception("redirect without location");
+                        u = new URL(u, loc);
+                        if (!"https".equals(u.getProtocol())) throw new Exception("insecure redirect");
+                        continue;
+                    }
+                    if (code != 200) throw new Exception("http " + code);
+                    break;
+                }
+                if (c == null) throw new Exception("no connection");
+                long total = c.getContentLengthLong();
+                if (total > MAX_APK_BYTES) throw new Exception("too big");
+                long loaded = 0;
+                long lastEvent = 0;
+                try (InputStream in = c.getInputStream(); FileOutputStream fo = new FileOutputStream(part)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        fo.write(buf, 0, n);
+                        loaded += n;
+                        if (loaded > MAX_APK_BYTES) throw new Exception("too big");
+                        long now = System.currentTimeMillis();
+                        if (now - lastEvent > 150) {
+                            lastEvent = now;
+                            JSObject p = new JSObject();
+                            p.put("loaded", loaded);
+                            p.put("total", total);
+                            notifyListeners("progress", p);
+                        }
+                    }
+                    fo.getFD().sync();
+                } finally {
+                    c.disconnect();
+                }
+                if (total > 0 && loaded != total) throw new Exception("incomplete");
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+                if (!part.renameTo(out)) throw new Exception("rename");
+                r.put("status", "ready");
+            } catch (Exception e) {
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+                r.put("status", "failed");
+                r.put("reason", String.valueOf(e.getMessage()));
+            } finally {
+                downloading = false;
+            }
+            call.resolve(r);
+        }).start();
+    }
+
+    @SuppressWarnings("deprecation")
+    private Signature[] signaturesOf(PackageInfo p) {
+        if (p == null) return null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (p.signingInfo == null) return null;
+            return p.signingInfo.hasMultipleSigners() ? p.signingInfo.getApkContentsSigners() : p.signingInfo.getSigningCertificateHistory();
+        }
+        return p.signatures;
+    }
+
+    /**
+     * Verify the downloaded APK and hand it to the system installer.
+     * Resolves { status: "installing" | "permission" | "invalid" | "missing" }.
+     */
+    @PluginMethod
+    @SuppressWarnings("deprecation")
+    public void install(PluginCall call) {
+        File f = apkFile();
+        JSObject r = new JSObject();
+        if (!f.isFile()) {
+            r.put("status", "missing");
+            call.resolve(r);
+            return;
+        }
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo apk = pm.getPackageArchiveInfo(f.getPath(), flags);
+            PackageInfo mine = pm.getPackageInfo(getContext().getPackageName(), flags);
+            boolean ok = apk != null && getContext().getPackageName().equals(apk.packageName) && codeOf(apk) > codeOf(mine);
+            Signature[] a = signaturesOf(apk);
+            Signature[] b = signaturesOf(mine);
+            // Where the platform can read the archive's certificates, they must match ours.
+            // (The installer enforces the same rule anyway; this gives a clear message instead of a failed install.)
+            if (ok && a != null && a.length > 0 && b != null && b.length > 0) {
+                ok = Arrays.asList(b).containsAll(Arrays.asList(a));
+            }
+            if (!ok) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+                r.put("status", "invalid");
+                call.resolve(r);
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !pm.canRequestPackageInstalls()) {
+                if (!Boolean.TRUE.equals(call.getBoolean("ask", true))) {
+                    r.put("status", "permission");
+                    call.resolve(r);
+                    return;
+                }
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(s);
+                r.put("status", "permission");
+                call.resolve(r);
+                return;
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            r.put("status", "installing");
+            call.resolve(r);
+        } catch (Exception e) {
+            r.put("status", "invalid");
+            call.resolve(r);
+        }
+    }
+
+    /** Remove a downloaded APK (after a successful update, or when the user changes their mind). */
+    @PluginMethod
+    public void cleanup(PluginCall call) {
+        File f = apkFile();
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+        //noinspection ResultOfMethodCallIgnored
+        new File(f.getPath() + ".part").delete();
+        call.resolve();
+    }
+}

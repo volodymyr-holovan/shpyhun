@@ -1,0 +1,16 @@
+{
+  "name": "Шпигун — гра для компанії",
+  "short_name": "Шпигун",
+  "description": "Роздає ролі для гри «Шпигун» на одному телефоні: локація або шпигун.",
+  "lang": "uk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#151311",
+  "theme_color": "#151311",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

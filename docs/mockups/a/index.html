@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Шпигун — напрям a «Справа»</title>
+<style>
+@font-face{font-family:"Science Gothic Variable";font-display:block;src:url(/node_modules/@fontsource-variable/science-gothic/files/science-gothic-cyrillic-full-normal.woff2) format("woff2");font-weight:100 900;font-stretch:50% 200%;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Science Gothic Variable";font-display:block;src:url(/node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-stretch:50% 200%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Martian Mono Variable";font-display:block;src:url(/node_modules/@fontsource-variable/martian-mono/files/martian-mono-cyrillic-wdth-normal.woff2) format("woff2");font-weight:100 800;font-stretch:75% 112.5%;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Martian Mono Variable";font-display:block;src:url(/node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2) format("woff2");font-weight:100 800;font-stretch:75% 112.5%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Shantell Sans Variable";font-display:block;src:url(/node_modules/@fontsource-variable/shantell-sans/files/shantell-sans-cyrillic-full-normal.woff2) format("woff2");font-weight:300 800;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Shantell Sans Variable";font-display:block;src:url(/node_modules/@fontsource-variable/shantell-sans/files/shantell-sans-latin-full-normal.woff2) format("woff2");font-weight:300 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Arsenal";font-display:block;src:url(/node_modules/@fontsource/arsenal/files/arsenal-cyrillic-400-normal.woff2) format("woff2");font-weight:400;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Arsenal";font-display:block;src:url(/node_modules/@fontsource/arsenal/files/arsenal-latin-400-normal.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Arsenal";font-display:block;src:url(/node_modules/@fontsource/arsenal/files/arsenal-cyrillic-700-normal.woff2) format("woff2");font-weight:700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Arsenal";font-display:block;src:url(/node_modules/@fontsource/arsenal/files/arsenal-latin-700-normal.woff2) format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Arsenal";font-display:block;src:url(/node_modules/@fontsource/arsenal/files/arsenal-cyrillic-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Arsenal";font-display:block;src:url(/node_modules/@fontsource/arsenal/files/arsenal-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Rubik Dirt";font-display:block;src:url(/node_modules/@fontsource/rubik-dirt/files/rubik-dirt-cyrillic-400-normal.woff2) format("woff2");font-weight:400;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Rubik Dirt";font-display:block;src:url(/node_modules/@fontsource/rubik-dirt/files/rubik-dirt-latin-400-normal.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* ===== Матеріали справи (сирі значення) ===== */
+:root{
+  --ink-night:#15120F;      /* стіл уночі */
+  --ink-carbon:#1C1814;     /* копірка: картка ролі */
+  --ink-board:#221D18;      /* картон теки */
+  --ink-board-edge:#3B342C;
+  --paper:#EAE3D2;          /* папір */
+  --paper-dim:#CFC7B4;      /* папір у тіні: смуга-коректор */
+  --graphite:#A39C8F;       /* олівець на темному */
+  --graphite-deep:#5C564C;  /* олівець на світлому */
+  --stamp-hot:#E8432A;      /* штемпель: шпигун / небезпека — і більше нічого */
+  --stamp-deep:#B3341D;
+  --safe-top:47px;
+  --safe-bottom:max(34px, env(safe-area-inset-bottom));
+  --f-agency:"Science Gothic Variable","Arial Narrow",sans-serif;
+  --f-text:"Arsenal","Segoe UI",sans-serif;
+  --f-mono:"Martian Mono Variable",ui-monospace,monospace;
+  --f-hand:"Shantell Sans Variable",cursive;
+  --f-stamp:"Rubik Dirt",fantasy;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .46 0 0 0 0 .4 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+/* ===== Теми: однакові імена, інше світло ===== */
+[data-theme="dark"]{
+  --table:var(--ink-night); --board:var(--ink-board); --board-edge:var(--ink-board-edge);
+  --print:var(--paper); --pencil:var(--graphite); --rule:#2F2922;
+  --card:var(--paper); --card-print:var(--ink-night);
+  --stamp:var(--stamp-hot); --well:#100E0B; --grain-o:.06;
+  --band:#0C0A08; --band-print:#9C9588; --band-title:#E2DBC9;
+}
+[data-theme="light"]{
+  --table:#E8E2D4; --board:#DAD0BA; --board-edge:#B3A78D;
+  --print:#1C1814; --pencil:var(--graphite-deep); --rule:#CBC1AB;
+  --card:#1C1814; --card-print:#ECE5D4;
+  --stamp:var(--stamp-deep); --well:#D3CAB4; --grain-o:.09;
+  --band:#C9C1AF; --band-print:#4E483F; --band-title:#1C1814;
+}
+/* Екрани 3–5 — завжди темні: світло в літерах, а не в екрані */
+.is-night{
+  --table:var(--ink-night); --board:var(--ink-board); --board-edge:var(--ink-board-edge);
+  --print:var(--paper); --pencil:var(--graphite); --rule:#2C2620;
+  --card:var(--paper); --card-print:var(--ink-night); --well:#0F0D0B; --grain-o:.06;
+  --carbon:var(--ink-carbon); --carbon-edge:#332C25; --tape:var(--paper-dim); --tape-print:var(--ink-night);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--f-text);background:#0C0A08;color:#E2DBC9}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* ===== Сторінка-показ ===== */
+.sheet-head{padding:56px 56px 40px;background:#0C0A08;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px 64px;align-items:end}
+.sheet-head h1{font-family:var(--f-agency);font-weight:760;font-stretch:150%;font-size:44px;letter-spacing:.02em;text-transform:uppercase;color:#EAE3D2;line-height:1}
+.sheet-head h1 small{display:block;font-family:var(--f-mono);font-weight:500;font-stretch:100%;font-size:13px;letter-spacing:.04em;color:#9C9588;margin-bottom:14px}
+.sheet-head p{font-size:18px;line-height:1.45;color:#B8B1A3;max-width:62ch}
+.band{background:var(--band);padding:40px 56px 64px}
+.band h2{font-family:var(--f-agency);font-weight:650;font-stretch:170%;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--band-title);margin-bottom:28px;display:flex;gap:16px;align-items:baseline}
+.band h2 span{font-family:var(--f-mono);font-stretch:100%;font-weight:400;letter-spacing:0;text-transform:none;color:var(--band-print);font-size:13px}
+.frames{display:flex;flex-wrap:wrap;gap:56px 40px}
+.shot{width:390px}
+.shot figcaption{margin-top:14px;font-size:15px;line-height:1.4;color:var(--band-print);display:flex;gap:10px}
+.shot figcaption b{font-family:var(--f-mono);font-weight:600;font-size:13px;color:var(--band-title);padding-top:2px}
+
+/* ===== Телефон ===== */
+.phone{position:relative;width:390px;height:844px;overflow:hidden;border-radius:46px;background:var(--table);color:var(--print);
+  font-family:var(--f-text);font-size:17px;line-height:1.35;box-shadow:0 0 0 1px rgba(128,118,100,.35);isolation:isolate;
+  -webkit-user-select:none;user-select:none}
+.phone::after{content:"";position:absolute;inset:0;background-image:var(--grain);opacity:var(--grain-o);pointer-events:none;z-index:40}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.status{height:var(--safe-top);flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 9px 34px;
+  font-family:var(--f-mono);font-weight:600;font-size:15px;color:var(--print)}
+.status svg{display:block}
+.homebar{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--print);opacity:.55;z-index:41}
+
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lbl{font-family:var(--f-agency);font-weight:640;font-stretch:150%;font-size:12px;line-height:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--pencil)}
+.of{font-family:var(--f-text);font-style:normal;font-weight:400;font-size:1.18em;color:var(--pencil);padding:0 .14em}
+.mono{font-family:var(--f-mono);font-weight:500;font-stretch:100%;letter-spacing:0}
+.hand{font-family:var(--f-hand);font-weight:620;font-variation-settings:"INFM" 55,"BNCE" 35}
+.appbar{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px}
+.appbar .ttl{font-family:var(--f-agency);font-weight:720;font-stretch:135%;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+.appbar .end{margin-left:auto;display:flex;align-items:center}
+.icon-btn{width:48px;height:48px;display:inline-grid;place-items:center;border-radius:4px;color:var(--print)}
+.text-btn{height:48px;padding:0 10px;font-weight:700;font-size:17px;display:inline-flex;align-items:center}
+
+/* кнопки: картка паперу (головна дія) і картон (другорядна) */
+.btn-card{width:100%;height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px 0 22px;
+  background:var(--card);color:var(--card-print);border-radius:4px;font-family:var(--f-agency);font-weight:780;font-stretch:118%;
+  font-size:17px;letter-spacing:.07em;text-transform:uppercase;position:relative}
+.btn-card .ic{stroke-width:2.2}
+.btn-board{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--board);
+  border:1px solid var(--board-edge);border-radius:4px;font-weight:700;font-size:17px;line-height:1.2;text-align:left;color:var(--print)}
+.dock{container-type:inline-size;flex:none;margin-top:auto;padding:12px 16px calc(var(--safe-bottom) + 4px);display:flex;flex-direction:column;gap:10px;position:relative;z-index:5;background:var(--table)}
+
+@container (max-width:300px){.btn-card{font-stretch:100%;letter-spacing:.05em;font-size:16px}.btn-ghost{font-stretch:80%}}
+/* ===== 01 Головна ===== */
+.home .folder{flex:1;min-height:0;margin:48px 16px 0;padding:14px 20px 4px;display:flex;flex-direction:column}
+.cover-meta{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.cover-meta .mono{font-size:12px;color:var(--pencil);white-space:nowrap}
+.cover-meta .lbl{white-space:nowrap;font-stretch:125%}
+.cover{container-type:inline-size;position:relative;padding:22px 0 0;height:172px}
+.printed{font-family:var(--f-agency);font-weight:300;font-stretch:200%;font-size:12.1cqi;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:var(--pencil);display:block;margin-left:-2px}
+.cover .mono{display:block;font-size:12px;color:var(--pencil);margin-top:96px}
+.folder{position:relative;background:var(--board);border:1px solid var(--board-edge);border-radius:0 6px 6px 6px}
+.tab{position:absolute;left:-1px;bottom:100%;height:34px;padding:0 22px 0 18px;display:flex;align-items:center;z-index:1;
+  font-family:var(--f-mono);font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--pencil)}
+.tab::before{content:"";position:absolute;inset:0 0 -2px 0;background:var(--board);border:1px solid var(--board-edge);border-bottom:0;
+  border-radius:7px 9px 0 0;transform:perspective(44px) rotateX(7deg);transform-origin:50% 100%;z-index:-1}
+.stamp{position:absolute;right:-9.5cqi;top:58px;width:min(318px,100cqi);height:auto;aspect-ratio:300/104;color:var(--stamp);transform:rotate(-4.5deg);z-index:3}
+.stamp text{font-family:var(--f-stamp);font-size:62px;letter-spacing:2px}
+.lede{font-size:19px;line-height:1.42;max-width:30ch;margin-top:8px}
+.toc{margin-top:auto;padding-top:10px}
+.toc .lbl{padding-bottom:2px}
+.toc-row{display:flex;align-items:flex-end;height:52px;padding-bottom:12px;color:var(--print);text-decoration:none;font-size:18px;font-weight:700}
+.toc-row{border-top:1px solid var(--rule)}
+.toc-row i{flex:1;margin:0 10px 5px;height:3px;background:radial-gradient(circle,var(--pencil) 1.1px,transparent 1.4px) 0 0/7px 3px repeat-x;opacity:.8}
+.toc-row .mono{font-size:13px;color:var(--pencil);padding-bottom:2px}
+.again{min-height:72px;padding:10px 16px}
+.again .two{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.again .sum{font-weight:400;font-size:16px;color:var(--pencil)}
+.again .ic{color:var(--pencil)}
+
+/* ===== 02 Підготовка ===== */
+.setup .body{flex:1;min-height:0;overflow:hidden;padding:4px 16px 0;display:flex;flex-direction:column}
+.setup .sec{padding:12px 0 14px;border-top:1px solid var(--rule)}
+.setup .sec:first-child{border-top:0;padding-top:6px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;min-height:16px;margin-bottom:10px}
+.sec-head .text-btn{height:32px;margin:-8px -10px -8px 0;font-size:16px}
+.modes .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative;z-index:1}
+.mtab{height:48px;border-radius:6px 6px 0 0;border:1px solid var(--board-edge);border-bottom:0;background:transparent;font-weight:700;font-size:17px;color:var(--pencil);display:flex;align-items:center;justify-content:center;gap:8px}
+.mtab.on{background:var(--card);color:var(--card-print);border-color:var(--card)}
+.modes .hint{border-top:3px solid var(--card);padding:10px 0 0;font-size:16px;line-height:1.38;color:var(--pencil)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.duo .sec-head{flex-wrap:nowrap;gap:6px}
+.stepper output{min-width:34px}
+.stepper{display:flex;align-items:center;height:48px}
+.sq{width:48px;height:48px;flex:none;display:grid;place-items:center;border:1px solid var(--board-edge);background:var(--board);border-radius:4px;color:var(--print)}
+.stepper output{flex:1;text-align:center;font-family:var(--f-mono);font-weight:700;font-size:30px;font-stretch:90%}
+.namesrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-top:6px}
+.namesrow .t{display:flex;flex-direction:column}
+.namesrow .t b{font-size:17px}
+.namesrow .t span{font-size:16px;color:var(--pencil);font-style:italic}
+.check{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.check i{width:28px;height:28px;border:2px solid var(--print);border-radius:3px;display:grid;place-items:center;position:relative}
+.check svg{width:30px;height:30px;color:var(--print);position:absolute;left:3px;top:-8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{height:48px;padding:0 13px;display:inline-flex;align-items:center;border-radius:3px;background:var(--board);border:1px solid var(--board-edge);font-size:19px;line-height:1;color:var(--print)}
+.tag.more{font-family:var(--f-mono);font-size:14px;font-weight:600;color:var(--pencil);background:transparent;border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:48px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;border-radius:3px;border:1px solid var(--board-edge);font-weight:700;font-size:17px;color:var(--print)}
+.chip .mono{font-size:12px;font-weight:600;color:var(--pencil)}
+.chip.on{background:var(--card);color:var(--card-print);border-color:var(--card);padding-left:10px}
+.chip.on .mono{color:var(--card-print);opacity:.7}
+.chip .tk{width:20px;height:20px}
+.cells{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr 1fr 1.35fr;border:1px solid var(--board-edge);border-radius:4px;overflow:hidden;height:48px}
+.cells button{border-left:1px solid var(--board-edge);font-family:var(--f-mono);font-weight:600;font-size:16px;color:var(--print)}
+.cells button:first-child{border-left:0}
+.cells button.word{font-family:var(--f-text);font-weight:700;font-size:16px;color:var(--pencil)}
+.cells button.on{background:var(--card);color:var(--card-print)}
+.setup .dock{border-top:1px solid var(--rule)}
+.setup .dock .sum{font-family:var(--f-mono);font-size:12px;color:var(--pencil);display:flex;justify-content:space-between}
+
+/* ===== 03 Передача ===== */
+.handoff .appbar{padding:0 12px 0 8px}
+.tally{display:flex;align-items:center;gap:12px;font-family:var(--f-mono);font-size:16px;font-weight:600;color:var(--print)}
+.tally svg{display:block}
+.handoff .who{margin:auto 0;padding:0 24px 24px;container-type:inline-size}
+.handoff .who .lbl{font-size:13px}
+.big-name{font-size:min(104px,30cqi);line-height:1.02;margin:14px 0 0 -4px;color:var(--print);font-weight:640;font-variation-settings:"INFM" 60,"BNCE" 40;letter-spacing:-.01em}
+.underline{display:block;width:250px;height:18px;margin-top:-4px;color:var(--pencil)}
+.handoff .who p{margin-top:22px;font-size:20px;color:var(--pencil)}
+.handoff .dock{padding-top:0;gap:14px}
+.handoff .dock p{font-size:17px;color:var(--print);padding:0 4px}
+.hold{container-type:inline-size;position:relative;height:80px;border-radius:4px;overflow:hidden;background:var(--well);border:1px solid var(--board-edge);
+  touch-action:manipulation;-webkit-touch-callout:none}
+.hold .lay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;
+  font-family:var(--f-agency);font-weight:760;font-stretch:112%;font-size:min(16px,4.6cqi);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.hold .under{color:var(--print)}
+.hold .tape{background:var(--tape);color:var(--tape-print)}
+.hold .curl{background:#8F8776}
+.hold .tape::before{content:"";position:absolute;inset:0;background-image:var(--grain);opacity:.35}
+.hold .pct{position:absolute;left:14px;bottom:9px;font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--pencil)}
+
+/* ===== 04–05 Роль: копірка ===== */
+.role .appbar{padding:0 20px 0 24px;justify-content:space-between}
+.role .dock{margin-top:0}
+.role .appbar .hand{font-size:24px}
+.role .appbar .mono{font-size:15px;font-weight:600}
+.carbon{margin:auto 16px;min-height:470px;background:var(--carbon);border:1px solid var(--carbon-edge);border-radius:4px;padding:18px 20px 22px;display:flex;flex-direction:column}
+.carbon .head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.carbon .head .mono{font-size:12px;color:var(--pencil)}
+.secret{container-type:inline-size;margin:auto 0;padding:8px 0 18px;color:var(--print)}
+.secret .ln{display:flex;align-items:center;font-family:var(--f-agency);font-weight:800;font-size:18.55cqi;line-height:.96;white-space:nowrap;text-transform:uppercase;letter-spacing:0}
+.procherk{flex:1;height:.1em;background:currentColor;margin:0 0 .06em .26em;border-radius:1px}
+.carbon .foot{border-top:1px solid var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.carbon .foot .mod{font-size:18px;font-weight:700}
+.carbon .foot p{font-size:18px;line-height:1.4;color:var(--pencil)}
+.btn-ghost{width:100%;height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 0 20px;border:2px solid var(--print);border-radius:4px;
+  font-family:var(--f-agency);font-weight:760;font-stretch:86%;font-size:16px;letter-spacing:.05em;line-height:1.1;text-align:left;text-transform:uppercase;color:var(--print)}
+
+/* ===== 06 Раунд ===== */
+.round .appbar{padding:0 8px 0 20px}
+.round .clock{padding:24px 16px 0;container-type:inline-size}
+.timer{font-family:var(--f-mono);font-weight:720;font-stretch:75%;font-size:min(124px,33cqi);line-height:1;letter-spacing:-.02em;margin:10px 0 0 -4px;color:var(--print);font-variant-numeric:tabular-nums}
+.timer .colon{display:inline-block;margin:0 -.1em;transform:translateY(-.04em)}
+.ruler{display:block;width:100%;height:44px;margin-top:14px;color:var(--print)}
+.ruler text{font-family:var(--f-mono);font-size:11px;font-weight:600;fill:var(--pencil)}
+.starter{padding:26px 16px 0;margin-top:auto;margin-bottom:auto;border-top:1px solid var(--rule);margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}
+.starter .nm{position:relative;display:inline-block;font-size:72px;line-height:1.05;margin:6px 0 0 12px}
+.starter .nm svg{position:absolute;left:-26px;top:-6px;width:calc(100% + 56px);height:calc(100% + 16px);color:var(--pencil);overflow:visible}
+.starter p{font-size:17px;color:var(--pencil);margin-top:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair .btn-board{justify-content:flex-start;padding:0 8px 0 11px;gap:7px;font-size:16px;letter-spacing:-.005em}
+
+/* ===== 07 Редактор ===== */
+.editor .folder{margin:38px 16px 0;padding:12px 16px 12px}
+.editor .tab{color:var(--pencil)}
+.field .lbl{margin-bottom:2px}
+.namefield{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.namefield b{font-family:var(--f-agency);font-weight:760;font-stretch:140%;font-size:28px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
+.namefield .icon-btn{margin-right:-10px;color:var(--pencil)}
+.descfield{border-top:1px solid var(--rule);margin-top:4px;padding-top:8px}
+.descfield p{font-size:17px;line-height:1.38}
+.list-head{display:flex;justify-content:space-between;align-items:baseline;padding:16px 16px 8px}
+.list-head .mono{font-size:14px;font-weight:600;color:var(--print)}
+.listwrap{flex:1;min-height:0;overflow:hidden}
+.rows{list-style:none;margin:0 16px;border-top:1px solid var(--rule)}
+.rows li{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--rule)}
+.rows .n{width:34px;flex:none;font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--pencil)}
+.rows .t{flex:1;min-width:0;font-size:17px;line-height:1.25;padding:6px 0}
+.rows .icon-btn{color:var(--pencil);width:44px}
+.rows li .icon-btn:last-child{margin-right:-10px}
+.rows li.dup{min-height:66px}
+.rows li.dup .t{white-space:normal}
+.rows li.dup .t span{position:relative;display:inline-block}
+.rows li.dup .t span svg{position:absolute;left:-2px;right:-2px;bottom:-7px;width:calc(100% + 4px);height:8px;color:var(--stamp)}
+.rows li.dup em{display:block;font-style:normal;font-size:15px;font-weight:700;color:var(--stamp);margin-top:6px}
+.editor .dock{flex-direction:row;gap:8px;border-top:1px solid var(--rule)}
+.editor .dock .btn-card{width:auto;flex:none;height:56px;font-size:15px;font-stretch:100%;letter-spacing:.05em;padding:0 18px 0 14px;justify-content:center;gap:8px}
+.editor .dock .btn-board{width:auto;flex:1;min-width:0;justify-content:center;gap:8px;padding:0 10px;font-size:16px}
+</style>
+</head>
+<body>
+<header class="sheet-head">
+  <h1><small>ШПИГУН · МАКЕТИ · НАПРЯМ A</small>Справа</h1>
+  <p>Справа на кухонному столі вночі. Стіл темний, усе на ньому — папір: тека з вкладкою, картки, штамп, олівцева позначка. Таємне слово з’являється з-під смуги-коректора, а рядки ролі завжди заповнюють один і той самий прямокутник.</p>
+</header>
+<section class="band" data-theme="dark">
+<h2>Темна тема<span>стіл уночі, папір на ньому</span></h2>
+<div class="frames">
+<figure class="shot"><div class="phone"><div class="scr home"><div class="status"><span>23:40</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="folder">
+    <div class="tab">№ 0427</div>
+    <div class="cover-meta"><span class="lbl">На один телефон</span><span class="mono">3–60 гравців</span></div>
+    <div class="cover">
+      <span class="printed">Справа</span>
+      <svg class="stamp" viewBox="0 0 300 104" aria-label="Шпигун" role="img">
+<defs>
+ <filter id="st1r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="st1h" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -14 8.4"/></filter>
+ <mask id="st1m" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="104"><rect width="300" height="104" filter="url(#st1h)"/></mask>
+</defs>
+<g filter="url(#st1r)">
+ <rect x="5" y="5" width="290" height="94" rx="6" fill="none" stroke="currentColor" stroke-width="5.5"/>
+ <rect x="14" y="14" width="272" height="76" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+ <text x="150" y="74" text-anchor="middle" fill="currentColor">ШПИГУН</text>
+</g></svg>
+    </div>
+    <p class="lede">Усі, крім одного, знають, де ви. Цей один удаватиме, що теж знає.</p>
+    <nav class="toc" aria-label="Зміст">
+      <div class="lbl">Зміст справи</div>
+      <a class="toc-row" href="#"><span>Модулі</span><i></i><span class="mono">06</span></a>
+      <a class="toc-row" href="#"><span>Налаштування</span><i></i><span class="mono">темна</span></a>
+      <a class="toc-row" href="#"><span>Правила</span><i></i><span class="mono">2 хв</span></a>
+    </nav>
+  </div>
+  <div class="dock">
+    <button class="btn-board again"><span class="two"><span>Як минулого разу</span><span class="sum">6 гравців · 1 шпигун · Класика, Місто</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L19.5 9"/><path d="M19.5 4.5V9H15"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1L4.5 15"/><path d="M4.5 19.5V15H9"/></svg></button>
+    <button class="btn-card"><span>Нова гра</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button>
+  </div>
+</div><div class="homebar"></div></div><figcaption><b>01</b><span><strong>Головна.</strong> Обкладинка справи. Штамп — єдиний вихід за сітку.</span></figcaption></figure>
+<figure class="shot"><div class="phone"><div class="scr setup"><div class="status"><span>23:41</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><button class="icon-btn" aria-label="Назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl">Нова гра</span><span class="end mono" style="font-size:13px;color:var(--pencil);padding-right:10px">№ 0428</span></div>
+  <div class="body">
+    <section class="sec modes">
+      <div class="sec-head"><span class="lbl">Режим</span></div>
+      <div class="tabs" role="tablist"><button class="mtab" role="tab">Асоціації</button><button class="mtab on" role="tab" aria-selected="true">Питання</button></div>
+      <p class="hint">Питайте одне одного про локацію.</p>
+    </section>
+    <section class="sec">
+      <div class="duo">
+        <div><div class="sec-head"><span class="lbl">Гравці</span></div>
+          <div class="stepper"><button class="sq" aria-label="Менше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><output>6</output><button class="sq" aria-label="Більше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+        <div><div class="sec-head"><span class="lbl">Шпигуни</span><span class="mono" style="font-size:12px;color:var(--pencil);white-space:nowrap">до 2</span></div>
+          <div class="stepper"><button class="sq" aria-label="Менше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><output>1</output><button class="sq" aria-label="Більше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+      </div>
+      <div class="namesrow"><span class="t"><b>Імена</b><span>запам’ятаю на наступну гру</span></span><button class="check" role="switch" aria-checked="true" aria-label="Імена"><i><svg  viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 13.1c1.8.3 3.4 2 4.9 4.4C11 11.9 14.8 7.4 21 4.2c-4.7 3.9-8.4 8.8-11.4 15.3-.4.5-1.1.5-1.5 0-1.4-2.6-2.9-4.5-4.7-6.4z"/></svg></i></button></div>
+      <div class="tags"><span class="tag hand">Олена</span><span class="tag hand">Ігор</span><span class="tag hand">Марта</span><button class="tag more" aria-label="Ще 3 імені">+3</button></div>
+    </section>
+    <section class="sec">
+      <div class="sec-head"><span class="lbl">Модулі</span><button class="text-btn">Усі</button></div>
+      <div class="chips">
+        <button class="chip on"><svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 13.1c1.8.3 3.4 2 4.9 4.4C11 11.9 14.8 7.4 21 4.2c-4.7 3.9-8.4 8.8-11.4 15.3-.4.5-1.1.5-1.5 0-1.4-2.6-2.9-4.5-4.7-6.4z"/></svg>Класика <span class="mono">30</span></button>
+        <button class="chip on"><svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 13.1c1.8.3 3.4 2 4.9 4.4C11 11.9 14.8 7.4 21 4.2c-4.7 3.9-8.4 8.8-11.4 15.3-.4.5-1.1.5-1.5 0-1.4-2.6-2.9-4.5-4.7-6.4z"/></svg>Місто <span class="mono">24</span></button>
+        <button class="chip">Пригоди <span class="mono">18</span></button>
+        <button class="chip">Космос <span class="mono">24</span></button>
+        <button class="chip">Кухня <span class="mono">16</span></button>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="sec-head"><span class="lbl">Таймер, хв</span></div>
+      <div class="cells"><button class="word">вимк</button><button>3</button><button>5</button><button class="on">8</button><button>10</button><button class="word">своє</button></div>
+    </section>
+  </div>
+  <div class="dock"><div class="sum"><span>6 гравців · 1 шпигун</span><span>54 локації</span></div>
+    <button class="btn-card"><span>Роздати ролі</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button></div>
+</div><div class="homebar"></div></div><figcaption><b>02</b><span><strong>Підготовка.</strong> Протокол гри. Вибране завжди лягає паперовою карткою.</span></figcaption></figure>
+<figure class="shot"><div class="phone is-night"><div class="scr handoff"><div class="status"><span>23:43</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><button class="icon-btn" aria-label="Перервати гру"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><span class="end tally"><svg width="56" height="22" viewBox="0 0 56 22" aria-hidden="true"><path d="M3 3l-0.4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><path d="M12 3.6l0.09999999999999998 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><path d="M21 3l0.6 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="1"/><path d="M30 3.6l-0.4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".28"/><path d="M39 3l0.09999999999999998 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".28"/><path d="M48 3.6l0.6 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".28"/></svg><span>3 <i class="of">з</i> 6</span></span></div>
+  <div class="who">
+    <div class="lbl">Передай телефон</div>
+    <div class="big-name hand">Олена</div>
+    <svg class="underline" viewBox="0 0 250 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11.5C46 7.6 95 6.2 139 7.4c38 1 72 3.6 107-1.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M28 13.8c41-3.6 86-4.3 127-3.4 27 .6 49 1.6 70 .2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".7"/></svg>
+    <p>Решта — не підглядайте.</p>
+  </div>
+  <div class="dock">
+    <p>Олена? Тримай смугу, доки не зітреться.</p>
+    <div class="hold" role="button" aria-label="Тримай, щоб відкрити">
+      <div class="lay under"><span>Тримай, щоб відкрити</span></div>
+      <div class="lay curl" style="clip-path:polygon(calc(54.6% + 0px) 0%,calc(54.6% + 3.2px) 10%,calc(54.6% + -1.8px) 20%,calc(54.6% + 2.6px) 30%,calc(54.6% + -2.8px) 40%,calc(54.6% + 1.4px) 50%,calc(54.6% + 3.8px) 60%,calc(54.6% + -1.2px) 70%,calc(54.6% + 2.4px) 80%,calc(54.6% + -2.2px) 90%,calc(54.6% + 0.6px) 100%,100% 100%,100% 0)"></div>
+      <div class="lay tape" style="clip-path:polygon(calc(56% + 0px) 0%,calc(56% + 3.2px) 10%,calc(56% + -1.8px) 20%,calc(56% + 2.6px) 30%,calc(56% + -2.8px) 40%,calc(56% + 1.4px) 50%,calc(56% + 3.8px) 60%,calc(56% + -1.2px) 70%,calc(56% + 2.4px) 80%,calc(56% + -2.2px) 90%,calc(56% + 0.6px) 100%,100% 100%,100% 0)"><span>Тримай, щоб відкрити</span></div>
+    </div>
+  </div>
+</div><div class="homebar"></div></div><figcaption><b>03</b><span><strong>Передача.</strong> Смуга-коректор стирається, поки тримаєш палець.</span></figcaption></figure>
+<figure class="shot"><div class="phone is-night"><div class="scr role"><div class="status"><span>23:43</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><span class="hand">Олена</span><span class="mono">3 <i class="of">з</i> 6</span></div>
+  <div class="carbon">
+    <div class="head"><span class="lbl">Твоя картка</span><span class="mono">№ 0428 · 3</span></div>
+    <div class="secret"><span class="ln" style="font-stretch:50%">Підводний</span><span class="ln" style="font-stretch:123.8%">човен</span></div>
+    <div class="foot"><span class="mod">Модуль «Пригоди»</span><p>Не називай локацію прямо. Шукай, хто плутається.</p></div>
+  </div>
+  <div class="dock"><button class="btn-ghost"><span>Сховати і передати далі</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button></div>
+</div><div class="homebar"></div></div><figcaption><b>04</b><span><strong>Роль: мирний.</strong> Копірка: світло лише в літерах. Рядки підігнано віссю wdth.</span></figcaption></figure>
+<figure class="shot"><div class="phone is-night"><div class="scr role"><div class="status"><span>23:43</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><span class="hand">Олена</span><span class="mono">3 <i class="of">з</i> 6</span></div>
+  <div class="carbon">
+    <div class="head"><span class="lbl">Твоя картка</span><span class="mono">№ 0428 · 3</span></div>
+    <div class="secret"><span class="ln" style="font-stretch:125%">Ти<i class="procherk"></i></span><span class="ln" style="font-stretch:87.2%">шпигун</span></div>
+    <div class="foot"><span class="mod">Модуль «Пригоди»</span><p>Слухай уважно і вгадай локацію. Не видай себе.</p></div>
+  </div>
+  <div class="dock"><button class="btn-ghost"><span>Сховати і передати далі</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button></div>
+</div><div class="homebar"></div></div><figcaption><b>05</b><span><strong>Роль: шпигун.</strong> Той самий прямокутник: короткий рядок закрито прочерком.</span></figcaption></figure>
+<figure class="shot"><div class="phone"><div class="scr round"><div class="status"><span>23:52</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><span class="lbl">Питання · раунд 1</span><span class="end"><button class="icon-btn" aria-label="Пауза"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></span></div>
+  <div class="clock">
+    <div class="lbl">Залишилося</div>
+    <div class="timer">06<span class="colon">:</span>42</div>
+    <svg class="ruler" viewBox="0 0 358 44" aria-hidden="true">
+<defs><clipPath id="rc2"><rect x="1" y="14" width="57.9" height="12"/></clipPath></defs>
+<path d="M1 14H357" stroke="currentColor" stroke-width="1.6"/>
+<g clip-path="url(#rc2)" stroke="currentColor" stroke-width="1.3" opacity=".55"><path d="M-14 26L-2 14"/><path d="M-9 26L3 14"/><path d="M-4 26L8 14"/><path d="M1 26L13 14"/><path d="M6 26L18 14"/><path d="M11 26L23 14"/><path d="M16 26L28 14"/><path d="M21 26L33 14"/><path d="M26 26L38 14"/><path d="M31 26L43 14"/><path d="M36 26L48 14"/><path d="M41 26L53 14"/><path d="M46 26L58 14"/><path d="M51 26L63 14"/><path d="M56 26L68 14"/></g>
+<path d="M1.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="1.0" y="41" text-anchor="start">0</text><path d="M23.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M45.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="45.5" y="41" text-anchor="middle">1</text><path d="M67.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M90.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="90.0" y="41" text-anchor="middle">2</text><path d="M112.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M134.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="134.5" y="41" text-anchor="middle">3</text><path d="M156.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M179.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="179.0" y="41" text-anchor="middle">4</text><path d="M201.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M223.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="223.5" y="41" text-anchor="middle">5</text><path d="M245.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M268.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="268.0" y="41" text-anchor="middle">6</text><path d="M290.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M312.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="312.5" y="41" text-anchor="middle">7</text><path d="M334.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M357.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="357.0" y="41" text-anchor="end">8</text>
+<path d="M58.9 4v26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+<path d="M52.9 2h12l-6 7z" fill="currentColor"/>
+</svg>
+  </div>
+  <div class="starter">
+    <div class="lbl">Перше питання ставить</div>
+    <div class="nm hand">Ігор<svg viewBox="0 0 220 110" preserveAspectRatio="none" aria-hidden="true"><path d="M150 12C108 2 40 6 17 34 -4 60 22 94 86 101c58 6 116-8 126-40 8-27-24-45-74-50" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+    <p>Хто відповів — питає наступного.</p>
+  </div>
+  <div class="dock">
+    <div class="pair"><button class="btn-board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><path d="M4.5 6.5h1M4.5 12h1M4.5 17.5h1"/></svg><span>Список локацій</span></button><button class="btn-board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 12h10" stroke-width="3.6"/></svg><span>Перевірити роль</span></button></div>
+    <button class="btn-card"><span>Завершити раунд</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></svg></button>
+  </div>
+</div><div class="homebar"></div></div><figcaption><b>06</b><span><strong>Раунд · Питання.</strong> Таймер читається з 1,5 м. Під ним — лінійка часу.</span></figcaption></figure>
+<figure class="shot"><div class="phone"><div class="scr editor"><div class="status"><span>23:38</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><button class="icon-btn" aria-label="Назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl">Модуль</span><span class="end"><button class="text-btn">Готово</button></span></div>
+  <div class="folder">
+    <div class="tab">СВІЙ · ЗМІНЕНО 26.11</div>
+    <div class="field"><div class="lbl">Назва</div><div class="namefield"><b>Космос</b><button class="icon-btn" aria-label="Змінити назву"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button></div></div>
+    <div class="field descfield"><div class="lbl">Опис</div><p>Станції, кораблі й усе, що далі за Місяць.</p></div>
+  </div>
+  <div class="list-head"><span class="lbl">Локації</span><span class="mono">24 локації</span></div>
+  <div class="listwrap"><ol class="rows"><li><span class="n">01</span><span class="t">Орбітальна станція</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">02</span><span class="t">Місячна база</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">03</span><span class="t">Центр керування польотами</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">04</span><span class="t">Космодром</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li class="dup"><span class="n">05</span><span class="t"><span>Орбітальна станція<svg viewBox="0 0 160 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 5c5-4 9 3 14 0s9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><em>Уже є в рядку 01</em></span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">06</span><span class="t">Марсохід</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">07</span><span class="t">Обсерваторія</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">08</span><span class="t">Астероїдна шахта</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">09</span><span class="t">Капсула повернення</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">10</span><span class="t">Космічна оранжерея</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li></ol></div>
+  <div class="dock"><button class="btn-card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Додати</span></button><button class="btn-board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1H15"/><path d="M9 3h6v3H9z"/><path d="M9 11h6M9 15h4"/></svg><span>Вставити списком</span></button></div>
+</div><div class="homebar"></div></div><figcaption><b>07</b><span><strong>Редактор модуля.</strong> Червоний олівець — лише на помилці: повтор.</span></figcaption></figure>
+</div></section>
+<section class="band" data-theme="light">
+<h2>Світла тема<span>та сама справа під лампою; 03–05 лишаються темними</span></h2>
+<div class="frames">
+<figure class="shot"><div class="phone"><div class="scr home"><div class="status"><span>23:40</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="folder">
+    <div class="tab">№ 0427</div>
+    <div class="cover-meta"><span class="lbl">На один телефон</span><span class="mono">3–60 гравців</span></div>
+    <div class="cover">
+      <span class="printed">Справа</span>
+      <svg class="stamp" viewBox="0 0 300 104" aria-label="Шпигун" role="img">
+<defs>
+ <filter id="st3r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="st3h" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -14 8.4"/></filter>
+ <mask id="st3m" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="104"><rect width="300" height="104" filter="url(#st3h)"/></mask>
+</defs>
+<g filter="url(#st3r)">
+ <rect x="5" y="5" width="290" height="94" rx="6" fill="none" stroke="currentColor" stroke-width="5.5"/>
+ <rect x="14" y="14" width="272" height="76" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+ <text x="150" y="74" text-anchor="middle" fill="currentColor">ШПИГУН</text>
+</g></svg>
+    </div>
+    <p class="lede">Усі, крім одного, знають, де ви. Цей один удаватиме, що теж знає.</p>
+    <nav class="toc" aria-label="Зміст">
+      <div class="lbl">Зміст справи</div>
+      <a class="toc-row" href="#"><span>Модулі</span><i></i><span class="mono">06</span></a>
+      <a class="toc-row" href="#"><span>Налаштування</span><i></i><span class="mono">світла</span></a>
+      <a class="toc-row" href="#"><span>Правила</span><i></i><span class="mono">2 хв</span></a>
+    </nav>
+  </div>
+  <div class="dock">
+    <button class="btn-board again"><span class="two"><span>Як минулого разу</span><span class="sum">6 гравців · 1 шпигун · Класика, Місто</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L19.5 9"/><path d="M19.5 4.5V9H15"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1L4.5 15"/><path d="M4.5 19.5V15H9"/></svg></button>
+    <button class="btn-card"><span>Нова гра</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button>
+  </div>
+</div><div class="homebar"></div></div><figcaption><b>01</b><span><strong>Головна.</strong> Обкладинка справи. Штамп — єдиний вихід за сітку.</span></figcaption></figure>
+<figure class="shot"><div class="phone"><div class="scr setup"><div class="status"><span>23:41</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><button class="icon-btn" aria-label="Назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl">Нова гра</span><span class="end mono" style="font-size:13px;color:var(--pencil);padding-right:10px">№ 0428</span></div>
+  <div class="body">
+    <section class="sec modes">
+      <div class="sec-head"><span class="lbl">Режим</span></div>
+      <div class="tabs" role="tablist"><button class="mtab" role="tab">Асоціації</button><button class="mtab on" role="tab" aria-selected="true">Питання</button></div>
+      <p class="hint">Питайте одне одного про локацію.</p>
+    </section>
+    <section class="sec">
+      <div class="duo">
+        <div><div class="sec-head"><span class="lbl">Гравці</span></div>
+          <div class="stepper"><button class="sq" aria-label="Менше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><output>6</output><button class="sq" aria-label="Більше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+        <div><div class="sec-head"><span class="lbl">Шпигуни</span><span class="mono" style="font-size:12px;color:var(--pencil);white-space:nowrap">до 2</span></div>
+          <div class="stepper"><button class="sq" aria-label="Менше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><output>1</output><button class="sq" aria-label="Більше"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+      </div>
+      <div class="namesrow"><span class="t"><b>Імена</b><span>запам’ятаю на наступну гру</span></span><button class="check" role="switch" aria-checked="true" aria-label="Імена"><i><svg  viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 13.1c1.8.3 3.4 2 4.9 4.4C11 11.9 14.8 7.4 21 4.2c-4.7 3.9-8.4 8.8-11.4 15.3-.4.5-1.1.5-1.5 0-1.4-2.6-2.9-4.5-4.7-6.4z"/></svg></i></button></div>
+      <div class="tags"><span class="tag hand">Олена</span><span class="tag hand">Ігор</span><span class="tag hand">Марта</span><button class="tag more" aria-label="Ще 3 імені">+3</button></div>
+    </section>
+    <section class="sec">
+      <div class="sec-head"><span class="lbl">Модулі</span><button class="text-btn">Усі</button></div>
+      <div class="chips">
+        <button class="chip on"><svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 13.1c1.8.3 3.4 2 4.9 4.4C11 11.9 14.8 7.4 21 4.2c-4.7 3.9-8.4 8.8-11.4 15.3-.4.5-1.1.5-1.5 0-1.4-2.6-2.9-4.5-4.7-6.4z"/></svg>Класика <span class="mono">30</span></button>
+        <button class="chip on"><svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 13.1c1.8.3 3.4 2 4.9 4.4C11 11.9 14.8 7.4 21 4.2c-4.7 3.9-8.4 8.8-11.4 15.3-.4.5-1.1.5-1.5 0-1.4-2.6-2.9-4.5-4.7-6.4z"/></svg>Місто <span class="mono">24</span></button>
+        <button class="chip">Пригоди <span class="mono">18</span></button>
+        <button class="chip">Космос <span class="mono">24</span></button>
+        <button class="chip">Кухня <span class="mono">16</span></button>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="sec-head"><span class="lbl">Таймер, хв</span></div>
+      <div class="cells"><button class="word">вимк</button><button>3</button><button>5</button><button class="on">8</button><button>10</button><button class="word">своє</button></div>
+    </section>
+  </div>
+  <div class="dock"><div class="sum"><span>6 гравців · 1 шпигун</span><span>54 локації</span></div>
+    <button class="btn-card"><span>Роздати ролі</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button></div>
+</div><div class="homebar"></div></div><figcaption><b>02</b><span><strong>Підготовка.</strong> Протокол гри. Вибране завжди лягає паперовою карткою.</span></figcaption></figure>
+<figure class="shot"><div class="phone is-night"><div class="scr handoff"><div class="status"><span>23:43</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><button class="icon-btn" aria-label="Перервати гру"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><span class="end tally"><svg width="56" height="22" viewBox="0 0 56 22" aria-hidden="true"><path d="M3 3l-0.4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><path d="M12 3.6l0.09999999999999998 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><path d="M21 3l0.6 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="1"/><path d="M30 3.6l-0.4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".28"/><path d="M39 3l0.09999999999999998 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".28"/><path d="M48 3.6l0.6 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".28"/></svg><span>3 <i class="of">з</i> 6</span></span></div>
+  <div class="who">
+    <div class="lbl">Передай телефон</div>
+    <div class="big-name hand">Олена</div>
+    <svg class="underline" viewBox="0 0 250 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11.5C46 7.6 95 6.2 139 7.4c38 1 72 3.6 107-1.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M28 13.8c41-3.6 86-4.3 127-3.4 27 .6 49 1.6 70 .2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".7"/></svg>
+    <p>Решта — не підглядайте.</p>
+  </div>
+  <div class="dock">
+    <p>Олена? Тримай смугу, доки не зітреться.</p>
+    <div class="hold" role="button" aria-label="Тримай, щоб відкрити">
+      <div class="lay under"><span>Тримай, щоб відкрити</span></div>
+      <div class="lay curl" style="clip-path:polygon(calc(54.6% + 0px) 0%,calc(54.6% + 3.2px) 10%,calc(54.6% + -1.8px) 20%,calc(54.6% + 2.6px) 30%,calc(54.6% + -2.8px) 40%,calc(54.6% + 1.4px) 50%,calc(54.6% + 3.8px) 60%,calc(54.6% + -1.2px) 70%,calc(54.6% + 2.4px) 80%,calc(54.6% + -2.2px) 90%,calc(54.6% + 0.6px) 100%,100% 100%,100% 0)"></div>
+      <div class="lay tape" style="clip-path:polygon(calc(56% + 0px) 0%,calc(56% + 3.2px) 10%,calc(56% + -1.8px) 20%,calc(56% + 2.6px) 30%,calc(56% + -2.8px) 40%,calc(56% + 1.4px) 50%,calc(56% + 3.8px) 60%,calc(56% + -1.2px) 70%,calc(56% + 2.4px) 80%,calc(56% + -2.2px) 90%,calc(56% + 0.6px) 100%,100% 100%,100% 0)"><span>Тримай, щоб відкрити</span></div>
+    </div>
+  </div>
+</div><div class="homebar"></div></div><figcaption><b>03</b><span><strong>Передача.</strong> Смуга-коректор стирається, поки тримаєш палець. Завжди темний.</span></figcaption></figure>
+<figure class="shot"><div class="phone is-night"><div class="scr role"><div class="status"><span>23:43</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><span class="hand">Олена</span><span class="mono">3 <i class="of">з</i> 6</span></div>
+  <div class="carbon">
+    <div class="head"><span class="lbl">Твоя картка</span><span class="mono">№ 0428 · 3</span></div>
+    <div class="secret"><span class="ln" style="font-stretch:50%">Підводний</span><span class="ln" style="font-stretch:123.8%">човен</span></div>
+    <div class="foot"><span class="mod">Модуль «Пригоди»</span><p>Не називай локацію прямо. Шукай, хто плутається.</p></div>
+  </div>
+  <div class="dock"><button class="btn-ghost"><span>Сховати і передати далі</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button></div>
+</div><div class="homebar"></div></div><figcaption><b>04</b><span><strong>Роль: мирний.</strong> Копірка: світло лише в літерах. Рядки підігнано віссю wdth. Завжди темний.</span></figcaption></figure>
+<figure class="shot"><div class="phone is-night"><div class="scr role"><div class="status"><span>23:43</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><span class="hand">Олена</span><span class="mono">3 <i class="of">з</i> 6</span></div>
+  <div class="carbon">
+    <div class="head"><span class="lbl">Твоя картка</span><span class="mono">№ 0428 · 3</span></div>
+    <div class="secret"><span class="ln" style="font-stretch:125%">Ти<i class="procherk"></i></span><span class="ln" style="font-stretch:87.2%">шпигун</span></div>
+    <div class="foot"><span class="mod">Модуль «Пригоди»</span><p>Слухай уважно і вгадай локацію. Не видай себе.</p></div>
+  </div>
+  <div class="dock"><button class="btn-ghost"><span>Сховати і передати далі</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5"/></svg></button></div>
+</div><div class="homebar"></div></div><figcaption><b>05</b><span><strong>Роль: шпигун.</strong> Той самий прямокутник: короткий рядок закрито прочерком. Завжди темний.</span></figcaption></figure>
+<figure class="shot"><div class="phone"><div class="scr round"><div class="status"><span>23:52</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><span class="lbl">Питання · раунд 1</span><span class="end"><button class="icon-btn" aria-label="Пауза"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></span></div>
+  <div class="clock">
+    <div class="lbl">Залишилося</div>
+    <div class="timer">06<span class="colon">:</span>42</div>
+    <svg class="ruler" viewBox="0 0 358 44" aria-hidden="true">
+<defs><clipPath id="rc4"><rect x="1" y="14" width="57.9" height="12"/></clipPath></defs>
+<path d="M1 14H357" stroke="currentColor" stroke-width="1.6"/>
+<g clip-path="url(#rc4)" stroke="currentColor" stroke-width="1.3" opacity=".55"><path d="M-14 26L-2 14"/><path d="M-9 26L3 14"/><path d="M-4 26L8 14"/><path d="M1 26L13 14"/><path d="M6 26L18 14"/><path d="M11 26L23 14"/><path d="M16 26L28 14"/><path d="M21 26L33 14"/><path d="M26 26L38 14"/><path d="M31 26L43 14"/><path d="M36 26L48 14"/><path d="M41 26L53 14"/><path d="M46 26L58 14"/><path d="M51 26L63 14"/><path d="M56 26L68 14"/></g>
+<path d="M1.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="1.0" y="41" text-anchor="start">0</text><path d="M23.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M45.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="45.5" y="41" text-anchor="middle">1</text><path d="M67.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M90.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="90.0" y="41" text-anchor="middle">2</text><path d="M112.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M134.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="134.5" y="41" text-anchor="middle">3</text><path d="M156.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M179.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="179.0" y="41" text-anchor="middle">4</text><path d="M201.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M223.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="223.5" y="41" text-anchor="middle">5</text><path d="M245.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M268.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="268.0" y="41" text-anchor="middle">6</text><path d="M290.3 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M312.5 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="312.5" y="41" text-anchor="middle">7</text><path d="M334.8 14v6" stroke="currentColor" stroke-width="1" opacity="0.55"/><path d="M357.0 14v12" stroke="currentColor" stroke-width="1.6" opacity="0.9"/><text x="357.0" y="41" text-anchor="end">8</text>
+<path d="M58.9 4v26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+<path d="M52.9 2h12l-6 7z" fill="currentColor"/>
+</svg>
+  </div>
+  <div class="starter">
+    <div class="lbl">Перше питання ставить</div>
+    <div class="nm hand">Ігор<svg viewBox="0 0 220 110" preserveAspectRatio="none" aria-hidden="true"><path d="M150 12C108 2 40 6 17 34 -4 60 22 94 86 101c58 6 116-8 126-40 8-27-24-45-74-50" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+    <p>Хто відповів — питає наступного.</p>
+  </div>
+  <div class="dock">
+    <div class="pair"><button class="btn-board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><path d="M4.5 6.5h1M4.5 12h1M4.5 17.5h1"/></svg><span>Список локацій</span></button><button class="btn-board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 12h10" stroke-width="3.6"/></svg><span>Перевірити роль</span></button></div>
+    <button class="btn-card"><span>Завершити раунд</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></svg></button>
+  </div>
+</div><div class="homebar"></div></div><figcaption><b>06</b><span><strong>Раунд · Питання.</strong> Таймер читається з 1,5 м. Під ним — лінійка часу.</span></figcaption></figure>
+<figure class="shot"><div class="phone"><div class="scr editor"><div class="status"><span>23:38</span>
+<svg width="66" height="13" viewBox="0 0 66 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/>
+<rect x="37.5" y=".75" width="24" height="11.5" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.3"/><rect x="39.6" y="2.8" width="15" height="7.4" rx="1.6"/><path d="M63.4 4.6v3.8c.9-.3 1.5-1 1.5-1.9s-.6-1.6-1.5-1.9z" fill-opacity=".5"/></svg></div>
+  <div class="appbar"><button class="icon-btn" aria-label="Назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl">Модуль</span><span class="end"><button class="text-btn">Готово</button></span></div>
+  <div class="folder">
+    <div class="tab">СВІЙ · ЗМІНЕНО 26.11</div>
+    <div class="field"><div class="lbl">Назва</div><div class="namefield"><b>Космос</b><button class="icon-btn" aria-label="Змінити назву"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button></div></div>
+    <div class="field descfield"><div class="lbl">Опис</div><p>Станції, кораблі й усе, що далі за Місяць.</p></div>
+  </div>
+  <div class="list-head"><span class="lbl">Локації</span><span class="mono">24 локації</span></div>
+  <div class="listwrap"><ol class="rows"><li><span class="n">01</span><span class="t">Орбітальна станція</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">02</span><span class="t">Місячна база</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">03</span><span class="t">Центр керування польотами</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">04</span><span class="t">Космодром</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li class="dup"><span class="n">05</span><span class="t"><span>Орбітальна станція<svg viewBox="0 0 160 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 5c5-4 9 3 14 0s9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0 9-4 14 0 9 3 14 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><em>Уже є в рядку 01</em></span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">06</span><span class="t">Марсохід</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">07</span><span class="t">Обсерваторія</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">08</span><span class="t">Астероїдна шахта</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">09</span><span class="t">Капсула повернення</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li><li><span class="n">10</span><span class="t">Космічна оранжерея</span><button class="icon-btn" aria-label="Змінити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5l-5 .5.5-5z"/><path d="M12.8 6.7l4.5 4.5"/></svg></button><button class="icon-btn" aria-label="Видалити"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></li></ol></div>
+  <div class="dock"><button class="btn-card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Додати</span></button><button class="btn-board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1H15"/><path d="M9 3h6v3H9z"/><path d="M9 11h6M9 15h4"/></svg><span>Вставити списком</span></button></div>
+</div><div class="homebar"></div></div><figcaption><b>07</b><span><strong>Редактор модуля.</strong> Червоний олівець — лише на помилці: повтор.</span></figcaption></figure>
+</div></section>
+</body>
+</html>

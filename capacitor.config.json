@@ -1,0 +1,20 @@
+{
+  "appId": "com.volodymyrholovan.shpyhun",
+  "appName": "Шпигун",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "android": {
+    "minWebViewVersion": 87,
+    "allowMixedContent": false,
+    "captureInput": false,
+    "backgroundColor": "#17130f"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK",
+      "hidden": false
+    }
+  }
+}

@@ -1,0 +1,248 @@
+/* ───────────── Reset & page ───────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--wall);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--face-text);
+  font-weight: var(--text-wght);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-variation-settings: 'SHRP' 0;
+  transition: background-color 120ms linear;
+}
+
+/* Paper tooth: a zero-mean noise tile (σ ≈ 3.5 levels) painted under the content, only on
+   stock-coloured surfaces, so ink and fluoro stay clean. No blend mode. None on game screens. */
+.screen,
+.topbar,
+.bottombar,
+.sheet,
+.dialog,
+.ed-summary,
+.lib-builtin__bar {
+  background-image: var(--grain);
+  background-size: 128px 128px;
+}
+body {
+  background-image: var(--grain);
+  background-size: 128px 128px;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+figure {
+  margin: 0;
+}
+ol,
+ul {
+  padding: 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: inherit;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+svg {
+  flex: none;
+}
+img {
+  max-width: 100%;
+}
+::selection {
+  background: var(--fluoro);
+  color: var(--on-fluoro);
+}
+
+/* ───────────── Focus: 3px ring, 2px offset; fluoro at night, ink by day ───────────── */
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+main.screen:focus-visible {
+  outline: none;
+}
+
+/* ───────────── The app column, pasted on the wall ───────────── */
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--col);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background-color: var(--stock);
+  color: var(--ink);
+  font-weight: var(--text-wght);
+}
+@media (min-width: 520px) {
+  .screen {
+    box-shadow: -1px 0 0 var(--hairline), 1px 0 0 var(--hairline);
+  }
+}
+
+/* Game screens: no selection, no callout, no rubber-band that could flash a card. */
+.screen[data-stage='dark'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+html.stage-dark,
+html.stage-dark body {
+  overscroll-behavior: none;
+}
+
+/* The open card exists only while <html> carries .role-open (dropped synchronously on hide). */
+html:not(.role-open) .role-card:not(.role-card--cover) {
+  visibility: hidden;
+}
+
+/* ───────────── Shared text bits ───────────── */
+
+.muted {
+  color: var(--ink-half);
+  font-size: 0.9375rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* Error text is always words plus a wavy underline, never colour alone. */
+.wavy,
+.block__warn,
+.row__warn {
+  text-decoration: underline wavy var(--fluoro);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+
+/* The fit-to-width display word (FitText). Sized in JS after the font has loaded. */
+.fit {
+  display: block;
+  max-width: 100%;
+  font-family: var(--face-poster);
+  font-weight: 1000;
+  line-height: 0.86;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  overflow-wrap: normal;
+}
+
+/* A classified-document code line: the one place small spaced caps are allowed. */
+.codeline {
+  font: 650 0.75rem/1.2 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-half);
+  font-variant-numeric: tabular-nums;
+}
+
+/* An orientation label on a classified sheet («ЦІЛКОМ ТАЄМНО», «РОЗСЕКРЕЧЕНО»). */
+.classified {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 5px 9px 4px;
+  border: 2px solid currentColor;
+  border-radius: var(--cut);
+  font: 900 1.0625rem/1 var(--face-poster);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ───────────── Motion ───────────── */
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

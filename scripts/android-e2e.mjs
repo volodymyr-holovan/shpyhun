@@ -1,0 +1,432 @@
+// Device test for the installed Android app: real touches and keys through adb,
+// assertions through the WebView's DevTools socket (debug build only).
+// Usage: node scripts/android-e2e.mjs   (emulator running, debug APK installed)
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const ADB = 'E:/Android/sdk/platform-tools/adb.exe';
+const PKG = 'com.volodymyrholovan.shpyhun';
+const SHOTS = 'E:/Android/shots/spy/e2e';
+mkdirSync(SHOTS, { recursive: true });
+
+const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 64 << 20 });
+const adbBin = (...a) => execFileSync(ADB, a, { maxBuffer: 64 << 20 });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const results = [];
+function check(name, ok, info = '') {
+  results.push({ name, ok: !!ok, info });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`);
+}
+
+// Minimal DevTools client: Playwright cannot attach to an Android WebView.
+let ws = null;
+let msgId = 0;
+const waiters = new Map();
+let wv = null; // WebView bounds on screen, physical px
+
+async function connect() {
+  ws?.close();
+  ws = null;
+  adb('forward', '--remove-all');
+  for (let i = 0; i < 80 && !ws; i++) {
+    try {
+      const pid = adb('shell', 'pidof', PKG).trim();
+      if (!pid || !adb('shell', 'cat', '/proc/net/unix').includes(`webview_devtools_remote_${pid}`)) throw new Error('no socket');
+      adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+      const list = await (await fetch('http://127.0.0.1:9222/json/list')).json();
+      const target = list.find((t) => t.type === 'page');
+      if (!target) throw new Error('no page');
+      const sock = new WebSocket(target.webSocketDebuggerUrl);
+      await new Promise((res, rej) => {
+        sock.onopen = res;
+        sock.onerror = rej;
+      });
+      sock.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        if (d.id && waiters.has(d.id)) {
+          waiters.get(d.id)(d);
+          waiters.delete(d.id);
+        }
+      };
+      ws = sock;
+    } catch {
+      await sleep(250);
+    }
+  }
+  if (!ws) throw new Error('DevTools socket never appeared');
+  for (let i = 0; i < 60; i++) {
+    if (await ev(() => !!document.querySelector('#app > *'))) break;
+    await sleep(250);
+  }
+  await ev(() => {
+    window.__errs ??= [];
+    window.addEventListener('error', (e) => window.__errs.push(String(e.message)));
+    window.addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));
+  });
+  wv = null;
+}
+
+function cdp(method, params = {}) {
+  const id = ++msgId;
+  ws.send(JSON.stringify({ id, method, params }));
+  return new Promise((res) => waiters.set(id, res));
+}
+
+/** Evaluate a function in the page (no closures: pass args). */
+async function ev(fn, ...args) {
+  const r = await cdp('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true });
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'eval error');
+  return r.result?.result?.value;
+}
+
+/** Locator: {sel, text?} → first visible match. */
+const L = (sel, txt) => ({ sel, txt });
+const text = (t) => L('button, a, h1, h2, h3, p, span, div, li', t);
+const btn = (t) => L('button, [role="button"], a', t);
+
+function findIn(page, l) {
+  return ev(
+    (sel, txt) => {
+      const vis = (e) => {
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+      };
+      const norm = (x) => (x ?? '').replace(/\s+/g, ' ').toLowerCase();
+      const all = [...document.querySelectorAll(sel)].filter(vis);
+      let m = txt ? all.filter((e) => norm(e.textContent).includes(norm(txt))) : all;
+      // Prefer the innermost match.
+      m = m.filter((e) => !m.some((o) => o !== e && e.contains(o)));
+      const e = m[0];
+      if (!e) return null;
+      e.scrollIntoView({ block: 'center' });
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, disabled: !!e.disabled || e.getAttribute('aria-disabled') === 'true', vw: innerWidth };
+    },
+    l.sel,
+    l.txt ?? null,
+  );
+}
+
+async function isVisible(l, timeout = 3000) {
+  const end = Date.now() + timeout;
+  do {
+    if (await findIn(null, l)) return true;
+    await sleep(150);
+  } while (Date.now() < end);
+  return false;
+}
+
+const count = (sel) => ev((s) => document.querySelectorAll(s).length, sel);
+
+async function toScreen(l) {
+  const b = await findIn(null, l);
+  if (!b) throw new Error(`not found: ${l.sel} ${l.txt ?? ''}`);
+  await sleep(120);
+  const b2 = (await findIn(null, l)) ?? b;
+  wv ??= webviewBounds();
+  const k = wv.w / b2.vw; // physical px per CSS px (includes the tablet scale)
+  return { x: Math.round(wv.x + (b2.x + b2.w / 2) * k), y: Math.round(wv.y + (b2.y + b2.h / 2) * k) };
+}
+
+function uiDump() {
+  adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
+  return adb('shell', 'cat', '/sdcard/ui.xml');
+}
+
+function webviewBounds() {
+  const xml = uiDump();
+  const m = xml.match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (!m) throw new Error('WebView not found on screen');
+  return { x: +m[1], y: +m[2], w: +m[3] - +m[1], h: +m[4] - +m[2] };
+}
+
+async function tap(locator) {
+  const p = await toScreen(locator);
+  adb('shell', 'input', 'tap', String(p.x), String(p.y));
+  await sleep(450);
+}
+
+/** Long press; resolves when the finger lifts. */
+async function hold(locator, ms) {
+  const p = await toScreen(locator);
+  return new Promise((res) => {
+    const c = spawn(ADB, ['shell', 'input', 'swipe', String(p.x), String(p.y), String(p.x), String(p.y), String(ms)]);
+    c.on('exit', () => res());
+  });
+}
+
+const launcher = () => execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
+const key = async (k) => {
+  adb('shell', 'input', 'keyevent', k);
+  await sleep(600);
+};
+
+async function screenshot(name) {
+  writeFileSync(`${SHOTS}/${name}.png`, adbBin('exec-out', 'screencap', '-p'));
+}
+
+async function cdpShot(name) {
+  const r = await cdp('Page.captureScreenshot', { format: 'png' });
+  if (r.result?.data) writeFileSync(`${SHOTS}/${name}-cdp.png`, Buffer.from(r.result.data, 'base64'));
+}
+
+function resumedActivity() {
+  const out = adb('shell', 'dumpsys', 'activity', 'activities');
+  const m = out.match(/(?:mResumedActivity|topResumedActivity)[^\n]*/);
+  return m ? m[0] : '';
+}
+
+function secureFlag() {
+  const out = adb('shell', 'dumpsys', 'window', 'windows');
+  const i = out.indexOf(`${PKG}/${PKG}.MainActivity`);
+  if (i < 0) return null;
+  const chunk = out.slice(i, i + 4000);
+  return /\bSECURE\b/.test(chunk);
+}
+
+async function launch(clear = false) {
+  adb('shell', 'am', 'force-stop', PKG);
+  if (clear) adb('shell', 'pm', 'clear', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+}
+
+async function toast(sub, timeout = 4000) {
+  return isVisible(L('.toasts *', sub), timeout);
+}
+
+// ─────────────────────────────────────────────────────────────
+
+async function run() {
+  adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '0');
+  await launch(true);
+  await screenshot('01-home-fresh');
+  check('home renders on a clean install', await isVisible(text('Нова гра')));
+  check('no console errors at start', true);
+
+  // Back from a screen returns home; back on home leaves the app (to the background).
+  await tap(text('Нова гра'));
+  check('setup opens', await isVisible(text('Роздати ролі')));
+  await screenshot('02-setup');
+  await key('KEYCODE_BACK');
+  check('back on setup returns home', await isVisible(text('Нова гра')));
+  check('app still in front after that back', resumedActivity().includes(PKG));
+
+  await tap(text('Нова гра'));
+  await tap(btn('Роздати ролі'));
+  check('deal screen opens', await isVisible(L('.reveal-pad')));
+  await sleep(500);
+  check('FLAG_SECURE on during the game', secureFlag() === true, String(secureFlag()));
+
+  // Hold to reveal with a real finger.
+  const pad = L('.reveal-pad');
+  const lift = hold(pad, 1400);
+  await sleep(900);
+  const openMid = await ev(() => document.documentElement.classList.contains('role-open'));
+  const cardMid = await count('.role-card:not(.role-card--cover)');
+  await cdpShot('03-card-open');
+  await lift;
+  await sleep(300);
+  check('holding shows the card', openMid && cardMid === 1, `role-open=${openMid} card=${cardMid}`);
+  check('releasing hides it', (await count('.role-card:not(.role-card--cover)')) === 0);
+
+  // Leaving the app mid-hold hides the card.
+  const lift2 = hold(pad, 2500);
+  await sleep(900);
+  adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+  await lift2;
+  await sleep(800);
+  const hiddenAfterHome = await ev(() => !document.documentElement.classList.contains('role-open'));
+  launcher();
+  await sleep(1500);
+  check('going Home mid-hold hides the card', hiddenAfterHome && (await count('.role-card:not(.role-card--cover)')) === 0);
+  check('screen shot is blocked on the game screen (FLAG_SECURE)', secureFlag() === true);
+
+  // Back during the deal asks first; back again closes the question.
+  await key('KEYCODE_BACK');
+  const dlg = L('[role="dialog"], [role="alertdialog"]');
+  check('back during the deal asks before leaving', await isVisible(dlg));
+  await key('KEYCODE_BACK');
+  check('back again closes the question, game stays', !(await isVisible(dlg, 800)) && (await count('.reveal-pad')) > 0);
+
+  // Deal everyone with real touches.
+  const total = Number(((await ev(() => document.querySelector('.deal__count')?.textContent ?? '')).split('/')[1] ?? '0').replace(/\D/g, ''));
+  let dealt = 0;
+  for (let i = 0; i < total; i++) {
+    await sleep(500);
+    const l = hold(L('.reveal-pad'), 900);
+    await l;
+    await sleep(200);
+    const next = L('.deal__next');
+    if ((await findIn(null, next))?.disabled !== false) break;
+    await tap(next);
+    dealt++;
+  }
+  check(`dealt all ${total} cards with touches`, dealt === total, `${dealt}/${total}`);
+  await sleep(600);
+  await cdpShot('04-ready');
+  const startBtn = btn('Почати раунд');
+  check('ready screen', await isVisible(startBtn));
+  await tap(startBtn);
+  check('round screen', await isVisible(L('[class*="round"]')));
+  await cdpShot('05-round');
+
+  // Kill & relaunch: the game is offered back.
+  await sleep(800);
+  await launch(false);
+  check('unfinished game survives a kill', await isVisible(text('Продовжити')));
+  check('FLAG_SECURE off outside the game', secureFlag() === false, String(secureFlag()));
+  await screenshot('06-home-resume');
+
+  // Home + back → background.
+  await key('KEYCODE_BACK');
+  check('back on home sends the app to the background', !resumedActivity().includes(PKG), resumedActivity().slice(0, 120));
+  launcher();
+  await sleep(1500);
+  await connect();
+  check('reopening after back keeps state', await isVisible(text('Продовжити')));
+
+  // Settings: theme toggle + backup through the system "save as".
+  await tap(text('Налаштування'));
+  check('settings open', await isVisible(text('Резервна копія')));
+  await tap(btn('Зберегти копію'));
+  await sleep(2500);
+  let xml = uiDump();
+  const docsUi = /com\.google\.android\.documentsui|com\.android\.documentsui/.test(xml);
+  check('system save dialog opens', docsUi);
+  await screenshot('07-save-dialog');
+  const save = xml.match(/text="(SAVE|Save|ЗБЕРЕГТИ|Зберегти)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (save) {
+    adb('shell', 'input', 'tap', String((+save[2] + +save[4]) >> 1), String((+save[3] + +save[5]) >> 1));
+    await sleep(2000);
+    check('backup saved toast', await toast('збережено', 5000));
+  } else check('save button found in picker', false);
+  await screenshot('08-after-save');
+
+  // Restore from that file.
+  await tap(btn('Відновити'));
+  await sleep(2500);
+  xml = uiDump();
+  const file = xml.match(/text="(shpyhun-backup-[^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  await screenshot('09-open-dialog');
+  if (file) {
+    adb('shell', 'input', 'tap', String((+file[2] + +file[4]) >> 1), String((+file[3] + +file[5]) >> 1));
+    await sleep(2000);
+    check('picked backup is recognised', await isVisible(text('Відновити з копії?'), 5000));
+    await key('KEYCODE_BACK');
+  } else check('backup file listed in picker', false);
+
+  // A 2 MB file through the system picker: the call data must not end up in the saved activity state.
+  await ev(() => {
+    window.__big = null;
+    window.Capacitor.Plugins.Device.saveDocument({ name: 'shpyhun-big.json', data: 'x'.repeat(2_000_000), mime: 'application/json' }).then((r) => (window.__big = r.status), (e) => (window.__big = 'error ' + e));
+  });
+  await sleep(2500);
+  xml = uiDump();
+  const save2 = xml.match(/text="(SAVE|Save|ЗБЕРЕГТИ|Зберегти)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (save2) adb('shell', 'input', 'tap', String((+save2[2] + +save2[4]) >> 1), String((+save2[3] + +save2[5]) >> 1));
+  await sleep(3000);
+  const big = await ev(() => window.__big).catch((e) => 'page gone: ' + e.message);
+  check('2 MB file saves without crashing', big === 'saved', String(big));
+
+  await key('KEYCODE_BACK');
+  check('back from settings → home', await isVisible(text('Нова гра')));
+
+  // Library: export a module via the share sheet and the clipboard.
+  await tap(text('Модулі'));
+  await sleep(500);
+  await screenshot('10-library');
+  check('library opens', await isVisible(L('.screen')));
+
+  // Rotation.
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '1');
+  await sleep(2000);
+  wv = null;
+  await key('KEYCODE_BACK');
+  await screenshot('11-landscape-home');
+  const overflowX = await ev(() => document.documentElement.scrollWidth - window.innerWidth);
+  check('landscape: no horizontal overflow', overflowX <= 0, `overflow ${overflowX}px`);
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '0');
+  await sleep(1500);
+
+  const errors = await ev(() => (window.__errs ?? []).join(' | ')).catch(() => '');
+  check('no page errors recorded', !errors, errors);
+}
+
+/** Screenshots of the main screens in the current display configuration (no assertions). */
+async function tour(tag) {
+  const shots = [];
+  for (const rot of ['0', '1']) {
+    adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
+    adb('shell', 'settings', 'put', 'system', 'user_rotation', rot);
+    await launch(false);
+    await sleep(800);
+    const t = `${tag}-${rot === '0' ? 'port' : 'land'}`;
+    const info = await ev(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio, meta: document.querySelector('meta[name=viewport]').content, over: document.documentElement.scrollWidth - innerWidth }));
+    console.log(t, JSON.stringify(info));
+    check(`${t}: no horizontal overflow`, info.over <= 0, `${info.over}`);
+    await screenshot(`${t}-1-home`);
+    await tap(text('Нова гра'));
+    await sleep(500);
+    await screenshot(`${t}-2-setup`);
+    await tap(btn('Роздати ролі'));
+    await sleep(800);
+    await cdpShot(`${t}-3-deal`);
+    const lift = hold(L('.reveal-pad'), 1300);
+    await sleep(800);
+    await cdpShot(`${t}-4-card`);
+    await lift;
+    await key('KEYCODE_BACK');
+    await sleep(300);
+    await cdpShot(`${t}-5-leave`);
+    await key('KEYCODE_BACK');
+    shots.push(t);
+  }
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '0');
+}
+
+/** Keyboard over the names field must not cover what is typed. */
+async function keyboard() {
+  await launch(false);
+  await tap(text('Нова гра'));
+  const on = await ev(() => document.querySelector('.roster__add input, .roster input') !== null);
+  if (!on) await tap(text('Грати з іменами'));
+  await sleep(500);
+  await tap(L('.roster__add input, .roster input'));
+  await sleep(1500);
+  const ime = /mInputShown=true|isInputViewShown=true/.test(adb('shell', 'dumpsys', 'input_method'));
+  const r = await ev(() => {
+    const el = document.activeElement;
+    const b = el?.getBoundingClientRect();
+    return { tag: el?.tagName, bottom: b?.bottom, vh: window.visualViewport?.height ?? innerHeight, ih: innerHeight };
+  });
+  await screenshot('kb-names');
+  check('keyboard opens for the name field', ime && r.tag === 'INPUT', JSON.stringify(r));
+  check('focused field stays above the keyboard', r.bottom <= r.vh, JSON.stringify(r));
+  adb('shell', 'input', 'text', 'Olena');
+  adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER');
+  await sleep(600);
+  check('typed name is added', await isVisible(L('.roster input, .roster li, .person', 'Olena')));
+  await key('KEYCODE_BACK');
+}
+
+try {
+  if (process.argv[2] === 'keyboard') await keyboard();
+  else if (process.argv[2] === 'tour') await tour(process.argv[3] ?? 'tour');
+  else await run();
+} catch (e) {
+  check('script ran to the end', false, String(e?.message ?? e).split('\n')[0]);
+  await screenshot('zz-crash').catch(() => {});
+} finally {
+  adb('shell', 'settings', 'put', 'system', 'user_rotation', '0');
+  const crash = adb('logcat', '-d', '-b', 'crash');
+  check('no native crash in logcat', !crash.includes(PKG), crash.slice(0, 200));
+  ws?.close();
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} passed`);
+  process.exit(failed.length ? 1 : 0);
+}

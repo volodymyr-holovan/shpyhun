@@ -1,0 +1,82 @@
+/*
+ * «Нічний плакат» tokens. The app is a poster screen-printed in two inks on one stock:
+ * night = cream ink on black stock, day = black ink on cream stock. Fluoro orange is the
+ * one spot ink and only ever means "act here".
+ *
+ * Game screens (data-stage="dark", and <html class="stage-dark"> while one is up) are
+ * always night stock, in both themes: a white card in a dark room lights up a face.
+ */
+
+:root {
+  --face-poster: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --face-text: 'Geologica Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --face-dots: 'Handjet Digits', 'Sofia Sans Extra Condensed Variable', monospace;
+
+  --col: 480px;          /* the app column, centred on the wall */
+  --pad: 20px;           /* the poster margin */
+  --rule: 1px;           /* hairline */
+  --rule-bold: 2px;      /* structural ink rule */
+  --cut: 2px;            /* corner radius: paper is cut, not rounded */
+  --bar-h: 64px;         /* primary action height */
+  --tap: 48px;           /* smallest target */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --topbar-h: 60px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --halftone-cell: 6px;
+}
+
+@media (max-width: 359px) {
+  :root {
+    --pad: 16px;
+  }
+}
+
+/* NIGHT: cream ink on black stock. Also the forced stage for game screens. */
+:root,
+:root[data-theme='dark'],
+:root.stage-dark,
+[data-stage='dark'] {
+  --stock: #17130f;       /* poster stock / the ground (grain keeps the mean here) */
+  --wall: #0f0c0a;        /* the wall around the column on wide screens */
+  --lift: #221d18;        /* pressed rows, the toast scrim */
+  --ink: #eae2cf;         /* cream printing ink, 14.3:1 on stock */
+  --ink-half: #a89e8c;    /* half-tone ink: secondary text and control borders, 7:1 */
+  --hairline: #3e372e;    /* decorative rules only (1.6:1) — never a control border */
+  --redact: #3a332b;      /* redaction bars on the hand-over screen */
+  --fluoro: #ff5b14;      /* the spot ink: act here */
+  --fluoro-press: #e24a08;
+  --on-fluoro: #17130f;   /* type overprinted on fluoro, 5.9:1 */
+  --focus: #ff5b14;       /* focus ring: fluoro at night */
+  --scrim: rgba(8, 6, 4, 0.74);
+  --text-wght: 450;       /* text is a touch heavier at night */
+  --bg: #17130f;          /* read by theme.ts for the browser bar colour */
+  --grain: url('../assets/grain/night.png');
+  color-scheme: dark;
+}
+
+/* Game screens: flat night stock, no grain (the stock must measure what the token says). */
+:root.stage-dark,
+[data-stage='dark'] {
+  --grain: none;
+}
+
+/* DAY: black ink on cream stock. */
+:root[data-theme='light']:not(.stage-dark) {
+  --stock: #ece5d3;
+  --wall: #ddd4bf;
+  --lift: #e1d8c3;
+  --ink: #1a1611;
+  --ink-half: #5b5247;    /* 6:1 on stock */
+  --hairline: #c3b9a4;
+  --redact: #c9bfa9;
+  --fluoro: #ff5b14;      /* fills only: fluoro on cream is 2.5:1, never text */
+  --fluoro-press: #e24a08;
+  --on-fluoro: #1a1611;
+  --focus: #1a1611;       /* ink ring by day: fluoro fails 3:1 on cream */
+  --scrim: rgba(26, 22, 17, 0.5);
+  --text-wght: 400;
+  --bg: #ece5d3;
+  --grain: url('../assets/grain/day.png');
+  color-scheme: light;
+}

@@ -1,0 +1,75 @@
+import { defineConfig, type Plugin } from 'vite';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * Emits sw.js with a precache list of every built asset and a content hash as
+ * the cache version, so each deploy gets a fresh cache and old ones are dropped.
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: 'shpyhun-sw',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
+      const assets = ['./', ...files.map((f) => './' + f)];
+      const hash = createHash('sha256');
+      for (const f of files.sort()) {
+        const item = bundle[f]!;
+        hash.update(f);
+        hash.update(item.type === 'chunk' ? item.code : typeof item.source === 'string' ? item.source : Buffer.from(item.source));
+      }
+      const version = hash.digest('hex').slice(0, 12);
+      const template = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
+      const code = template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: code });
+    },
+  };
+}
+
+/** Strict CSP for the production build only (dev server needs inline HMR). */
+function csp(): Plugin {
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
+  return {
+    name: 'shpyhun-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+    },
+  };
+}
+
+const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8')) as { version: string };
+
+export default defineConfig({
+  base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
+  build: {
+    target: ['es2020', 'safari14', 'chrome87', 'firefox78'],
+    cssTarget: ['safari14', 'chrome87'],
+    assetsInlineLimit: 0,
+    modulePreload: { polyfill: false },
+    reportCompressedSize: true,
+  },
+  plugins: [serviceWorker(), csp()],
+  server: { port: 5173, strictPort: true },
+  preview: { port: 4173, strictPort: true },
+  test: {
+    include: ['tests/unit/**/*.test.ts'],
+    environment: 'node',
+  },
+} as never);

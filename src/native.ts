@@ -1,0 +1,168 @@
+/**
+ * The Android app shell. Loaded with a dynamic import only inside Capacitor, so the
+ * web build never downloads it. Everything here degrades to the web behaviour on error.
+ */
+import { effect } from '@preact/signals';
+import { registerPlugin, SystemBars, SystemBarsStyle, type PluginListenerHandle } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Share } from '@capacitor/share';
+import { decodeText, installNative, type PickResult, type SaveResult } from './platform';
+import { route, systemBack } from './ui/nav';
+import { flush } from './state/storage';
+import { setScaleSource, type WindowSize } from './ui/scale';
+import { installUpdater, onAppResume, type UpdaterBackend } from './update';
+
+type WindowInfo = WindowSize;
+
+interface DevicePlugin {
+  setSecure(o: { on: boolean }): Promise<void>;
+  setKeepAwake(o: { on: boolean }): Promise<void>;
+  vibrate(o: { pattern: number[] }): Promise<void>;
+  saveDocument(o: { name: string; data: string; mime: string }): Promise<{ status: SaveResult }>;
+  openDocument(): Promise<{ status: 'ok' | 'cancelled' | 'too-big' | 'unreadable'; name?: string; base64?: string }>;
+  getWindow(): Promise<WindowInfo>;
+  setWindowColor(o: { color: string }): Promise<void>;
+  addListener(event: 'window', fn: (w: WindowInfo) => void): Promise<PluginListenerHandle>;
+}
+
+const Device = registerPlugin<DevicePlugin>('Device');
+
+interface UpdaterPlugin {
+  current(): Promise<{ version: string; code: number }>;
+  check(): Promise<{ status: 'ok' | 'none'; tag?: string; notes?: string; apkUrl?: string; apkSize?: number }>;
+  download(o: { url: string }): Promise<{ status: 'ready' | 'failed' | 'busy' }>;
+  install(o: { ask: boolean }): Promise<{ status: 'installing' | 'permission' | 'invalid' | 'missing' }>;
+  cleanup(): Promise<void>;
+  addListener(event: 'progress', fn: (p: { loaded: number; total: number }) => void): Promise<PluginListenerHandle>;
+}
+
+const Updater = registerPlugin<UpdaterPlugin>('Updater');
+
+const updater: UpdaterBackend = {
+  async current() {
+    return (await Updater.current()).version;
+  },
+  async latest() {
+    const r = await Updater.check();
+    if (r.status !== 'ok' || !r.tag || !r.apkUrl) return null;
+    return { version: r.tag.replace(/^v/, ''), url: r.apkUrl, size: r.apkSize ?? 0, notes: r.notes ?? '' };
+  },
+  async download(url, onProgress) {
+    const h = await Updater.addListener('progress', (p) => onProgress(p.loaded, p.total));
+    try {
+      return (await Updater.download({ url })).status === 'ready';
+    } finally {
+      void h.remove();
+    }
+  },
+  async install(ask) {
+    return (await Updater.install({ ask })).status;
+  },
+  async cleanup() {
+    await Updater.cleanup();
+  },
+};
+/** Night stock: game screens are always on it (tokens.css). */
+const NIGHT = '#17130f';
+
+function base64ToBuffer(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+const quiet = (p: Promise<unknown>) => void p.catch(() => {});
+
+export async function initNative(): Promise<void> {
+  installNative({
+    async shareText(title, text) {
+      try {
+        await Share.share({ title, text, dialogTitle: title });
+        return 'shared';
+      } catch (e) {
+        // The plugin rejects with "Share canceled" when the sheet is dismissed.
+        return /cancel/i.test(String((e as Error)?.message ?? e)) ? 'cancelled' : 'failed';
+      }
+    },
+    async saveFile(name, data, mime) {
+      const r = await Device.saveDocument({ name, data, mime });
+      return r.status;
+    },
+    async pickFile(): Promise<PickResult> {
+      const r = await Device.openDocument();
+      if (r.status === 'ok' && typeof r.base64 === 'string') {
+        return { ok: true, name: r.name ?? 'file', text: decodeText(base64ToBuffer(r.base64)) };
+      }
+      return { ok: false, reason: r.status === 'ok' ? 'unreadable' : r.status };
+    },
+    vibrate(pattern) {
+      quiet(Device.vibrate({ pattern }));
+    },
+    setKeepAwake(on) {
+      quiet(Device.setKeepAwake({ on }));
+    },
+  });
+
+  // Hardware / gesture back: close a sheet, step back a screen, or ask before leaving a game.
+  // On the home screen the app goes to the background, like every Android app's root screen.
+  quiet(
+    App.addListener('backButton', () => {
+      if (!systemBack()) quiet(App.minimizeApp());
+    }),
+  );
+
+  quiet(App.addListener('resume', () => onAppResume()));
+
+  // Leaving the app: hide any open role at once and save. The recents preview is blank anyway (FLAG_SECURE below).
+  quiet(
+    App.addListener('pause', () => {
+      document.documentElement.classList.remove('role-open');
+      window.dispatchEvent(new Event('blur'));
+      flush();
+    }),
+  );
+
+  // Roles on screen must never end up in a screenshot, a screen recording or the recents preview.
+  let secure: boolean | null = null;
+  effect(() => {
+    const on = route.value.name === 'game';
+    if (on === secure) return;
+    secure = on;
+    quiet(Device.setSecure({ on }));
+  });
+
+  // Status/navigation bar icons follow the stock colour under them (game screens are always night).
+  let barsDark: boolean | null = null;
+  let barsColor = '';
+  const syncBars = () => {
+    const root = document.documentElement;
+    const dark = root.dataset['theme'] === 'dark' || root.classList.contains('stage-dark');
+    if (dark !== barsDark) {
+      barsDark = dark;
+      quiet(SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }));
+    }
+    const color = root.classList.contains('stage-dark') ? NIGHT : getComputedStyle(root).getPropertyValue('--bg').trim();
+    if (/^#[0-9a-f]{6}$/i.test(color) && color !== barsColor) {
+      barsColor = color;
+      quiet(Device.setWindowColor({ color }));
+    }
+  };
+  syncBars();
+  new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+
+  // Updates from GitHub: never blocks the start (network runs in the background).
+  void installUpdater(updater).catch(() => {});
+
+  // A window left awake by a previous page load (reload mid-round) must not stay awake forever.
+  quiet(Device.setKeepAwake({ on: false }));
+
+  try {
+    // Never let a silent bridge hold the app on the splash screen.
+    const w = await Promise.race([Device.getWindow(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 1500))]);
+    setScaleSource(w);
+    quiet(Device.addListener('window', (w) => setScaleSource(w)));
+  } catch {
+    /* phone layout at 1:1 */
+  }
+}
