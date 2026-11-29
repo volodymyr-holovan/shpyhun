@@ -51,12 +51,13 @@ import {
 } from '../../state/store';
 import { flush as flushStorage } from '../../../../core/state/storage';
 import { LIMITS, uniqueName, type ModuleData } from '../../logic/modules';
-import { cleanLine, countLabel, dedupeKey, FORMS, plural } from '../../../../core/logic/text';
+import { cleanLine, dedupeKey } from '../../../../core/logic/text';
+import { t, tn } from '../../../../core/i18n';
 import { sortUk } from '../../logic/pool';
 import { Button, Dialog, IconButton, Screen, Sheet, TopBar, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
 import { goBack } from '../../../../core/ui/nav';
-import { cleanItem, fmtNum, noRoomText, PasteSheet, PUNCT_ONLY, roomFor } from './PasteSheet';
+import { cleanItem, fmtNum, noRoomText, PasteSheet, punctOnlyText, roomFor } from './PasteSheet';
 import { ExportSheet } from './ExportSheet';
 
 /* ───────────────────────── Shared with Library / BuiltinView ───────────────────────── */
@@ -71,9 +72,9 @@ export function markFresh(id: string): void {
 /** Why createModule / duplicateModule returned null. */
 export function noNewModuleText(): string {
   if (userModules.value.length >= LIMITS.modules) {
-    return `Можна мати щонайбільше ${fmtNum(LIMITS.modules)} власних модулів. Видаліть непотрібні, щоб створити новий.`;
+    return t('spy.library.editor.noNewModuleCount', { max: fmtNum(LIMITS.modules) });
   }
-  return `У ваших модулях разом уже ${fmtNum(LIMITS.totalLocations)} локацій — це максимум. Видаліть зайві, щоб створити новий.`;
+  return t('spy.library.editor.noNewModuleTotal', { max: fmtNum(LIMITS.totalLocations) });
 }
 
 const cps = (s: string) => Array.from(s).length;
@@ -189,7 +190,7 @@ function MetaFields({ m, save, autoFocus }: { m: UserModule; save: Autosave; aut
     <div class="ed-meta">
       <div class="ed-field">
         <label class="ed-field__label" for={`ed-name-${m.id}`}>
-          Назва
+          {t('spy.library.editor.nameLabel')}
         </label>
         <input
           id={`ed-name-${m.id}`}
@@ -198,7 +199,7 @@ function MetaFields({ m, save, autoFocus }: { m: UserModule; save: Autosave; aut
           type="text"
           value={name}
           maxLength={LIMITS.moduleName}
-          placeholder="Наприклад, Наша кухня"
+          placeholder={t('spy.library.editor.namePlaceholder')}
           autocomplete="off"
           autocapitalize="sentences"
           spellcheck
@@ -218,13 +219,13 @@ function MetaFields({ m, save, autoFocus }: { m: UserModule; save: Autosave; aut
             {nameLen}/{LIMITS.moduleName}
           </span>
         )}
-        {clash && <p class="ed-field__hint">Така назва вже є — збережемо як «{uniqueName(cleaned, others)}».</p>}
-        {name.trim() === '' && <p class="ed-field__hint">Без назви не можна — лишимо попередню.</p>}
+        {clash && <p class="ed-field__hint">{t('spy.library.editor.nameClash', { name: uniqueName(cleaned, others) })}</p>}
+        {name.trim() === '' && <p class="ed-field__hint">{t('spy.library.editor.nameEmpty')}</p>}
       </div>
 
       <div class="ed-field">
         <label class="ed-field__label" for={`ed-desc-${m.id}`}>
-          Опис
+          {t('spy.library.editor.descLabel')}
         </label>
         <input
           id={`ed-desc-${m.id}`}
@@ -232,7 +233,7 @@ function MetaFields({ m, save, autoFocus }: { m: UserModule; save: Autosave; aut
           type="text"
           value={desc}
           maxLength={LIMITS.description}
-          placeholder="Необов’язково: про що цей модуль"
+          placeholder={t('spy.library.editor.descPlaceholder')}
           autocomplete="off"
           autocapitalize="sentences"
           spellcheck
@@ -266,7 +267,7 @@ function restoreLocation(id: string, text: string, index: number): void {
   const key = dedupeKey(text);
   if (cur.locations.some((l) => dedupeKey(l) === key)) return;
   if (roomFor(cur) <= 0) {
-    toast(`Не вдалося повернути «${text}»: ${noRoomText(cur)}`);
+    toast(t('spy.library.editor.restoreFailed', { text, reason: noRoomText(cur) }));
     return;
   }
   const next = cur.locations.slice();
@@ -304,13 +305,13 @@ function AddField({ id, onDuplicate }: { id: string; onDuplicate: (key: string) 
     if (!cur) return;
     const item = cleanItem(raw);
     if (!item) {
-      setMsg({ text: PUNCT_ONLY, error: true });
+      setMsg({ text: punctOnlyText(), error: true });
       return;
     }
     const key = dedupeKey(item);
     const existing = cur.locations.find((l) => dedupeKey(l) === key);
     if (existing !== undefined) {
-      setMsg({ text: `Така локація вже є: «${existing}».`, error: true });
+      setMsg({ text: t('spy.library.editor.addDuplicate', { text: existing }), error: true });
       onDuplicate(key);
       return;
     }
@@ -321,7 +322,7 @@ function AddField({ id, onDuplicate }: { id: string; onDuplicate: (key: string) 
     // New items go on top, right under the field, so the user sees them land.
     updateModule(id, { locations: [item, ...cur.locations] });
     setValue('');
-    setMsg(item !== cleanLine(raw, LIMITS.location) ? { text: `Додано як «${item}».`, error: false } : null);
+    setMsg(item !== cleanLine(raw, LIMITS.location) ? { text: t('spy.library.editor.addedAs', { text: item }), error: false } : null);
   };
 
   const len = cps(value);
@@ -334,8 +335,8 @@ function AddField({ id, onDuplicate }: { id: string; onDuplicate: (key: string) 
           type="text"
           value={value}
           maxLength={LIMITS.location}
-          placeholder="Нова локація"
-          aria-label="Нова локація"
+          placeholder={t('spy.library.editor.addPlaceholder')}
+          aria-label={t('spy.library.editor.addPlaceholder')}
           autocomplete="off"
           autocapitalize="sentences"
           spellcheck
@@ -352,7 +353,7 @@ function AddField({ id, onDuplicate }: { id: string; onDuplicate: (key: string) 
             }
           }}
         />
-        <button type="button" class="ed-add__btn" aria-label="Додати" title="Додати" onMouseDown={stopMouseFocus} onClick={add}>
+        <button type="button" class="ed-add__btn" aria-label={t('spy.library.editor.add')} title={t('spy.library.editor.add')} onMouseDown={stopMouseFocus} onClick={add}>
           <Icon name="plus" />
         </button>
       </div>
@@ -399,7 +400,7 @@ function EditRow({
         type="text"
         value={draft}
         maxLength={LIMITS.location}
-        aria-label={`Змінити «${text}»`}
+        aria-label={t('spy.library.editor.editRow', { text })}
         aria-invalid={error ? 'true' : undefined}
         autocomplete="off"
         autocapitalize="sentences"
@@ -424,7 +425,7 @@ function EditRow({
           {len}/{LIMITS.location}
         </span>
       )}
-      <IconButton icon="trash" label={`Видалити «${text}»`} class="ed-row__del" onMouseDown={stopMouseFocus} onClick={onDelete} />
+      <IconButton icon="trash" label={t('spy.library.editor.deleteRow', { text })} class="ed-row__del" onMouseDown={stopMouseFocus} onClick={onDelete} />
       {error && (
         <p class="ed-row__err" role="alert">
           {error}
@@ -492,7 +493,7 @@ function LocList({ id, locations }: { id: string; locations: readonly string[] }
   const removeAt = (cur: UserModule, idx: number) => {
     const text = cur.locations[idx]!;
     updateModule(id, { locations: cur.locations.filter((_, i) => i !== idx) });
-    toast(`Видалено «${text}»`, { label: 'Скасувати', run: () => restoreLocation(id, text, idx) });
+    toast(t('spy.library.editor.rowDeleted', { text }), { label: t('core.common.cancel'), run: () => restoreLocation(id, text, idx) });
   };
 
   const removeByKey = (key: string) => {
@@ -519,12 +520,12 @@ function LocList({ id, locations }: { id: string; locations: readonly string[] }
     }
     const item = cleanItem(raw);
     if (!item) {
-      setError(PUNCT_ONLY);
+      setError(punctOnlyText());
       return;
     }
     const k = dedupeKey(item);
     if (k !== key && cur.locations.some((l, i) => i !== idx && dedupeKey(l) === k)) {
-      setError('Така локація вже є');
+      setError(t('spy.library.editor.rowDuplicate'));
       return;
     }
     stopEdit();
@@ -558,7 +559,7 @@ function LocList({ id, locations }: { id: string; locations: readonly string[] }
       />
       <AddField id={id} onDuplicate={flash} />
       {locations.length === 0 ? (
-        <p class="ed-empty">Поки що порожньо. Додавайте локації по одній у поле вище або вставте готовий список.</p>
+        <p class="ed-empty">{t('spy.library.editor.empty')}</p>
       ) : (
         <ul class="ed-list">
           {locations.map((text, i) => {
@@ -571,7 +572,7 @@ function LocList({ id, locations }: { id: string; locations: readonly string[] }
                 <button type="button" class="ed-row__text" dir="auto" onClick={() => startEdit(key)}>
                   {text}
                 </button>
-                <IconButton icon="trash" label={`Видалити «${text}»`} class="ed-row__del" onClick={() => removeByKey(key)} />
+                <IconButton icon="trash" label={t('spy.library.editor.deleteRow', { text })} class="ed-row__del" onClick={() => removeByKey(key)} />
               </li>
             );
           })}
@@ -600,7 +601,7 @@ export function Editor({ id }: { id: string }) {
       const cur = getUserModule(id);
       if (cur && cur.locations.length === 0 && !cur.description && cur.updatedAt === cur.createdAt) {
         removeModules([id]);
-        toast('Порожній модуль не збережено.');
+        toast(t('spy.library.editor.emptyDropped'));
       }
     },
     [id, save],
@@ -618,12 +619,12 @@ export function Editor({ id }: { id: string }) {
     if (!cur || cur.locations.length < 2) return;
     const sorted = sortUk(cur.locations);
     if (sorted.every((l, i) => l === cur.locations[i])) {
-      toast('Уже за абеткою.');
+      toast(t('spy.library.editor.alreadySorted'));
       return;
     }
     const prev = cur.locations;
     updateModule(id, { locations: sorted });
-    toast('Відсортовано за абеткою', { label: 'Скасувати', run: () => restoreOrder(id, prev) });
+    toast(t('spy.library.editor.sorted'), { label: t('core.common.cancel'), run: () => restoreOrder(id, prev) });
   };
 
   const doDelete = () => {
@@ -632,7 +633,7 @@ export function Editor({ id }: { id: string }) {
     freshIds.delete(id);
     const snap = deleteModule(id);
     if (!snap) return;
-    toast(`Модуль «${snap.name}» видалено`, { label: 'Скасувати', run: () => undoDelete(snap) });
+    toast(t('spy.library.editor.moduleDeleted', { name: snap.name }), { label: t('core.common.cancel'), run: () => undoDelete(snap) });
     goBack();
   };
 
@@ -645,9 +646,9 @@ export function Editor({ id }: { id: string }) {
 
   return (
     <Screen name="module">
-      <TopBar title="Ваш модуль">
-        <IconButton icon="share" label="Поділитися" onClick={() => setExportOpen(true)} />
-        <IconButton icon="more" label="Ще дії" onClick={() => setMenuOpen(true)} />
+      <TopBar title={t('spy.library.editor.title')}>
+        <IconButton icon="share" label={t('spy.library.editor.share')} onClick={() => setExportOpen(true)} />
+        <IconButton icon="more" label={t('spy.library.editor.moreActions')} onClick={() => setMenuOpen(true)} />
       </TopBar>
 
       <div class="ed">
@@ -655,40 +656,44 @@ export function Editor({ id }: { id: string }) {
 
         <div class="ed-tools">
           <Button kind="ghost" icon="list" onClick={() => setPasteOpen(true)}>
-            Вставити списком
+            {t('spy.library.editor.pasteList')}
           </Button>
-          <Button kind="ghost" icon="sort" disabled={n < 2} onClick={sortAz} aria-label="Сортувати за абеткою">
-            А–Я
+          <Button kind="ghost" icon="sort" disabled={n < 2} onClick={sortAz} aria-label={t('spy.library.editor.sortAria')}>
+            {t('spy.library.editor.sortShort')}
           </Button>
           <Button kind="ghost" icon="share" onClick={() => setExportOpen(true)}>
-            Поділитися
+            {t('spy.library.editor.share')}
           </Button>
         </div>
 
         <p class="ed-summary" aria-live="polite">
-          {countLabel(n, FORMS.location)}
-          {n >= LIMITS.locationsPerModule ? ' — це максимум для модуля' : ''}
+          {n >= LIMITS.locationsPerModule
+            ? t('spy.library.editor.summaryAtMax', { count: tn('core.units.location', n) })
+            : tn('core.units.location', n)}
         </p>
-        {n === 1 && <p class="ed-note ed-note--warn">Для гри потрібно щонайменше дві локації.</p>}
+        {n === 1 && <p class="ed-note ed-note--warn">{t('spy.library.editor.noteOne')}</p>}
         {n >= 2 && n < 8 && (
-          <p class="ed-note">Поки що менше восьми — шпигуну буде легко вгадати. Додайте ще або грайте разом з іншими модулями.</p>
+          <p class="ed-note">{t('spy.library.editor.noteFew')}</p>
         )}
         {totalRoom <= 0 ? (
           <p class="ed-note ed-note--warn">
-            У ваших модулях разом уже {fmtNum(LIMITS.totalLocations)} {plural(LIMITS.totalLocations, FORMS.location)} — це максимум.
+            {t('spy.library.editor.totalFull', {
+              max: fmtNum(LIMITS.totalLocations),
+              unit: tn('core.units.location', LIMITS.totalLocations, { bare: true }),
+            })}
           </p>
         ) : (
-          totalRoom < 200 && <p class="ed-note">Вільних місць на всі ваші модулі: {fmtNum(totalRoom)}.</p>
+          totalRoom < 200 && <p class="ed-note">{t('spy.library.editor.roomLeft', { count: fmtNum(totalRoom) })}</p>
         )}
 
         {list}
       </div>
 
       {menuOpen && (
-        <Sheet open onClose={() => setMenuOpen(false)} title="Модуль">
+        <Sheet open onClose={() => setMenuOpen(false)} title={t('spy.library.editor.menuTitle')}>
           <div class="ed-menu">
             <Button block icon="list" onClick={fromMenu(setPasteOpen)}>
-              Вставити списком
+              {t('spy.library.editor.pasteList')}
             </Button>
             <Button
               block
@@ -699,14 +704,14 @@ export function Editor({ id }: { id: string }) {
                 sortAz();
               }}
             >
-              Сортувати А–Я
+              {t('spy.library.editor.sortMenu')}
             </Button>
             <Button block icon="share" onClick={fromMenu(setExportOpen)}>
-              Поділитися
+              {t('spy.library.editor.share')}
             </Button>
             <div class="ed-menu__danger">
               <Button block kind="danger" icon="trash" onClick={fromMenu(setConfirmDelete)}>
-                Видалити модуль
+                {t('spy.library.editor.deleteModule')}
               </Button>
             </div>
           </div>
@@ -718,16 +723,14 @@ export function Editor({ id }: { id: string }) {
 
       <Dialog
         open={confirmDelete}
-        title={`Видалити модуль «${m.name}»?`}
+        title={t('spy.library.editor.deleteTitle', { name: m.name })}
         onClose={() => setConfirmDelete(false)}
         actions={[
-          { label: 'Видалити', kind: 'danger', onClick: doDelete },
-          { label: 'Не видаляти', kind: 'ghost', onClick: () => setConfirmDelete(false) },
+          { label: t('spy.library.editor.deleteConfirm'), kind: 'danger', onClick: doDelete },
+          { label: t('spy.library.editor.deleteCancel'), kind: 'ghost', onClick: () => setConfirmDelete(false) },
         ]}
       >
-        <p>
-          У ньому {countLabel(n, FORMS.location)}. Ще кілька секунд після видалення його можна буде повернути.
-        </p>
+        <p>{t('spy.library.editor.deleteText', { count: tn('core.units.location', n) })}</p>
       </Dialog>
     </Screen>
   );

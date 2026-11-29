@@ -1,4 +1,6 @@
-# UI review 1 — «Нічний плакат» build
+# UI review 1 — «Нічний плакат» (Night poster) build
+
+> Historical review record (written before the code moved to src/core and src/games/spy).
 
 Reviewed 2026-11-28 against the production build (`vite build` + `vite preview :4180`). I drove the app with Playwright in system Chrome and WebKit, starting from cleared localStorage.
 

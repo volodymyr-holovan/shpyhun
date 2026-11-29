@@ -1,0 +1,80 @@
+# Architecture
+
+Shpyhun is a single-page web app (Vite + Preact + signals + TypeScript) that ships three ways from the same code: as a PWA in browsers, and wrapped by Capacitor as an Android and an iOS app. It is organised as a **core** shared by every game plus one folder per **game**.
+
+```
+src/
+  main.tsx            boot: styles → storage → theme → language → navigation → render
+  app.tsx             app shell: renders the current route (core screen or a game's screen)
+  boot.ts             bootApp() / resetApp(): open storage once, boot settings and every game
+  i18n/catalog.ts     merged message catalog (all namespaces, all languages)
+  sw.js               service-worker template (PWA only; vite.config.ts fills in the asset list)
+  core/
+    i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
+    logic/            random (crypto RNG), text (cleaning, normalising user text)
+    platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates)
+    screens/          app-level screens: Settings, update notice
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts
+    styles/           tokens (colours, type), base, components, fonts
+    ui/               components, icons, nav (screen stack + back handling), theme, device (haptics, sound, wake lock), scale (tablets)
+    assets/           fonts (subset), grain textures
+  games/
+    types.ts          GameDefinition: what a game provides to the shell
+    registry.ts       GAMES list, START_ROUTE, route → game lookup
+    routes.ts         union of every game's route types
+    spy/              the Spy game
+      index.tsx       its GameDefinition
+      routes.ts       spy/home, spy/setup, spy/game, spy/library, spy/module, spy/rules
+      logic/          engine (pure state machine), pool (location pool), modules (parse/import/export)
+      state/store.ts  signals, parsing, persistence, backup
+      screens/        Home, Setup, Rules, game/ (deal, round, reveal), library/ (modules, editor, import/export)
+      styles/         screens, game, library
+      content/uk/     built-in location modules (JSON)
+      i18n/uk/        Ukrainian messages (namespace `spy`)
+android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
+ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
+scripts/              build, release, device tests, asset rendering, content checks
+tests/                unit (Vitest), e2e (Playwright)
+```
+
+## Dependency direction
+
+`core` never imports a game's runtime code, with three deliberate exceptions at the edges: `boot.ts`, `app.tsx` and `core/platform/native.ts` ask the **registry** which game owns a route. Types flow the other way only through `games/routes.ts` (type-only). Games import from `core` freely and never from each other.
+
+## Navigation
+
+`core/ui/nav.ts` keeps a stack of routes (`signal<Route[]>`). Browsers get one extra "trap" history entry while the user is deeper than the root, so the system back gesture is handled in-app; on Android the hardware back button calls `systemBack()` directly. Open sheets and dialogs register as **layers**, and back closes the top layer first. A game can install a **back guard** (for example "leave the round?").
+
+Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) have no prefix. The root route is `START_ROUTE` from the registry: today Spy's home, later the game menu.
+
+## State and storage
+
+- One async key/value backend (`localStorage` in browsers and the WebView). Keys are prefixed `shpyhun.v1.` in storage; code sees them without the prefix.
+- Storage is read **once** at boot (`bootApp`). The core boots `settings`; each game reads its own keys through a `Reader` that parses defensively and keeps unreadable values aside under `corrupt:*` keys instead of losing them.
+- Writes are debounced per key and flushed when the page is hidden (phones kill background apps without warning). The running game is written immediately.
+- Spy predates the multi-game layout, so its keys are unprefixed (`setup`, `roster`, `modules`, `mod:<id>`, `builtinPrefs`, `history`, `game`). **New games must prefix their keys `<gameId>:`.**
+
+## The Spy engine
+
+`games/spy/logic/engine.ts` is a pure state machine (deal → ready → round → reveal) with the clock and random source injected, so every rule is unit-tested. Randomness comes from `crypto.getRandomValues` with rejection sampling. Fairness weights make recent locations and the last spy less likely, never impossible. The public location list is frozen into the game when it is dealt, so a later library edit can't reveal the answer.
+
+## Secrecy model
+
+- The role card exists in the DOM only while `<html>` has the class `role-open`; hiding removes the class synchronously before any re-render, so an OS snapshot taken at that moment shows nothing.
+- Hold-to-reveal needs a deliberate press (150 ms), a hand-over guard (450 ms) ignores taps right after the phone is passed on, and leaving the app or losing focus hides the role.
+- Secret routes are declared by each game (`isSecret`); the native shell blocks screenshots there (Android `FLAG_SECURE`, iOS app-switcher cover and capture detection).
+
+## Platform layer
+
+`core/platform/platform.ts` is the seam between web and native: file save/open, share, copy, vibration, keep-awake. Inside Capacitor, `native.ts` (loaded with a dynamic import only there) installs native implementations backed by the local `Device` plugin (Android Java, iOS Swift, same JS interface) and, on Android, the `Updater` plugin. Tablets get a larger UI by setting the viewport width from the WebView's size (`core/ui/scale.ts`), which keeps viewport units, media queries and touch coordinates consistent.
+
+## Internationalisation
+
+All user-visible text goes through `t()` / `tn()` with type-checked keys; see [I18N.md](I18N.md).
+
+## Builds
+
+- Web: `npm run build` → `dist/` with a strict CSP and a service worker for offline use.
+- Android: `scripts/android-build.sh` → web build, `cap sync`, Gradle (R8-minified, signed release APK ≈ 1 MB).
+- iOS: `npm run ios:sync`, then Xcode on a Mac ([IOS.md](IOS.md)).
+- Version: `package.json` `version` is the single source (Android `versionName`/`versionCode`, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`, the Settings screen).

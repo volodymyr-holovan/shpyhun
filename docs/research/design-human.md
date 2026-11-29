@@ -1,5 +1,7 @@
 # Design research: human-made, not AI-styled (Spyfall, one phone, Ukrainian UI)
 
+> Historical design record (written before the code moved to src/core and src/games/spy).
+
 Researched 2026-11-27. These are practitioner opinions (design blogs, lint catalogs, one data study), not formal research. Font coverage was checked against live Google Fonts and Fontsource metadata.
 
 **The core finding.** A design looks AI-made when it keeps the *defaults*: Tailwind indigo, shadcn/ui left unchanged, Inter, Lucide icons, `rounded-2xl shadow-lg p-6`, centered stacks. Any one of these is fine. Several together read as "nobody decided anything." Adrian Krebs scored 1,590 Show HN sites: 22% used 4+ AI patterns and 32% used 2–3. The fix every source gives is to make deliberate, project-specific choices and to apply "one" strong move rather than ten weak ones. The test: *"I chose this because [reason specific to this game]"*.

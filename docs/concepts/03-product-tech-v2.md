@@ -1,125 +1,130 @@
-# Концепт v2 — продукт, UX, логіка, технології
+# Concept v2: product, UX, logic, technology
 
-Основа: v1 + критика (`critique-product-tech-v1.md`, 61 зауваження) + дослідження (`research/game-ux.md`, `research/design-human.md`). Тут — рішення, за якими будуємо. Візуальна частина — окремо, після порівняння макетів.
+> Historical design record (written before the code moved to src/core and src/games/spy).
 
-## 0. Що змінилось після критики
+Basis: v1 + the critique (`critique-product-tech-v1.md`, 61 remarks) + research (`research/game-ux.md`, `research/design-human.md`). This document holds the decisions we build by. The visual part is separate, after the mockups are compared.
 
-| Було у v1 | Стало у v2 | Чому |
+## 0. What changed after the critique
+
+| In v1 | In v2 | Why |
 |---|---|---|
-| Картка шпигуна й мирного різні | **Один шаблон**: великий рядок + малий рядок, однаковий колір, розмір, вібрація | сусід за 2 м не має відрізнити екрани |
-| Екрани гри за темою системи | Роздача, раунд, розкриття **завжди темні** | біла картка в темній кімнаті світить в обличчя |
-| «Перевірити роль» без сліду | Перевірка — лише утриманням, **публічний лічильник** «Перевіряли: Олена ×1»; можна вимкнути | інакше шпигун тихо підгляне чужу картку |
-| Пропуск останніх N локацій | **М’яка вага** 0,15 для нещодавніх; жодна локація не стає неможливою | жорсткий пропуск дає шпигуну викреслювати варіанти |
-| Шпигунів до ⌊(n−1)/2⌋ | **Авто** за розміром групи, максимум ⌊(n−1)/3⌋ | 2 шпигуни на 5 гравців — гра без шансів |
-| 3–60 гравців | **3–99**, без імен — номери | «компанія будь-якого розміру» |
-| Редагування вбудованих «поверх» | Вбудовані — **лише читання** + вимкнути окремі локації + «Дублювати й редагувати» | оновлення вмісту не губляться |
-| Модулі вибираються у двох місцях | **Лише в підготовці гри**; бібліотека — керування | одне джерело правди |
-| Синхронне сховище | **Асинхронний інтерфейс**, один ключ на модуль | Capacitor Preferences асинхронний |
-| Немає «перероздати» | **«Перероздати»** одним дотиком | хтось підглянув — не треба все спочатку |
-| Таймер стартує одразу | Екран «Усі отримали ролі» → **«Почати раунд»**, пауза, +1 хв | телефон ще не на столі |
-| Системні шрифти (пропозиція критика) | **Власні шрифти лишаємо**, але ≤ 3 сімейства, лише кирилиця+латиниця, ≤ 160 КБ, кешуються офлайн | без характерної типографіки «крутого незвичайного» дизайну не буде |
+| The spy's and the civilian's cards differ | **One template**: a large line + a small line, the same colour, size and vibration | a neighbour 2 m away must not be able to tell the screens apart |
+| Game screens follow the system theme | Deal, round and reveal are **always dark** | a white card in a dark room shines in your face |
+| "Check role" leaves no trace | Checking only by holding, with a **public counter** «Перевіряли: Олена ×1» ("Checked: Olena ×1"); can be turned off | otherwise the spy can quietly peek at someone else's card |
+| Skip the last N locations | A **soft weight** of 0.15 for recent ones; no location ever becomes impossible | a hard skip lets the spy cross options off |
+| Spies up to ⌊(n−1)/2⌋ | **Auto** by group size, maximum ⌊(n−1)/3⌋ | 2 spies among 5 players is a game with no chance |
+| 3–60 players | **3–99**, numbers instead of names when there are no names | "a group of any size" |
+| Editing built-ins "as an overlay" | Built-ins are **read-only** + individual locations can be turned off + «Дублювати й редагувати» ("Duplicate and edit") | content updates are not lost |
+| Modules are selected in two places | **Only in game setup**; the library is for management | a single source of truth |
+| Synchronous storage | **Asynchronous interface**, one key per module | Capacitor Preferences is asynchronous |
+| No "redeal" | **«Перероздати»** ("Redeal") with one tap | someone peeked, so there is no need to start everything over |
+| The timer starts immediately | A «Усі отримали ролі» ("Everyone has their role") screen → **«Почати раунд»** ("Start round"), pause, +1 min | the phone is not on the table yet |
+| System fonts (the critic's proposal) | **We keep custom fonts**, but ≤ 3 families, Cyrillic+Latin only, ≤ 160 KB, cached offline | without distinctive typography there will be no "cool, unusual" design |
 
-## 1. Межі продукту
+## 1. Product scope
 
-Робить: роздає ролі таємно; підготовка гри; таймер і підказки до режиму; публічний список локацій; бібліотека модулів, редактор, імпорт/експорт, резервна копія.
+Does: deals roles in secret; game setup; a timer and hints for the mode; a public list of locations; a module library, editor, import/export, backup.
 
-Не робить (свідомо): рахунок і голосування в застосунку, ролі-професії, онлайн і акаунти, аналітика, сканер QR, правила довші за екран.
+Does not (deliberately): scoring and voting in the app, profession roles, online play and accounts, analytics, a QR scanner, rules longer than one screen.
 
-Підтримка: iOS Safari 15+, Chrome / Android WebView 90+, Firefox 102+, Samsung Internet; ПК-браузери. Ширини 320–1920 px, портрет і ландшафт, збільшений системний шрифт до 200 %.
+Support: iOS Safari 15+, Chrome / Android WebView 90+, Firefox 102+, Samsung Internet; desktop browsers. Widths 320–1920 px, portrait and landscape, enlarged system font up to 200 %.
 
-## 2. Гравці і шпигуни
+## 2. Players and spies
 
-- **Без імен** (за замовчуванням): лічильник 3–99 + швидкі пресети 4 · 6 · 8 · 10 · 15 · 20; на екранах — «Гравець 7».
-- **З іменами**: збережений список компанії з перемикачем «грає сьогодні»; кількість = кількість присутніх (лічильник ховається). Порядок списку = порядок за столом, змінюється кнопками ↑↓. Імена унікальні (дубль отримує « 2»), до 20 символів.
-- **Шпигунів**: «Авто» — 3–8 гравців: 1; 9–14: 2; 15–22: 3; 23–32: 4; далі +1 на кожні 10. Або вручну 1…max(1, ⌊(n−1)/3⌋). Кількість шпигунів показана всім на екрані раунду.
-- **Правила** (згорнутий блок «Додатково» в підготовці, зберігаються з налаштуванням гри):
-  - шпигун бачить тему (діє лише коли вибрано ≥ 2 модулі);
-  - шпигуни знають одне одного (коли їх ≥ 2);
-  - дозволити перевірку ролі під час раунду (так);
-  - локацій у списку раунду: усі / 20 / 30 (випадкова вибірка, що містить справжню локацію; вона й показується як публічний список).
+- **Without names** (the default): a counter from 3 to 99 + quick presets 4 · 6 · 8 · 10 · 15 · 20; screens show «Гравець 7» ("Player 7").
+- **With names**: a saved list of the group with a «грає сьогодні» ("playing today") toggle; the count = the number present (the counter is hidden). The list order = the seating order at the table, changed with the ↑↓ buttons. Names are unique (a duplicate gets « 2» appended), up to 20 characters.
+- **Spies**: «Авто» ("Auto"): 3–8 players: 1; 9–14: 2; 15–22: 3; 23–32: 4; then +1 for every 10. Or manually 1…max(1, ⌊(n−1)/3⌋). The number of spies is shown to everyone on the round screen.
+- **Rules** (a collapsed «Додатково» ("More") block in setup, saved with the game setup):
+  - the spy sees the theme (only applies when ≥ 2 modules are selected);
+  - the spies know each other (when there are ≥ 2 of them);
+  - allow checking your role during the round (yes);
+  - locations in the round list: all / 20 / 30 (a random sample that contains the real location; it is what is shown as the public list).
 
-## 3. Потік гри (чистий автомат станів у `src/game/`)
+## 3. Game flow (a pure state machine in `src/game/`)
 
 ```
 setup → deal(i: pass ⇄ card) → … → ready → round(running | paused | over) → reveal
                 ↘ перероздати / вийти (діалог)
 ```
 
-### Роздача — рівно дві дії на гравця
-1. Екран передачі: «Передай телефон» · величезне ім’я · «3 з 8» · «Решта — не підглядайте».
-2. Унизу — велика **панель утримання**. Утримання ≥ 150 мс показує картку; відпустив — картка зникає миттєво (без згасання). У режимі «дотик» дотик показує/ховає, автоховання через 8 с.
-3. Коли картку бачили ≥ 600 мс сумарно, з’являється кнопка «Далі →» — **в іншому місці й іншого розміру**, ніж панель.
-- Дії — на `click`, не на `pointerdown` (крім панелі); `keydown` з `repeat` ігнорується; на ПК — утримання миші або пробілу.
-- Панель: `touch-action:none`, без виділення тексту, без контекстного меню; `pointercancel`/`lostpointercapture`/`blur` — картка ховається.
-- Картка ховається синхронно (клас на `<html>`) при `visibilitychange`, `pagehide`, `blur`.
-- Лічильник відкриттів на гравця; якщо хтось відкривав більше одного разу — нейтральний рядок на екрані раунду.
-- «Назад» під час роздачі: спершу ховає картку, потім діалог «Продовжити / Перероздати / Вийти з гри».
+(перероздати / вийти (діалог) = redeal / exit (dialog).)
 
-### Картка ролі (один шаблон)
-- Мирний: великий — «Підводний човен», малий — «Пригоди» (назва модуля) або «Локація».
-- Шпигун: великий — «Ти шпигун», малий — «Тема: Пригоди» / «Слухай і вгадуй локацію» / «Інші шпигуни: Олена, Гравець 7».
-- Текст авто-підбирає розмір (мінімум 24 px), переноси `overflow-wrap:anywhere`.
+### Deal: exactly two actions per player
+1. Pass screen: «Передай телефон» ("Pass the phone") · a huge name · «3 з 8» ("3 of 8") · «Решта — не підглядайте» ("Everyone else, no peeking").
+2. At the bottom is a large **hold panel**. Holding for ≥ 150 ms shows the card; let go and the card disappears instantly (no fade). In "tap" mode a tap shows/hides it, with auto-hide after 8 s.
+3. Once the card has been seen for ≥ 600 ms in total, a «Далі →» ("Next →") button appears, **in a different place and at a different size** from the panel.
+- Actions fire on `click`, not on `pointerdown` (except the panel); `keydown` with `repeat` is ignored; on desktop, hold the mouse button or the space bar.
+- Panel: `touch-action:none`, no text selection, no context menu; `pointercancel`/`lostpointercapture`/`blur` hide the card.
+- The card is hidden synchronously (a class on `<html>`) on `visibilitychange`, `pagehide`, `blur`.
+- A per-player counter of reveals; if someone opened it more than once, a neutral line appears on the round screen.
+- "Back" during the deal: first hides the card, then a dialog «Продовжити / Перероздати / Вийти з гри» ("Continue / Redeal / Exit the game").
 
-### Готовність
-«Усі отримали ролі. Покладіть телефон у центр.» → «Почати раунд» (вмикає звук на iOS, стартує таймер).
+### Role card (one template)
+- Civilian: large: «Підводний човен» ("Submarine"), small: «Пригоди» ("Adventures", the module name) or «Локація» ("Location").
+- Spy: large: «Ти шпигун» ("You are the spy"), small: «Тема: Пригоди» ("Theme: Adventures") / «Слухай і вгадуй локацію» ("Listen and guess the location") / «Інші шпигуни: Олена, Гравець 7» ("Other spies: Olena, Player 7").
+- The text sizes itself automatically (minimum 24 px), wrapping with `overflow-wrap:anywhere`.
 
-### Раунд
-- Асоціації: «Починає Олена, далі — за годинниковою стрілкою», «Кожен — одне слово. Після 1–2 кіл — обговорення і голосування». Без лічильника кіл.
-- Питання: «Перше питання ставить Олена», «Не можна питати того, хто щойно питав тебе».
-- Таймер (якщо ввімкнено) на пів екрана; пауза, +1 хв; закінчення — повноекранне «Час вийшов» + звук + вібрація.
-- Кнопки: «Локації» (публічний список, А–Я за українською абеткою, пошук, без жодних позначок), «Моя роль» (вибрати себе → утримати; лічильник публічний), меню «Перероздати», **«Завершити раунд» — утриманням 1 с**.
-- «Шпигунів: 2» видно завжди.
+### Ready
+«Усі отримали ролі. Покладіть телефон у центр.» ("Everyone has their role. Put the phone in the middle.") → «Почати раунд» ("Start round"; enables sound on iOS, starts the timer).
 
-### Розкриття
-Локація + модуль, шпигун(и). «Ще раунд» (ті самі налаштування, одразу роздача), «Змінити гру», «На головну».
+### Round
+- Associations: «Починає Олена, далі — за годинниковою стрілкою» ("Olena starts, then clockwise"), «Кожен — одне слово. Після 1–2 кіл — обговорення і голосування» ("One word each. After 1–2 laps, discussion and a vote"). No lap counter.
+- Questions: «Перше питання ставить Олена» ("Olena asks the first question"), «Не можна питати того, хто щойно питав тебе» ("You can't ask the person who just asked you").
+- The timer (if enabled) takes up half the screen; pause, +1 min; when it ends, a full-screen «Час вийшов» ("Time's up") + sound + vibration.
+- Buttons: «Локації» ("Locations": a public list, A–Z by the Ukrainian alphabet, search, with no markings at all), «Моя роль» ("My role": pick yourself, then hold; the counter is public), a «Перероздати» ("Redeal") menu item, **«Завершити раунд» ("End round"), by holding for 1 s**.
+- «Шпигунів: 2» ("Spies: 2") is always visible.
 
-### Справедливість випадковості
-- Локація: рівномірно серед пулу; нещодавні (половина пулу за історією) мають вагу 0,15.
-- Шпигуни: м’яка вага 0,5, якщо гравець був шпигуном минулого раунду, 0,25 — два раунди поспіль (скарги «я весь час шпигун» — найчастіші після реклами). Це згадано в правилах.
-- Той, хто починає: вага 0,3 для торішнього… тобто минулого стартера (ролей не стосується).
-- Генератор і годинник передаються в автомат — у тестах детерміновані.
+### Reveal
+The location + module, the spy (or spies). «Ще раунд» ("Another round": the same settings, straight to the deal), «Змінити гру» ("Change game"), «На головну» ("To home").
 
-### Відновлення
-Сесія записується після кожного переходу. Після перезавантаження: той самий етап, але ніколи не відкрита картка. На головній — «Продовжити гру (роздача 5 з 8)» / «Продовжити раунд (3:12)». Сесія старша за 12 год — пропонуємо почати нову.
+### Fairness of randomness
+- Location: uniform across the pool; recent ones (half of the pool, by history) have a weight of 0.15.
+- Spies: a soft weight of 0.5 if the player was the spy in the previous round, 0.25 if two rounds in a row (complaints of "I'm always the spy" are the most common after ads). This is mentioned in the rules.
+- The starting player: a weight of 0.3 for last year's… that is, the previous round's starter (does not affect roles).
+- The random generator and the clock are passed into the state machine, so they are deterministic in tests.
 
-## 4. Пул локацій
+### Recovery
+The session is written after every transition. After a reload: the same stage, but never with an open card. Home shows «Продовжити гру (роздача 5 з 8)» ("Continue game (deal 5 of 8)") / «Продовжити раунд (3:12)» ("Continue round (3:12)"). If the session is older than 12 h, we offer to start a new one.
 
-- Ключ нормалізації (NFC, без невидимих символів, регістр, варіанти апострофа, пунктуація) — один для дублікатів, історії, вимкнених локацій, пошуку.
-- Пул = об’єднання вибраних модулів без дублікатів; модуль для картки/підказки — випадковий серед тих, що містять локацію.
-- < 2 локацій — кнопка «Роздати ролі» неактивна з поясненням; < 8 — «шпигуну занадто легко»; > 40 — «шпигуну дуже важко, увімкніть “20 у списку”».
-- Застарілі id модулів прибираються перед кожною роздачею.
+## 4. Location pool
 
-## 5. Модулі
+- A normalisation key (NFC, no invisible characters, case, apostrophe variants, punctuation): one and the same for duplicates, history, disabled locations and search.
+- Pool = the union of the selected modules without duplicates; the module for the card/hint is random among those that contain the location.
+- < 2 locations: the «Роздати ролі» ("Deal roles") button is disabled with an explanation; < 8: «шпигуну занадто легко» ("too easy for the spy"); > 40: «шпигуну дуже важко, увімкніть “20 у списку”» ("very hard for the spy, turn on “20 in the list”").
+- Stale module ids are removed before every deal.
 
-- **Вбудовані** (20 шт., по 24 локації): перегляд; вимкнути окремі локації; сховати модуль; «Дублювати й редагувати».
-- **Свої**: назва (≤ 40), опис (≤ 120), локації (≤ 40 символів, ≤ 1000 у модулі, ≤ 20 000 загалом).
-- **Редактор**: рядки як текст, редагується один рядок за раз; поле «Додати» з Enter → додати і лишити клавіатуру; дублікати підсвічені; лічильник; сортування А–Я (з «Скасувати»); видалення рядка/модуля з «Скасувати» 8 с; автозбереження.
-- **Вставити списком**: попередній перегляд «Додати 27 · дублікатів 3 · порожніх 2»; роздільник рядок / кома / крапка з комою; «Додати до наявних» або «Замінити все». Правила розбору — з тест-кейсами (див. критику №37).
-- **Імпорт** (файл або вставлений текст) → попередній перегляд модулів, однакові назви → «Зберегти обидва / Замінити / Пропустити»; нові id завжди; атомарно, з «Скасувати».
-- **Формати**: JSON `{"format":"shpyhun-modules","v":1,"modules":[{name,description,locations}]}`; текст для месенджерів:
+## 5. Modules
+
+- **Built-in** (20 of them, 24 locations each): view; turn off individual locations; hide the module; «Дублювати й редагувати» ("Duplicate and edit").
+- **Custom**: name (≤ 40), description (≤ 120), locations (≤ 40 characters, ≤ 1000 per module, ≤ 20 000 in total).
+- **Editor**: rows as text, one row edited at a time; an «Додати» ("Add") field where Enter adds and keeps the keyboard open; duplicates highlighted; a counter; A–Z sorting (with «Скасувати», "Undo"); deleting a row/module with an 8 s «Скасувати»; autosave.
+- **Paste as a list**: a preview «Додати 27 · дублікатів 3 · порожніх 2» ("Add 27 · duplicates 3 · empty 2"); separator: line / comma / semicolon; «Додати до наявних» ("Add to existing") or «Замінити все» ("Replace all"). Parsing rules come with test cases (see critique no. 37).
+- **Import** (a file or pasted text) → a preview of the modules; identical names → «Зберегти обидва / Замінити / Пропустити» ("Keep both / Replace / Skip"); always new ids; atomic, with «Скасувати» ("Undo").
+- **Formats**: JSON `{"format":"shpyhun-modules","v":1,"modules":[{name,description,locations}]}`; text for messengers:
   ```
   # Космос
   > Для тих, хто дивиться вгору
   Марс
   Орбітальна станція
   ```
-- **Резервна копія** (Налаштування): усе в один JSON-файл, відновлення з переглядом.
+  (Space / "For those who look up" / Mars / Orbital station.)
+- **Backup** (Settings): everything in one JSON file, restore with a preview.
 
-## 6. Налаштування пристрою
+## 6. Device settings
 
-Тема меню (системна / світла / темна), спосіб показу ролі (утримання / дотик), вібрація, звук, не гасити екран, резервна копія, скинути все (утриманням).
+Menu theme (system / light / dark), role reveal style (hold / tap), vibration, sound, keep the screen on, backup, reset everything (by holding).
 
-## 7. Технології
+## 7. Technology
 
-- Vite 7.3 + Preact 10.29 + @preact/signals 2.11 + TypeScript 5.9 strict; `build.target` = es2020 / safari15 / chrome90 / firefox102; один JS-чанк.
-- CSS без `:has`, контейнерних запитів, `color-mix`, вкладеності; `100vh` → `100dvh` як покращення; `env(safe-area-inset-*)`.
-- `src/game/` — чистий автомат; `src/platform.ts` — share / saveFile / pickFile / copy / haptic / keepAwake / onBack (web зараз, Capacitor потім).
-- Сховище: асинхронний адаптер, усе читається один раз при старті; ключі `settings`, `setup`, `roster`, `session`, `history`, `builtinPrefs`, `modules` (індекс) + `mod:<id>`; пошкоджене значення → копія `corrupt:*`, дефолти, банер.
-- Service worker: генерований список файлів, кеш за хешем збірки, оновлення пропонується лише на головній, не реєструється в нативній збірці.
-- CSP лише у збірці; ніде `innerHTML`; `dir="auto"` на користувацькому тексті.
-- Бюджет: JS+CSS ≤ 40 КБ gzip, шрифти ≤ 160 КБ; старий браузер → зрозуміла сторінка «Оновіть браузер».
-- Тести: Vitest (автомат, розподіли, нормалізація, розбір списків, імпорт із шкідливими даними); Playwright — Chromium, WebKit, Firefox з емуляцією дотику: повна роздача для 3 і 30 гравців, подвійні дотики, автоповтор клавіш, `pointercancel`, перезавантаження на кожному етапі, «Назад» на кожному етапі, офлайн, пошкоджене сховище.
+- Vite 7.3 + Preact 10.29 + @preact/signals 2.11 + TypeScript 5.9 strict; `build.target` = es2020 / safari15 / chrome90 / firefox102; a single JS chunk.
+- CSS without `:has`, container queries, `color-mix` or nesting; `100vh` → `100dvh` as a progressive enhancement; `env(safe-area-inset-*)`.
+- `src/game/`: a pure state machine; `src/platform.ts`: share / saveFile / pickFile / copy / haptic / keepAwake / onBack (web now, Capacitor later).
+- Storage: an asynchronous adapter, everything is read once at startup; keys `settings`, `setup`, `roster`, `session`, `history`, `builtinPrefs`, `modules` (index) + `mod:<id>`; a corrupted value → a `corrupt:*` copy, defaults, a banner.
+- Service worker: a generated file list, a cache keyed by the build hash, updates are offered only on the home screen, not registered in the native build.
+- CSP only in the build; no `innerHTML` anywhere; `dir="auto"` on user text.
+- Budget: JS+CSS ≤ 40 KB gzip, fonts ≤ 160 KB; an old browser → a clear «Оновіть браузер» ("Update your browser") page.
+- Tests: Vitest (state machine, distributions, normalisation, list parsing, import with malicious data); Playwright: Chromium, WebKit, Firefox with touch emulation: a full deal for 3 and 30 players, double taps, key auto-repeat, `pointercancel`, a reload at every stage, "Back" at every stage, offline, corrupted storage.
 
-## 8. Для мобільної версії (наступний етап)
+## 8. For the mobile version (next stage)
 
-Capacitor 7: Preferences + Filesystem, кнопка «Назад» Android, privacy screen (`FLAG_SECURE`), haptics, keep-awake, нативний share. `androidScheme`/`hostname` фіксуються з першого релізу. Для iOS потрібен macOS (хмарна збірка). Для тесту на телефоні до того — HTTPS-збірка.
+Capacitor 7: Preferences + Filesystem, the Android "Back" button, a privacy screen (`FLAG_SECURE`), haptics, keep-awake, native share. `androidScheme`/`hostname` are fixed from the first release. iOS requires macOS (a cloud build). To test on a phone before then, an HTTPS build.

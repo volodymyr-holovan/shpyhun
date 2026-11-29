@@ -1,5 +1,7 @@
 # Game-UX brief: «Шпигун» one-phone party app
 
+> Historical design record (written before the code moved to src/core and src/games/spy).
+
 Researched 2026-11-27. Covers how both modes are actually played, competitor complaints, one-phone reveal UX, and what to build.
 
 **Method and limits.** I read about 100 visible App Store and RuStore reviews across 13 listings (US, RU and UA storefronts). I also read the rulebooks (EN Spyfall, RU «Находка для шпиона», Spyfall 2, The Chameleon), community threads (tesera.ru, dtf.ru, a Ukrainian forum game) and developer PRs and issues. Reddit is blocked for the crawler, and Google Play loads its reviews client-side, so neither contributed any review text. The counts below are indicative, not statistical, because store pages surface mostly positive reviews. No written UA or RU source codifies «Шпигун на асоціації». That section rebuilds it from the closest published one-word games (The Chameleon, Imposter, Undercover/Mr White, Word Wolf), set inside the Spy location frame.
@@ -150,7 +152,7 @@ Board-game community pains (tesera.ru): memorizing a 30-location list is a barri
 ## Differentiators worth building
 
 1. **Free with no ads, no player cap and fully offline, built Ukrainian-first.** These address complaints #1 and #7 and the 6-player free tiers. Monetise later, if ever, with one-time packs only; never subscriptions or interstitials.
-2. **Original Ukrainian location set** with everyday local places (e.g. плацкартний вагон, сільське весілля, черга в ЦНАП, маршрутка). Size it so a weekly group goes months without repeats: 150+ locations, in packs, with an optional role per location. Don't reuse any commercial list. A pack/difficulty flag ("easy" pack of 15 for beginners) follows the tesera house rule.
+2. **Original Ukrainian location set** with everyday local places (e.g. «плацкартний вагон» (open-plan sleeper car), «сільське весілля» (village wedding), «черга в ЦНАП» (queue at the public services office), «маршрутка» (minibus)). Size it so a weekly group goes months without repeats: 150+ locations, in packs, with an optional role per location. Don't reuse any commercial list. A pack/difficulty flag ("easy" pack of 15 for beginners) follows the tesera house rule.
 3. **Mode-specific table helpers on the "phone on the table" screen.**
    - Association: a speaking-order strip with "now speaking" (tap to advance), a circle counter and a word-timer option.
    - Question: an "asked / not yet asked" tracker and the no-ask-back reminder, with one «Стоп! Звинувачую» token per player, greyed out after use.

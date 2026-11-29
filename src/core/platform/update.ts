@@ -4,6 +4,7 @@
  * the screens render, the version maths and the "how often to ask GitHub" policy.
  */
 import { signal } from '@preact/signals';
+import { t } from '../i18n';
 
 export const RELEASES_URL = 'https://github.com/volodymyr-holovan/shpyhun/releases';
 
@@ -148,7 +149,7 @@ export async function startUpdate(): Promise<void> {
     ok = false;
   }
   if (!ok) {
-    appUpdate.value = { kind: 'error', release, message: 'Не вдалося завантажити оновлення. Перевірте інтернет і спробуйте ще раз.' };
+    appUpdate.value = { kind: 'error', release, message: t('core.update.downloadFailed') };
     return;
   }
   await install(release, true);
@@ -165,7 +166,7 @@ async function install(release: Release, ask: boolean): Promise<void> {
   if (r === 'installing') appUpdate.value = { kind: 'ready', release };
   else if (r === 'permission') appUpdate.value = { kind: 'permission', release };
   else if (r === 'missing') appUpdate.value = { kind: 'available', release };
-  else appUpdate.value = { kind: 'error', release, message: 'Файл оновлення пошкоджений або підписаний іншим ключем, тож його не встановлено.' };
+  else appUpdate.value = { kind: 'error', release, message: t('core.update.invalidFile') };
 }
 
 /** Back from the "allow installs" settings page: carry on with the install by itself. */
@@ -177,5 +178,5 @@ export function onAppResume(): void {
 
 export function formatSize(bytes: number): string {
   if (!(bytes > 0)) return '';
-  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} МБ`;
+  return t('core.update.sizeMb', { size: (bytes / 1024 / 1024).toFixed(1).replace('.', ',') });
 }

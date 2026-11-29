@@ -12,11 +12,10 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { exportJSON, exportText, fileNameFor, type ModuleData } from '../../logic/modules';
-import { countLabel } from '../../../../core/logic/text';
+import { t, tn } from '../../../../core/i18n';
 import { canShare, copyText, saveFile, shareText } from '../../../../core/platform/platform';
 import { Button, Sheet, toast } from '../../../../core/ui/components';
 
-const LINE_FORMS = ['рядок', 'рядки', 'рядків'] as const;
 const PREVIEW_LINES = 12;
 
 export function ExportSheet({ modules, onClose }: { modules: readonly ModuleData[]; onClose: () => void }) {
@@ -24,8 +23,8 @@ export function ExportSheet({ modules, onClose }: { modules: readonly ModuleData
   // Text ("# Назва / > опис / локації") for messengers, JSON for the file; both import back.
   const text = useMemo(() => exportText(modules), [modules]);
   const json = useMemo(() => exportJSON(modules), [modules]);
-  const title = one ? one.name : 'Ваші модулі';
-  const fileName = fileNameFor(one ? one.name : 'мої модулі');
+  const title = one ? one.name : t('spy.library.export.allTitle');
+  const fileName = fileNameFor(one ? one.name : t('spy.library.export.allFileName'));
 
   const [manual, setManual] = useState(false);
   const alive = useRef(true);
@@ -46,10 +45,10 @@ export function ExportSheet({ modules, onClose }: { modules: readonly ModuleData
     void shareText(title, text).then((r) => {
       if (!alive.current) return;
       if (r === 'shared') onClose();
-      else if (r === 'copied') toast('Поділитися не вийшло, тож ми скопіювали текст — вставте його в месенджер.');
+      else if (r === 'copied') toast(t('spy.library.export.shareCopied'));
       else if (r === 'failed') {
         setManual(true);
-        toast('Не вдалося поділитися. Скопіюйте текст вручну.');
+        toast(t('spy.library.export.shareFailed'));
       }
     });
   };
@@ -57,18 +56,18 @@ export function ExportSheet({ modules, onClose }: { modules: readonly ModuleData
   const copy = () => {
     void copyText(text).then((ok) => {
       if (!alive.current) return;
-      if (ok) toast('Текст скопійовано.');
+      if (ok) toast(t('spy.library.export.copied'));
       else {
         setManual(true);
-        toast('Не вдалося скопіювати. Виділіть текст нижче й скопіюйте вручну.');
+        toast(t('spy.library.export.copyFailed'));
       }
     });
   };
 
   const save = () => {
     void saveFile(fileName, json).then((r) => {
-      if (r === 'saved') toast('Файл збережено.');
-      else if (r === 'failed') toast('Не вдалося зберегти файл.');
+      if (r === 'saved') toast(t('spy.library.export.saved'));
+      else if (r === 'failed') toast(t('spy.library.export.saveFailed'));
     });
   };
 
@@ -76,34 +75,34 @@ export function ExportSheet({ modules, onClose }: { modules: readonly ModuleData
   const rest = lines.length - PREVIEW_LINES;
 
   return (
-    <Sheet open onClose={onClose} title={one ? 'Поділитися модулем' : 'Експорт модулів'}>
+    <Sheet open onClose={onClose} title={one ? t('spy.library.export.titleOne') : t('spy.library.export.titleMany')}>
       <div class="exp">
         <div class="exp__actions">
           {canShare() && (
             <Button kind="primary" block icon="share" onClick={share}>
-              Поділитися текстом
+              {t('spy.library.export.shareText')}
             </Button>
           )}
           <Button kind={canShare() ? 'secondary' : 'primary'} block icon="copy" onClick={copy}>
-            Скопіювати текст
+            {t('spy.library.export.copyText')}
           </Button>
           <Button kind="secondary" block icon="download" onClick={save}>
-            Зберегти файл
+            {t('spy.library.export.saveFile')}
           </Button>
         </div>
         <p class="exp__hint">
-          {one ? 'Текст' : 'Текст з усіма модулями'} можна надіслати в месенджер, а файл — зберегти. На іншому телефоні: «Модулі» → «Імпорт».
+          {one ? t('spy.library.export.hintOne') : t('spy.library.export.hintMany')}
         </p>
 
         {manual ? (
-          <textarea class="exp__manual" ref={manualRef} readOnly rows={8} value={text} dir="auto" aria-label="Текст для копіювання" onFocus={(e) => e.currentTarget.select()} />
+          <textarea class="exp__manual" ref={manualRef} readOnly rows={8} value={text} dir="auto" aria-label={t('spy.library.export.manualLabel')} onFocus={(e) => e.currentTarget.select()} />
         ) : (
           <>
-            <p class="exp__label">Попередній перегляд</p>
+            <p class="exp__label">{t('spy.library.export.previewLabel')}</p>
             <pre class="exp__preview" dir="auto">
               {lines.slice(0, PREVIEW_LINES).join('\n')}
             </pre>
-            {rest > 0 && <p class="exp__more">і ще {countLabel(rest, LINE_FORMS)}</p>}
+            {rest > 0 && <p class="exp__more">{tn('spy.library.export.moreLines', rest)}</p>}
           </>
         )}
       </div>

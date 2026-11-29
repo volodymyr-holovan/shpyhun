@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
-import { SPY_TITLE, type Card } from '../../logic/engine';
+import { spyTitle, type Card } from '../../logic/engine';
 import { haptic } from '../../../../core/ui/device';
 import { settings } from '../../state/store';
+import { t } from '../../../../core/i18n';
 import { fontReady, loadFont, slabLines, slabSpec, unitWidth, type SlabSpec } from '../../../../core/ui/slab';
 
 /**
@@ -32,7 +33,7 @@ export function useSlab(texts: readonly string[], ref: RefObject<HTMLElement>, k
       if (measure <= 0 || (measure === last && height === lastH)) return;
       last = measure;
       lastH = height;
-      const spec = slabSpec(texts, measure, [SPY_TITLE]);
+      const spec = slabSpec(texts, measure, [spyTitle()]);
       // The card also carries a label row, the theme line and a two-line hint (about 190px);
       // the slab gets the rest of the stage height, so it never pushes the card off screen.
       if (height > 0) {
@@ -62,9 +63,9 @@ export function RoleCard({ card, who, spec, measure }: { card: Card; who: string
   return (
     <div class="role-card" aria-live="off" style={{ '--slab': `${spec.size}px` } as never}>
       <p class="role-card__label">
-        <span class="role-card__secret">Цілком таємно</span>
+        <span class="role-card__secret">{t('spy.game.card.secret')}</span>
         <span class="role-card__who" dir="auto">
-          {who} — лише тобі
+          {t('spy.game.card.forYou', { name: who })}
         </span>
       </p>
       <div class="role-card__title">
@@ -90,7 +91,7 @@ export function RoleCard({ card, who, spec, measure }: { card: Card; who: string
         {card.note}
       </p>
       <p class="role-card__hint">
-        {spy ? <>Слухай уважно, не видай себе —&nbsp;і&nbsp;вгадай локацію.</> : <>Говори натяками: свої зрозуміють, шпигун —&nbsp;ні.</>}
+        {spy ? t('spy.game.card.hintSpy') : t('spy.game.card.hintCivilian')}
       </p>
     </div>
   );
@@ -117,18 +118,21 @@ export function Redacted({ lines = 3 }: { lines?: number }) {
   );
 }
 
-const HOLD_DELAY = 150;
+/** A deliberate press: long enough that brushing the screen shows nothing, short enough to feel instant. */
+const HOLD_DELAY = 200;
 const TAP_AUTOHIDE = 8000;
 
 /**
  * Press-and-hold (or tap, per settings) surface that reveals a card.
- * - Reveal needs a deliberate hold (≥150 ms), so brushing the screen shows nothing.
+ * - Reveal needs a deliberate hold (≥200 ms), so brushing the screen shows nothing; the pad fills
+ *   smoothly over that time (`pressing`), and only for presses that count.
  * - Hides on release, pointercancel, lost capture, blur, tab hidden.
  * - `disabledUntil` swallows input right after a hand-over (double-tap guard).
  * Reports visible time so the caller can gate "Далі".
  */
 export function useReveal(opts: { onShow: () => void; disabledUntil?: number; forceHold?: boolean; alreadySeen?: boolean }) {
   const [shown, setShown] = useState(false);
+  const [pressing, setPressing] = useState(false);
   const viewed = useRef(0);
   // After a reload mid-deal the current player has already seen the card: don't force a second (publicly counted) look.
   const [viewedEnough, setViewedEnough] = useState(!!opts.alreadySeen);
@@ -155,6 +159,7 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
 
   const hide = () => {
     clearTimers();
+    setPressing(false);
     // Synchronous: drop the class before React re-renders, so an OS snapshot taken now shows nothing.
     document.documentElement.classList.remove('role-open');
     if (since.current !== null) {
@@ -201,6 +206,7 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
       if (tapMode) return;
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
       clearTimers();
+      setPressing(true);
       holdTimer.current = setTimeout(show, HOLD_DELAY);
     },
     onPointerUp: () => {
@@ -238,14 +244,14 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
     setViewedEnough(false);
   };
 
-  return { shown, viewedEnough, padProps, reset, tapMode, hide };
+  return { shown, pressing, viewedEnough, padProps, reset, tapMode, hide };
 }
 
-export function RevealPad({ pad, tapMode, shown, label }: { pad: ReturnType<typeof useReveal>['padProps']; tapMode: boolean; shown: boolean; label?: string }) {
-  const word = tapMode ? 'Торкнись' : shown ? 'Відпусти' : 'Тримай';
-  const sub = label ?? (tapMode ? (shown ? 'і роль сховається' : 'щоб побачити свою роль') : shown ? 'і роль сховається' : 'щоб побачити свою роль');
+export function RevealPad({ pad, tapMode, shown, pressing, label }: { pad: ReturnType<typeof useReveal>['padProps']; tapMode: boolean; shown: boolean; pressing?: boolean; label?: string }) {
+  const word = tapMode ? t('spy.game.card.padTap') : shown ? t('spy.game.card.padRelease') : t('spy.game.card.padHold');
+  const sub = label ?? (shown ? t('spy.game.card.padHides') : t('spy.game.card.padSee'));
   return (
-    <button type="button" class={['reveal-pad', shown && 'is-active', tapMode && 'reveal-pad--tap'].filter(Boolean).join(' ')} {...pad}>
+    <button type="button" class={['reveal-pad', shown && 'is-active', pressing && !shown && 'is-pressing', tapMode && 'reveal-pad--tap'].filter(Boolean).join(' ')} {...pad}>
       <span class="reveal-pad__fill" aria-hidden="true" />
       <span class="reveal-pad__word">{word}</span>
       <span class="reveal-pad__label">{sub}</span>

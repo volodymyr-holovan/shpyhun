@@ -1,4 +1,5 @@
 import { dedupeKey } from '../../../core/logic/text';
+import { t } from '../../../core/i18n';
 
 export interface PoolItem {
   /** Display text, e.g. "Підводний човен". */
@@ -16,18 +17,32 @@ export interface PoolModule {
   disabled?: ReadonlySet<string>;
 }
 
-/** Union of the modules' locations, unique by key; remembers every module that has each one. */
-/** Locations that can never be dealt: they would look exactly like the spy card. */
-const RESERVED_KEYS = new Set([dedupeKey('Ти шпигун'), dedupeKey('Шпигун'), dedupeKey('Ти — шпигун')]);
+/**
+ * Locations that can never be dealt: they would look exactly like the spy card.
+ * The Ukrainian words stay literal so this guard cannot weaken whatever the catalog says;
+ * the current language's spy title and role name are added on top.
+ */
+const RESERVED_UK = ['Ти шпигун', 'Шпигун', 'Ти — шпигун'].map(dedupeKey);
 
+function reservedKeys(): Set<string> {
+  const keys = new Set(RESERVED_UK);
+  for (const s of [t('spy.logic.card.spyTitle'), t('spy.logic.card.spyRole')]) {
+    const k = dedupeKey(s);
+    if (k) keys.add(k);
+  }
+  return keys;
+}
+
+/** Union of the modules' locations, unique by key; remembers every module that has each one. */
 export function buildPool(modules: readonly PoolModule[]): PoolItem[] {
   const byKey = new Map<string, PoolItem>();
   const pool: PoolItem[] = [];
+  const reserved = reservedKeys(); // per call: follows the current language
   for (const m of modules) {
     for (const text of m.locations) {
       const key = dedupeKey(text);
       // A location that reads like the spy card would fake it for every civilian.
-      if (!key || RESERVED_KEYS.has(key) || m.disabled?.has(key)) continue;
+      if (!key || reserved.has(key) || m.disabled?.has(key)) continue;
       const hit = byKey.get(key);
       if (hit) {
         if (!hit.moduleIds.includes(m.id)) hit.moduleIds.push(m.id);

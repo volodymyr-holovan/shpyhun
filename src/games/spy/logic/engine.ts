@@ -4,6 +4,7 @@
  */
 import { randInt, type U32Source, cryptoU32, randomId } from '../../../core/logic/random';
 import { type PoolItem, sortUk } from './pool';
+import { t, tn } from '../../../core/i18n';
 
 export type Mode = 'words' | 'questions';
 export type Phase = 'deal' | 'ready' | 'round' | 'reveal';
@@ -166,8 +167,8 @@ export function createGame(
   rng: U32Source = cryptoU32,
 ): { game: Game; history: History } {
   const n = cfg.players.length;
-  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new GameError(`Потрібно від ${MIN_PLAYERS} до ${MAX_PLAYERS} гравців.`);
-  if (cfg.pool.length < 2) throw new GameError('Замало локацій: виберіть модулі, де разом щонайменше дві локації.');
+  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new GameError(t('spy.logic.errors.playerRange', { min: MIN_PLAYERS, players: tn('core.units.player', MAX_PLAYERS) }));
+  if (cfg.pool.length < 2) throw new GameError(t('spy.logic.errors.tooFewLocations'));
 
   const spyCount = clampSpies(cfg.spyCount, n);
   const loc = cfg.pool[weightedIndex(locationWeights(cfg.pool, history.recent), rng)]!;
@@ -242,16 +243,32 @@ export function isSpy(g: Game, i: number): boolean {
   return g.spies.includes(i);
 }
 
-/** Title of every spy card (the role card shows it at the same size and line count as a location). */
+/** Title of every spy card in the current language (the role card shows it at the same size and line count as a location). */
+export function spyTitle(): string {
+  return t('spy.logic.card.spyTitle');
+}
+
+/**
+ * Ukrainian spy-card title, fixed at load time.
+ * @deprecated Use spyTitle(): this constant does not follow a language change.
+ */
 export const SPY_TITLE = 'Ти шпигун';
 
+/**
+ * The card wording is built here on every call from what the saved game stores (location,
+ * module name, theme hint, player names). So after a language change mid-game the wording
+ * ("Тема: …", the spy title) follows the new language, while the location and module names
+ * keep the language they were dealt in. That is acceptable: nothing about the roles changes.
+ */
 export function cardFor(g: Game, i: number): Card {
   // Civilians and spies get the same "Тема: …" line, so the small line's shape leaks nothing.
-  if (!isSpy(g, i)) return { title: g.location, note: `Тема: ${g.moduleName || 'невідома'}`, spy: false };
+  if (!isSpy(g, i)) return { title: g.location, note: t('spy.logic.card.theme', { theme: g.moduleName || t('spy.logic.card.themeUnknown') }), spy: false };
   const others = g.spies.filter((s) => s !== i).map((s) => g.players[s]!);
-  const parts: string[] = [`Тема: ${g.themeHint || 'невідома'}`];
-  if (g.spiesKnowEachOther && others.length > 0) parts.push(`${others.length > 1 ? 'Інші шпигуни' : 'Ще один шпигун'}: ${others.join(', ')}`);
-  return { title: SPY_TITLE, note: parts.join(' · '), spy: true };
+  const parts: string[] = [t('spy.logic.card.theme', { theme: g.themeHint || t('spy.logic.card.themeUnknown') })];
+  if (g.spiesKnowEachOther && others.length > 0) {
+    parts.push(t(others.length > 1 ? 'spy.logic.card.otherSpies' : 'spy.logic.card.anotherSpy', { names: others.join(', ') }));
+  }
+  return { title: spyTitle(), note: parts.join(' · '), spy: true };
 }
 
 /* ─────────────────────────── Transitions ─────────────────────────── */

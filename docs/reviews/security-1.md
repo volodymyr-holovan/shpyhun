@@ -1,5 +1,7 @@
 # Security review 1: «Шпигун» PWA
 
+> Historical review record (written before the code moved to src/core and src/games/spy).
+
 Date: 2026-11-28. Scope: `vite.config.ts`, `index.html`, `public/*`, `src/sw.js`, `src/main.tsx`, `src/app.tsx`, `src/platform.ts`, `src/state/*`, `src/logic/*`, `src/game/*`, `src/data/builtin.ts`, `src/ui/*` (including the new `slab.ts` and the layer stack in `nav.ts`), `src/screens/**`, `src/styles/*.css`, `package.json`, `package-lock.json`, `.npmrc`. This was a read-only review: no project files were changed.
 
 How the claims were checked:

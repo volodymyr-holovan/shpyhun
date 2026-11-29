@@ -11,6 +11,7 @@ import { bootApp } from './boot';
 import { applyTheme } from './core/ui/theme';
 import { registerServiceWorker } from './core/ui/sw-register';
 import { inNativeShell, requestPersistence } from './core/platform/platform';
+import { t } from './core/i18n';
 
 async function start(): Promise<void> {
   if (inNativeShell()) {
@@ -37,10 +38,10 @@ function showFatal(): void {
   const box = document.createElement('div');
   box.className = 'fatal';
   const p = document.createElement('p');
-  p.textContent = 'Щось пішло не так під час запуску. Спробуйте перезавантажити сторінку.';
+  p.textContent = t('core.common.fatalError');
   const b = document.createElement('button');
   b.type = 'button';
-  b.textContent = 'Перезавантажити';
+  b.textContent = t('core.common.reload');
   b.addEventListener('click', () => location.reload());
   box.append(p, b);
   root.append(box);

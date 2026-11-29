@@ -1,3 +1,5 @@
+import { t, type TextKey } from '../../../core/i18n';
+
 export interface BuiltinModule {
   readonly id: string;
   readonly name: string;
@@ -46,11 +48,32 @@ export const BUILTIN_MODULES: readonly BuiltinModule[] = Object.freeze(
     }),
 );
 
-export const TAG_LABELS: Record<string, string> = {
-  місця: 'Місця',
-  тварини: 'Тварини',
-  країни: 'Країни й міста',
-  їжа: 'Їжа',
-  інше: 'Різне',
-  свої: 'Ваші модулі',
-};
+/**
+ * Content tag → message key. Tags ('місця', 'свої' …) are data ids stored in the content
+ * files and in the library (not translated); only their labels come from the catalog.
+ */
+const TAG_KEYS = {
+  місця: 'spy.logic.tags.places',
+  тварини: 'spy.logic.tags.animals',
+  країни: 'spy.logic.tags.countries',
+  їжа: 'spy.logic.tags.food',
+  інше: 'spy.logic.tags.other',
+  свої: 'spy.logic.tags.own',
+} satisfies Record<string, TextKey>;
+
+/** Group title of a tag in the current language; an unknown tag shows as itself. */
+export function tagLabel(tag: string): string {
+  const key = (TAG_KEYS as Record<string, TextKey>)[tag];
+  return key ? t(key) : tag;
+}
+
+/**
+ * Tag → label. Each label is a getter, so reading TAG_LABELS[tag] always gives the current
+ * language (and re-renders on a language change); Object.keys() still lists the tags in order.
+ */
+export const TAG_LABELS: Readonly<Record<string, string>> = Object.freeze(
+  Object.defineProperties(
+    {},
+    Object.fromEntries(Object.keys(TAG_KEYS).map((tag) => [tag, { enumerable: true, get: () => tagLabel(tag) }])),
+  ) as Record<string, string>,
+);

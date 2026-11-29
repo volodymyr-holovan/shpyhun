@@ -1,5 +1,7 @@
 # Logic review 1: game flow, nav, store
 
+> Historical review record (written before the code moved to src/core and src/games/spy).
+
 Scope: `src/game/*`, `src/state/*`, `src/ui/{nav,components,device}.ts(x)`, `src/screens/**`, `src/app.tsx`, `src/main.tsx`, checked against `docs/concepts/03-product-tech-v2.md`.
 How: I read the code, ran `npx vitest run` (389/389 pass) and `npx tsc --noEmit` (clean), and drove the dev app (http://localhost:5173) with Playwright and system Chrome (`channel: 'chrome'`, 400×860, localStorage cleared). Scratch scripts: `probe.mjs`, `probe2.mjs` and `probe3.mjs` in the session scratchpad.
 **Verified** means I reproduced it in the running app. **Code-read** means I found it by reading the code and did not reproduce it.
@@ -13,7 +15,7 @@ Setup now shows the Players block first, and styling is still being added, so no
 ### B1. "Моя роль" cannot be opened while the round timer is running. Verified.
 `src/screens/game/Game.tsx:399` (`RecheckView`), together with `Game.tsx:201-226` (`useNow`) and `RoleCard.tsx:108`.
 
-- **Repro:** use the Питання mode with the auto timer, deal 4 players, then press «Почати раунд». Tap «Моя роль», pick «Гравець 1», and hold the pad for 900 ms.
+- **Repro:** use the «Питання» (Questions) mode with the auto timer, deal 4 players, then press «Почати раунд». Tap «Моя роль», pick «Гравець 1», and hold the pad for 900 ms.
 - **Expected:** the card shows and `checks[0]` becomes 1.
 - **Actual:** the card never shows and `checks` stays `[0,0,0,0]`. After «Пауза», the same steps show the card.
 - **Cause:** `disabledUntil: performance.now() + 300` is evaluated on every render. While the timer runs, `Round` re-renders every 250 ms. That re-renders `RecheckSheet`/`RecheckView`, which builds a fresh `opts`. So `blocked()` (`disabledUntil > now`) is always true and every `pointerdown` and `keydown` is ignored. The feature is dead in exactly the situation it exists for. It works in rounds without a timer or while paused.
@@ -31,7 +33,7 @@ Setup now shows the Players block first, and styling is still being added, so no
 ### M1. The public location list can shrink to the answer alone after a module is hidden or deleted mid-game. Verified.
 `Game.tsx:329-340` (`useRoundList`) and `engine.ts:186-191`.
 
-- **Repro:** play with only «Класика» (24 locations), deal 3, start the round. «Локації» shows 24. Reload the page. On Home go to Модулі, open «Класика», and tap «Сховати модуль» (or edit/delete a user module that is in the game). Then go back to Home, tap «Продовжити», and open «Локації».
+- **Repro:** play with only «Класика» (24 locations), deal 3, start the round. «Локації» shows 24. Reload the page. On Home go to «Модулі», open «Класика», and tap «Сховати модуль» (or edit/delete a user module that is in the game). Then go back to Home, tap «Продовжити», and open «Локації».
 - **Actual:** the sheet title is «Локації · 1» and the only item is `Лікарня`, which is the answer. The spy reads the location off the list.
 - **Cause:** when `listSize = 0`, `game.list` is `null` and the list is rebuilt live from `library.value`. The code adds the answer back when it is missing, which turns the leak into a certainty.
 - **Fix:** always snapshot the public list in `createGame`. Set `list = sortUk(pool.map(p => p.text))` when no subset is drawn, and keep it in the saved game. `parseGame` already accepts `list`, but raise its cap from 100 to the real pool cap (for example 2000). Then drop the live rebuild in `useRoundList`, or keep it only as a fallback for old saved games. Disabling built-in locations mid-game has the same root cause.
@@ -40,7 +42,7 @@ Setup now shows the Players block first, and styling is still being added, so no
 `src/ui/nav.ts:86-95` and `Game.tsx:36-45`.
 
 - **Repro (round):** open «Локації», then press system back. Result: the sheet stays open and the «Перервати раунд?» dialog opens on top of it, so there are two layers.
-- **Repro (Setup):** open the Модулі/Таймер/Правила sheet, then press back. The whole Setup screen pops to Home instead of closing the sheet.
+- **Repro (Setup):** open the «Модулі»/«Таймер»/«Правила» sheet, then press back. The whole Setup screen pops to Home instead of closing the sheet.
 - **Repro (dialog):** with the leave dialog open, press back. The guard runs again and the dialog stays open, so back cannot dismiss it.
 - **Expected:** back closes the top layer first, as Escape already does in `app.tsx:19`.
 - **Fix:** keep a small layer stack in `nav.ts`. `useEscape` (or a new `useLayer`) pushes that layer's `onClose`. In the `popstate` handler, if a layer is open, call its `onClose()`, re-arm the trap and return. `goBack()` should do the same. Then `GameScreen`'s guard only runs when no layer is open.
@@ -48,7 +50,7 @@ Setup now shows the Players block first, and styling is still being added, so no
 ### M3. Tap mode: a double tap on the start button reveals Player 1's card. Verified for the logic; layout overlap not verified.
 `Game.tsx:110` (`i === 0 ? 150 : HANDOVER_GUARD_MS`).
 
-- **Repro:** set Налаштування → «Дотиком». On Home, tap «Як минулого разу», then 200 ms later tap the reveal pad.
+- **Repro:** set «Налаштування» → «Дотиком». On Home, tap «Як минулого разу», then 200 ms later tap the reveal pad.
 - **Actual:** Player 1's role card is shown.
 - The same applies to «Роздати ролі» (bottom bar) and «Ще раунд» (Reveal). Both are big buttons near the bottom, and the pad is at the bottom too. The person who taps is usually the host, not Player 1.
 - **Fix:** use the same 450 ms `HANDOVER_GUARD_MS` for `i === 0`. Better, in tap mode require a fresh `pointerdown` that starts after mount: ignore a `click` whose `pointerdown` happened before `guardUntil`.

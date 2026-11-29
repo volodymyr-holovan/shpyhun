@@ -1,4 +1,5 @@
 import { cleanLine, dedupeKey, truncate } from '../../../core/logic/text';
+import { t, tn } from '../../../core/i18n';
 
 export const LIMITS = {
   moduleName: 40,
@@ -179,7 +180,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /** Accept an unknown value and return clean module data, or null if unusable. */
-export function sanitizeModule(raw: unknown, fallbackName = 'Без назви'): ModuleData | null {
+export function sanitizeModule(raw: unknown, fallbackName = t('spy.logic.names.untitledModule')): ModuleData | null {
   if (!isPlainObject(raw)) return null;
   // Only read own, known fields — never spread or merge foreign objects.
   const get = (k: string): unknown => (Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined);
@@ -196,28 +197,38 @@ export function sanitizeModule(raw: unknown, fallbackName = 'Без назви')
   };
 }
 
-const nameOr = (fallbackName: string): string => cleanLine(fallbackName, LIMITS.moduleName) || 'Без назви';
+const nameOr = (fallbackName: string): string => cleanLine(fallbackName, LIMITS.moduleName) || t('spy.logic.names.untitledModule');
 
 export interface ImportResult {
   modules: ModuleData[];
-  /** Human-readable problems, Ukrainian. */
+  /** Human-readable problems, in the UI language. */
   errors: string[];
 }
 
+/*
+ * File-format tokens. EXPORT_FORMAT, the legacy header and its "Назва:" / "Опис:" labels,
+ * and the "# " / "> " markers of the text format are part of the data format, not UI text:
+ * they stay code constants (not catalog messages), so files exported in any UI language
+ * read back in any other, and old Ukrainian exports always import.
+ */
 export const EXPORT_FORMAT = 'shpyhun-modules';
-/** First line of the legacy text export. */
+/** First line of the legacy text export (format token). */
 const LEGACY_HEADER = 'Шпигун · модуль';
-const NO_LOCATIONS = 'Не знайшлося жодної локації. Один рядок — одна локація.';
+/** Legacy "Назва: …" / "Опис: …" lines (format tokens). */
+const LEGACY_NAME = /^назва\s*:\s*(.*)$/i;
+const LEGACY_DESCRIPTION = /^опис\s*:\s*(.*)$/i;
+const noLocations = (): string => t('spy.logic.import.noLocations');
+const truncated = (): string => t('spy.logic.import.truncated', { modules: tn('core.units.module', LIMITS.modules) });
 /** Starts like JSON for real ('{"', '[{', '["', '[[', '{}' …) — then a parse failure is a broken file, not a list. */
 const JSON_LIKE = /^[[{]\s*["{[\]}]/;
 
 /** Parse a file or pasted text: our JSON, a bare module/array, or plain text. */
-export function parseImport(input: string, fallbackName = 'Імпортований модуль'): ImportResult {
+export function parseImport(input: string, fallbackName = t('spy.logic.names.importedModule')): ImportResult {
   if (input.length > LIMITS.importChars) {
-    return { modules: [], errors: ['Текст завеликий: можна до мільйона знаків за раз.'] };
+    return { modules: [], errors: [t('spy.logic.import.tooLarge')] };
   }
   const text = (input.charCodeAt(0) === 0xfeff ? input.slice(1) : input).trim();
-  if (!text) return { modules: [], errors: ['Порожньо — нема чого імпортувати.'] };
+  if (!text) return { modules: [], errors: [t('spy.logic.import.empty')] };
 
   if (text.startsWith('{') || text.startsWith('[')) {
     let data: unknown;
@@ -229,7 +240,7 @@ export function parseImport(input: string, fallbackName = 'Імпортован�
     }
     if (parsed) return importJSON(data, fallbackName);
     if (JSON_LIKE.test(text)) {
-      return { modules: [], errors: ['Не вдалося прочитати JSON: файл пошкоджений або це не модуль.'] };
+      return { modules: [], errors: [t('spy.logic.import.brokenJson')] };
     }
     // "[1] Аеропорт", "{Банк}" … is just text that happens to start with a bracket.
   }
@@ -240,7 +251,7 @@ function importJSON(data: unknown, fallbackName: string): ImportResult {
   if (Array.isArray(data) && data.length > 0 && data.every((x) => typeof x === 'string')) {
     // A bare list of locations: one module.
     const { items } = cleanList((data as string[]).slice(0, LIMITS.locationsPerModule * 2));
-    if (items.length === 0) return { modules: [], errors: [NO_LOCATIONS] };
+    if (items.length === 0) return { modules: [], errors: [noLocations()] };
     return { modules: [{ name: nameOr(fallbackName), description: '', locations: items }], errors: [] };
   }
   let rawList: unknown[];
@@ -256,16 +267,16 @@ function importJSON(data: unknown, fallbackName: string): ImportResult {
     else skipped++;
   }
   const errors: string[] = [];
-  if (rawList.length > LIMITS.modules) errors.push(`Узято лише перші ${LIMITS.modules} модулів.`);
-  if (skipped > 0) errors.push(`Пропущено записів без локацій: ${skipped}.`);
-  if (modules.length === 0) errors.unshift('У файлі не знайшлося жодного модуля з локаціями.');
+  if (rawList.length > LIMITS.modules) errors.push(truncated());
+  if (skipped > 0) errors.push(t('spy.logic.import.skipped', { count: skipped }));
+  if (modules.length === 0) errors.unshift(t('spy.logic.import.noModules'));
   return { modules, errors };
 }
 
 function importText(text: string, fallbackName: string): ImportResult {
   const lines = text.split(/\r\n|\r|\n/);
   const first = lines[0]!.trim(); // `text` is trimmed, so this is the first non-blank line
-  if (first === LEGACY_HEADER || /^назва\s*:/i.test(first)) return importLegacyText(lines, fallbackName);
+  if (first === LEGACY_HEADER || LEGACY_NAME.test(first)) return importLegacyText(lines, fallbackName);
   return importSections(lines, fallbackName);
 }
 
@@ -315,13 +326,13 @@ function importSections(lines: readonly string[], fallbackName: string): ImportR
     const { items } = parseLocationList(s.body.join('\n'));
     const name = cleanLine(s.name, LIMITS.moduleName) || nameOr(fallbackName);
     if (items.length === 0) {
-      if (s.headed) errors.push(`Модуль «${name}» без локацій — пропущено.`);
+      if (s.headed) errors.push(t('spy.logic.import.emptyModule', { name }));
       continue;
     }
     modules.push({ name, description: cleanLine(s.description.join(' '), LIMITS.description), locations: items });
   }
-  if (modules.length === 0) return { modules: [], errors: [NO_LOCATIONS] };
-  if (modules.length > LIMITS.modules) errors.push(`Узято лише перші ${LIMITS.modules} модулів.`);
+  if (modules.length === 0) return { modules: [], errors: [noLocations()] };
+  if (modules.length > LIMITS.modules) errors.push(truncated());
   return { modules: modules.slice(0, LIMITS.modules), errors };
 }
 
@@ -336,13 +347,13 @@ function importLegacyText(lines: readonly string[], fallbackName: string): Impor
       start = i + 1;
       continue;
     }
-    const nm = /^назва\s*:\s*(.*)$/i.exec(l);
+    const nm = LEGACY_NAME.exec(l);
     if (nm) {
       name = nm[1]!;
       start = i + 1;
       continue;
     }
-    const ds = /^опис\s*:\s*(.*)$/i.exec(l);
+    const ds = LEGACY_DESCRIPTION.exec(l);
     if (ds) {
       description = ds[1]!;
       start = i + 1;
@@ -355,7 +366,7 @@ function importLegacyText(lines: readonly string[], fallbackName: string): Impor
     if (l !== '') break;
   }
   const { items } = parseLocationList(lines.slice(start).join('\n'));
-  if (items.length === 0) return { modules: [], errors: [NO_LOCATIONS] };
+  if (items.length === 0) return { modules: [], errors: [noLocations()] };
   return {
     modules: [{ name: cleanLine(name, LIMITS.moduleName) || nameOr(fallbackName), description: cleanLine(description, LIMITS.description), locations: items }],
     errors: [],
@@ -378,7 +389,7 @@ export function exportJSON(modules: readonly ModuleData[]): string {
 export function exportText(input: ModuleData | readonly ModuleData[]): string {
   const list: readonly ModuleData[] = Array.isArray(input) ? (input as readonly ModuleData[]) : [input as ModuleData];
   return list
-    .map((m) => [`# ${m.name || 'Без назви'}`, ...(m.description ? [`> ${m.description}`] : []), ...m.locations].join('\n'))
+    .map((m) => [`# ${m.name || t('spy.logic.names.untitledModule')}`, ...(m.description ? [`> ${m.description}`] : []), ...m.locations].join('\n'))
     .join('\n\n');
 }
 

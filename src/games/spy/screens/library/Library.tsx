@@ -28,7 +28,7 @@ import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createModule, hiddenBuiltins, library, unhideBuiltin, userModules, type LibModule } from '../../state/store';
 import { BUILTIN_MODULES, TAG_LABELS } from '../../data/builtin';
-import { countLabel, FORMS } from '../../../../core/logic/text';
+import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
 import { BottomBar, Button, Empty, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
 import { navigate } from '../../../../core/ui/nav';
@@ -62,13 +62,13 @@ interface Item {
 
 function countText(m: LibModule): string {
   const total = m.locations.length;
-  return m.activeCount < total ? `${m.activeCount} з ${total}` : countLabel(total, FORMS.location);
+  return m.activeCount < total ? t('spy.library.list.partialCount', { active: m.activeCount, total }) : tn('core.units.location', total);
 }
 
 function warnText(m: LibModule): string | undefined {
   if (m.activeCount >= 2) return undefined;
-  if (m.activeCount === 1) return 'Замало локацій для гри';
-  return m.builtin ? 'Усі локації вимкнено' : 'Поки без локацій';
+  if (m.activeCount === 1) return t('spy.library.list.warnTooFew');
+  return m.builtin ? t('spy.library.list.warnAllOff') : t('spy.library.list.warnEmpty');
 }
 
 export function LibraryScreen() {
@@ -113,7 +113,7 @@ export function LibraryScreen() {
   }, [lib, q]);
 
   const create = () => {
-    const id = createModule({ name: 'Новий модуль', description: '', locations: [] });
+    const id = createModule({ name: t('spy.library.list.newModuleName'), description: '', locations: [] });
     if (!id) {
       toast(noNewModuleText());
       return;
@@ -124,16 +124,16 @@ export function LibraryScreen() {
 
   return (
     <Screen name="library">
-      <TopBar title="Модулі" />
+      <TopBar title={t('spy.library.list.title')} />
       <div class="lib-home">
         <div class="lib-home__search">
-          <SearchField value={query} onInput={setQuery} placeholder="Пошук модуля або локації" />
+          <SearchField value={query} onInput={setQuery} placeholder={t('spy.library.list.searchPlaceholder')} />
         </div>
 
         {sections.length === 0 ? (
           <div class="lib-home__empty">
-            <Empty title="Нічого не знайшлося">
-              <p>Шукаємо за назвами модулів і локацій.</p>
+            <Empty title={t('spy.library.list.emptyTitle')}>
+              <p>{t('spy.library.list.emptyText')}</p>
             </Empty>
           </div>
         ) : (
@@ -143,7 +143,7 @@ export function LibraryScreen() {
                 <h2 class="lib-home__title">{TAG_LABELS[s.tag] ?? s.tag}</h2>
                 {s.tag === USER_TAG && mine.length > 0 && (
                   <Button kind="ghost" icon="share" onClick={() => setExportOpen(true)}>
-                    Експорт ваших модулів
+                    {t('spy.library.list.exportMine')}
                   </Button>
                 )}
               </div>
@@ -165,14 +165,14 @@ export function LibraryScreen() {
                           )}
                           {hits.length > 0 && (
                             <span class="lib-item__match">
-                              Знайдено:{' '}
+                              {t('spy.library.list.matchPrefix')}{' '}
                               {hits.map((h, i) => (
                                 <Fragment key={h}>
                                   {i > 0 && ', '}
                                   <bdi>{h}</bdi>
                                 </Fragment>
                               ))}
-                              {more > 0 && ` та ще ${more}`}
+                              {more > 0 && t('spy.library.list.matchMore', { count: more })}
                             </span>
                           )}
                         </>
@@ -192,41 +192,41 @@ export function LibraryScreen() {
 
         {hidden.length > 0 && (
           <button type="button" class="lib-home__hidden-link" onClick={() => setHiddenOpen(true)}>
-            Сховані модулі ({hidden.length})
+            {t('spy.library.list.hiddenLink', { count: hidden.length })}
           </button>
         )}
       </div>
 
       <BottomBar>
         <Button kind="secondary" icon="download" onClick={() => setImportOpen(true)}>
-          Імпорт
+          {t('spy.library.list.import')}
         </Button>
         <Button kind="primary" icon="plus" onClick={create}>
-          Створити модуль
+          {t('spy.library.list.create')}
         </Button>
       </BottomBar>
 
       {importOpen && <ImportSheet onClose={() => setImportOpen(false)} />}
       {exportOpen && mine.length > 0 && <ExportSheet modules={mine} onClose={() => setExportOpen(false)} />}
       {hiddenOpen && hidden.length > 0 && (
-        <Sheet open onClose={() => setHiddenOpen(false)} title="Сховані модулі">
-          <p class="lib-hidden__hint">Їх не видно ні в бібліотеці, ні в «Новій грі».</p>
+        <Sheet open onClose={() => setHiddenOpen(false)} title={t('spy.library.list.hiddenTitle')}>
+          <p class="lib-hidden__hint">{t('spy.library.list.hiddenHint')}</p>
           <ul class="lib-hidden">
             {hidden.map((b) => (
               <li class="lib-hidden__item" key={b.id}>
                 <span class="lib-hidden__text">
                   <span class="lib-hidden__name">{b.name}</span>
-                  <span class="lib-hidden__count">{countLabel(b.locations.length, FORMS.location)}</span>
+                  <span class="lib-hidden__count">{tn('core.units.location', b.locations.length)}</span>
                 </span>
                 <Button
                   kind="secondary"
                   icon="undo"
                   onClick={() => {
                     unhideBuiltin(b.id);
-                    toast(`«${b.name}» знову в бібліотеці`);
+                    toast(t('spy.library.list.restored', { name: b.name }));
                   }}
                 >
-                  Повернути
+                  {t('spy.library.list.restore')}
                 </Button>
               </li>
             ))}

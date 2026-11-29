@@ -3,7 +3,7 @@
  * web build never downloads it. Everything here degrades to the web behaviour on error.
  */
 import { effect } from '@preact/signals';
-import { registerPlugin, SystemBars, SystemBarsStyle, type PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Share } from '@capacitor/share';
 import { decodeText, installNative, type PickResult, type SaveResult } from './platform';
@@ -24,6 +24,8 @@ interface DevicePlugin {
   getWindow(): Promise<WindowInfo>;
   setWindowColor(o: { color: string }): Promise<void>;
   addListener(event: 'window', fn: (w: WindowInfo) => void): Promise<PluginListenerHandle>;
+  /** iOS only: screen recording / mirroring started or stopped. */
+  addListener(event: 'captured', fn: (e: { on: boolean }) => void): Promise<PluginListenerHandle>;
 }
 
 const Device = registerPlugin<DevicePlugin>('Device');
@@ -75,6 +77,15 @@ function base64ToBuffer(b64: string): ArrayBuffer {
 
 const quiet = (p: Promise<unknown>) => void p.catch(() => {});
 
+/** 'android' | 'ios'. */
+const platform = Capacitor.getPlatform();
+
+/** Hide any open role at once (leaving the app, screen recording). */
+function hideSecrets(): void {
+  document.documentElement.classList.remove('role-open');
+  window.dispatchEvent(new Event('blur'));
+}
+
 export async function initNative(): Promise<void> {
   installNative({
     async shareText(title, text) {
@@ -118,13 +129,22 @@ export async function initNative(): Promise<void> {
   // Leaving the app: hide any open role at once and save. The recents preview is blank anyway (FLAG_SECURE below).
   quiet(
     App.addListener('pause', () => {
-      document.documentElement.classList.remove('role-open');
-      window.dispatchEvent(new Event('blur'));
+      hideSecrets();
       flush();
     }),
   );
 
+  // iOS cannot block screen recording: hide the role while the screen is being captured.
+  if (platform === 'ios') {
+    quiet(
+      Device.addListener('captured', (e) => {
+        if (e.on && isSecretRoute(route.value)) hideSecrets();
+      }),
+    );
+  }
+
   // Roles on screen must never end up in a screenshot, a screen recording or the recents preview.
+  // (Android: FLAG_SECURE. iOS: the app-switcher snapshot is covered; see DevicePlugin.swift.)
   let secure: boolean | null = null;
   effect(() => {
     const on = isSecretRoute(route.value);
@@ -152,12 +172,16 @@ export async function initNative(): Promise<void> {
   syncBars();
   new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
 
-  // Updates from GitHub: never blocks the start (network runs in the background).
-  void installUpdater(updater).catch(() => {});
+  // Updates from GitHub (Android only: iOS apps update through the App Store / TestFlight).
+  // Never blocks the start: the network runs in the background.
+  if (platform === 'android') void installUpdater(updater).catch(() => {});
 
   // A window left awake by a previous page load (reload mid-round) must not stay awake forever.
   quiet(Device.setKeepAwake({ on: false }));
 
+  // Tablet scale via the viewport meta: verified on Android tablets. iPad (WKWebView) has the
+  // native side ready (getWindow) but stays 1:1 until it is checked on a device (docs/IOS.md).
+  if (platform !== 'android') return;
   try {
     // Never let a silent bridge hold the app on the splash screen.
     const w = await Promise.race([Device.getWindow(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 1500))]);

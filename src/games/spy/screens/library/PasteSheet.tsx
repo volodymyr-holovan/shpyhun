@@ -18,15 +18,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { getUserModule, totalUserLocations, updateModule, type UserModule } from '../../state/store';
 import { cleanList, LIMITS, parseListPreview, type ParsedList, type Separator } from '../../logic/modules';
-import { countLabel, FORMS } from '../../../../core/logic/text';
+import { t, tn } from '../../../../core/i18n';
 import { Button, Segmented, Sheet, toast } from '../../../../core/ui/components';
 
 /* ───────────────────── Shared list helpers (also used by Editor) ───────────────────── */
 
-/** Accusative forms: "Додано 1 локацію", "Видалено 5 локацій". */
-export const ACC_LOCATION = ['локацію', 'локації', 'локацій'] as const;
-
-export const PUNCT_ONLY = 'Назва з самих розділових знаків не підійде.';
+/** Error for a location made of punctuation only (a function, so it follows the language). */
+export function punctOnlyText(): string {
+  return t('spy.library.paste.punctOnly');
+}
 
 /**
  * Clean one typed location exactly the way the store will (cleanList: list marker,
@@ -56,9 +56,9 @@ export function roomFor(cur: UserModule, keepExisting = true): number {
 /** Plain explanation of which limit stops the user from adding to `cur`. */
 export function noRoomText(cur: UserModule): string {
   if (cur.locations.length >= LIMITS.locationsPerModule) {
-    return `У модулі вже ${fmtNum(LIMITS.locationsPerModule)} локацій — це максимум.`;
+    return t('spy.library.paste.noRoomModule', { max: fmtNum(LIMITS.locationsPerModule) });
   }
-  return `У ваших модулях разом уже ${fmtNum(LIMITS.totalLocations)} локацій — це максимум. Видаліть зайві, щоб додати нові.`;
+  return t('spy.library.paste.noRoomTotal', { max: fmtNum(LIMITS.totalLocations) });
 }
 
 /** Guess the separator the same way parseLocationList does. */
@@ -85,24 +85,26 @@ export function previewList(text: string, existing: readonly string[], sep: Sepa
 
 /* ───────────────────────────── The sheet ───────────────────────────── */
 
-const SEP_OPTIONS = [
-  { value: 'line', label: 'Рядок' },
-  { value: 'comma', label: 'Кома' },
-  {
-    value: 'semicolon',
-    label: (
-      <>
-        <span aria-hidden="true">;</span>
-        <span class="visually-hidden">Крапка з комою</span>
-      </>
-    ),
-  },
-] as const;
+const sepOptions = () =>
+  [
+    { value: 'line', label: t('spy.library.paste.sepLine') },
+    { value: 'comma', label: t('spy.library.paste.sepComma') },
+    {
+      value: 'semicolon',
+      label: (
+        <>
+          <span aria-hidden="true">;</span>
+          <span class="visually-hidden">{t('spy.library.paste.sepSemicolon')}</span>
+        </>
+      ),
+    },
+  ] as const;
 
-const MODE_OPTIONS = [
-  { value: 'add', label: 'Додати' },
-  { value: 'replace', label: 'Замінити все' },
-] as const;
+const modeOptions = () =>
+  [
+    { value: 'add', label: t('spy.library.paste.modeAdd') },
+    { value: 'replace', label: t('spy.library.paste.modeReplace') },
+  ] as const;
 
 type Mode = 'add' | 'replace';
 
@@ -141,9 +143,11 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
     const prev = cur.locations;
     updateModule(id, { locations: keep ? [...prev, ...fresh.items] : fresh.items });
     toast(
-      keep ? `Додано ${countLabel(fresh.items.length, ACC_LOCATION)}` : `Список замінено: ${countLabel(fresh.items.length, FORMS.location)}`,
+      keep
+        ? tn('spy.library.paste.added', fresh.items.length)
+        : t('spy.library.paste.replaced', { count: tn('core.units.location', fresh.items.length) }),
       {
-        label: 'Скасувати',
+        label: t('core.common.cancel'),
         run: () => {
           if (getUserModule(id)) updateModule(id, { locations: prev.slice() });
         },
@@ -155,20 +159,27 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
   const n = pv?.items.length ?? 0;
   const stats: string[] = [];
   if (pv) {
-    stats.push(mode === 'add' ? `Додати ${n}` : `У списку буде ${n}`);
-    if (pv.duplicates) stats.push(`повторів: ${pv.duplicates}`);
-    if (pv.blanks) stats.push(`порожніх: ${pv.blanks}`);
-    if (pv.tooLong) stats.push(`задовгих: ${pv.tooLong}`);
-    if (pv.overflow) stats.push(`не вмістяться: ${pv.overflow}`);
+    stats.push(mode === 'add' ? t('spy.library.paste.statAdd', { n }) : t('spy.library.paste.statReplace', { n }));
+    if (pv.duplicates) stats.push(t('spy.library.paste.statDuplicates', { n: pv.duplicates }));
+    if (pv.blanks) stats.push(t('spy.library.paste.statBlanks', { n: pv.blanks }));
+    if (pv.tooLong) stats.push(t('spy.library.paste.statTooLong', { n: pv.tooLong }));
+    if (pv.overflow) stats.push(t('spy.library.paste.statOverflow', { n: pv.overflow }));
   }
 
-  const applyLabel = n === 0 ? (mode === 'add' ? 'Додати' : 'Замінити все') : mode === 'add' ? `Додати ${n}` : `Замінити все (${n})`;
+  const applyLabel =
+    n === 0
+      ? mode === 'add'
+        ? t('spy.library.paste.applyAdd')
+        : t('spy.library.paste.applyReplace')
+      : mode === 'add'
+        ? t('spy.library.paste.applyAddCount', { n })
+        : t('spy.library.paste.applyReplaceCount', { n });
 
   return (
     <Sheet
       open
       onClose={onClose}
-      title="Вставити списком"
+      title={t('spy.library.paste.title')}
       footer={
         <Button kind="primary" block disabled={n === 0} onClick={apply}>
           {applyLabel}
@@ -180,8 +191,8 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
           class="paste__input"
           rows={7}
           value={text}
-          placeholder={'Аеропорт\nБанк\nПляж'}
-          aria-label="Список локацій"
+          placeholder={t('spy.library.paste.placeholder')}
+          aria-label={t('spy.library.paste.inputLabel')}
           autocomplete="off"
           autocapitalize="sentences"
           spellcheck
@@ -189,37 +200,36 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
           data-autofocus=""
           onInput={(e) => setText(e.currentTarget.value)}
         />
-        <p class="paste__hint">Один рядок — одна локація. Номери, маркери й лапки приберемо самі.</p>
+        <p class="paste__hint">{t('spy.library.paste.hint')}</p>
 
         <div class="paste__opts">
           <div class="paste__opt">
-            <p class="paste__opt-label">Роздільник</p>
-            <Segmented label="Роздільник" options={SEP_OPTIONS} value={sep} onChange={(v) => setSepChoice(v)} />
+            <p class="paste__opt-label">{t('spy.library.paste.separator')}</p>
+            <Segmented label={t('spy.library.paste.separator')} options={sepOptions()} value={sep} onChange={(v) => setSepChoice(v)} />
           </div>
           {locations.length > 0 && (
             <div class="paste__opt">
-              <p class="paste__opt-label">Що зробити</p>
-              <Segmented label="Що зробити зі списком" options={MODE_OPTIONS} value={mode} onChange={(v) => setModeChoice(v)} />
+              <p class="paste__opt-label">{t('spy.library.paste.modeLabel')}</p>
+              <Segmented label={t('spy.library.paste.modeAria')} options={modeOptions()} value={mode} onChange={(v) => setModeChoice(v)} />
             </div>
           )}
         </div>
 
-        {tooMuch && <p class="paste__note paste__note--warn">Забагато тексту за один раз — вставте частинами.</p>}
+        {tooMuch && <p class="paste__note paste__note--warn">{t('spy.library.paste.tooMuch')}</p>}
 
         {pv && (
           <>
             <p class="paste__stats" aria-live="polite">
               {stats.join(' · ')}
             </p>
-            {pv.tooLong > 0 && <p class="paste__note">Задовгі назви обріжемо до {LIMITS.location} символів.</p>}
+            {pv.tooLong > 0 && <p class="paste__note">{t('spy.library.paste.tooLong', { max: LIMITS.location })}</p>}
             {pv.overflow > 0 && (
               <p class="paste__note paste__note--warn">
-                Усе не вміститься: щонайбільше {fmtNum(LIMITS.locationsPerModule)} локацій в одному модулі й {fmtNum(LIMITS.totalLocations)} — у всіх
-                ваших разом.
+                {t('spy.library.paste.overflow', { perModule: fmtNum(LIMITS.locationsPerModule), total: fmtNum(LIMITS.totalLocations) })}
               </p>
             )}
             {mode === 'replace' && n > 0 && (
-              <p class="paste__note paste__note--warn">Наявний список ({countLabel(locations.length, FORMS.location)}) буде замінено.</p>
+              <p class="paste__note paste__note--warn">{t('spy.library.paste.replaceWarn', { count: tn('core.units.location', locations.length) })}</p>
             )}
             {n > 0 && (
               <ol class="paste__preview">
@@ -230,7 +240,7 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
                 ))}
               </ol>
             )}
-            {n > PREVIEW_COUNT && <p class="paste__more">і ще {n - PREVIEW_COUNT}</p>}
+            {n > PREVIEW_COUNT && <p class="paste__more">{t('spy.library.paste.more', { n: n - PREVIEW_COUNT })}</p>}
           </>
         )}
       </div>

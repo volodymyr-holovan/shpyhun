@@ -1,5 +1,7 @@
 # Mockup brief (shared by the three direction designers)
 
+> Historical design record (written before the code moved to src/core and src/games/spy).
+
 Product: "Шпигун" — a pass-and-play party game app on ONE phone (Ukrainian UI). Everyone except the spy sees the same secret location; the spy sees "Ти шпигун". Two modes: «Асоціації» (each player names one word) and «Питання» (players ask each other questions). The app hands out roles, has settings, a module library (themed location lists) and a module editor. Played at night, in groups of 3–60, phone held at arm's length and passed hand to hand.
 
 Read first: `docs/research/design-human.md` (rules on avoiding AI-looking design, fonts with verified Ukrainian coverage, party-game ergonomics) and `docs/concepts/01-product-tech-v1.md` (screens and flow).
@@ -8,13 +10,13 @@ Read first: `docs/research/design-human.md` (rules on avoiding AI-looking design
 `docs/mockups/<letter>/index.html` — ONE static HTML file, CSS inline in a `<style>` block, no JS frameworks, no external network requests. Fonts via `@font-face` pointing to the woff2 files already installed in `/node_modules/@fontsource…/files/` (absolute paths from the server root, e.g. `/node_modules/@fontsource-variable/science-gothic/files/science-gothic-cyrillic-wght-normal.woff2`; check the real file names with `ls`). Load the cyrillic AND latin subsets.
 
 The page shows 7 phone frames (each exactly 390×844 CSS px, `overflow:hidden`, with a small caption under each) in a wrapping row, first in the DARK theme, then a second row in the LIGHT theme (use `[data-theme]` on a wrapper so both rows share one stylesheet):
-1. Головна — app name/logo treatment, «Нова гра», «Як минулого разу» (summary: 6 гравців · 1 шпигун · Класика, Місто), links to Модулі, Налаштування, Правила.
-2. Підготовка — mode switch (Асоціації / Питання + one-line hint), players stepper (6) + «Імена» toggle with 3 visible names, spies stepper (1), module chips (some selected, with counts), timer choice, big «Роздати ролі» at the bottom.
-3. Передача — «Передай телефон» + huge player name «Олена» + «3 з 6», hold-to-reveal control with a progress state mid-way, hint «Решта — не підглядайте».
-4. Роль: мирний — location «Підводний човен», module «Пригоди», button «Сховати і передати далі».
-5. Роль: шпигун — «Ти шпигун», hint line (e.g. «Слухай уважно і вгадай локацію»), SAME layout, size, brightness and colours as screen 4 (critical: a neighbour glancing at the screen must not tell them apart by colour or shape).
-6. Раунд (Питання mode) — huge timer 06:42 readable from 1.5 m, «Перше питання ставить: Ігор», buttons «Список локацій», «Перевірити роль», «Завершити раунд».
-7. Редактор модуля — module name «Космос», description, list of ~10 locations with edit/delete affordances, «Додати», «Вставити списком», counter «24 локації», one duplicate highlighted.
+1. «Головна» (Home) — app name/logo treatment, «Нова гра», «Як минулого разу» (summary: «6 гравців · 1 шпигун · Класика, Місто»), links to «Модулі», «Налаштування», «Правила».
+2. «Підготовка» (Setup) — mode switch («Асоціації» / «Питання» + one-line hint), players stepper (6) + «Імена» toggle with 3 visible names, spies stepper (1), module chips (some selected, with counts), timer choice, big «Роздати ролі» at the bottom.
+3. «Передача» (Hand-over) — «Передай телефон» + huge player name «Олена» + «3 з 6», hold-to-reveal control with a progress state mid-way, hint «Решта — не підглядайте».
+4. «Роль: мирний» (Role: civilian) — location «Підводний човен», module «Пригоди», button «Сховати і передати далі».
+5. «Роль: шпигун» (Role: spy) — «Ти шпигун», hint line (e.g. «Слухай уважно і вгадай локацію»), SAME layout, size, brightness and colours as screen 4 (critical: a neighbour glancing at the screen must not tell them apart by colour or shape).
+6. «Раунд» (Round) («Питання» mode) — huge timer 06:42 readable from 1.5 m, «Перше питання ставить: Ігор», buttons «Список локацій», «Перевірити роль», «Завершити раунд».
+7. «Редактор модуля» (Module editor) — module name «Космос», description, list of ~10 locations with edit/delete affordances, «Додати», «Вставити списком», counter «24 локації», one duplicate highlighted.
 
 ## Hard rules
 - Mobile ergonomics: primary actions full-width 56–64px tall in the bottom third, tap targets ≥ 48px, safe-area-aware padding, body text ≥ 16px.

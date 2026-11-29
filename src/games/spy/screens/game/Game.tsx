@@ -22,7 +22,7 @@ import { RoleCard, RoleCardCover, RevealPad, Redacted, useReveal, useSlab } from
 import { resetTo, route } from '../../../../core/ui/nav';
 import { signal } from '@preact/signals';
 import { chime, haptic, primeAudio, useWakeLock } from '../../../../core/ui/device';
-import { countLabel, FORMS } from '../../../../core/logic/text';
+import { t, tn, type TextKey } from '../../../../core/i18n';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -58,9 +58,9 @@ export function GameScreen() {
     return (
       <Screen name="game" dark>
         <div class="stage stage--center">
-          <p class="stage__lead">Гру завершено.</p>
+          <p class="stage__lead">{t('spy.game.ended')}</p>
           <Button kind="primary" size="lg" block onClick={() => resetTo({ name: 'spy/home' })}>
-            На головну
+            {t('spy.game.toHome')}
           </Button>
         </div>
       </Screen>
@@ -71,9 +71,9 @@ export function GameScreen() {
     setLeave(null);
     try {
       startGame();
-      toast('Ролі перероздано. Починаємо з першого гравця.');
+      toast(t('spy.game.leave.redealt'));
     } catch (e) {
-      toast(e instanceof GameError ? e.message : 'Не вдалося перероздати.');
+      toast(e instanceof GameError ? e.message : t('spy.game.leave.redealFailed'));
     }
   };
   const quit = () => {
@@ -90,18 +90,18 @@ export function GameScreen() {
       {g.phase === 'reveal' && <Reveal g={g} />}
       <Dialog
         open={leave !== null}
-        title={leave === 'deal' ? 'Перервати роздачу?' : 'Перервати раунд?'}
+        title={leave === 'deal' ? t('spy.game.leave.dealTitle') : t('spy.game.leave.roundTitle')}
         onClose={() => setLeave(null)}
         actions={[
-          { label: 'Продовжити гру', kind: 'primary', onClick: () => setLeave(null) },
-          { label: 'Перероздати ролі', kind: 'secondary', onClick: redeal },
-          { label: 'Вийти з гри', kind: 'ghost', onClick: quit },
+          { label: t('spy.game.leave.continue'), kind: 'primary', onClick: () => setLeave(null) },
+          { label: t('spy.game.leave.redeal'), kind: 'secondary', onClick: redeal },
+          { label: t('spy.game.leave.quit'), kind: 'ghost', onClick: quit },
         ]}
       >
         <p>
           {leave === 'deal'
-            ? 'Якщо хтось побачив чужу роль — перероздайте: буде нова локація й нові шпигуни.'
-            : 'Перероздати — нова локація й нові шпигуни з тими самими налаштуваннями.'}
+            ? t('spy.game.leave.dealText')
+            : t('spy.game.leave.roundText')}
         </p>
       </Dialog>
     </Screen>
@@ -145,7 +145,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
     <div class="deal">
       {/* «Далі» sits top-right and small: far from the pad, so a double tap on the pad can never reach it. */}
       <div class="deal__top">
-        <span class="deal__count" aria-label={`Гравець ${i + 1} із ${n}`}>
+        <span class="deal__count" aria-label={t('spy.game.deal.countLabel', { index: i + 1, total: n })}>
           <b>{i + 1}</b>/{n}
         </span>
         <button
@@ -158,10 +158,10 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
           }}
         >
           {last ? (
-            'До гри'
+            t('spy.game.deal.toGame')
           ) : (
             <>
-              Далі:{' '}
+              {t('spy.game.deal.nextTo')}{' '}
               <span class="deal__next-name" dir="auto">
                 {g.players[i + 1]}
               </span>
@@ -171,7 +171,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
             <path d="M4 12h15M13.5 6 19.5 12 13.5 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
           </svg>
         </button>
-        <IconButton icon="more" label="Меню гри" class="deal__menu" onClick={onMenu} />
+        <IconButton icon="more" label={t('spy.game.menu')} class="deal__menu" onClick={onMenu} />
       </div>
 
       <div class="deal__stage" ref={stageRef}>
@@ -179,20 +179,20 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
           <RoleCard card={card} who={name} spec={spec} measure={measure} />
         ) : (
           <RoleCardCover spec={spec}>
-            <p class="handover__lead">{r.viewedEnough ? 'Готово' : i === 0 ? 'Почнімо з тебе' : 'Тепер черга'}</p>
+            <p class="handover__lead">{r.viewedEnough ? t('spy.game.deal.leadDone') : i === 0 ? t('spy.game.deal.leadFirst') : t('spy.game.deal.leadNext')}</p>
             <div class="handover__name">
               <FitText text={name} max={150} min={36} />
             </div>
             <Redacted lines={spec.lines} />
             <p class="handover__hint">
-              {r.viewedEnough ? (last ? 'Усе ясно? Тисни «До гри» вгорі.' : 'Усе ясно? Тисни «Далі» вгорі й передай телефон.') : 'Решта — не підглядайте.'}
+              {r.viewedEnough ? (last ? t('spy.game.deal.hintLast') : t('spy.game.deal.hintNext')) : t('spy.game.deal.hintOthers')}
             </p>
           </RoleCardCover>
         )}
       </div>
 
       <div class="deal__controls">
-        <RevealPad pad={r.padProps} tapMode={r.tapMode} shown={r.shown} />
+        <RevealPad pad={r.padProps} tapMode={r.tapMode} shown={r.shown} pressing={r.pressing} />
       </div>
     </div>
   );
@@ -215,16 +215,16 @@ function Ready({ g }: { g: GameState }) {
   };
   return (
     <div class="stage stage--center ready">
-      <p class="codeline">Операція {opTime(g)} · ролі роздано</p>
-      <h2 class="stage__title">Покладіть телефон посеред столу</h2>
+      <p class="codeline">{t('spy.game.ready.codeline', { time: opTime(g) })}</p>
+      <h2 class="stage__title">{t('spy.game.ready.title')}</h2>
       <p class="stage__lead">
         {g.mode === 'words'
-          ? 'Кожен по черзі каже одне слово про локацію. Шпигун — теж, і йому доведеться імпровізувати.'
-          : 'Ставте одне одному питання про локацію. Відповідайте так, щоб свої зрозуміли, а шпигун — ні.'}
+          ? t('spy.game.ready.leadWords')
+          : t('spy.game.ready.leadQuestions')}
       </p>
       <div class="stage__actions">
         <Button kind="primary" size="lg" block icon="play" onClick={begin}>
-          {g.timerTotal > 0 ? 'Почати раунд і таймер' : 'Почати раунд'}
+          {g.timerTotal > 0 ? t('spy.game.ready.startWithTimer') : t('spy.game.ready.start')}
         </Button>
       </div>
     </div>
@@ -262,7 +262,17 @@ function opTime(g: GameState): string {
 }
 
 /** Spy count in words up to four, so «Один шпигун» and «Два шпигуни» read alike. */
-const SPY_WORDS: Record<number, string> = { 1: 'Один шпигун', 2: 'Два шпигуни', 3: 'Три шпигуни', 4: 'Чотири шпигуни' };
+const SPY_WORDS: Record<number, TextKey> = {
+  1: 'spy.game.round.spies1',
+  2: 'spy.game.round.spies2',
+  3: 'spy.game.round.spies3',
+  4: 'spy.game.round.spies4',
+};
+
+/** "Аня ×2, Богдан ×3" for the round's audit lines. */
+function auditList(items: readonly { name: string; count: number }[]): string {
+  return items.map((o) => t('spy.game.round.auditItem', { name: o.name, count: o.count })).join(t('spy.game.round.auditSeparator'));
+}
 
 function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const hasTimer = g.timerTotal > 0;
@@ -293,32 +303,32 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
 
   return (
     <div class={['round', over && 'is-over', !hasTimer && 'round--notimer'].filter(Boolean).join(' ')}>
-      <p class="codeline">Операція {opTime(g)}</p>
+      <p class="codeline">{t('spy.game.round.codeline', { time: opTime(g) })}</p>
       <div class="round__top">
-        <span class="round__mode">{g.mode === 'words' ? 'Асоціації' : 'Питання'}</span>
-        <span class="round__spies">{SPY_WORDS[g.spies.length] ?? countLabel(g.spies.length, FORMS.spy)}</span>
-        <IconButton icon="more" label="Меню гри" onClick={onMenu} />
+        <span class="round__mode">{g.mode === 'words' ? t('spy.game.round.modeWords') : t('spy.game.round.modeQuestions')}</span>
+        <span class="round__spies">{SPY_WORDS[g.spies.length] ? t(SPY_WORDS[g.spies.length]!) : tn('core.units.spy', g.spies.length)}</span>
+        <IconButton icon="more" label={t('spy.game.menu')} onClick={onMenu} />
       </div>
 
       <div class="round__lead">
         <p class="round__who">
-          {g.mode === 'words' ? 'Починає' : 'Перше питання ставить'}
+          {g.mode === 'words' ? t('spy.game.round.starterWords') : t('spy.game.round.starterQuestions')}
           <strong dir="auto">{starter}</strong>
         </p>
         <p class="round__rule">
           {g.mode === 'words'
-            ? 'Далі — по колу, у тому ж порядку, що й телефон. Одне слово на людину; після одного-двох кіл — обговорення й голосування.'
-            : 'Не можна питати того, хто щойно питав вас. Підозрюєте когось — зупиняйте гру й голосуйте.'}
+            ? t('spy.game.round.ruleWords')
+            : t('spy.game.round.ruleQuestions')}
         </p>
       </div>
 
       {hasTimer ? (
         <div class={['timer', !running && !over && 'is-paused', !over && left < 60_000 && 'is-low'].filter(Boolean).join(' ')} role="timer" aria-live="off">
           {over ? (
-            <p class="timer__over">Час вийшов. Хто брехав?</p>
+            <p class="timer__over">{t('spy.game.round.timeUp')}</p>
           ) : (
             <>
-              <p class="timer__label">{running ? 'До кінця операції' : 'Пауза'}</p>
+              <p class="timer__label">{running ? t('spy.game.round.timerLabel') : t('spy.game.round.paused')}</p>
               <p class={['timer__digits', !running && 'is-paused', left < 60_000 && 'is-low'].filter(Boolean).join(' ')}>{formatClock(left)}</p>
               <Ruler total={g.timerTotal} left={left} />
             </>
@@ -327,44 +337,44 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
             {!over &&
               (running ? (
                 <Button kind="ghost" icon="pause" onClick={() => update(pauseTimer)}>
-                  Пауза
+                  {t('spy.game.round.pause')}
                 </Button>
               ) : (
                 <Button kind="ghost" icon="play" onClick={() => update(resumeTimer)}>
-                  Продовжити
+                  {t('spy.game.round.resume')}
                 </Button>
               ))}
             <Button kind="ghost" icon="plus" onClick={() => update(addMinute)}>
-              +1 хв
+              {t('spy.game.round.addMinute')}
             </Button>
           </div>
         </div>
       ) : (
         <div class="timer timer--none">
-          <p class="timer__none">Без таймера. Голосуйте, коли будете готові.</p>
+          <p class="timer__none">{t('spy.game.round.noTimer')}</p>
         </div>
       )}
 
       {(opens.length > 0 || checks.length > 0) && (
         <div class="round__audit">
-          {opens.length > 0 && <p>Під час роздачі відкривали кілька разів: {opens.map((o) => `${o.name} ×${o.count}`).join(', ')}</p>}
-          {checks.length > 0 && <p>Перевіряли роль: {checks.map((o) => `${o.name} ×${o.count}`).join(', ')}</p>}
+          {opens.length > 0 && <p>{t('spy.game.round.auditOpens', { list: auditList(opens) })}</p>}
+          {checks.length > 0 && <p>{t('spy.game.round.auditChecks', { list: auditList(checks) })}</p>}
         </div>
       )}
 
       <div class="round__actions">
         <div class="round__pair">
           <Button icon="list" onClick={() => setListOpen(true)}>
-            Локації
+            {t('spy.game.round.locations')}
           </Button>
           {g.allowRecheck && (
             <Button icon="eye" onClick={() => setCheckOpen(true)}>
-              Моя роль
+              {t('spy.game.round.myRole')}
             </Button>
           )}
         </div>
-        <HoldButton kind="secondary" block ms={1000} onDone={() => update(reveal)} hint="Утримуйте секунду">
-          Завершити й розкрити
+        <HoldButton kind="secondary" block ms={1000} onDone={() => update(reveal)} hint={t('spy.game.round.finishHint')}>
+          {t('spy.game.round.finish')}
         </HoldButton>
       </div>
 
@@ -414,8 +424,8 @@ function LocationsSheet({ g, open, onClose }: { g: GameState; open: boolean; onC
   const key = searchKey(q);
   const shown = key ? list.filter((l) => searchKey(l).includes(key)) : list;
   return (
-    <Sheet open={open} onClose={onClose} title={`Локації · ${list.length}`} wide>
-      {list.length > 12 && <SearchField value={q} onInput={setQ} placeholder="Пошук локації" />}
+    <Sheet open={open} onClose={onClose} title={t('spy.game.round.locationsTitle', { count: list.length })} wide>
+      {list.length > 12 && <SearchField value={q} onInput={setQ} placeholder={t('spy.game.round.searchLocation')} />}
       <ul class="loc-grid">
         {shown.map((l) => (
           <li key={l} dir="auto">
@@ -423,7 +433,7 @@ function LocationsSheet({ g, open, onClose }: { g: GameState; open: boolean; onC
           </li>
         ))}
       </ul>
-      {shown.length === 0 && <p class="muted">Нічого не знайшлося.</p>}
+      {shown.length === 0 && <p class="muted">{t('spy.game.round.nothingFound')}</p>}
     </Sheet>
   );
 }
@@ -435,10 +445,10 @@ function RecheckSheet({ g, open, onClose }: { g: GameState; open: boolean; onClo
     onClose();
   };
   return (
-    <Sheet open={open} onClose={close} title={who === null ? 'Чия роль?' : g.players[who]!}>
+    <Sheet open={open} onClose={close} title={who === null ? t('spy.game.round.recheckTitle') : g.players[who]!}>
       {who === null ? (
         <>
-          <p class="muted">Кожна перевірка видна всім на екрані раунду.</p>
+          <p class="muted">{t('spy.game.round.recheckNote')}</p>
           <div class="pick-grid">
             {g.players.map((p, idx) => (
               <button type="button" class="pick" key={p} onClick={() => setWho(idx)} dir="auto">
@@ -482,14 +492,14 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
           <RoleCardCover spec={spec}>
             <Redacted lines={spec.lines} />
             <p class="handover__hint" dir="auto">
-              Дивиться лише {g.players[idx]}. Решта — відверніться.
+              {t('spy.game.round.recheckHint', { name: g.players[idx]! })}
             </p>
           </RoleCardCover>
         )}
       </div>
-      <RevealPad pad={r.padProps} tapMode={false} shown={r.shown} />
+      <RevealPad pad={r.padProps} tapMode={false} shown={r.shown} pressing={r.pressing} />
       <Button kind="ghost" block onClick={onDone}>
-        Готово
+        {t('spy.game.done')}
       </Button>
     </div>
   );
@@ -502,21 +512,21 @@ function Reveal({ g }: { g: GameState }) {
     try {
       startGame();
     } catch (e) {
-      toast(e instanceof GameError ? e.message : 'Не вдалося почати новий раунд.');
+      toast(e instanceof GameError ? e.message : t('spy.game.reveal.againFailed'));
       resetTo({ name: 'spy/setup' });
     }
   };
   const spies = g.spies.map((i) => g.players[i]!);
   return (
     <div class="stage reveal">
-      <p class="classified">Розсекречено</p>
-      <p class="stage__eyebrow">Локація</p>
+      <p class="classified">{t('spy.game.reveal.classified')}</p>
+      <p class="stage__eyebrow">{t('spy.game.reveal.location')}</p>
       <div class="reveal__location">
         <FitText text={g.location} max={120} min={32} />
       </div>
       {g.moduleName && <p class="reveal__module">{g.moduleName}</p>}
       <div class="reveal__spies">
-        <p class="stage__eyebrow">{spies.length > 1 ? 'Шпигуни' : 'Шпигун'}</p>
+        <p class="stage__eyebrow">{spies.length > 1 ? t('spy.game.reveal.spies') : t('spy.game.reveal.spy')}</p>
         <ul>
           {spies.map((s) => (
             <li key={s} dir="auto">
@@ -527,7 +537,7 @@ function Reveal({ g }: { g: GameState }) {
       </div>
       <div class="stage__actions">
         <Button kind="primary" size="lg" block icon="refresh" onClick={again}>
-          Ще раунд
+          {t('spy.game.reveal.again')}
         </Button>
         <div class="round__pair">
           <Button
@@ -536,7 +546,7 @@ function Reveal({ g }: { g: GameState }) {
               resetTo({ name: 'spy/setup' });
             }}
           >
-            Налаштувати гру
+            {t('spy.game.reveal.setup')}
           </Button>
           <Button
             kind="ghost"
@@ -545,7 +555,7 @@ function Reveal({ g }: { g: GameState }) {
               resetTo({ name: 'spy/home' });
             }}
           >
-            На головну
+            {t('spy.game.toHome')}
           </Button>
         </div>
       </div>

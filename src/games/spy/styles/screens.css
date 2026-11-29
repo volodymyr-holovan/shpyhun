@@ -13,18 +13,10 @@
 .home__brand {
   position: relative;
 }
-.home__kicker {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  border-bottom: var(--rule) solid var(--hairline);
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-}
 .home__logo {
   --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), 27vh);
   position: relative;
-  margin-top: 14px;
+  margin-top: 12px;
   font: 1000 var(--logo) / 0.745 var(--face-poster);
   letter-spacing: -0.012em;
   text-transform: uppercase;
@@ -60,13 +52,6 @@
     width: 272px;
     font-size: 1.75rem;
   }
-}
-
-.home__tag {
-  margin-top: 16px;
-  max-width: 24ch;
-  font-size: 1.0625rem;
-  line-height: 1.35;
 }
 
 /* Section links: a poster listing, not a row of icon tiles. */
@@ -532,9 +517,6 @@
     --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), 19vh);
     margin-top: 8px;
   }
-  .home__tag {
-    margin-top: 10px;
-  }
   .home-link {
     min-height: 46px;
     font-size: 1.5rem;
@@ -548,13 +530,7 @@
     display: none;
   }
 }
-@media (max-height: 720px) {
-  .home__tag {
-    display: none;
-  }
-}
-
-/* Tall tablets: the poster sits in the middle instead of leaving a hole under the tagline. */
+/* Tall tablets: the poster sits in the middle instead of leaving a hole under the logo. */
 @media (min-height: 900px) and (max-width: 899px) {
   .home {
     justify-content: center;
@@ -613,10 +589,6 @@
   }
   .home__logo {
     --logo: min(calc((100vw * 0.5 - 60px) / 1.635), 30vh);
-  }
-  .home__kicker,
-  .home__tag {
-    display: none;
   }
   .home-link {
     min-height: 44px;

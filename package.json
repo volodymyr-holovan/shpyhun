@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.1.0",
   "type": "module",
-  "description": "Шпигун — гра для компанії на одному телефоні",
+  "description": "Shpyhun (Spy): a pass-and-play party game for one phone. Android app and PWA, works offline.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -11,12 +11,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check:content": "node scripts/check-content.mjs"
+    "check:content": "node scripts/check-content.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "ios:sync": "npm run build && node scripts/sync-native-version.mjs && cap sync ios"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "@capacitor/share": "8.0.3",
     "@preact/signals": "2.11.4",
     "preact": "10.29.8"
@@ -39,5 +42,9 @@
     "typescript": "5.9.3",
     "vite": "7.3.8",
     "vitest": "4.1.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/volodymyr-holovan/shpyhun.git"
   }
 }

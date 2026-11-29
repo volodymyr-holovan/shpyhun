@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import { Icon, type IconName } from './icons';
 import { goBack, pushLayer } from './nav';
 import { haptic } from './device';
+import { t } from '../i18n';
 
 /* ─────────────────────────── Buttons ─────────────────────────── */
 
@@ -70,7 +71,7 @@ export function Screen({ name, children, dark }: { name: string; children: Compo
 export function TopBar({ title, back = true, onBack, children }: { title?: ComponentChildren; back?: boolean; onBack?: () => void; children?: ComponentChildren }) {
   return (
     <header class="topbar">
-      {back ? <IconButton icon="back" label="Назад" class="topbar__back" onClick={onBack ?? goBack} /> : <span class="topbar__spacer" />}
+      {back ? <IconButton icon="back" label={t('core.common.back')} class="topbar__back" onClick={onBack ?? goBack} /> : <span class="topbar__spacer" />}
       {title !== undefined && <h1 class="topbar__title">{title}</h1>}
       <div class="topbar__actions">{children}</div>
     </header>
@@ -140,7 +141,7 @@ export function Stepper({
       <button
         type="button"
         class="stepper__btn"
-        aria-label={`Менше: ${label}`}
+        aria-label={t('core.common.decrease', { label })}
         disabled={value <= min}
         onClick={() => (rep.current.repeated ? (rep.current.repeated = false) : set(value - 1))}
         onPointerDown={start(-1)}
@@ -156,7 +157,7 @@ export function Stepper({
       <button
         type="button"
         class="stepper__btn"
-        aria-label={`Більше: ${label}`}
+        aria-label={t('core.common.increase', { label })}
         disabled={value >= max}
         onClick={() => (rep.current.repeated ? (rep.current.repeated = false) : set(value + 1))}
         onPointerDown={start(1)}
@@ -331,7 +332,7 @@ export function Sheet({
       <div class={['sheet', wide && 'sheet--wide'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} tabIndex={-1} ref={ref}>
         <div class="sheet__head">
           <h2 class="sheet__title">{title}</h2>
-          <IconButton icon="close" label="Закрити" onClick={onClose} />
+          <IconButton icon="close" label={t('core.common.close')} onClick={onClose} />
         </div>
         <div class="sheet__body">{children}</div>
         {footer && <div class="sheet__foot">{footer}</div>}
@@ -428,7 +429,7 @@ export function HoldButton({
   kind = 'secondary',
   block,
   icon,
-  hint = 'Утримуйте',
+  hint = t('core.common.holdHint'),
 }: {
   ms?: number;
   onDone: () => void;
@@ -438,42 +439,45 @@ export function HoldButton({
   icon?: IconName;
   hint?: string;
 }) {
-  const [p, setP] = useState(0);
-  const st = useRef<{ raf: number; start: number; active: boolean }>({ raf: 0, start: 0, active: false });
+  // The fill is a CSS transition (compositor-driven, smooth even when the page is busy);
+  // a timer of the same length completes the action. Releasing early eases the fill back.
+  const [holding, setHolding] = useState(false);
+  const st = useRef<{ timer: ReturnType<typeof setTimeout> | null; active: boolean }>({ timer: null, active: false });
   const stop = useCallback(() => {
+    if (st.current.timer) clearTimeout(st.current.timer);
+    st.current.timer = null;
     st.current.active = false;
-    cancelAnimationFrame(st.current.raf);
-    setP(0);
+    setHolding(false);
   }, []);
   const begin = () => {
     if (st.current.active) return;
     st.current.active = true;
-    st.current.start = performance.now();
-    const loop = (t: number) => {
-      if (!st.current.active) return;
-      const v = Math.min(1, (t - st.current.start) / ms);
-      setP(v);
-      if (v >= 1) {
-        st.current.active = false;
-        haptic(30);
-        onDone();
-        setP(0);
-        return;
-      }
-      st.current.raf = requestAnimationFrame(loop);
-    };
-    st.current.raf = requestAnimationFrame(loop);
+    setHolding(true);
+    st.current.timer = setTimeout(() => {
+      st.current.timer = null;
+      st.current.active = false;
+      haptic(30);
+      setHolding(false);
+      onDone();
+    }, ms);
   };
   useEffect(() => stop, [stop]);
   return (
     <button
       type="button"
-      class={['btn', `btn--${kind}`, 'btn--md', 'btn--hold', block && 'btn--block', p > 0 && 'is-holding'].filter(Boolean).join(' ')}
-      style={{ '--hold': String(p) } as JSX.CSSProperties}
+      class={['btn', `btn--${kind}`, 'btn--md', 'btn--hold', block && 'btn--block', holding && 'is-holding'].filter(Boolean).join(' ')}
+      style={{ '--hold-ms': `${ms}ms` } as JSX.CSSProperties}
       onPointerDown={(e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || !e.isPrimary) return;
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
         begin();
+      }}
+      onPointerMove={(e) => {
+        // Sliding the finger off the button cancels: a scroll or a brush never confirms.
+        if (!st.current.active) return;
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const slack = 16;
+        if (e.clientX < r.left - slack || e.clientX > r.right + slack || e.clientY < r.top - slack || e.clientY > r.bottom + slack) stop();
       }}
       onPointerUp={stop}
       onPointerCancel={stop}
@@ -494,7 +498,7 @@ export function HoldButton({
       <span class="btn--hold__fill" aria-hidden="true" />
       {icon && <Icon name={icon} />}
       <span class="btn__label">{children}</span>
-      <span class="btn--hold__hint">{p > 0 ? 'Тримайте…' : hint}</span>
+      <span class="btn--hold__hint">{holding ? t('core.common.holding') : hint}</span>
     </button>
   );
 }
@@ -559,7 +563,7 @@ export function SearchField({ value, onInput, placeholder }: { value: string; on
         aria-label={placeholder}
       />
       {value && (
-        <button type="button" class="search__clear" aria-label="Очистити пошук" onClick={() => onInput('')}>
+        <button type="button" class="search__clear" aria-label={t('core.common.clearSearch')} onClick={() => onInput('')}>
           <Icon name="close" size={18} />
         </button>
       )}

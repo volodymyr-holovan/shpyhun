@@ -1,5 +1,7 @@
 # Critique of concept v1 (product, UX flow, tech)
 
+> Historical design record (written before the code moved to src/core and src/games/spy).
+
 Reviewed: `docs/concepts/01-product-tech-v1.md`.
 Stance: deliberately hostile. The aim is that v2 survives a real party, a cheap Android, an old iPhone and a later Capacitor build without rework.
 
@@ -18,40 +20,40 @@ The concept is small and mostly sane. It runs on one device with no server, uses
 2. **"Works on all devices" is stated but not specified.** There is no browser baseline and no build target. There is no plan for the places where a PWA and Capacitor really differ: storage, back button, share, files, service worker.
 3. **The built-in module "overlay" is undefined** in exactly the place that will hurt on the first content update.
 
-Keep: one device, no network, crypto RNG with unbiased index selection, session restore that never auto-shows a role, "Грати як минулого разу", no `innerHTML`, field whitelisting on import, schema version with migrations, a size budget, `prefers-reduced-motion`.
+Keep: one device, no network, crypto RNG with unbiased index selection, session restore that never auto-shows a role, «Грати як минулого разу» (Play like last time), no `innerHTML`, field whitelisting on import, schema version with migrations, a size budget, `prefers-reduced-motion`.
 
 ---
 
 ## A. Pass-and-play privacy and the deal
 
 ### 1. [blocker] The spy card can be told apart from across the table
-**Problem.** The civilian card is described as "location in large type (plus module name)" and the spy card as "Ти шпигун". That is two lines against one and a different text length. If the designer follows instinct, it will also get a different colour or icon. In a circle, everyone sees the shape and colour of a lit screen from two metres away. In a dark room the screen colour lights up the holder's face. Different vibration patterns are audible on a table.
+**Problem.** The civilian card is described as "location in large type (plus module name)" and the spy card as «Ти шпигун» (You're the spy). That is two lines against one and a different text length. If the designer follows instinct, it will also get a different colour or icon. In a circle, everyone sees the shape and colour of a lit screen from two metres away. In a dark room the screen colour lights up the holder's face. Different vibration patterns are audible on a table.
 **Fix.** Use one card template for every role: the same background, the same layout (big line, small line, same icon slot), the same vibration and no sound.
-- Civilian: big "Аеропорт", small "Транспорт".
-- Spy: big "Шпигун", small "Тема: Транспорт" or "Локацію ти не знаєш".
+- Civilian: big «Аеропорт» (Airport), small «Транспорт» (Transport).
+- Spy: big «Шпигун» (Spy), small «Тема: Транспорт» (Theme: Transport) or «Локацію ти не знаєш» (You don't know the location).
 
 No role gets its own colour anywhere before the reveal. Add an automated check: blur screenshots of a spy card and a civilian card heavily, then assert the diff is below a threshold.
 
-### 2. [blocker] The in-round "Перевірити свою роль" is a silent cheat for the spy
-**Problem.** The flow "вибрати себе → утримати" lets anyone pick *any* player. The spy picks a civilian, holds, reads the location and wins. Nothing records it. Even honest misuse leaks: a civilian who opens someone else's card learns whether that person is the spy. Note that only civilians ever need a re-check, because a spy never forgets being the spy. So the feature exists to reveal the location, and that is exactly what the spy wants.
+### 2. [blocker] The in-round «Перевірити свою роль» (Check my role) is a silent cheat for the spy
+**Problem.** The flow «вибрати себе → утримати» (pick yourself → hold) lets anyone pick *any* player. The spy picks a civilian, holds, reads the location and wins. Nothing records it. Even honest misuse leaks: a civilian who opens someone else's card learns whether that person is the spy. Note that only civilians ever need a re-check, because a spy never forgets being the spy. So the feature exists to reveal the location, and that is exactly what the spy wants.
 **Fix.**
-- Every re-check is public. Show a toast, plus a persistent line on the round screen: "Перевіряли роль: Олена ×1, №5 ×2". If the real Olena did not check, she will say so. That is the social control pass-and-play relies on.
+- Every re-check is public. Show a toast, plus a persistent line on the round screen: «Перевіряли роль: Олена ×1, №5 ×2» (Role checked: Olena ×1, No. 5 ×2). If the real Olena did not check, she will say so. That is the social control pass-and-play relies on.
 - A re-check always uses the hold gesture, whatever the reveal setting, so it is a visible, sustained action.
-- Add a setup rule "Дозволити перевірку ролі" (default on; off for competitive groups).
+- Add a setup rule «Дозволити перевірку ролі» (Allow role re-check; default on, off for competitive groups).
 
 ### 3. [major] The previous player can open the next player's card; the 600 ms guard only stops accidents
-**Problem.** After "Сховати і передати далі" the phone is still in the previous player's hand, showing "Я Іван — показати". A curious civilian learns whether Ivan is the spy; a spy learns the location. Pass-and-play cannot prevent this, and the concept does not even make it *detectable*.
-**Fix.** Make it tamper-evident. Count card opens per player during the deal (`opens[i]`). On the round screen show neutral statistics, not accusations: "Ролі відкрито: 8 гравців, 9 переглядів (№3 ×2)". Use the same counters as finding 2. Make the pass screen loud (huge name, "Передай телефон: Іван") so that someone lingering on it is visible.
+**Problem.** After «Сховати і передати далі» (Hide and pass on) the phone is still in the previous player's hand, showing «Я Іван — показати» (I'm Ivan — show). A curious civilian learns whether Ivan is the spy; a spy learns the location. Pass-and-play cannot prevent this, and the concept does not even make it *detectable*.
+**Fix.** Make it tamper-evident. Count card opens per player during the deal (`opens[i]`). On the round screen show neutral statistics, not accusations: «Ролі відкрито: 8 гравців, 9 переглядів (№3 ×2)» (Roles opened: 8 players, 9 views (No. 3 ×2)). Use the same counters as finding 2. Make the pass screen loud (huge name, «Передай телефон: Іван» — Pass the phone to: Ivan) so that someone lingering on it is visible.
 
 ### 4. [major] The number of actions and the button positions are unspecified, and that is where double-taps happen
-**Problem.** The deal has two states, a reveal-style setting and a guard only after "Сховати". Hold mode might take tap + hold + tap (three actions). Several dangerous sequences are open:
-- **Double tap.** A double tap on "Показати" lands on "Сховати" if both sit in the same spot. That player is skipped without ever seeing the role.
+**Problem.** The deal has two states, a reveal-style setting and a guard only after «Сховати» (Hide). Hold mode might take tap + hold + tap (three actions). Several dangerous sequences are open:
+- **Double tap.** A double tap on «Показати» (Show) lands on «Сховати» if both sit in the same spot. That player is skipped without ever seeing the role.
 - **Ghost click.** If an action fires on `pointerdown`, the browser's following `click` lands on whatever button the new screen has at the same coordinates.
 - **Keyboard auto-repeat (PC).** Holding Enter or Space fires repeated activations and advances several players.
 
 **Fix.** Exactly two actions per player in both modes:
-- *Hold mode (make it the default):* pass screen "Олена — утримуй, щоб побачити". Hold shows the card; release hides it instantly. Re-holding is allowed and counted. "Передати далі →" (bottom bar) becomes enabled only after the card has been visible for at least 600 ms in total. One tap moves to Ivan's pass screen.
-- *Tap mode:* "Показати" → card → "Сховати й передати" (enabled after 700 ms) → next pass screen.
+- *Hold mode (make it the default):* pass screen «Олена — утримуй, щоб побачити» (Olena — hold to see). Hold shows the card; release hides it instantly. Re-holding is allowed and counted. «Передати далі →» (Pass on →, bottom bar) becomes enabled only after the card has been visible for at least 600 ms in total. One tap moves to Ivan's pass screen.
+- *Tap mode:* «Показати» → card → «Сховати й передати» (Hide and pass; enabled after 700 ms) → next pass screen.
 
 General rules:
 - Guards apply in both directions.
@@ -89,7 +91,7 @@ General rules:
 - Admit in the docs that a PWA cannot fully control OS snapshots, and that hold mode is the safe one. Another reason to make hold the default.
 
 ### 7. [major] Game screens follow the system theme, so a white screen becomes a beacon in a dark room
-**Problem.** Theme "системна" means many phones deal on a white screen. Passing a white screen around a dark room lights up faces and makes every glance obvious. Add the white flash before CSS loads and the white launch screen of an iOS home-screen app.
+**Problem.** Theme «системна» (system) means many phones deal on a white screen. Passing a white screen around a dark room lights up faces and makes every glance obvious. Add the white flash before CSS loads and the white launch screen of an iOS home-screen app.
 **Fix.**
 - Deal, round and reveal screens are always dark: near-black background, text at about 80% white. The theme setting affects menus and the editor only.
 - In `index.html`, inline the critical background colour (hashed in the CSP, see finding 53).
@@ -97,7 +99,7 @@ General rules:
 
 ### 8. [minor] Screen readers will read the role aloud
 **Problem.** With TalkBack or VoiceOver on, the revealed role is spoken through the loudspeaker.
-**Fix.** No `aria-live` on the card; it is announced only when it gets focus. Add one line in "Правила": with a screen reader, use headphones.
+**Fix.** No `aria-live` on the card; it is announced only when it gets focus. Add one line in «Правила» (Rules): with a screen reader, use headphones.
 
 ---
 
@@ -113,7 +115,7 @@ General rules:
 
 **Fix.**
 - Turn order = deal order = seating order, clockwise from the starter. Drop the shuffled `order` from the Session.
-- No names is the default above about 10 players. The pass screen shows the number large and the card says "Ти — №17", so a number maps to a person.
+- No names is the default above about 10 players. The pass screen shows the number large and the card says «Ти — №17» (You are No. 17), so a number maps to a person.
 - Document the "host carries the phone" pattern in the rules: the host holds the phone and each player holds the reveal area. The flow from finding 4 already supports it.
 - Raise the cap to 99 (warnings instead of a hard limit).
 - Usability target: no more than 5 s per player hand-off, measured with a real group.
@@ -121,76 +123,76 @@ General rules:
 ### 10. [major] The spy limit ⌊(n−1)/2⌋ is wrong at both ends, and there is no default
 **Problem.** With n = 5 it allows 2 spies against 3 civilians, which is almost unwinnable for the civilians. With n = 60 it allows 29 spies. No default is stated. The concept also does not say whether players are told how many spies there are.
 **Fix.**
-- Default "Авто" = `1 + ⌊(n − 3) / 7⌋`: 1 spy for 3–9 players, 2 for 10–16, 3 for 17–23, 9 for 60.
+- Default «Авто» (Auto) = `1 + ⌊(n − 3) / 7⌋`: 1 spy for 3–9 players, 2 for 10–16, 3 for 17–23, 9 for 60.
 - Maximum = `max(1, ⌊(n − 1) / 3⌋)`, so there are always at least twice as many civilians as spies plus one (the 3-player game, with its single spy, is the only exception): 1 for n ≤ 6, 2 for 7–9, 19 for 60.
-- The round screen shows "Шпигунів: 2" publicly.
+- The round screen shows «Шпигунів: 2» (Spies: 2) publicly.
 
 ### 11. [major] With several spies: do they know each other? Unspecified
-**Fix.** Add a setup rule "Шпигуни знають одне одного" (default off). When it is on, the spy card's small line reads "Інші шпигуни: Олена, №7", using the same template as finding 1. Without names, use numbers.
+**Fix.** Add a setup rule «Шпигуни знають одне одного» (Spies know each other; default off). When it is on, the spy card's small line reads «Інші шпигуни: Олена, №7» (Other spies: Olena, No. 7), using the same template as finding 1. Without names, use numbers.
 
 ### 12. [major] The names toggle creates two sources of truth for the player count
-**Problem.** There is a counter (3–60) and also a names list. Which one wins? If seven of the usual nine friends come tonight, do you delete two names and type them in again next week? Duplicate names make "Я Олена" ambiguous.
+**Problem.** There is a counter (3–60) and also a names list. Which one wins? If seven of the usual nine friends come tonight, do you delete two names and type them in again next week? Duplicate names make «Я Олена» (I'm Olena) ambiguous.
 **Fix.**
-- A saved roster where each name has a "грає сьогодні" toggle.
+- A saved roster where each name has a «грає сьогодні» (playing tonight) toggle.
 - With names on, the count is derived from the present names and the counter is hidden. With names off, only the counter exists.
-- Names are unique (auto-suffix "Олена 2") and at most 20 graphemes.
+- Names are unique (auto-suffix «Олена 2») and at most 20 graphemes.
 - Names are listed in seating order. Reorder them with up/down buttons, because drag-and-drop is painful on phones.
 
 ### 13. [major] Setup is a long scroll with a +/− stepper up to 60
-**Problem.** Five sections on one phone screen come to 2–3 screens of scrolling. Getting to 40 players takes 37 taps. With many modules the chips become a wall. "Роздати ролі" sits off-screen.
+**Problem.** Five sections on one phone screen come to 2–3 screens of scrolling. Getting to 40 players takes 37 taps. With many modules the chips become a wall. «Роздати ролі» (Deal roles) sits off-screen.
 **Fix.**
-- Compact summary rows that open their editor: "Гравці · 8 ›", "Модулі · 3 · 74 локації ›", "Таймер · 8 хв ›".
-- A sticky bottom "Роздати ролі" that, when disabled, shows the reason inline.
+- Compact summary rows that open their editor: «Гравці · 8 ›» (Players), «Модулі · 3 · 74 локації ›» (Modules · 3 · 74 locations), «Таймер · 8 хв ›» (Timer · 8 min).
+- A sticky bottom «Роздати ролі» that, when disabled, shows the reason inline.
 - Player count: a stepper plus a tappable number field (`inputmode="numeric"`) plus quick presets (4, 6, 8, 10, 15, 20).
 - Module picker as a sheet with search.
-- "Грати як минулого разу" shows its summary under the button ("8 гравців · Питання · 8 хв · 3 модулі").
+- «Грати як минулого разу» shows its summary under the button («8 гравців · Питання · 8 хв · 3 модулі» — 8 players · Questions · 8 min · 3 modules).
 
 ### 14. [major] Two places select modules for the game
-**Problem.** The Modules screen has "у грі" toggles, and Setup has multi-select chips. Is it the same state or not? Either way, users will toggle in one place and be surprised in the other.
-**Fix.** Keep one source of truth, `setup.moduleIds`. The library becomes management only: create, edit, import, export, and "сховати" for built-ins. Remove the "у грі" toggle from the library.
+**Problem.** The Modules screen has «у грі» (in play) toggles, and Setup has multi-select chips. Is it the same state or not? Either way, users will toggle in one place and be surprised in the other.
+**Fix.** Keep one source of truth, `setup.moduleIds`. The library becomes management only: create, edit, import, export, and «сховати» (hide) for built-ins. Remove the «у грі» toggle from the library.
 
 ### 15. [minor] Game rules live in Settings
-**Problem.** "Шпигун знає тему" and "не повторювати локації" are *rules* the group wants to see and agree on before dealing. Settings are device preferences.
-**Fix.** Move rule toggles into a collapsed "Додатково" section of Setup, saved with the Setup: spy knows theme, spies know each other, allow re-check, round list size. Settings keeps theme, reveal style, vibration and sound.
+**Problem.** «Шпигун знає тему» (Spy knows the theme) and «не повторювати локації» (don't repeat locations) are *rules* the group wants to see and agree on before dealing. Settings are device preferences.
+**Fix.** Move rule toggles into a collapsed «Додатково» (Advanced) section of Setup, saved with the Setup: spy knows theme, spies know each other, allow re-check, round list size. Settings keeps theme, reveal style, vibration and sound.
 
 ---
 
 ## C. Round, timer, reveal
 
-### 16. [major] "Завершити раунд" is one tap away from revealing everything
-**Fix.** Ending the round needs confirmation: a 1 s hold, or a second step with "Показати шпигуна". The control is never next to "Перевірити роль". The reveal screen is never reachable through back or forward history.
+### 16. [major] «Завершити раунд» (End round) is one tap away from revealing everything
+**Fix.** Ending the round needs confirmation: a 1 s hold, or a second step with «Показати шпигуна» (Show the spy). The control is never next to «Перевірити роль» (Check role). The reveal screen is never reachable through back or forward history.
 
 ### 17. [major] The timer is under-specified: pause, background, lock, alarm
 **Problem.**
 - `setInterval` is throttled in the background, and JS is frozen while the phone is locked.
 - An alarm cannot fire while the screen is locked.
 - On iOS, Web Audio has to be unlocked by a user gesture and is muted by the ring/silent switch.
-- There is no pause (the pizza arrives) and no "+1 хв".
+- There is no pause (the pizza arrives) and no «+1 хв» (+1 min).
 - The timer starts when the last player hides the card, while the phone is still on its way to the table.
 
 **Fix.**
 - Persist `endsAt` (epoch ms) while running and `remainingMs` while paused, and render from the clock, not from tick counting.
-- The round opens in a "Почати раунд" state (or a 3-2-1 countdown), so the timer starts when the group is ready.
-- Pause, resume and "+1 хв".
+- The round opens in a «Почати раунд» (Start round) state (or a 3-2-1 countdown), so the timer starts when the group is ready.
+- Pause, resume and «+1 хв».
 - The alarm is a full-screen dark-room-friendly colour pulse plus a haptic plus a sound. Unlock the `AudioContext` on the start tap and generate the beep with an oscillator (no audio file).
 - Optional in Capacitor: a local notification for the end of the timer when the app is in the background.
 - Consider scaling the default with the group (8 min for ≤ 8 players, longer for big groups).
 
 ### 18. [minor] The Associations helpers are mostly noise
-**Problem.** The shuffled turn order is harmful in person (see finding 9). The "лічильник кола" needs somebody to tap after every turn, and nobody will.
-**Fix.** The Associations round screen shows the starter, the direction ("за годинниковою стрілкою") and a static "Кіл до голосування: 2". At most one big manual "Коло +1" button. Drop the generated order.
+**Problem.** The shuffled turn order is harmful in person (see finding 9). The «лічильник кола» (round-the-circle counter) needs somebody to tap after every turn, and nobody will.
+**Fix.** The Associations round screen shows the starter, the direction («за годинниковою стрілкою» — clockwise) and a static «Кіл до голосування: 2» (Circles before the vote: 2). At most one big manual «Коло +1» (Circle +1) button. Drop the generated order.
 
 ### 19. [minor] Announcing the starter is meaningless without names
-**Fix.** Show "Починає №5 (п'ятий, хто отримав телефон)". Optionally avoid the same starter twice in a row; the starter is independent of roles, so this leaks nothing.
+**Fix.** Show «Починає №5 (п'ятий, хто отримав телефон)» (No. 5 starts — the fifth person to get the phone). Optionally avoid the same starter twice in a row; the starter is independent of roles, so this leaks nothing.
 
 ### 20. [major] There is no re-deal after a leak
-**Problem.** Someone saw a card, or the phone landed face-up. The only path is "Перервати гру?" → Home → Setup → deal.
-**Fix.** Add "Перероздати" to the round menu and to the abort dialog. It deals a new location (excluding the leaked one) and new spies with the same setup, in one tap.
+**Problem.** Someone saw a card, or the phone landed face-up. The only path is «Перервати гру?» (Abort the game?) → Home → Setup → deal.
+**Fix.** Add «Перероздати» (Re-deal) to the round menu and to the abort dialog. It deals a new location (excluding the leaked one) and new spies with the same setup, in one tap.
 
 ### 21. [major] The public location list must be designed for the spy, and it must not leak
 **Problem.** Thirty or more locations in a plain list are hard to scan on a phone lying on the table. If the list puts the active module's group first, marks recently played locations, or highlights anything, it tells the spy something.
 **Fix.**
-- Sort A–Я with Ukrainian collation (finding 42). Group by module only when there are at least 2 modules, with the groups in a fixed order.
+- Sort А–Я (Ukrainian A–Z) with Ukrainian collation (finding 42). Group by module only when there are at least 2 modules, with the groups in a fixed order.
 - Search, large type.
 - The list equals the round's candidate list (finding 27): no marks, no "played" badges, nothing that depends on the chosen location.
 
@@ -203,7 +205,7 @@ General rules:
 **Fix.**
 - Persist the phase and the timer state after *every* transition (one small key).
 - Restore to the same phase, but never straight to a visible card.
-- Home shows "Продовжити гру (роздача 5/8)" or "Продовжити раунд (3:12)", with "Скинути".
+- Home shows «Продовжити гру (роздача 5/8)» (Continue game (deal 5/8)) or «Продовжити раунд (3:12)» (Continue round (3:12)), with «Скинути» (Reset).
 - Expire sessions after about 12 h.
 
 ### 23. [major] The back button will not behave as described in Capacitor, and it can leak on iOS
@@ -218,7 +220,7 @@ General rules:
 - One `nav` module. App state holds a screen stack.
 - Push one history entry per top-level screen, *never* one per deal step or card.
 - `popstate` → `nav.back()`; in Capacitor, `App.addListener('backButton', nav.back)`.
-- During the deal, back first hides the card, then opens an in-app dialog "Продовжити / Перероздати / Вийти".
+- During the deal, back first hides the card, then opens an in-app dialog «Продовжити / Перероздати / Вийти» (Continue / Re-deal / Exit).
 - Every screen except Home has a visible back button.
 
 ### 24. [major] Layout robustness for "all devices" is not specified
@@ -264,18 +266,18 @@ General rules:
 **Problem.**
 - An empty selection.
 - A module with 1 location: the spy reads the list and wins instantly.
-- "Усі" with 10 modules gives 300+ locations, and the spy cannot realistically guess from the public list. The classic balance assumes about 20–30 locations.
+- «Усі» (All) with 10 modules gives 300+ locations, and the spy cannot realistically guess from the public list. The classic balance assumes about 20–30 locations.
 
 **Fix.**
 - Hard block when the pool has fewer than 2 locations: the deal button is disabled and shows the reason.
-- Warn below 8 ("шпигуну занадто легко") and above 40 ("шпигуну дуже важко").
-- Add a rule "Локацій у раунді: усі / 20 / 30". It draws a random subset that contains the real location, and that subset becomes the round's public list. Store it in the Session. This fixes the balance for big modules at almost no UI cost.
+- Warn below 8 («шпигуну занадто легко» — too easy for the spy) and above 40 («шпигуну дуже важко» — very hard for the spy).
+- Add a rule «Локацій у раунді: усі / 20 / 30» (Locations per round: all / 20 / 30). It draws a random subset that contains the real location, and that subset becomes the round's public list. Store it in the Session. This fixes the balance for big modules at almost no UI cost.
 
 ### 28. [major] Duplicates across modules, and Ukrainian-specific normalization
 **Problem.**
-- "Лікарня" in two selected modules doubles its probability and appears twice in the public list. Which module name goes on the card and into the spy's theme hint?
-- "Кав’ярня" (U+2019), "Кав'ярня" (U+0027) and "Кавʼярня" (U+02BC) are the same word but different strings.
-- Also: case, double spaces, NFC versus NFD, zero-width characters, Latin look-alikes ("Бaнк" written with a Latin `a`).
+- «Лікарня» (Hospital) in two selected modules doubles its probability and appears twice in the public list. Which module name goes on the card and into the spy's theme hint?
+- «Кав’ярня» (U+2019), «Кав'ярня» (U+0027) and «Кавʼярня» (U+02BC) (all "Café") are the same word but different strings.
+- Also: case, double spaces, NFC versus NFD, zero-width characters, Latin look-alikes («Бaнк» (Bank) written with a Latin `a`).
 
 **Fix.** One function, `normKey(s)`:
 1. NFC.
@@ -287,23 +289,23 @@ General rules:
 The pool is unique by key. The module for the card and the theme hint is picked at random among the selected modules that contain the location. Editor duplicate highlighting, history and built-in exclusions all use the same key. Optional: warn on mixed Latin and Cyrillic inside one word.
 
 ### 29. [major] Saved setups go stale
-**Problem.** "Грати як минулого разу" can point at a deleted module, or a module that now has 0 locations. The result is an empty pool, then a crash or nonsense.
+**Problem.** «Грати як минулого разу» can point at a deleted module, or a module that now has 0 locations. The result is an empty pool, then a crash or nonsense.
 **Fix.** Sanitize the Setup on load and again before every deal: drop unknown ids and recompute the pool. If the pool is invalid, open Setup with a one-line explanation instead of dealing.
 
 ### 30. [minor] The theme hint is redundant or misleading in common setups
-**Problem.** With one module selected, "тема" tells the spy nothing new; the public list already says it. With duplicates it is ambiguous. Module names like "Мої" are useless as hints.
-**Fix.** Show "Тема: …" only when the pool spans at least 2 modules, and say so in the toggle description.
+**Problem.** With one module selected, «тема» (theme) tells the spy nothing new; the public list already says it. With duplicates it is ambiguous. Module names like «Мої» (Mine) are useless as hints.
+**Fix.** Show «Тема: …» (Theme: …) only when the pool spans at least 2 modules, and say so in the toggle description.
 
 ### 31. [minor] Choosing uniformly over locations drowns small modules
-**Problem.** Base (120 locations) plus "Наша компанія" (8): a custom location comes up in about 6% of rounds. People who made a custom module expect to see it.
-**Fix.** Keep "uniformly over locations" as the default, and consider a rule "спершу випадковий модуль, потім локація". At minimum, document the behaviour.
+**Problem.** Base (120 locations) plus «Наша компанія» (Our crowd, 8 locations): a custom location comes up in about 6% of rounds. People who made a custom module expect to see it.
+**Fix.** Keep "uniformly over locations" as the default, and consider a rule «спершу випадковий модуль, потім локація» (first a random module, then a location). At minimum, document the behaviour.
 
 ### 32. [minor] The randomness is correct; testability and perceived fairness are not covered
 **Problem.** `crypto.getRandomValues` with rejection sampling is right. But it is not injectable for tests. Players also read normal streaks ("I was the spy three times in a row") as a rigged app.
 **Fix.**
 - Inject an `rng` interface into game logic: crypto in production, a seeded PRNG in tests.
 - Chi-square tests over 100k deals for the spy and location distributions.
-- One sentence in the rules: "серії трапляються".
+- One sentence in the rules: «серії трапляються» (streaks happen).
 - Do **not** add anti-streak weighting for spies. It leaks information ("last round's spy is probably safe now").
 
 ---
@@ -311,8 +313,8 @@ The pool is unique by key. The module for the card and the theme hint is picked 
 ## F. Module library and editor
 
 ### 33. [blocker] The built-in "overlay" semantics are undefined, and they will bite on the first content update
-**Problem.** If the overlay is a full copy of the location list, every built-in a user touched is frozen forever: typo fixes and new locations in later versions never arrive, and nobody is told. If the overlay is a diff, it needs stable location ids, which `locations: string[]` does not have. "Повернути стандартний" throws away all of the user's changes in one tap. Overlays are a storage-format decision: once shipped, migrating them is painful.
-**Fix.** Built-ins are read-only content with an `id` and a `contentVersion`. For each built-in, the user side stores only `{ hidden?: true, disabled?: normKey[] }`. That lets people switch off locations their group dislikes without forking, and it survives content updates; a renamed location simply becomes enabled again, which is acceptable. Anything more (rename, add, reword) is "Дублювати й редагувати", which creates a normal user module. Never store `builtin: true` on user data.
+**Problem.** If the overlay is a full copy of the location list, every built-in a user touched is frozen forever: typo fixes and new locations in later versions never arrive, and nobody is told. If the overlay is a diff, it needs stable location ids, which `locations: string[]` does not have. «Повернути стандартний» (Restore default) throws away all of the user's changes in one tap. Overlays are a storage-format decision: once shipped, migrating them is painful.
+**Fix.** Built-ins are read-only content with an `id` and a `contentVersion`. For each built-in, the user side stores only `{ hidden?: true, disabled?: normKey[] }`. That lets people switch off locations their group dislikes without forking, and it survives content updates; a renamed location simply becomes enabled again, which is acceptable. Anything more (rename, add, reword) is «Дублювати й редагувати» (Duplicate and edit), which creates a normal user module. Never store `builtin: true` on user data.
 
 ### 34. [major] Gaps in the data model
 **Problem.**
@@ -342,10 +344,10 @@ History      { lastPlayed: Record<Key, number> }                 // capped ~500
 Drop `tag` and `order`. Store `Session` under its own small key and rewrite it after every transition.
 
 ### 35. [major] Import and export formats are not defined
-**Problem.** "Файл / скопіювати": in what format? JSON pasted into Telegram is unreadable for humans. There is no multi-module export and no versioned envelope.
+**Problem.** «Файл / скопіювати» (File / copy): in what format? JSON pasted into Telegram is unreadable for humans. There is no multi-module export and no versioned envelope.
 **Fix.** Two formats, both accepted by the same import entry point (detected automatically):
 - JSON: `{ "format": "spy-modules", "v": 1, "modules": [ { "name", "description", "locations": [] } ] }`. Also accept a bare module object or a bare array.
-- Plain text for messengers:
+- Plain text for messengers (`# Назва модуля` is the module name, `> необов'язковий опис` an optional description, then one location per line):
   ```
   # Назва модуля
   > необов'язковий опис
@@ -354,33 +356,33 @@ Drop `tag` and `order`. Store `Session` under its own small key and rewrite it a
   ```
   Several modules are separated by `#` headers. A text with no header becomes a new module (its name is asked for) or is appended in the editor.
 
-Export one module, a multi-selection, or "Усі мої модулі". Use the share sheet where it exists, otherwise copy or download.
+Export one module, a multi-selection, or «Усі мої модулі» (All my modules). Use the share sheet where it exists, otherwise copy or download.
 
 ### 36. [major] Import conflicts are not defined
 **Problem.** The cases to cover: the same id, the same name, identical content, importing a shared built-in, and re-importing a friend's updated version.
 **Fix.**
 - Never trust imported ids. Generate new ids and keep `sourceId` (the imported id, or a content hash).
-- Show a preview before committing: "3 модулі, 87 локацій · 1 вже є (такий самий зміст), пропущено · 1 з такою назвою: [Замінити] [Зберегти обидва] [Пропустити]".
-- Same `sourceId` with different content → "Оновити".
-- Content identical to a built-in → "Вже є вбудований".
+- Show a preview before committing: «3 модулі, 87 локацій · 1 вже є (такий самий зміст), пропущено · 1 з такою назвою: [Замінити] [Зберегти обидва] [Пропустити]» (3 modules, 87 locations · 1 already present (same content), skipped · 1 with the same name: [Replace] [Keep both] [Skip]).
+- Same `sourceId` with different content → «Оновити» (Update).
+- Content identical to a built-in → «Вже є вбудований» (Already built in).
 - The whole import is atomic and can be undone with one action.
 
 ### 37. [major] The rules for bulk paste are missing
-**Problem.** Real lists arrive as "1. Лікарня", "1)Банк", "- Школа", "• Пляж", one line with commas, spreadsheet columns separated by tabs, CRLF line endings, trailing dots or semicolons, «quotes», blank lines and stray headers.
+**Problem.** Real lists arrive as `1. Лікарня`, `1)Банк`, `- Школа`, `• Пляж`, one line with commas, spreadsheet columns separated by tabs, CRLF line endings, trailing dots or semicolons, «quotes», blank lines and stray headers.
 **Fix.** A parser spec with tests:
 - Split on `\r?\n`. If there is exactly one non-empty line and it contains `,` or `;`, offer to split on that character.
 - Strip leading markers with a regex such as `^\s*(?:\d{1,3}[.)](?!\d)\s*|[•·▪●◦*]\s*|[-–—]\s+)`.
 - Strip surrounding quotes (`«» “” "" ''`) and trailing `[.,;:]`, then collapse whitespace.
 - If most lines contain a tab, take the first column.
 - Drop empty lines. Remove duplicates by `normKey`, both inside the paste and against the existing list. Keep emoji.
-- Show a preview before applying: "Додати 27 · дублікатів 3 · порожніх 2 · задовгих 1". Include a separator switch (рядок / кома / крапка з комою) and a choice between "Додати до наявних" and "Замінити все".
-- Required test cases: "1. Лікарня" → "Лікарня"; "1)Банк" → "Банк"; "1-й поверх" unchanged; "7 чудес світу" unchanged; "1.5 км від міста" unchanged; "— Пляж" → "Пляж"; "-20 градусів" unchanged; "Аеропорт, Банк, Пляж" → 3 items; "«Кав’ярня»;" → "Кав’ярня"; "🏥 Лікарня" kept as is.
+- Show a preview before applying: «Додати 27 · дублікатів 3 · порожніх 2 · задовгих 1» (Add 27 · duplicates 3 · empty 2 · too long 1). Include a separator switch («рядок / кома / крапка з комою» — line / comma / semicolon) and a choice between «Додати до наявних» (Add to existing) and «Замінити все» (Replace all).
+- Required test cases (inputs are literal Ukrainian list items): `1. Лікарня` → `Лікарня`; `1)Банк` → `Банк`; `1-й поверх` unchanged; `7 чудес світу` unchanged; `1.5 км від міста` unchanged; `— Пляж` → `Пляж`; `-20 градусів` unchanged; `Аеропорт, Банк, Пляж` → 3 items; `«Кав’ярня»;` → `Кав’ярня`; `🏥 Лікарня` kept as is.
 
 ### 38. [major] There is no undo for destructive actions
-**Problem.** None of these can be undone: deleting a location, deleting a module, the "Замінити все" paste, sorting A–Я (it destroys the user's order), "Повернути стандартний", "Скинути все", an import that replaces modules.
+**Problem.** None of these can be undone: deleting a location, deleting a module, the «Замінити все» paste, sorting А–Я (it destroys the user's order), «Повернути стандартний», «Скинути все» (Reset everything), an import that replaces modules.
 **Fix.**
-- One level of undo: snapshot the affected entity before every destructive operation, then show a toast such as "Видалено модуль «X» · Скасувати" for 8 s.
-- "Скинути все" sits behind a hold-to-confirm and automatically keeps a backup snapshot until the next successful launch.
+- One level of undo: snapshot the affected entity before every destructive operation, then show a toast such as `Видалено модуль «X» · Скасувати` (Module "X" deleted · Undo) for 8 s.
+- «Скинути все» sits behind a hold-to-confirm and automatically keeps a backup snapshot until the next successful launch.
 
 ### 39. [major] Editor save behaviour and performance are unspecified
 **Problem.** Is it autosave or an explicit "Save"? What happens on back with unsaved changes? Writing the whole modules blob to localStorage on every keystroke is a synchronous `JSON.stringify` of up to megabytes on the main thread, which janks cheap phones. Five hundred live `<input>` elements are heavy on a low-end Android.
@@ -400,7 +402,7 @@ Export one module, a multi-selection, or "Усі мої модулі". Use the s
 - A global cap (for example, 20,000 locations and about 1.5 MB serialized), checked before committing.
 - Per-field limits counted in graphemes (`Intl.Segmenter`, falling back to `Array.from` code points).
 - In the editor, a "38/40" counter that blocks further input.
-- On import, report "N назв обрізано" in the preview.
+- On import, report «N назв обрізано» (N names truncated) in the preview.
 
 ### 41. [major] There is no full backup or restore
 **Problem.** Local data dies more easily than people think:
@@ -410,14 +412,14 @@ Export one module, a multi-selection, or "Усі мої модулі". Use the s
 - Users clear their browser data.
 - Moving from the PWA to the Capacitor app means a different origin, so the app starts empty.
 
-**Fix.** "Резервна копія" in Settings: export everything (user modules, built-in preferences, roster, settings, history) as one JSON file or share, and restore it with a preview. Call `navigator.storage.persist()` where it is supported. Add a gentle reminder after editing: "3 власні модулі без резервної копії".
+**Fix.** «Резервна копія» (Backup) in Settings: export everything (user modules, built-in preferences, roster, settings, history) as one JSON file or share, and restore it with a preview. Call `navigator.storage.persist()` where it is supported. Add a gentle reminder after editing: «3 власні модулі без резервної копії» (3 custom modules without a backup).
 
 ### 42. [minor] Ukrainian sorting and search
-**Problem.** The default `sort()` compares UTF-16 code units, so Є, І and Ї land before А and Ґ lands after Я. A search for "кавярня" misses "Кав’ярня". Library search covers module names only.
+**Problem.** The default `sort()` compares UTF-16 code units, so Є, І and Ї land before А and Ґ lands after Я. A search for «кавярня» misses «Кав’ярня». Library search covers module names only.
 **Fix.**
 - Sort with `new Intl.Collator('uk', { sensitivity: 'base' })`.
 - Search against `normKey` with apostrophes removed.
-- The library search also matches location names ("де є «Аеропорт»?").
+- The library search also matches location names (`де є «Аеропорт»?` — which module has "Airport"?).
 
 ### 43. [minor] Sharing between phones without a server: be realistic
 **Problem.** Users will ask for it. A QR code tops out at about 2.9 KB, and Cyrillic in UTF-8 takes 2 bytes per character, so a code holds roughly 60–100 locations, or 2–3 times more compressed. Scanning inside the app means a camera permission and a decoder. `BarcodeDetector` is missing on iOS Safari and Firefox, and a decoder library costs 30–50 KB, which blows the size budget.
@@ -439,7 +441,7 @@ Export one module, a multi-selection, or "Усі мої модулі". Use the s
 - Write the baseline down. A proposal: iOS Safari 15+, Chrome and Android WebView 90+, Firefox ESR, current Samsung Internet.
 - Set `build.target` explicitly (for example `['es2020', 'safari15', 'chrome90', 'firefox102']`) and add a matching `browserslist`.
 - Lint with `eslint-plugin-compat`, and give CSS fallbacks.
-- A tiny classic (non-module) boot check that shows a readable "Ваш браузер застарий" page instead of a blank one.
+- A tiny classic (non-module) boot check that shows a readable «Ваш браузер застарий» (Your browser is too old) page instead of a blank one.
 - Pin exact versions of Vite, TS and Preact, and do not chase new majors mid-project. A Rolldown-based Vite has shifted plugin compatibility between releases.
 
 ### 45. [major] Half the features need a secure context, so testing on a phone over LAN http will mislead
@@ -452,7 +454,7 @@ Export one module, a multi-selection, or "Усі мої модулі". Use the s
 
 `setup → deal.pass(i) ⇄ deal.card(i) → … → ready → round(running | paused) → reveal`
 
-Back, `visibilitychange`, timer ticks and "Перероздати" are events. Inject `rng` and `clock`. Persist after every transition. The UI only renders state and sends events. Then "back while a card is visible" and "reload while a card is visible" become unit tests.
+Back, `visibilitychange`, timer ticks and «Перероздати» are events. Inject `rng` and `clock`. Persist after every transition. The UI only renders state and sends events. Then "back while a card is visible" and "reload while a card is visible" become unit tests.
 
 ### 47. [major] Storage: synchronous now and asynchronous later is a refactoring trap, and the Capacitor target is wrong
 **Problem.**
@@ -476,11 +478,11 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 - A migration that crashes halfway leaves the data half-migrated.
 
 **Fix.**
-- For each key: try, parse, validate. On failure, move the raw value to `corrupt:<key>:<ts>` (keep a few at most), continue with defaults, and show a banner "Частину даних пошкоджено · Експортувати сирі дані".
+- For each key: try, parse, validate. On failure, move the raw value to `corrupt:<key>:<ts>` (keep a few at most), continue with defaults, and show a banner «Частину даних пошкоджено · Експортувати сирі дані» (Some data is corrupted · Export raw data).
 - Migrations run in memory: read everything → migrate → validate → write. Keep `backup:pre-v<N>` until the next successful boot.
-- When storage is unavailable, fall back to memory with the banner "Дані не зберігатимуться".
+- When storage is unavailable, fall back to memory with the banner «Дані не зберігатимуться» (Data will not be saved).
 - Catch quota errors and say what to delete.
-- An error boundary at the root with "Перезапустити" and "Скопіювати звіт про помилку". The report stays local; this replaces crash reporting in an app that makes no network requests.
+- An error boundary at the root with «Перезапустити» (Restart) and «Скопіювати звіт про помилку» (Copy error report). The report stays local; this replaces crash reporting in an app that makes no network requests.
 
 ### 49. [major] The service worker: right idea, risky to hand-write, must never update mid-game, must not run inside Capacitor
 **Problem.**
@@ -492,7 +494,7 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 **Fix.**
 - Generate the precache list with a 20-line Vite plugin (`generateBundle`), or use `vite-plugin-pwa` in `injectManifest` mode. It is a build-time dependency with zero runtime bytes, which removes the reason to hand-write it.
 - Name the cache after the build hash and delete old caches in `activate`.
-- No automatic `skipWaiting`. The new worker waits, and Home (never a game screen) shows "Доступне оновлення · Оновити"; it applies on tap or on the next cold start.
+- No automatic `skipWaiting`. The new worker waits, and Home (never a game screen) shows «Доступне оновлення · Оновити» (Update available · Update); it applies on tap or on the next cold start.
 - Register only in production builds and only when not running natively. In native builds, actively unregister any existing worker.
 - Ship one JS chunk. The app is tiny, and code-splitting the editor saves a few KB while adding the whole "chunk 404 after update" class of bugs.
 - Tests: launch offline, update during an active session, update with two tabs open.
@@ -512,7 +514,7 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 - Web implementation, feature-detected with fallbacks:
   - share falls back to copy, then to download;
   - file input with a permissive `accept` (`.json,.txt,application/json,text/plain,application/octet-stream`), validated by content;
-  - an always-present paste textarea, with "Вставити з буфера" only as an enhancement;
+  - an always-present paste textarea, with «Вставити з буфера» (Paste from clipboard) only as an enhancement;
   - share payloads built *before* the tap.
 - Native implementation: `@capacitor/share`, `@capacitor/filesystem`, `@capacitor/haptics`, a keep-awake plugin, a privacy-screen plugin and the App `backButton` listener.
 
@@ -563,7 +565,7 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 **Fix.**
 - Plan for cloud macOS builds (GitHub Actions macOS runners, Codemagic) or a borrowed Mac. Until then, the iOS answer is the installed PWA, which is enough for this app.
 - Native touches (haptics, keep-awake, privacy screen, native share) help with guideline 4.2.
-- Do not use "Spyfall" in the store name, icon or listing. "Шпигун" is fine. Write your own location lists rather than copying the game's cards.
+- Do not use "Spyfall" in the store name, icon or listing. «Шпигун» (Spy) is fine. Write your own location lists rather than copying the game's cards.
 
 ---
 
@@ -579,7 +581,7 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 - **Future link import.** It goes through the same pipeline and always asks for explicit confirmation. A link is untrusted input.
 
 ### 57. [minor] Unicode hygiene: say exactly what is removed
-**Problem.** "Прибираємо керівні символи" is too vague. A blanket removal of format characters breaks emoji (ZWJ U+200D, VS16 U+FE0F) and some scripts (ZWNJ U+200C). Removing too little lets invisible duplicates through.
+**Problem.** «Прибираємо керівні символи» ("We strip control characters") is too vague. A blanket removal of format characters breaks emoji (ZWJ U+200D, VS16 U+FE0F) and some scripts (ZWNJ U+200C). Removing too little lets invisible duplicates through.
 **Fix.**
 - Remove: C0 and C1 controls; bidi embeddings, overrides and isolates (U+202A–202E, U+2066–2069); U+200B, U+2060, U+FEFF and U+00AD.
 - Keep: U+200C, U+200D and U+FE0F.
@@ -587,15 +589,15 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 - Run the same function when an edit is committed in the editor and on import, so both behave the same.
 
 ### 58. [minor] Bidirectional text and very long words
-**Problem.** An Arabic or Hebrew module name inside "Модуль: X (27)" reorders the parentheses. A 40-character single word, or 40 emoji, breaks the layout.
+**Problem.** An Arabic or Hebrew module name inside «Модуль: X (27)» (Module: X (27)) reorders the parentheses. A 40-character single word, or 40 emoji, breaks the layout.
 **Fix.** Put `dir="auto"` on every element that shows user text. Wrap user text inside composite strings in `<bdi>`. Use `overflow-wrap: anywhere` and `lang="uk"` on `<html>`, so hyphenation works where the browser supports it.
 
 ### 59. [minor] Two tabs at once
 **Problem.** With two tabs open on a desktop, the last write wins and data is lost without notice.
-**Fix.** Listen for the `storage` event: reload the state and show "Змінено в іншій вкладці". Alternatively, keep a single-instance lock through `BroadcastChannel`.
+**Fix.** Listen for the `storage` event: reload the state and show «Змінено в іншій вкладці» (Changed in another tab). Alternatively, keep a single-instance lock through `BroadcastChannel`.
 
 ### 60. [minor] Plural forms and strings
-**Problem.** Without plural rules you get "1 локацій" and "2 локацій". Ukrainian needs one/few/many forms.
+**Problem.** Without plural rules you get «1 локацій» and «2 локацій» (wrong plural forms of "location"). Ukrainian needs one/few/many forms.
 **Fix.** A helper built on `Intl.PluralRules('uk')`, and all UI strings in one `strings.uk.ts`. That also makes a later English UI almost free.
 
 ---
@@ -614,14 +616,14 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 - full backup (41);
 - a well-designed public location list (21).
 
-**Optional, later.** "Невідома кількість шпигунів" (0..k spies at random, including none). It is one toggle plus a "Шпигунів не було" reveal. Add it only if users ask.
+**Optional, later.** «Невідома кількість шпигунів» (Unknown number of spies: 0..k spies at random, including none). It is one toggle plus a «Шпигунів не було» (There were no spies) reveal. Add it only if users ask.
 
 **Cut from v1:**
 - `Module.tag`;
 - the shuffled `Session.order`;
 - the automatic circle counter;
 - custom woff2 fonts;
-- the "у грі" toggle in the library.
+- the «у грі» toggle in the library.
 
 **Refuse explicitly, so v2 says "no" in writing:**
 - scoring, points, voting and accusation flows;
@@ -637,7 +639,7 @@ Back, `visibilitychange`, timer ticks and "Перероздати" are events. I
 
 1. **One role-card template nobody can tell apart from a distance.** Same colour, layout, vibration and size for spy and civilian. Hide instantly (no fade-out) and synchronously on `visibilitychange`, `blur` and `pagehide`. Auto-hide in tap mode, and make hold the default. Deal, round and reveal screens are always dark. (1, 6, 7)
 2. **Specify the deal interaction exactly.** Two actions per player, guards in both directions, "show" and "pass" in different places, actions on `click` and never on `pointerdown`, keyboard auto-repeat ignored. Harden the hold gesture: no selection, callout or pull-to-refresh, and `pointercancel` hides the card. (4, 5)
-3. **Tamper evidence and recovery.** Per-card open counters and a public log of in-round re-checks (re-check can be switched off), confirmation before "Завершити раунд", and a one-tap "Перероздати". (2, 3, 16, 20)
+3. **Tamper evidence and recovery.** Per-card open counters and a public log of in-round re-checks (re-check can be switched off), confirmation before «Завершити раунд», and a one-tap «Перероздати». (2, 3, 16, 20)
 4. **Rules for the location pool.** `normKey` (NFC, case, Ukrainian apostrophes, zero-width characters) for duplicates, history and exclusions. Soft-weighted anti-repeat, so no location is ever impossible. A hard minimum of 2 locations, warnings under 8 and over 40, and an optional round list size. Sanitize stale setups. Select modules in one place only. A public list that leaks nothing. (14, 21, 26–29)
 5. **A player model that works for any group size.** The count has one source of truth. A roster with "present" toggles. Numbers on cards when there are no names. Turn order follows the seating. Spies default to automatic, with a maximum of max(1, ⌊(n−1)/3⌋) and a "spies know each other" rule. A cap of 99. A compact setup screen with a sticky deal button. (9–13)
 6. **Modules done properly.** Built-ins are read-only, with hide and disable-location preferences plus "duplicate to edit". A versioned JSON format and a plain-text format. Import preview with conflict choices and freshly generated ids. A specified, tested paste parser. Undo for every destructive action. Full backup and restore. (33, 35–38, 41)

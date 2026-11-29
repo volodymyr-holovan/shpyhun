@@ -1,4 +1,6 @@
-# c · Ризограф
+# c · «Ризограф» (Risograph)
+
+> Historical design record (written before the code moved to src/core and src/games/spy).
 
 ## Concept
 The app is a party zine run off a risograph in two spot inks: fluorescent pink and riso green. Printed things are transparent and overprint. Where the two drums overlap they make a near-black, and that overprint is the ink the text is set in. Stuck-on things (the cover sticker, the peel-to-reveal sticker) are opaque paper with a hard shadow, and the second pass is always slightly off-register.

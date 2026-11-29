@@ -5,6 +5,7 @@ import { bootSettings, parseSettings, resetSettings, settings, type Settings } f
 import { cleanLine, dedupeKey } from '../../../core/logic/text';
 import { LIMITS, uniqueName, type ModuleData, cleanList } from '../logic/modules';
 import { randomId } from '../../../core/logic/random';
+import { t, tn } from '../../../core/i18n';
 import { BUILTIN_MODULES, type BuiltinModule } from '../data/builtin';
 import { buildPool, sortUk, type PoolModule } from '../logic/pool';
 import {
@@ -154,14 +155,14 @@ export function parseUserModule(raw: unknown): UserModule | null {
   const locs = own(raw, 'locations');
   if (!Array.isArray(locs)) return null;
   const { items } = cleanList(strArr(locs, LIMITS.locationsPerModule * 2));
-  const t = Date.now();
+  const now = Date.now();
   return {
     id,
-    name: cleanLine(own(raw, 'name'), LIMITS.moduleName) || 'Без назви',
+    name: cleanLine(own(raw, 'name'), LIMITS.moduleName) || t('spy.logic.names.untitledModule'),
     description: cleanLine(own(raw, 'description'), LIMITS.description),
     locations: items,
-    createdAt: int(own(raw, 'createdAt'), 0, Number.MAX_SAFE_INTEGER, t),
-    updatedAt: int(own(raw, 'updatedAt'), 0, Number.MAX_SAFE_INTEGER, t),
+    createdAt: int(own(raw, 'createdAt'), 0, Number.MAX_SAFE_INTEGER, now),
+    updatedAt: int(own(raw, 'updatedAt'), 0, Number.MAX_SAFE_INTEGER, now),
   };
 }
 
@@ -396,14 +397,14 @@ export function createModule(data: ModuleData): string | null {
   const room = LIMITS.totalLocations - totalUserLocations.value;
   if (room <= 0) return null;
   const id = randomId('u-');
-  const t = Date.now();
+  const now = Date.now();
   const mod: UserModule = {
     id,
-    name: uniqueName(cleanLine(data.name, LIMITS.moduleName) || 'Новий модуль', library.value.map((m) => m.name)),
+    name: uniqueName(cleanLine(data.name, LIMITS.moduleName) || t('spy.logic.names.newModule'), library.value.map((m) => m.name)),
     description: cleanLine(data.description, LIMITS.description),
     locations: cleanList(data.locations).items.slice(0, Math.min(LIMITS.locationsPerModule, room)),
-    createdAt: t,
-    updatedAt: t,
+    createdAt: now,
+    updatedAt: now,
   };
   userModules.value = [...userModules.value, mod];
   return id;
@@ -497,13 +498,15 @@ export function enableAllBuiltinLocations(id: string): void {
   setBuiltinPref(id, { disabled: [] });
 }
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export function duplicateModule(id: string): string | null {
   const cur = getModule(id);
   if (!cur) return null;
   const locations = cur.locations.filter((l) => !cur.disabled.has(dedupeKey(l)));
   // "X (копія)", then "X (копія) (2)"… — never "X (копія) (копія)", never cut mid-suffix.
-  const suffix = ' (копія)';
-  const base = cur.name.replace(/ \(копія\)( \(\d+\))?$/, '');
+  const suffix = t('spy.logic.names.copySuffix');
+  const base = cur.name.replace(new RegExp(`${escapeRegExp(suffix)}( \\(\\d+\\))?$`), '');
   const room = LIMITS.moduleName - suffix.length - 4;
   const name = (Array.from(base).length > room ? Array.from(base).slice(0, room).join('').trimEnd() : base) + suffix;
   return createModule({ name, description: cur.description, locations });
@@ -553,7 +556,7 @@ export function toggleInGame(id: string, on?: boolean): void {
 /* ──────────────────────────── Players ──────────────────────────── */
 
 export function defaultName(i: number): string {
-  return `Гравець ${i + 1}`;
+  return t('spy.logic.names.player', { n: i + 1 });
 }
 
 export function addPerson(name: string): boolean {
@@ -661,11 +664,11 @@ export function timerSecondsFor(s: Setup, n: number): number {
 
 /* ──────────────────────────── Game ──────────────────────────── */
 
-/** Start a new game from the current setup. Throws GameError with a Ukrainian message. */
+/** Start a new game from the current setup. Throws GameError with a message in the UI language. */
 export function startGame(): Game {
   const s = setup.value;
   const names = players.value;
-  if (names.length < MIN_PLAYERS) throw new GameError(`Потрібно щонайменше ${MIN_PLAYERS} гравці.`);
+  if (names.length < MIN_PLAYERS) throw new GameError(t('spy.logic.errors.tooFewPlayers', { players: tn('core.units.player', MIN_PLAYERS) }));
   const { game: g, history: h } = createGame(
     {
       mode: s.mode,

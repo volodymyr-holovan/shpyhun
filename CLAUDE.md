@@ -1,0 +1,52 @@
+# Development rules for AI assistants
+
+These rules apply to every task in this repository unless the owner's request explicitly says otherwise. Read them before planning any change. They restate what the owner asked for while building the app; when a request conflicts with a rule, follow the request and mention the conflict.
+
+## The product
+
+- **Shpyhun («Шпигун»)** is a pass-and-play party game for one phone: everyone except the spy sees the same location. The app only deals roles secretly, runs an optional timer and manages location sets ("modules"). People play out loud; the app never judges the game.
+- It is meant to grow into a **collection of party games** behind a game menu (see `docs/ADDING-A-GAME.md`). Today it opens straight into Spy.
+- Two Spy modes: **associations** (each player says one word about the location) and **questions** (players ask each other questions).
+
+## Non-negotiable product rules
+
+1. **Fastest possible start.** Someone grabs the phone, enters the number of players and plays. The player count is the only required input. Player names are optional (default «Гравець 1», «Гравець 2», …); the timer is optional (off, auto by group size, or manual). Never add a required step before the deal.
+2. **Any group size from one device**, from 3 to 99 players.
+3. **Secrecy first.** A role is visible only while deliberately revealed: hold-to-reveal with a short delay, a hand-over guard against double taps, roles hidden immediately when the app loses focus, screenshots blocked on secret screens where the platform allows it, public counters when someone re-checks their role. Every new feature that shows a secret must keep these properties.
+4. **Modules**: built-in sets of usually 24 locations (no hard limit), at least 10 built-in modules across varied themes (places, animals, countries, food and more), and a convenient built-in editor to create modules or edit imported ones. Import and export must keep working across app versions.
+5. **Works offline.** The game never needs the network. The network is used only for app updates (GitHub Releases on Android). No accounts, no ads, no analytics, no data leaves the device.
+
+## Design
+
+- Visual direction «Нічний плакат» (night poster): condensed poster type, cream ink on near-black stock, **one** fluoro-orange accent that always means "act here". Game screens are always dark.
+- It must read as **spy / secrecy** (redaction bars, «Цілком таємно», operation code lines) while staying restrained: no fedoras, Matrix green, grunge stamps or other clichés.
+- It must **not look AI-generated or template-like**: no generic gradients, glassmorphism, emoji icons, stock card grids or default component-library looks. Prefer decisions a human designer would make for this product: real typographic hierarchy, deliberate asymmetry, tactile details. See `docs/research/design-human.md`.
+- **Remove what doesn't help play.** No decorative subtitles, marketing copy or explanatory text that a player doesn't need at that moment. Every element on a screen must earn its place.
+- **Every screen size**: 320 px phones to 13" tablets, portrait and landscape, light and dark themes. No overlapping elements, no clipped text, no horizontal scrolling, and no vertical scrolling on screens that should fit (the deal and the role card must fit without scrolling on short phones).
+- **Motion is fast but smooth**: short durations (≈120–250 ms), eased, driven by transforms/opacity, never stepwise or janky. Press-and-hold controls show continuous, linear progress and must not fire early or by accident. Respect `prefers-reduced-motion`.
+
+## Engineering
+
+- Stack: Vite + Preact + `@preact/signals` + TypeScript (strict), Capacitor 8 for Android and iOS, Vitest, Playwright. Keep the bundle small and the app fast on old phones; add a dependency only when it clearly pays for itself.
+- Architecture (`docs/ARCHITECTURE.md`): shared code in `src/core`, each game in `src/games/<id>`, registered in `src/games/registry.ts`. Game routes are namespaced `<id>/<screen>`; new games store data under `<id>:` keys.
+- **All user-visible text goes through i18n** (`t()`, `tn()`; `docs/I18N.md`). Ukrainian is the only language today; never hard-code UI strings in components.
+- Platform-specific code lives in `src/core/platform` and the native plugins (`android/.../DevicePlugin.java`, `UpdaterPlugin.java`, `ios/App/App/DevicePlugin.swift`). Keep the Android and iOS plugin APIs identical.
+- Defensive data handling: every stored value is parsed and validated on boot; corrupt data is kept aside and reported, never silently lost; input sizes are capped; regular expressions must be linear (no ReDoS).
+- Security: strict CSP in production, no `innerHTML` with data, no network except the update check, downloads only from this repository's releases and only installed if signed with the same key, the signing key never in git.
+
+## Quality process
+
+- **Concept before code** for anything non-trivial: write the concept, have it critiqued, improve it, then build.
+- **Use agents in parallel** for independent work (separate files or areas), plus **independent critics** that review and give feedback (logic, security, UI, copy). Never let two agents edit the same file at the same time.
+- **Test repeatedly** until the result is right the first time for the user: unit tests (`npm test`), content validation (`npm run check:content`), web e2e (`npx playwright test`), the Android device suite on the emulator (`node scripts/android-e2e.mjs`, release smoke test, update test) and visual checks on multiple screen sizes. Look at screenshots; do not assume.
+- **Check the text**: Ukrainian spelling and punctuation (apostrophe ’ U+2019, «» quotes, em dash —), consistent terms, no truncation at 320 px.
+- Fix the bugs you find, including ones outside the immediate task, or report them clearly.
+- Report results honestly: what was verified, what was not (for example, "not tested on a real iPhone").
+
+## Repository conventions
+
+- **Everything on GitHub is in English**: code, comments, commit messages, pull requests, issues, release notes and documentation. Only the product's UI text and content are Ukrainian.
+- Commit messages: imperative summary line, a blank line, then what and why.
+- Versions: one source of truth, `version` in `package.json` (Android and iOS read it). Release with `scripts/android-release.sh` (`docs/RELEASING.md`).
+- Never commit `android/keystore/`, `*.jks`, `keystore.properties`, APKs or local paths. Back up the signing key outside the repository.
+- Keep `README.md` and `docs/` current when behaviour, commands or structure change.

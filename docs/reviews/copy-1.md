@@ -1,149 +1,151 @@
-# Вичитка текстів «Шпигуна» — copy-1
+# Proofreading of the «Шпигун» texts — copy-1
 
-Редактура й UX-райтинг, правопис 2019. Нічого в проєкті не змінено, це лише звіт.
-Перевірено **актуальні** версії (після правок дизайнера): `src/screens/**/*.tsx` (зокрема `game/RoleCard.tsx`, `game/Game.tsx` з написами «Цілком таємно», «Розсекречено», «Операція…», і нові `library/*.tsx`), `src/ui/components.tsx`, `src/game/engine.ts`, `src/state/store.ts`, `src/logic/modules.ts`, `src/logic/text.ts`, `src/data/builtin.ts`, `index.html`, `public/manifest.webmanifest` і всі 20 модулів `content/modules/*.json` (20 × 24 = 480 локацій).
+> Historical review record (written before the code moved to src/core and src/games/spy).
 
-Автоматично перевірено скриптом: апострофи (у кирилиці всюди лише ’ U+2019, жодного `'`, `ʼ`, `‘`), дефіс замість тире з пробілами (не трапилося), три крапки замість «…» (не трапилося), подвійні пробіли (немає), дублікати локацій між модулями (немає). Лапки в текстах, які бачить користувач, усюди «ялинки».
+Editing and UX writing, against the 2019 Ukrainian orthography. Nothing in the project was changed; this is a report only.
+Checked the **current** versions (after the designer's edits): `src/screens/**/*.tsx` (including `game/RoleCard.tsx` and `game/Game.tsx` with the captions «Цілком таємно» (Top secret), «Розсекречено» (Declassified), «Операція…» (Operation…), and the new `library/*.tsx`), `src/ui/components.tsx`, `src/game/engine.ts`, `src/state/store.ts`, `src/logic/modules.ts`, `src/logic/text.ts`, `src/data/builtin.ts`, `index.html`, `public/manifest.webmanifest`, and all 20 modules in `content/modules/*.json` (20 × 24 = 480 locations).
 
-Формат рядка: **файл:рядок — було → стало — чому.**
+Checked automatically by script: apostrophes (Cyrillic text uses only ’ U+2019 everywhere, not a single `'`, `ʼ` or `‘`), a hyphen used instead of a spaced dash (none found), three dots instead of «…» (none found), double spaces (none), duplicate locations across modules (none). Quotation marks in user-facing text are «guillemets» everywhere.
+
+Row format: **file:line — before → after — why.**
 
 ---
 
-## 1. Помилки (граматика, правопис, логіка тексту)
+## 1. Errors (grammar, spelling, text logic)
 
-| # | Місце | Було → стало | Чому |
+| # | Place | Before → after | Why |
 |---|---|---|---|
-| E1 | `src/game/engine.ts:245` і `:248` | Мирний бачить у нижньому рядку `Пригоди`, шпигун з увімкненою «Шпигун знає тему» бачить `Тема: Пригоди` → у мирних теж `Тема: Пригоди`; без підказки шпигун бачить `Тема: невідома` | Рядки різної форми й довжини: досить глянути через стіл, щоб відрізнити шпигуна. Коментар у `:251` якраз про те, що рядок не має нічого видавати, але з префіксом «Тема:» він видає. Це текст, але проблема ігрова, тому вона перша |
-| E2 | `src/screens/Setup.tsx:395` | «Авто: 6 хвилин на чотирьох, і ще хвилина на кожні два гравці, до 20.» → «Авто: 6 хвилин на чотирьох і ще хвилина на кожних двох гравців — до 20.» | Назви істот після «на» стоять у знахідному відмінку, а він збігається з родовим: «на кожних двох гравців». Кома перед «і» тут зайва |
-| E3 | `src/screens/game/Game.tsx:182` (+ ім’я з `:184`) | «Передай телефон» / **Олена** → «Тепер черга» / **Олена** (або «Телефон передають» / **Олена**) | Заголовок разом з ім’ям читається як одна фраза «Передай телефон Олена», а дієслово вимагає давального відмінка («Олені»). Ім’я має лишатися в називному, тож міняємо дієслово |
-| E4 | `src/screens/Setup.tsx:272` (aria-label) | `Видалити ${p.name}` («Видалити Олена») → `${p.name}: видалити` | Ім’я стоїть там, де потрібен знахідний відмінок. Поруч уже є правильний шаблон: `${p.name}: вище`, `${p.name}: видалено зі списку` |
-| E5 | `src/screens/game/Game.tsx:188` | «Запам’ятав? Тисни «До гри» вгорі.» / «Запам’ятав? Тисни «Далі» вгорі й передавай.» → «Готово? Тисни «До гри» вгорі.» / «Готово? Тисни «Далі» вгорі й передай телефон.» | «Запам’ятав» стоїть лише в чоловічому роді, а грають усі. Якщо «Готово» здається повтором заголовка `:182`, можна «Усе ясно?» |
-| E6 | `src/screens/game/Game.tsx:308` | «Питати того, хто щойно питав тебе, не можна. Підозрюєте когось — зупиняйте гру і голосуйте.» → «Не можна питати того, хто щойно питав вас. Підозрюєте когось — зупиняйте гру й голосуйте.» | В одній підказці змішано «ти» і «ви». Екран раунду лежить посеред столу й звертається до всіх, тому тут «ви» |
-| E7 | `src/screens/Setup.tsx:277` | «Грає {2 гравці} — потрібно щонайменше 3.» → «У грі: {2 гравці} — потрібно щонайменше 3.» | Із 2–4 і назвою істоти присудок ставлять у множині («грають 2 гравці»), з 1 — в однині. Формулювання з двокрапкою підходить до будь-якого числа |
-| E8 | `src/screens/game/Game.tsx:103`, `:104` | «нова локація і нові шпигуни» → «нова локація й нові шпигуни» | Милозвучність: між голосними пишемо «й» |
-| E9 | `src/screens/game/Game.tsx:307`; `src/screens/Rules.tsx:29` | «обговорення і голосування» → «обговорення й голосування» | Те саме: між голосними «й» |
-| E10 | `src/screens/Rules.tsx:46` | «зізнатися і назвати локацію» → «зізнатися й назвати локацію» | Те саме |
-| E11 | `src/screens/Home.tsx:18`; `src/screens/library/Library.tsx:175` | `і ще ${n}` («Класика, Місто зблизька і ще 3») → `та ще ${n}` | Перед сполучником найчастіше стоїть назва на голосний, а «і ще» дає збіг голосних. Варіант «та ще» звучить добре після будь-якого слова |
-| E12 | `src/screens/Settings.tsx:16` | «Копію збережено у завантаженнях.» → «Копію збережено в завантаженнях.» | Чергування у/в: після голосного й перед приголосним пишемо «в» |
-| E13 | `src/screens/Rules.tsx:49` | «Шпигун вгадує саме з нього» → «Шпигун угадує саме з нього» | Чергування у/в: між приголосними пишемо «у» |
-| E14 | `src/screens/Rules.tsx:45` | «Але якщо шпигун тут же вгадає локацію, перемога все одно його.» → «Але якщо шпигун одразу вгадає локацію, перемога все одно за ним.» | «Тут же» — калька з російської. «Перемога його» звучить розмовно-неточно, краще «перемога за ним» |
-| E15 | `src/logic/modules.ts:214` і `src/screens/library/ImportSheet.tsx:139` | «Максимум — приблизно 1 МБ тексту» і «Файл завеликий (понад 1,5 МБ)» → назвати одне число в обох місцях: «Файл завеликий: можна до 1 МБ тексту.» | Різні межі для однієї дії збивають з пантелику. Технічно це два ліміти (символи й байти), але користувачеві треба показувати одне число |
-| E16 | `src/logic/modules.ts:217` | «Порожньо — нема що імпортувати.» → «Порожньо — нема чого імпортувати.» | Після заперечення нормативний родовий відмінок, «нема що» розмовне |
-| E17 | `src/screens/game/Game.tsx:331` | Кнопка відновлення таймера «Далі» → «Продовжити» | «Далі» на роздачі означає «наступний гравець». Друге значення того самого слова в грі вводить в оману |
+| E1 | `src/game/engine.ts:245` and `:248` | A civilian sees `Пригоди` on the bottom line; a spy with «Шпигун знає тему» (The spy knows the topic) turned on sees `Тема: Пригоди` → civilians also get `Тема: Пригоди`; without the hint the spy sees `Тема: невідома` | The lines differ in form and length: a glance across the table is enough to spot the spy. The comment at `:251` says precisely that the line must give nothing away, yet with the «Тема:» (Topic:) prefix it does. This is text, but the problem is a gameplay one, which is why it comes first |
+| E2 | `src/screens/Setup.tsx:395` | «Авто: 6 хвилин на чотирьох, і ще хвилина на кожні два гравці, до 20.» → «Авто: 6 хвилин на чотирьох і ще хвилина на кожних двох гравців — до 20.» | After «на», nouns for living beings take the accusative, which coincides with the genitive: «на кожних двох гравців». The comma before «і» is superfluous here |
+| E3 | `src/screens/game/Game.tsx:182` (+ the name from `:184`) | «Передай телефон» / **Олена** → «Тепер черга» / **Олена** (or «Телефон передають» / **Олена**) | The heading together with the name reads as one phrase, «Передай телефон Олена» (Pass the phone Olena), but the verb requires the dative («Олені»). The name has to stay in the nominative, so we change the verb |
+| E4 | `src/screens/Setup.tsx:272` (aria-label) | `Видалити ${p.name}` («Видалити Олена») → `${p.name}: видалити` | The name sits where the accusative is required. A correct pattern already exists next to it: `${p.name}: вище`, `${p.name}: видалено зі списку` |
+| E5 | `src/screens/game/Game.tsx:188` | «Запам’ятав? Тисни «До гри» вгорі.» / «Запам’ятав? Тисни «Далі» вгорі й передавай.» → «Готово? Тисни «До гри» вгорі.» / «Готово? Тисни «Далі» вгорі й передай телефон.» | «Запам’ятав» (Got it memorised?) is masculine only, but everyone plays. If «Готово» feels like a repeat of the `:182` heading, «Усе ясно?» works |
+| E6 | `src/screens/game/Game.tsx:308` | «Питати того, хто щойно питав тебе, не можна. Підозрюєте когось — зупиняйте гру і голосуйте.» → «Не можна питати того, хто щойно питав вас. Підозрюєте когось — зупиняйте гру й голосуйте.» | One hint mixes informal «ти» and plural/formal «ви». The round screen lies in the middle of the table and addresses everyone, so «ви» is right here |
+| E7 | `src/screens/Setup.tsx:277` | «Грає {2 гравці} — потрібно щонайменше 3.» → «У грі: {2 гравці} — потрібно щонайменше 3.» | With 2–4 and a noun for living beings the predicate is plural («грають 2 гравці»); with 1 it is singular. The colon wording works for any number |
+| E8 | `src/screens/game/Game.tsx:103`, `:104` | «нова локація і нові шпигуни» → «нова локація й нові шпигуни» | Euphony: between vowels we write «й» |
+| E9 | `src/screens/game/Game.tsx:307`; `src/screens/Rules.tsx:29` | «обговорення і голосування» → «обговорення й голосування» | Same: «й» between vowels |
+| E10 | `src/screens/Rules.tsx:46` | «зізнатися і назвати локацію» → «зізнатися й назвати локацію» | Same |
+| E11 | `src/screens/Home.tsx:18`; `src/screens/library/Library.tsx:175` | `і ще ${n}` («Класика, Місто зблизька і ще 3») → `та ще ${n}` | The word before the conjunction is most often a name ending in a vowel, and «і ще» creates a vowel clash. «та ще» sounds fine after any word |
+| E12 | `src/screens/Settings.tsx:16` | «Копію збережено у завантаженнях.» → «Копію збережено в завантаженнях.» | у/в alternation: after a vowel and before a consonant we write «в» |
+| E13 | `src/screens/Rules.tsx:49` | «Шпигун вгадує саме з нього» → «Шпигун угадує саме з нього» | у/в alternation: between consonants we write «у» |
+| E14 | `src/screens/Rules.tsx:45` | «Але якщо шпигун тут же вгадає локацію, перемога все одно його.» → «Але якщо шпигун одразу вгадає локацію, перемога все одно за ним.» | «Тут же» (right then) is a calque from Russian. «Перемога його» (the victory is his) sounds colloquial and imprecise; «перемога за ним» is better |
+| E15 | `src/logic/modules.ts:214` and `src/screens/library/ImportSheet.tsx:139` | «Максимум — приблизно 1 МБ тексту» and «Файл завеликий (понад 1,5 МБ)» → give one number in both places: «Файл завеликий: можна до 1 МБ тексту.» | Different limits for the same action are confusing. Technically there are two limits (characters and bytes), but the user should be shown one number |
+| E16 | `src/logic/modules.ts:217` | «Порожньо — нема що імпортувати.» → «Порожньо — нема чого імпортувати.» | After a negation the genitive is the norm; «нема що» is colloquial |
+| E17 | `src/screens/game/Game.tsx:331` | Timer resume button «Далі» → «Продовжити» | On the deal, «Далі» (Next) means "next player". A second meaning of the same word in the game is misleading |
 
-## 2. Стиль, тон, UX-формулювання
+## 2. Style, tone, UX wording
 
-| # | Місце | Було → стало | Чому |
+| # | Place | Before → after | Why |
 |---|---|---|---|
-| S1 | `src/screens/game/RoleCard.tsx:77` | «Говори натяками: свої мають упізнати, шпигун —&nbsp;ні.» → «Говори натяками: свої зрозуміють, шпигун —&nbsp;ні.» | У «мають упізнати» немає додатка (що впізнати?). Нова версія коротша й теплішим тоном |
-| S2 | `src/screens/game/RoleCard.tsx:57` | «{who} — тільки тобі» → «{who} — лише тобі» | В інших текстах вісім разів «лише» і жодного «тільки» |
-| S3 | `src/screens/game/Game.tsx:307` | «Далі — за годинниковою стрілкою, як передавали телефон.» → «Далі — по колу, у тому ж порядку, що й телефон.» | Телефон передають у порядку списку, і цей порядок не обов’язково йде за годинниковою стрілкою. У правилах сказано «по колу» |
-| S4 | `src/screens/game/Game.tsx:335` | «Хвилина» → «+1 хв» | Без контексту незрозуміло, що кнопка додає хвилину. Нова версія ще й коротша на 320 px |
-| S5 | `src/screens/game/Game.tsx:219` | «Покладіть телефон у центр» → «Покладіть телефон посеред столу» | «У центр» звучить як калька й неясно, центр чого |
-| S6 | `src/screens/game/Game.tsx:536` | «Змінити гру» → «Налаштувати гру» | Кнопка веде до налаштувань, а не до іншої гри |
-| S7 | `src/screens/Home.tsx:87` | «Пам’ять для даних заповнена. Видаліть кілька власних модулів або збережіть резервну копію.» → «Пам’ять для даних заповнена. Збережіть резервну копію й видаліть кілька власних модулів.» | Резервна копія місця не звільняє, тому «або» вводить в оману. Правильно: спершу копія, потім видалення |
-| S8 | `src/screens/library/BuiltinView.tsx:103` | «…у грі цей модуль участі не братиме.» → «…у гру цей модуль не потрапить.» | Канцелярит |
-| S9 | `src/screens/library/BuiltinView.tsx:118` | «Дублювати й редагувати» → «Створити копію» | «Дублювати» — калька з англійської. Нова версія коротша, а `:121` уже пояснює, що копію можна змінювати |
-| S10 | `src/screens/library/BuiltinView.tsx:86`; `src/screens/library/Library.tsx:213` | «…в бібліотеці й підготовці гри» / «…ні в підготовці гри» → «…ні в бібліотеці, ні в «Новій грі»» | Екрана «Підготовка гри» в застосунку немає, є «Нова гра» |
-| S11 | `src/screens/library/ImportSheet.tsx:311` | «Так само називається вбудований — збережемо як копію.» → «Так само називається вбудований модуль — цей збережемо під іншою назвою.» | Прикметник без іменника. Крім того, модуль зберігається не як копія, а з номером: «Назва (2)» |
-| S12 | `src/screens/library/ImportSheet.tsx:166` | «…власних модулів, вільно ще 3.» → «…власних модулів — можна додати ще 3.» | «Вільно ще 3» звучить телеграфно |
-| S13 | `src/screens/library/PasteSheet.tsx:89–91` | Сегменти «Рядок / Кома / Крапка з комою» → «Рядок / Кома / ;» (aria-label: «Крапка з комою») | Три сегменти на 320 px. «Крапка з комою» (14 знаків) або переноситься, або обрізається |
-| S14 | `src/screens/library/PasteSheet.tsx:95` | «Додати до наявних» → «Додати» (поруч «Замінити все») | Задовго для половини ширини на 320 px. Контекст і так зрозумілий |
-| S15 | `src/screens/library/PasteSheet.tsx:151–154` | «дублікатів 3 · порожніх 2 · задовгих 1 · понад межу 2» → «повторів: 3 · порожніх: 2 · задовгих: 1 · не вмістяться: 2» | «Понад межу» незрозуміло. Двокрапка після слова читається легше, ніж число в кінці. «Повтор» — питоміше слово, ніж «дублікат» |
-| S16 | `src/screens/Setup.tsx:389` | «Своє, хвилин» → «Свій час, хв» | «Своє, хвилин» звучить як обірвана фраза |
-| S17 | `src/screens/Setup.tsx:139` | Значення рядка «Додаткові правила»: просто `2` → «увімкнено 2» (або перелік із `rulesOn`, який уже зібрано в `:64`, але не показано) | Гола цифра незрозуміла: 2 чого? |
-| S18 | `src/screens/Setup.tsx:327` | «Зняти всі» / «Усі» → «Зняти всі» / «Вибрати всі» | Пара кнопок має бути симетричною. «Усі» без дієслова не схоже на дію |
-| S19 | `src/screens/library/Editor.tsx:201` | Плейсхолдер «Наприклад, Космос» → «Наприклад, Наша кухня» | «Космос» — це вже назва вбудованого модуля. Хто введе цей приклад, одразу отримає «Така назва вже є» |
-| S20 | `src/screens/Rules.tsx:19` | «Кожен утримує палець на екрані, бачить свою роль і віддає телефон далі.» → «Кожен по черзі дивиться свою роль і віддає телефон далі.» | У налаштуваннях є режим «Дотиком», а правила його не враховують |
-| S21 | `src/screens/Rules.tsx:36` | «Названий гравець ставить питання…» → «Гравець, якого назвав застосунок, ставить питання…» | «Названий» без пояснення неясне. Те саме в `:27` («Починаючи з названого гравця») |
-| S22 | `src/screens/Rules.tsx` розділ «Суть» (`:11`) | Додати речення: «Локація — це загадане слово: місце, тварина, страва, професія — залежно від модуля.» | Половина модулів — не місця (тварини, їжа, професії, свята), а скрізь пишемо «локація»: «Ти шпигун… вгадай локацію» на кота. Приклади питань «Тут холодно?», «Що ти тут робиш?» (`:36`) теж підходять лише до місць. Варто додати приклад для інших модулів: «Ти б це з’їв?» / «Це живе вдома?» |
-| S23 | `src/screens/Rules.tsx:67` | «…вдягніть навушники: роль читається вголос.» → «…вдягніть навушники: програма прочитає роль уголос.» | Пасив «читається» — калька. Після приголосного («роль») за милозвучністю пишемо «уголос» |
-| S24 | `src/screens/game/Game.tsx:164–167` | «Далі: {ім’я}» у малій кнопці вгорі праворуч | Ім’я може мати до 24 знаків (`LIMITS.playerName`), і на 320 px кнопка вилізе за край. Потрібне обрізання з «…» (це CSS, але стосується підпису) |
-| S25 | `src/screens/game/Game.tsx:296` | «Один шпигун», але «2 шпигуни» → однаковий стиль: «Один шпигун» / «Два шпигуни» / «3 шпигуни»… або всюди цифрою | Словом пишемо лише одиницю, і це виглядає непослідовно. Незначне |
+| S1 | `src/screens/game/RoleCard.tsx:77` | «Говори натяками: свої мають упізнати, шпигун —&nbsp;ні.» → «Говори натяками: свої зрозуміють, шпигун —&nbsp;ні.» | «мають упізнати» (must recognise) has no object (recognise what?). The new version is shorter and warmer in tone |
+| S2 | `src/screens/game/RoleCard.tsx:57` | «{who} — тільки тобі» → «{who} — лише тобі» | The other texts use «лише» (only) eight times and «тільки» not once |
+| S3 | `src/screens/game/Game.tsx:307` | «Далі — за годинниковою стрілкою, як передавали телефон.» → «Далі — по колу, у тому ж порядку, що й телефон.» | The phone is passed in list order, and that order does not necessarily run clockwise. The rules say «по колу» (around the circle) |
+| S4 | `src/screens/game/Game.tsx:335` | «Хвилина» → «+1 хв» | Out of context it is unclear that the button adds a minute. The new version is also shorter at 320 px |
+| S5 | `src/screens/game/Game.tsx:219` | «Покладіть телефон у центр» → «Покладіть телефон посеред столу» | «У центр» (in the centre) sounds like a calque, and it is unclear the centre of what |
+| S6 | `src/screens/game/Game.tsx:536` | «Змінити гру» → «Налаштувати гру» | The button leads to the settings, not to a different game |
+| S7 | `src/screens/Home.tsx:87` | «Пам’ять для даних заповнена. Видаліть кілька власних модулів або збережіть резервну копію.» → «Пам’ять для даних заповнена. Збережіть резервну копію й видаліть кілька власних модулів.» | A backup does not free up space, so «або» (or) is misleading. Correct order: backup first, then delete |
+| S8 | `src/screens/library/BuiltinView.tsx:103` | «…у грі цей модуль участі не братиме.» → «…у гру цей модуль не потрапить.» | Bureaucratese |
+| S9 | `src/screens/library/BuiltinView.tsx:118` | «Дублювати й редагувати» → «Створити копію» | «Дублювати» (duplicate) is a calque from English. The new version is shorter, and `:121` already explains that the copy can be edited |
+| S10 | `src/screens/library/BuiltinView.tsx:86`; `src/screens/library/Library.tsx:213` | «…в бібліотеці й підготовці гри» / «…ні в підготовці гри» → «…ні в бібліотеці, ні в «Новій грі»» | There is no «Підготовка гри» (Game setup) screen in the app; there is «Нова гра» (New game) |
+| S11 | `src/screens/library/ImportSheet.tsx:311` | «Так само називається вбудований — збережемо як копію.» → «Так само називається вбудований модуль — цей збережемо під іншою назвою.» | An adjective with no noun. Besides, the module is not saved as a copy but with a number: «Назва (2)» |
+| S12 | `src/screens/library/ImportSheet.tsx:166` | «…власних модулів, вільно ще 3.» → «…власних модулів — можна додати ще 3.» | «Вільно ще 3» (3 more free) sounds telegraphic |
+| S13 | `src/screens/library/PasteSheet.tsx:89–91` | Segments «Рядок / Кома / Крапка з комою» → «Рядок / Кома / ;» (aria-label: «Крапка з комою») | Three segments at 320 px. «Крапка з комою» (semicolon, 14 characters) either wraps or gets clipped |
+| S14 | `src/screens/library/PasteSheet.tsx:95` | «Додати до наявних» → «Додати» (next to «Замінити все») | Too long for half the width at 320 px. The context is clear anyway |
+| S15 | `src/screens/library/PasteSheet.tsx:151–154` | «дублікатів 3 · порожніх 2 · задовгих 1 · понад межу 2» → «повторів: 3 · порожніх: 2 · задовгих: 1 · не вмістяться: 2» | «Понад межу» (over the limit) is unclear. A colon after the word reads more easily than a number at the end. «Повтор» (repeat) is a more native word than «дублікат» (duplicate) |
+| S16 | `src/screens/Setup.tsx:389` | «Своє, хвилин» → «Свій час, хв» | «Своє, хвилин» sounds like a broken-off phrase |
+| S17 | `src/screens/Setup.tsx:139` | Value of the «Додаткові правила» (Extra rules) row: a bare `2` → «увімкнено 2» (or the list from `rulesOn`, which is already built at `:64` but not shown) | A bare number is unclear: 2 of what? |
+| S18 | `src/screens/Setup.tsx:327` | «Зняти всі» / «Усі» → «Зняти всі» / «Вибрати всі» | The pair of buttons should be symmetrical. «Усі» (All) without a verb does not look like an action |
+| S19 | `src/screens/library/Editor.tsx:201` | Placeholder «Наприклад, Космос» → «Наприклад, Наша кухня» | «Космос» (Space) is already the name of a built-in module. Anyone who types this example immediately gets «Така назва вже є» (That name already exists) |
+| S20 | `src/screens/Rules.tsx:19` | «Кожен утримує палець на екрані, бачить свою роль і віддає телефон далі.» → «Кожен по черзі дивиться свою роль і віддає телефон далі.» | The settings have a «Дотиком» (Tap) mode, and the rules do not account for it |
+| S21 | `src/screens/Rules.tsx:36` | «Названий гравець ставить питання…» → «Гравець, якого назвав застосунок, ставить питання…» | «Названий» (the named one) is unclear without explanation. Same at `:27` («Починаючи з названого гравця») |
+| S22 | `src/screens/Rules.tsx`, section «Суть» (The gist) (`:11`) | Add a sentence: «Локація — це загадане слово: місце, тварина, страва, професія — залежно від модуля.» | Half the modules are not places (animals, food, jobs, holidays), yet we say «локація» (location) everywhere: «Ти шпигун… вгадай локацію» for a cat. The example questions «Тут холодно?», «Що ти тут робиш?» (`:36`) also only fit places. It is worth adding an example for the other modules: «Ти б це з’їв?» / «Це живе вдома?» |
+| S23 | `src/screens/Rules.tsx:67` | «…вдягніть навушники: роль читається вголос.» → «…вдягніть навушники: програма прочитає роль уголос.» | The passive «читається» is a calque. After a consonant («роль»), euphony calls for «уголос» |
+| S24 | `src/screens/game/Game.tsx:164–167` | «Далі: {ім’я}» in the small top-right button | A name can be up to 24 characters (`LIMITS.playerName`), and at 320 px the button will run off the edge. It needs truncation with «…» (this is CSS, but it concerns the label) |
+| S25 | `src/screens/game/Game.tsx:296` | «Один шпигун», but «2 шпигуни» → one consistent style: «Один шпигун» / «Два шпигуни» / «3 шпигуни»… or digits everywhere | Only "one" is spelled out as a word, which looks inconsistent. Minor |
 
-## 3. Узгодженість термінів
+## 3. Terminology consistency
 
-| # | Місця | Проблема → рішення |
+| # | Places | Problem → decision |
 |---|---|---|
-| T1 | `src/screens/Setup.tsx:37`, `:146` («Роздати ролі · 8 карт»); `src/screens/Rules.tsx:58` («відкривав картку») | «Карта» (асоціюється з гральною або географічною), «картка», «роль» — три слова на одне поняття. **Рішення:** користувачеві кажемо лише «роль»: «Роздати ролі · 8 гравців» або «Роздати 8 ролей»; у правилах — «хтось дивився роль кілька разів». `CARD_FORMS` прибрати |
-| T2 | `src/data/builtin.ts:55` «Ваші модулі»; `src/screens/library/Editor.tsx:648` «Ваш модуль»; `src/screens/library/ExportSheet.tsx:27` «Мої модулі»; `src/screens/library/Library.tsx:146` «Експорт усіх моїх» | «Мої» й «ваші» змішано. **Рішення:** «ваші» (застосунок звертається до користувача): «Ваші модулі», кнопка «Експорт ваших модулів». Назва файлу `мої-модулі` може лишитися |
-| T3 | `src/screens/game/Game.tsx:415` «Знайти локацію»; `src/screens/Setup.tsx:316` «Пошук: модуль або локація»; `src/screens/library/Library.tsx:130` «Пошук модуля або локації» | Три різні шаблони плейсхолдера. **Рішення:** «Пошук локації» / «Пошук модуля або локації» |
-| T4 | `src/screens/library/Library.tsx:135` «Нічого не знайшли» vs `Game.tsx:423`, `Setup.tsx:350` «Нічого не знайшлося» | Залишити «Нічого не знайшлося» |
-| T5 | `src/screens/Home.tsx:97–98` «Незавершена гра», «Гра не завершена» vs `:174` «Незавершений раунд зникне», `:156` «Ролі цього раунду зникнуть» | **Рішення:** «гра» = сеанс з одними налаштуваннями (кілька раундів), «раунд» = одна роздача з однією локацією. Тоді картка на головній має бути «Раунд не завершено» |
-| T6 | `src/screens/Setup.tsx:63` «Вимкнено» vs `:380` «Без таймера», `Game.tsx:341` «Без таймера.» | Скрізь «Без таймера» |
-| T7 | `Game.tsx:164` «Далі: …» (наступний гравець) vs `Game.tsx:331` «Далі» (зняти паузу) | Див. E17: «Продовжити» для таймера |
-| T8 | `Rules.tsx` «мирні» vs `RoleCard.tsx:77`, `Game.tsx:223` «свої» | Обидва слова прийнятні. **Рішення:** термін — «мирні» (правила, налаштування), «свої» — лише в грайливих підказках у грі. У глосарій |
-| T9 | `BuiltinView.tsx:118` «Дублювати» vs `store.ts:540` «(копія)», `BuiltinView.tsx:63` «ваша копія» | Скрізь «копія», див. S9 |
-| T10 | `RoleCard.tsx:57` «тільки» vs вісім «лише» | «Лише» |
-| T11 | Звертання | Зараз загалом правильно, варто зафіксувати правило: **«ти»** — у всьому, що бачить лише один гравець (картка ролі, екран передачі, панель «Тримай / Відпусти»); **«ви»** — у всьому, що читає компанія чи власник телефона (меню, раунд, правила, помилки). Порушення: E6 |
-| T12 | `engine.ts:248` «Тема: …», `Setup.tsx:411` «Шпигун знає тему», `:412` «з якого модуля локація» | «Тема» = назва модуля, яку бачить шпигун. Нормально, але в глосарій, щоб ніде не з’явилися «категорія» чи «набір» |
-| T13 | `Home.tsx:105` «Скинути» (незавершену гру), `Settings.tsx:105` «Скинути все» | Узгоджено. «Скинути» лише для того, що зникає назавжди, а «Сховати / Повернути» — для модулів. Добре, лишити |
+| T1 | `src/screens/Setup.tsx:37`, `:146` («Роздати ролі · 8 карт»); `src/screens/Rules.tsx:58` («відкривав картку») | «Карта» (associated with a playing card or a map), «картка» (card) and «роль» (role) are three words for one concept. **Decision:** to the user we say only «роль»: «Роздати ролі · 8 гравців» or «Роздати 8 ролей»; in the rules, «хтось дивився роль кілька разів». Remove `CARD_FORMS` |
+| T2 | `src/data/builtin.ts:55` «Ваші модулі»; `src/screens/library/Editor.tsx:648` «Ваш модуль»; `src/screens/library/ExportSheet.tsx:27` «Мої модулі»; `src/screens/library/Library.tsx:146` «Експорт усіх моїх» | «Мої» (my) and «ваші» (your) are mixed. **Decision:** «ваші» (the app addresses the user): «Ваші модулі», button «Експорт ваших модулів». The file name `мої-модулі` may stay |
+| T3 | `src/screens/game/Game.tsx:415` «Знайти локацію»; `src/screens/Setup.tsx:316` «Пошук: модуль або локація»; `src/screens/library/Library.tsx:130` «Пошук модуля або локації» | Three different placeholder patterns. **Decision:** «Пошук локації» / «Пошук модуля або локації» |
+| T4 | `src/screens/library/Library.tsx:135` «Нічого не знайшли» vs `Game.tsx:423`, `Setup.tsx:350` «Нічого не знайшлося» | Keep «Нічого не знайшлося» (Nothing found) |
+| T5 | `src/screens/Home.tsx:97–98` «Незавершена гра», «Гра не завершена» vs `:174` «Незавершений раунд зникне», `:156` «Ролі цього раунду зникнуть» | **Decision:** «гра» (game) = a session with one set of settings (several rounds); «раунд» (round) = one deal with one location. The card on Home should then read «Раунд не завершено» |
+| T6 | `src/screens/Setup.tsx:63` «Вимкнено» vs `:380` «Без таймера», `Game.tsx:341` «Без таймера.» | «Без таймера» (No timer) everywhere |
+| T7 | `Game.tsx:164` «Далі: …» (next player) vs `Game.tsx:331` «Далі» (unpause) | See E17: «Продовжити» (Continue) for the timer |
+| T8 | `Rules.tsx` «мирні» vs `RoleCard.tsx:77`, `Game.tsx:223` «свої» | Both words are acceptable. **Decision:** the term is «мирні» (civilians) (rules, settings); «свої» (our side) only in playful in-game hints. Add to the glossary |
+| T9 | `BuiltinView.tsx:118` «Дублювати» vs `store.ts:540` «(копія)», `BuiltinView.tsx:63` «ваша копія» | «Копія» (copy) everywhere, see S9 |
+| T10 | `RoleCard.tsx:57` «тільки» vs eight «лише» | «Лише» |
+| T11 | Form of address | Currently mostly right; the rule is worth fixing: **«ти»** in everything only one player sees (role card, hand-over screen, the «Тримай / Відпусти» (Hold / Release) pad); **«ви»** in everything the group or the phone's owner reads (menus, round, rules, errors). Violation: E6 |
+| T12 | `engine.ts:248` «Тема: …», `Setup.tsx:411` «Шпигун знає тему», `:412` «з якого модуля локація» | «Тема» (topic) = the module name the spy sees. Fine, but add to the glossary so that «категорія» (category) or «набір» (set) never appear |
+| T13 | `Home.tsx:105` «Скинути» (the unfinished game), `Settings.tsx:105` «Скинути все» | Consistent. «Скинути» (Reset) only for things that disappear for good, and «Сховати / Повернути» (Hide / Restore) for modules. Good, keep |
 
 ---
 
-## 4. Модулі (`content/modules/*.json`)
+## 4. Modules (`content/modules/*.json`)
 
-**Орфографія й типографіка в модулях чисті.** Апострофи всюди ’, дефіси в складних назвах правильні («Ріо-де-Жанейро», «Риба-клоун», «Кам’янець-Подільський», «по-київськи»), великі літери за правописом («Чумацький Шлях», «Велика Ведмедиця», «Дикий Захід», «День святого Валентина», «Червона Шапочка», «Кіт у чоботях»). Запозичення написано допустимо: «Гелловін», «Лазанья», «Паелья», «Карі», «Банош» (варіант — «бануш»). Неприйнятного чи чутливого вмісту не знайшов. У кожному модулі рівно 24 локації, дублікатів між модулями немає.
+**Spelling and typography in the modules are clean.** Apostrophes are ’ everywhere, hyphens in compound names are correct («Ріо-де-Жанейро», «Риба-клоун», «Кам’янець-Подільський», «по-київськи»), capitalisation follows the orthography («Чумацький Шлях», «Велика Ведмедиця», «Дикий Захід», «День святого Валентина», «Червона Шапочка», «Кіт у чоботях»). Loanwords are spelled acceptably: «Гелловін», «Лазанья», «Паелья», «Карі», «Банош» (variant: «бануш»). I found no unacceptable or sensitive content. Each module has exactly 24 locations, and there are no duplicates across modules.
 
-Знахідки стосуються групування, назв і придатності для гри:
+The findings concern grouping, names and playability:
 
-| # | Модуль | Проблема → пропозиція |
+| # | Module | Problem → proposal |
 |---|---|---|
-| M1 | `cities-world.json` (`"tag": "місця"`) | У групі «Країни й міста» (`TAG_LABELS.країни`) немає жодного міста: «Міста світу» потрапили в «Місця» поруч із «Класикою». → `"tag": "країни"` |
-| M2 | `food-sweets.json` «Ласощі» | «Попкорн», «Чипси», «Сухарики» — не ласощі. → назва «Ласощі й снеки» або заміна на «Медівник», «Безе», «Карамель» |
-| M3 | `food-dishes.json` опис | «…піца, суші й ще двадцять дві спокуси» прив’язано до числа локацій: опис збреше після першої правки. → «…піца, суші й ще купа спокус» |
-| M4 | `holidays-events.json` | «Новий рік» / «Різдво»: ялинка, подарунки, застілля — в «Асоціаціях» їх майже не розрізнити. → «Різдво» замінити на «Вечорниці» або «Обжинки», або лишити, але тоді винести одне з них в інший модуль. «Перше вересня» / «Випускний» теж близькі, але припустимо |
-| M5 | `places-ukraine.json` | Три кластери, що надто схожі для «Питань»: (а) «Софія Київська», «Золоті ворота», «Андріївський узвіз» — усе Київ; (б) «Кам’янець-Подільський», «Хотинська фортеця», «Луцький замок» — фортеці; (в) «Полтава», «Опішня», «Сорочинський ярмарок» — усе Полтавщина. До того ж міста (Львів, Одеса, Харків…) змішано з пам’ятками. «Опішня», «Петриківка», «Тарасова гора» маловідомі. → замінити по одному з кожного кластера, наприклад, на «Асканія-Нова», «Софіївка», «Буковель» |
-| M6 | `places-city.json` | «Ліфт», «Під’їзд», «Дах багатоповерхівки» — частини одного будинку. «Автомийка» / «Автозаправка», «Підземний перехід» / «Станція метро» — пари-близнюки. → замінити «Дах багатоповерхівки» (найдовша назва, 20 знаків) і одну з «авто-» пар, наприклад, на «Хімчистка» чи «Ломбард» |
-| M7 | `animals-home.json` | «Хом’як», «Морська свинка», «Шиншила», «Кролик» — чотири схожі пухнасті гризуни; «Півень», «Качка», «Гуска», «Індик», «Перепілка» — п’ять птахів подвір’я. «Голуб» — не свійський. → «Шиншила» → «Поні», «Перепілка» → «Бджоли (вулик)» або «Ферма», «Голуб» → «Тхір» |
-| M8 | `animals-sea.json` «Під водою» | «Жаба» й «Видра» — не підводні мешканці. Опис «морські й річкові» рятує лише частково. → «Жаба» → «Рак» |
-| M9 | `countries-europe.json` | «Норвегія», «Швеція», «Фінляндія», «Данія», «Ісландія» — п’ять північних країн в одному модулі, для асоціацій це майже синоніми. → дві замінити на «Мальта», «Монако» (або «Україна», якщо її відсутність не навмисна) |
-| M10 | `food-ukrainian.json` | Супи «Борщ», «Капусняк», «Юшка», «Куліш» і оладки «Деруни», «Гречаники», «Налисники», «Сирники» — по чотири схожих. → «Гречаники» → «Узвар», «Юшка» → «Пиріжки» |
-| M11 | `fairy-tales.json` | Опис «Герої казок на ніч» не покриває «Геракла», «Мінотавра», «Фенікса» й «Короля Артура». → «Герої казок, міфів і легенд. Хтось із вас явно читав не ту книжку.» «Котигорошко» / «Кирило Кожум’яка» (обидва перемагають змія) близькі, «Дракон» поруч ще посилює схожість |
-| M12 | `space.json` | «Північне сяйво» — атмосферне явище, а не космос (припустимо для гри). Пари «Комета» / «Метеорит» і «Супутник» / «Орбітальна станція» близькі, але ще грабельні |
-| M13 | `jobs.json` | «Детектив» / «Поліцейський» близькі. Усі назви в чоловічому роді як родові — для гри прийнятно, фемінітиви не потрібні |
-| M14 | `transport.json`, `places-adventure.json`, `places-classic.json`, `animals-birds-insects.json` | Близькі пари є («Трамвай» / «Тролейбус», «Джунглі» / «Савана», «Кінотеатр» / «Театр», «Комар» / «Муха»), але це класичний рівень складності Spyfall, змінювати не обов’язково |
-| M15 | Усі не-місця (тварини, їжа, професії, спорт, свята, казки, космос, транспорт) | Режим «Питання» для них працює, але приклади з правил («Тут холодно?») не підходять. Див. S22: потрібне універсальне пояснення в правилах. Варто також перевірити, як на картці виглядають довгі назви: «Чернівецький університет» (24), «День святого Валентина» (22) |
-| M16 | Описи модулів | Тон усюди однаковий: лукавий і теплий. Найкращі: «Космос», «Під водою», «Класика». Правок у пунктуації немає |
+| M1 | `cities-world.json` (`"tag": "місця"`) | The «Країни й міста» (Countries and cities) group (`TAG_LABELS.країни`) contains no cities at all: «Міста світу» (World cities) landed in «Місця» (Places) next to «Класика». → `"tag": "країни"` |
+| M2 | `food-sweets.json` «Ласощі» (Sweets) | «Попкорн», «Чипси», «Сухарики» are not sweets. → name it «Ласощі й снеки» or replace them with «Медівник», «Безе», «Карамель» |
+| M3 | `food-dishes.json` description | «…піца, суші й ще двадцять дві спокуси» is tied to the number of locations: the description will lie after the first edit. → «…піца, суші й ще купа спокус» |
+| M4 | `holidays-events.json` | «Новий рік» / «Різдво» (New Year / Christmas): tree, presents, feast — in «Асоціації» they are almost indistinguishable. → replace «Різдво» with «Вечорниці» or «Обжинки», or keep it but move one of them to another module. «Перше вересня» / «Випускний» are also close, but acceptable |
+| M5 | `places-ukraine.json` | Three clusters that are too similar for «Питання»: (a) «Софія Київська», «Золоті ворота», «Андріївський узвіз» — all Kyiv; (b) «Кам’янець-Подільський», «Хотинська фортеця», «Луцький замок» — fortresses; (c) «Полтава», «Опішня», «Сорочинський ярмарок» — all Poltava region. On top of that, cities (Львів, Одеса, Харків…) are mixed with landmarks. «Опішня», «Петриківка», «Тарасова гора» are little known. → replace one from each cluster, for example with «Асканія-Нова», «Софіївка», «Буковель» |
+| M6 | `places-city.json` | «Ліфт», «Під’їзд», «Дах багатоповерхівки» are parts of one building. «Автомийка» / «Автозаправка», «Підземний перехід» / «Станція метро» are twin pairs. → replace «Дах багатоповерхівки» (the longest name, 20 characters) and one of the «авто-» pair, for example with «Хімчистка» or «Ломбард» |
+| M7 | `animals-home.json` | «Хом’як», «Морська свинка», «Шиншила», «Кролик» are four similar fluffy rodents; «Півень», «Качка», «Гуска», «Індик», «Перепілка» are five farmyard birds. «Голуб» (pigeon) is not domestic. → «Шиншила» → «Поні», «Перепілка» → «Бджоли (вулик)» or «Ферма», «Голуб» → «Тхір» |
+| M8 | `animals-sea.json` «Під водою» (Under water) | «Жаба» (frog) and «Видра» (otter) are not underwater creatures. The description «морські й річкові» (sea and river) only partly saves it. → «Жаба» → «Рак» |
+| M9 | `countries-europe.json` | «Норвегія», «Швеція», «Фінляндія», «Данія», «Ісландія» are five Nordic countries in one module; for associations they are near-synonyms. → replace two with «Мальта», «Монако» (or «Україна», if its absence is not intentional) |
+| M10 | `food-ukrainian.json` | The soups «Борщ», «Капусняк», «Юшка», «Куліш» and the pancakes «Деруни», «Гречаники», «Налисники», «Сирники» are four similar items each. → «Гречаники» → «Узвар», «Юшка» → «Пиріжки» |
+| M11 | `fairy-tales.json` | The description «Герої казок на ніч» (Bedtime story heroes) does not cover «Геракл», «Мінотавр», «Фенікс» and «Король Артур». → «Герої казок, міфів і легенд. Хтось із вас явно читав не ту книжку.» «Котигорошко» / «Кирило Кожум’яка» (both defeat a dragon) are close, and «Дракон» next to them makes it worse |
+| M12 | `space.json` | «Північне сяйво» (Northern lights) is an atmospheric phenomenon, not space (acceptable for the game). The pairs «Комета» / «Метеорит» and «Супутник» / «Орбітальна станція» are close but still playable |
+| M13 | `jobs.json` | «Детектив» / «Поліцейський» are close. All names are masculine as generic forms — acceptable for the game, feminine forms are not needed |
+| M14 | `transport.json`, `places-adventure.json`, `places-classic.json`, `animals-birds-insects.json` | There are close pairs («Трамвай» / «Тролейбус», «Джунглі» / «Савана», «Кінотеатр» / «Театр», «Комар» / «Муха»), but that is the classic Spyfall difficulty level; changing them is optional |
+| M15 | All non-places (animals, food, jobs, sports, holidays, fairy tales, space, transport) | «Питання» mode works for them, but the examples in the rules («Тут холодно?») do not fit. See S22: the rules need a universal explanation. Also worth checking how long names look on the card: «Чернівецький університет» (24), «День святого Валентина» (22) |
+| M16 | Module descriptions | The tone is the same everywhere: sly and warm. The best ones: «Космос», «Під водою», «Класика». No punctuation fixes |
 
 ---
 
-## 5. Запропонований глосарій
+## 5. Proposed glossary
 
-| Термін | Уживати | Не вживати | Примітка |
+| Term | Use | Do not use | Note |
 |---|---|---|---|
-| **роль** | «Роздати ролі», «Моя роль», «перевірити роль» | карта, картка (для користувача) | `role-card` у коді — нормально |
-| **локація** | у правилах і грі — загадане слово будь-якого модуля | слово, загадка, відповідь | Пояснити в правилах, що локацією може бути й тварина (S22) |
-| **модуль** | «Модулі», «Ваші модулі», «Вбудований модуль» | набір, колекція, пак, категорія | |
-| **тема** | лише назва модуля, яку бачить шпигун | категорія | |
-| **гра** | сеанс з одними налаштуваннями | — | «Нова гра», «Вийти з гри» |
-| **раунд** | одна роздача з однією локацією | партія, кон | «Ще раунд», «Перервати раунд?» |
-| **роздати / перероздати** | «Роздати ролі», «Перероздати ролі» | роздати знову, перемішати | |
-| **мирні** | правила й налаштування | цивільні, звичайні гравці | «свої» — лише в ігрових підказках |
-| **шпигун / шпигуни** | — | агент, зрадник | |
-| **ваші** | «Ваші модулі», «Ваш модуль», «Експорт ваших модулів» | мої | |
-| **копія** | «Створити копію», «(копія)» | дублікат, дублювати | |
-| **сховати / повернути** | вбудовані модулі | видалити (для вбудованих) | |
-| **скинути** | незавершений раунд, усі дані | очистити, обнулити | |
-| **лише** | — | тільки | |
-| **Без таймера** | стан таймера | Вимкнено | |
-| **Продовжити** | зняти паузу, продовжити гру | Далі (для таймера) | «Далі» — лише перехід до наступного гравця |
-| **Утримуйте / Тримай** | «ви» — у меню, «ти» — на панелі ролі | — | Див. T11 |
-| **Нічого не знайшлося** | порожній пошук | Нічого не знайшли | |
+| **роль** (role) | «Роздати ролі», «Моя роль», «перевірити роль» | карта, картка (for the user) | `role-card` in code is fine |
+| **локація** (location) | in the rules and the game: the secret word of any module | слово, загадка, відповідь | Explain in the rules that a location can also be an animal (S22) |
+| **модуль** (module) | «Модулі», «Ваші модулі», «Вбудований модуль» | набір, колекція, пак, категорія | |
+| **тема** (topic) | only the module name the spy sees | категорія | |
+| **гра** (game) | a session with one set of settings | — | «Нова гра», «Вийти з гри» |
+| **раунд** (round) | one deal with one location | партія, кон | «Ще раунд», «Перервати раунд?» |
+| **роздати / перероздати** (deal / redeal) | «Роздати ролі», «Перероздати ролі» | роздати знову, перемішати | |
+| **мирні** (civilians) | rules and settings | цивільні, звичайні гравці | «свої» only in in-game hints |
+| **шпигун / шпигуни** (spy / spies) | — | агент, зрадник | |
+| **ваші** (your) | «Ваші модулі», «Ваш модуль», «Експорт ваших модулів» | мої | |
+| **копія** (copy) | «Створити копію», «(копія)» | дублікат, дублювати | |
+| **сховати / повернути** (hide / restore) | built-in modules | видалити (for built-ins) | |
+| **скинути** (reset) | an unfinished round, all data | очистити, обнулити | |
+| **лише** (only) | — | тільки | |
+| **Без таймера** (No timer) | timer state | Вимкнено | |
+| **Продовжити** (Continue) | unpause, resume the game | Далі (for the timer) | «Далі» only for moving to the next player |
+| **Утримуйте / Тримай** (Hold, formal / informal) | «ви» in menus, «ти» on the role pad | — | See T11 |
+| **Нічого не знайшлося** (Nothing found) | empty search | Нічого не знайшли | |
 
 ---
 
-## 6. Десять найважливіших правок
+## 6. The ten most important fixes
 
-1. **`engine.ts:245/248`**: однаковий формат нижнього рядка для мирних і шпигуна («Тема: Пригоди» / «Тема: невідома»). Зараз префікс «Тема:» видає шпигуна.
-2. **`cities-world.json`**: `"tag": "країни"`. Інакше група «Країни й міста» лишається без міст.
-3. **`Setup.tsx:395`**: «на кожних двох гравців» замість «на кожні два гравці».
-4. **`Game.tsx:182` + `Setup.tsx:272`**: ім’я гравця не має стояти в непрямому відмінку: «Тепер черга» / Олена, «Олена: видалити».
-5. **`Game.tsx:188`**: прибрати чоловічий рід («Запам’ятав?» → «Готово? Тисни «Далі»…»).
-6. **`Game.tsx:308`**: не змішувати «ти» і «ви» в одній підказці (і закріпити правило T11).
-7. **`Game.tsx:331`**: «Продовжити» замість другого «Далі» для таймера.
-8. **Термін «роль»** замість «карт»/«картка» (`Setup.tsx:37,146`, `Rules.tsx:58`) і **«ваші»** замість «мої» (`ExportSheet.tsx:27`, `Library.tsx:146`).
-9. **`Rules.tsx`**: пояснити, що «локація» може бути твариною чи стравою, і дати приклад питання для модулів, які не є місцями (S22).
-10. **`Game.tsx:307`**: «по колу, у тому ж порядку, що й телефон» замість «за годинниковою стрілкою». Плюс «й» між голосними (E8–E10).
+1. **`engine.ts:245/248`**: the same bottom-line format for civilians and the spy («Тема: Пригоди» / «Тема: невідома»). Right now the «Тема:» prefix gives the spy away.
+2. **`cities-world.json`**: `"tag": "країни"`. Otherwise the «Країни й міста» group stays without cities.
+3. **`Setup.tsx:395`**: «на кожних двох гравців» instead of «на кожні два гравці».
+4. **`Game.tsx:182` + `Setup.tsx:272`**: the player's name must not stand in an oblique case: «Тепер черга» / Олена, «Олена: видалити».
+5. **`Game.tsx:188`**: drop the masculine form («Запам’ятав?» → «Готово? Тисни «Далі»…»).
+6. **`Game.tsx:308`**: do not mix «ти» and «ви» in one hint (and fix rule T11).
+7. **`Game.tsx:331`**: «Продовжити» instead of a second «Далі» for the timer.
+8. **The term «роль»** instead of «карт»/«картка» (`Setup.tsx:37,146`, `Rules.tsx:58`) and **«ваші»** instead of «мої» (`ExportSheet.tsx:27`, `Library.tsx:146`).
+9. **`Rules.tsx`**: explain that a «локація» can be an animal or a dish, and give an example question for modules that are not places (S22).
+10. **`Game.tsx:307`**: «по колу, у тому ж порядку, що й телефон» instead of «за годинниковою стрілкою». Plus «й» between vowels (E8–E10).
 
-**Разом:** помилки — 17, стиль і UX — 25, узгодженість термінів — 13, модулі — 16 (з них 11 із конкретними замінами).
+**Total:** errors — 17, style and UX — 25, terminology consistency — 13, modules — 16 (11 of them with concrete replacements).

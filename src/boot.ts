@@ -4,7 +4,9 @@
  */
 import { flush, wipeAll, type Backend } from './core/state/storage';
 import { makeReader, openData, storageIssue } from './core/state/data';
-import { bootSettings, resetSettings } from './core/state/settings';
+import { effect } from '@preact/signals';
+import { bootSettings, resetSettings, settings } from './core/state/settings';
+import { setLanguage } from './core/i18n';
 import { GAMES } from './games/registry';
 
 export async function bootApp(custom?: Backend): Promise<void> {
@@ -13,6 +15,11 @@ export async function bootApp(custom?: Backend): Promise<void> {
   bootSettings(read);
   for (const g of GAMES) g.boot(raw, read);
   if (corrupt() && storageIssue.value === 'none') storageIssue.value = 'corrupt';
+  // The UI language follows the setting ('system' = the phone's language when supported).
+  await setLanguage(settings.value.language);
+  effect(() => {
+    void setLanguage(settings.value.language);
+  });
 }
 
 /** "Reset everything": every game and the settings back to defaults, all stored data removed. */

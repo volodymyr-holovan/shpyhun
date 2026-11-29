@@ -6,11 +6,10 @@ import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
 import { Button, Dialog, HoldButton, Screen, Segmented, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, pickTextFile, saveFile } from '../platform/platform';
-import { countLabel, FORMS } from '../logic/text';
 import { resetTo } from '../ui/nav';
 import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
-
+import { t, tn } from '../i18n';
 
 export function SettingsScreen() {
   const st = settings.value;
@@ -20,79 +19,80 @@ export function SettingsScreen() {
   const backup = () => {
     const date = new Date().toISOString().slice(0, 10);
     void saveFile(`shpyhun-backup-${date}.json`, makeBackup()).then((r) => {
-      if (r === 'saved') toast(native ? 'Копію збережено.' : 'Копію збережено в завантаженнях.');
-      else if (r === 'failed') toast('Не вдалося зберегти файл.');
+      if (r === 'saved') toast(native ? t('core.settings.savedNative') : t('core.settings.savedWeb'));
+      else if (r === 'failed') toast(t('core.settings.saveFailed'));
     });
   };
   const pick = async () => {
     const r = await pickTextFile();
     if (!r.ok) {
-      if (r.reason === 'too-big') toast('Файл завеликий для резервної копії.');
-      else if (r.reason === 'unreadable') toast('Не вдалося прочитати файл.');
+      if (r.reason === 'too-big') toast(t('core.settings.fileTooBig'));
+      else if (r.reason === 'unreadable') toast(t('core.settings.fileUnreadable'));
       return;
     }
     const b = readBackup(r.text);
-    if (!b) toast('Це не резервна копія «Шпигуна».');
+    if (!b) toast(t('core.settings.notBackup'));
     else setRestore(b);
   };
 
   return (
     <Screen name="settings">
-      <TopBar title="Налаштування" />
+      <TopBar title={t('core.settings.title')} />
       <div class="settings">
         <section class="block">
-          <h2 class="block__title">Тема меню</h2>
+          <h2 class="block__title">{t('core.settings.themeTitle')}</h2>
           <Segmented
-            label="Тема"
+            label={t('core.settings.themeLabel')}
             value={st.theme}
             onChange={(theme) => patchSettings({ theme })}
             options={[
-              { value: 'system', label: 'Як у системі' },
-              { value: 'light', label: 'Світла' },
-              { value: 'dark', label: 'Темна' },
+              { value: 'system', label: t('core.settings.themeSystem') },
+              { value: 'light', label: t('core.settings.themeLight') },
+              { value: 'dark', label: t('core.settings.themeDark') },
             ]}
           />
-          <p class="block__hint">Екрани самої гри завжди темні: у напівтемряві світлий екран видно з іншого кінця кімнати.</p>
+          <p class="block__hint">{t('core.settings.themeHint')}</p>
         </section>
 
         <section class="block">
-          <h2 class="block__title">Як показувати роль</h2>
+          <h2 class="block__title">{t('core.settings.revealTitle')}</h2>
           <Segmented
-            label="Показ ролі"
+            label={t('core.settings.revealLabel')}
             value={st.reveal}
             onChange={(reveal) => patchSettings({ reveal })}
             options={[
-              { value: 'hold', label: 'Утримуванням' },
-              { value: 'tap', label: 'Дотиком' },
+              { value: 'hold', label: t('core.settings.revealHold') },
+              { value: 'tap', label: t('core.settings.revealTap') },
             ]}
           />
           <p class="block__hint">
             {st.reveal === 'hold'
-              ? 'Роль видно, поки палець на екрані. Найнадійніше: передати телефон із відкритою роллю неможливо.'
-              : 'Дотик відкриває роль, ще один — ховає. Через 8 секунд вона сховається сама.'}
+              ? t('core.settings.revealHoldHint')
+              : t('core.settings.revealTapHint')}
           </p>
         </section>
 
         <section class="block">
-          <Toggle checked={st.haptics} onChange={(haptics) => patchSettings({ haptics })} label="Вібрація" hint={native ? undefined : 'На iPhone у браузері вібрація не працює — там буде лише звук.'} />
-          <Toggle checked={st.sound} onChange={(sound) => patchSettings({ sound })} label="Звук, коли час вийшов" />
-          <Toggle checked={st.keepAwake} onChange={(keepAwake) => patchSettings({ keepAwake })} label="Не гасити екран під час гри" />
+          <Toggle checked={st.haptics} onChange={(haptics) => patchSettings({ haptics })} label={t('core.settings.haptics')} hint={native ? undefined : t('core.settings.hapticsHintWeb')} />
+          <Toggle checked={st.sound} onChange={(sound) => patchSettings({ sound })} label={t('core.settings.sound')} />
+          <Toggle checked={st.keepAwake} onChange={(keepAwake) => patchSettings({ keepAwake })} label={t('core.settings.keepAwake')} />
         </section>
 
         <section class="block">
-          <h2 class="block__title">Резервна копія</h2>
+          <h2 class="block__title">{t('core.settings.backupTitle')}</h2>
           <p class="block__hint">
             {native
-              ? 'Ваші модулі, список гравців і налаштування в одному файлі. Знадобиться, щоб перенести все на інший телефон або не втратити після перевстановлення.'
-              : 'Ваші модулі, список гравців і налаштування в одному файлі. Браузер може стерти дані, якщо довго не відкривати застосунок, — копія про всяк випадок.'}
-            {userModules.value.length > 0 && ` Зараз у вас ${countLabel(userModules.value.length, FORMS.module)}.`}
+              ? t('core.settings.backupHintNative')
+              : t('core.settings.backupHintWeb')}
+            {/* a space separates this sentence from the hint above */}
+            {userModules.value.length > 0 && ` ${t('core.settings.backupModules', { modules: tn('core.units.module', userModules.value.length) })}`}
           </p>
           <div class="block__buttons">
             <Button icon="download" onClick={backup}>
-              Зберегти копію
+              {t('core.settings.backupSave')}
             </Button>
             <Button icon="upload" onClick={pick}>
-              Відновити
+              {t('core.settings.backupRestore')}
             </Button>
           </div>
         </section>
@@ -100,50 +100,53 @@ export function SettingsScreen() {
         <UpdateSettings />
 
         <section class="block block--danger">
-          <h2 class="block__title">Почати з чистого аркуша</h2>
-          <p class="block__hint">Видалить ваші модулі, список гравців і всі налаштування. Повернути не вийде.</p>
+          <h2 class="block__title">{t('core.settings.resetTitle')}</h2>
+          <p class="block__hint">{t('core.settings.resetHint')}</p>
           <HoldButton
             kind="danger"
             block
             ms={1500}
-            hint="Утримуйте півтори секунди"
+            hint={t('core.settings.resetHoldHint')}
             onDone={() => {
               void resetApp().then(() => {
-                toast('Усе скинуто до початкового стану.');
+                toast(t('core.settings.resetDone'));
                 resetTo(START_ROUTE);
               });
             }}
           >
-            Скинути все
+            {t('core.settings.resetButton')}
           </HoldButton>
         </section>
 
         <footer class="about">
-          <p>Шпигун {currentVersion.value}</p>
-          <p>Грає без інтернету. Без реклами, акаунтів і збору даних — усе зберігається лише на цьому пристрої.</p>
+          <p>{t('core.settings.aboutVersion', { version: currentVersion.value })}</p>
+          <p>{t('core.settings.aboutPrivacy')}</p>
         </footer>
       </div>
 
       <Dialog
         open={restore !== null}
-        title="Відновити з копії?"
+        title={t('core.settings.restoreTitle')}
         onClose={() => setRestore(null)}
         actions={[
           {
-            label: 'Відновити',
+            label: t('core.settings.restoreConfirm'),
             kind: 'primary',
             onClick: () => {
               if (restore) applyBackup(restore);
               setRestore(null);
-              toast('Дані відновлено.');
+              toast(t('core.settings.restoreDone'));
             },
           },
-          { label: 'Скасувати', kind: 'ghost', onClick: () => setRestore(null) },
+          { label: t('core.common.cancel'), kind: 'ghost', onClick: () => setRestore(null) },
         ]}
       >
         {restore && (
           <p>
-            У копії: {countLabel(restore.modules.length, FORMS.module)}, {countLabel(restore.roster.length, FORMS.player)} у списку. Поточні власні модулі й список гравців буде замінено.
+            {t('core.settings.restoreSummary', {
+              modules: tn('core.units.module', restore.modules.length),
+              players: tn('core.units.player', restore.roster.length),
+            })}
           </p>
         )}
       </Dialog>

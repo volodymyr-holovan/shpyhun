@@ -35,7 +35,8 @@ import {
   type UserModule,
 } from '../../state/store';
 import { LIMITS, parseImport, type ImportResult, type ModuleData } from '../../logic/modules';
-import { cleanLine, countLabel, dedupeKey, FORMS } from '../../../../core/logic/text';
+import { cleanLine, dedupeKey } from '../../../../core/logic/text';
+import { t, tn } from '../../../../core/i18n';
 import { pickTextFile } from '../../../../core/platform/platform';
 import { Button, Segmented, Sheet, toast } from '../../../../core/ui/components';
 import { fmtNum } from './PasteSheet';
@@ -57,10 +58,11 @@ interface Parsed {
   found: Found[];
 }
 
-const CHOICES = [
-  { value: 'both', label: 'Зберегти обидва' },
-  { value: 'replace', label: 'Замінити' },
-] as const;
+const choices = () =>
+  [
+    { value: 'both', label: t('spy.library.import.choiceBoth') },
+    { value: 'replace', label: t('spy.library.import.choiceReplace') },
+  ] as const;
 
 const lower = (s: string) => s.toLocaleLowerCase('uk');
 
@@ -84,9 +86,9 @@ function analyse(mods: readonly ModuleData[]): Found[] {
 
 /** "kosmos.shpyhun.json" → "kosmos" (used only for a text without a "Назва:" header). */
 function nameFromFile(file: string | undefined): string {
-  if (!file) return 'Імпортований модуль';
+  if (!file) return t('spy.library.import.defaultName');
   const base = file.replace(/\.(shpyhun\.)?(json|txt)$/i, '').replace(/[-_]+/g, ' ');
-  return cleanLine(base, LIMITS.moduleName) || 'Імпортований модуль';
+  return cleanLine(base, LIMITS.moduleName) || t('spy.library.import.defaultName');
 }
 
 export function ImportSheet({ onClose }: { onClose: () => void }) {
@@ -136,11 +138,11 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         setPasted('');
         setFile({ name: r.name, text: r.text });
       } else if (r.reason === 'too-big') {
-        setPickError('Файл завеликий: можна до 3 МБ. Схоже, це не файл модулів.');
+        setPickError(t('spy.library.import.tooBig'));
       } else if (r.reason === 'unreadable') {
-        setPickError('Не вдалося прочитати файл. Спробуйте ще раз або вставте текст нижче.');
+        setPickError(t('spy.library.import.unreadable'));
       } else if (!file) {
-        setStatus('Файл не вибрано.');
+        setStatus(t('spy.library.import.noFile'));
       }
     });
   };
@@ -163,9 +165,9 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   const modRoom = Math.max(0, LIMITS.modules - userModules.value.length);
   const locRoom = Math.max(0, LIMITS.totalLocations - totalUserLocations.value + freed);
   const limitProblems: string[] = [];
-  if (newOnes > modRoom) limitProblems.push(`Можна мати щонайбільше ${fmtNum(LIMITS.modules)} власних модулів — можна додати ще ${modRoom}.`);
+  if (newOnes > modRoom) limitProblems.push(t('spy.library.import.limitModules', { max: fmtNum(LIMITS.modules), room: modRoom }));
   if (need > locRoom) {
-    limitProblems.push(`Не вміститься: у ваших модулях разом може бути щонайбільше ${fmtNum(LIMITS.totalLocations)} локацій — можна додати ще ${fmtNum(locRoom)}.`);
+    limitProblems.push(t('spy.library.import.limitLocations', { max: fmtNum(LIMITS.totalLocations), room: fmtNum(locRoom) }));
   }
   const canImport = selected > 0 && limitProblems.length === 0;
 
@@ -195,17 +197,17 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
     if (list.length === 0) return;
     const ids = importModules(list, replace);
     if (ids.length === 0) {
-      toast('Не вдалося імпортувати: забракло місця.');
+      toast(t('spy.library.import.noRoom'));
       return;
     }
     const replaced = new Set(snapshots.map((s) => s.id));
     const created = ids.filter((id) => !replaced.has(id));
     const msg =
       ids.length < list.length
-        ? `Імпортовано ${ids.length} з ${list.length} — на решту забракло місця`
-        : `Імпортовано ${countLabel(ids.length, FORMS.module)}`;
+        ? t('spy.library.import.importedPartial', { done: ids.length, total: list.length })
+        : t('spy.library.import.imported', { count: tn('core.units.module', ids.length) });
     toast(msg, {
-      label: 'Скасувати',
+      label: t('core.common.cancel'),
       run: () => {
         removeModules(created);
         restoreModules(snapshots);
@@ -221,17 +223,17 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
       open
       wide
       onClose={onClose}
-      title="Імпорт модулів"
+      title={t('spy.library.import.title')}
       footer={
         <Button kind="primary" block icon="download" disabled={!canImport} onClick={doImport}>
-          {selected > 0 ? `Імпортувати ${selected}` : 'Імпортувати'}
+          {selected > 0 ? t('spy.library.import.importCount', { n: selected }) : t('spy.library.import.importButton')}
         </Button>
       }
     >
       <div class="imp">
         <div class="imp__pick">
           <Button kind="secondary" icon="upload" onClick={pick}>
-            {file ? 'Інший файл' : 'Вибрати файл'}
+            {file ? t('spy.library.import.otherFile') : t('spy.library.import.pickFile')}
           </Button>
           {file && (
             <span class="imp__file" dir="auto">
@@ -241,13 +243,13 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         </div>
         {status && <p class="imp__status">{status}</p>}
 
-        <p class="imp__or">або вставте текст</p>
+        <p class="imp__or">{t('spy.library.import.or')}</p>
         <textarea
           class="imp__input"
           rows={5}
           value={pasted}
-          placeholder={'# Космос\n> Для тих, хто дивиться вгору\nМарс\nОрбітальна станція'}
-          aria-label="Текст модуля для імпорту"
+          placeholder={t('spy.library.import.placeholder')}
+          aria-label={t('spy.library.import.inputLabel')}
           autocomplete="off"
           autocapitalize="off"
           spellcheck={false}
@@ -274,7 +276,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         {found.length > 0 && (
           <>
             <p class="imp__summary">
-              Знайдено: {countLabel(found.length, FORMS.module)} · {countLabel(totalLocs, FORMS.location)}
+              {t('spy.library.import.summary', { modules: tn('core.units.module', found.length), locations: tn('core.units.location', totalLocs) })}
             </p>
             <ul class="imp__preview">
               {found.map((f, i) => {
@@ -286,7 +288,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
                       <span class="imp-mod__name" dir="auto">
                         {f.data.name}
                       </span>
-                      <span class="imp-mod__count">{countLabel(f.data.locations.length, FORMS.location)}</span>
+                      <span class="imp-mod__count">{tn('core.units.location', f.data.locations.length)}</span>
                     </label>
                     {f.data.description && (
                       <p class="imp-mod__desc" dir="auto">
@@ -296,19 +298,19 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
                     {f.target && (
                       <div class="imp-mod__conflict">
                         <p class="imp-mod__note">
-                          {f.sameContent ? 'Такий самий модуль у вас уже є — можна пропустити.' : 'У вас уже є модуль з такою назвою.'}
+                          {f.sameContent ? t('spy.library.import.sameContent') : t('spy.library.import.sameName')}
                         </p>
                         {on && (
                           <Segmented
-                            label={`Що зробити з модулем «${f.data.name}»`}
-                            options={CHOICES}
+                            label={t('spy.library.import.choiceLabel', { name: f.data.name })}
+                            options={choices()}
                             value={choice[i] ?? 'both'}
                             onChange={(v) => setAt(setChoice, i, v)}
                           />
                         )}
                       </div>
                     )}
-                    {!f.target && f.builtinClash && <p class="imp-mod__note">Так само називається вбудований модуль — цей збережемо під іншою назвою.</p>}
+                    {!f.target && f.builtinClash && <p class="imp-mod__note">{t('spy.library.import.builtinClash')}</p>}
                   </li>
                 );
               })}

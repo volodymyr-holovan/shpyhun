@@ -9,6 +9,7 @@
 import { builtinOriginal, getUserModule } from '../../state/store';
 import { Button, Empty, Screen, TopBar } from '../../../../core/ui/components';
 import { goBack } from '../../../../core/ui/nav';
+import { t } from '../../../../core/i18n';
 import { BuiltinView } from './BuiltinView';
 import { Editor } from './Editor';
 
@@ -19,13 +20,13 @@ export function ModuleScreen({ id }: { id: string }) {
   if (getUserModule(id)) return <Editor key={id} id={id} />;
   return (
     <Screen name="module">
-      <TopBar title="Модуль" />
+      <TopBar title={t('spy.library.module.title')} />
       <div class="lib-missing">
-        <Empty title="Цього модуля вже немає">
-          <p>Можливо, його щойно видалили.</p>
+        <Empty title={t('spy.library.module.goneTitle')}>
+          <p>{t('spy.library.module.goneText')}</p>
           <div class="lib-missing__action">
             <Button kind="primary" icon="back" onClick={goBack}>
-              До бібліотеки
+              {t('spy.library.module.backToLibrary')}
             </Button>
           </div>
         </Empty>

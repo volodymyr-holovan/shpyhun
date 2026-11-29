@@ -9,6 +9,7 @@
  */
 import { appUpdate, canUpdate, checkForUpdate, currentVersion, formatSize, startUpdate, type UpdateState } from '../platform/update';
 import { Button } from '../ui/components';
+import { t } from '../i18n';
 
 function percent(st: Extract<UpdateState, { kind: 'downloading' }>): number {
   return st.total > 0 ? Math.min(100, Math.floor((st.loaded / st.total) * 100)) : 0;
@@ -17,7 +18,7 @@ function percent(st: Extract<UpdateState, { kind: 'downloading' }>): number {
 function Progress({ st }: { st: Extract<UpdateState, { kind: 'downloading' }> }) {
   const p = percent(st);
   return (
-    <div class="upd__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label="Завантаження оновлення">
+    <div class="upd__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={t('core.update.progressLabel')}>
       <span class="upd__fill" style={{ width: `${p}%` }} />
     </div>
   );
@@ -27,13 +28,13 @@ function Progress({ st }: { st: Extract<UpdateState, { kind: 'downloading' }> })
 function actionLabel(st: UpdateState): string | null {
   switch (st.kind) {
     case 'available':
-      return 'Оновити';
+      return t('core.update.update');
     case 'error':
-      return 'Спробувати ще раз';
+      return t('core.update.retry');
     case 'permission':
-      return 'Дозволити й встановити';
+      return t('core.update.allowAndInstall');
     case 'ready':
-      return 'Встановити';
+      return t('core.update.install');
     default:
       return null;
   }
@@ -42,21 +43,23 @@ function actionLabel(st: UpdateState): string | null {
 function message(st: UpdateState): string {
   switch (st.kind) {
     case 'available':
-      return `Вийшла версія ${st.release.version}${st.release.size ? ` · ${formatSize(st.release.size)}` : ''}.`;
+      return st.release.size
+        ? t('core.update.availableWithSize', { version: st.release.version, size: formatSize(st.release.size) })
+        : t('core.update.available', { version: st.release.version });
     case 'downloading':
-      return `Завантаження версії ${st.release.version}… ${percent(st)}%`;
+      return t('core.update.downloading', { version: st.release.version, percent: percent(st) });
     case 'permission':
-      return 'Android просить дозволити «Шпигуну» встановлювати оновлення. Увімкніть дозвіл і поверніться сюди.';
+      return t('core.update.permission');
     case 'ready':
-      return `Версію ${st.release.version} завантажено. Підтвердьте встановлення у вікні Android.`;
+      return t('core.update.ready', { version: st.release.version });
     case 'error':
       return st.message;
     case 'checking':
-      return 'Перевіряємо…';
+      return t('core.update.checking');
     case 'latest':
-      return 'У вас остання версія.';
+      return t('core.update.latest');
     case 'offline':
-      return 'Не вдалося зв’язатися з GitHub. Перевірте інтернет.';
+      return t('core.update.offline');
     default:
       return '';
   }
@@ -90,10 +93,8 @@ export function UpdateSettings() {
   const busy = st.kind === 'checking' || st.kind === 'downloading';
   return (
     <section class="block">
-      <h2 class="block__title">Оновлення</h2>
-      <p class="block__hint">
-        Версія {currentVersion.value}. Застосунок сам перевіряє нові версії на GitHub і пропонує оновитися. Більше він нічого не надсилає.
-      </p>
+      <h2 class="block__title">{t('core.update.title')}</h2>
+      <p class="block__hint">{t('core.update.hint', { version: currentVersion.value })}</p>
       {message(st) && (
         <p class="upd__state" role="status">
           {message(st)}
@@ -107,7 +108,7 @@ export function UpdateSettings() {
           </Button>
         ) : (
           <Button icon="download" disabled={busy} onClick={() => void checkForUpdate(true)}>
-            Перевірити оновлення
+            {t('core.update.check')}
           </Button>
         )}
       </div>

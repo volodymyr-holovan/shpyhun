@@ -32,6 +32,7 @@ import { TAG_LABELS } from '../../data/builtin';
 import { dedupeKey } from '../../../../core/logic/text';
 import { Button, Screen, Toggle, TopBar, toast } from '../../../../core/ui/components';
 import { goBack, replace } from '../../../../core/ui/nav';
+import { t } from '../../../../core/i18n';
 import { ExportSheet } from './ExportSheet';
 import { noNewModuleText } from './Editor';
 
@@ -58,16 +59,16 @@ export function BuiltinView({ id }: { id: string }) {
     const copy = getUserModule(newId);
     replace({ name: 'spy/module', id: newId });
     if (copy && copy.locations.length < active) {
-      toast(`Скопійовано лише ${copy.locations.length} з ${active}: на решту забракло місця.`);
+      toast(t('spy.library.builtin.copyPartial', { copied: copy.locations.length, total: active }));
     } else {
-      toast('Готово: це ваша копія, її можна змінювати.');
+      toast(t('spy.library.builtin.copyDone'));
     }
   };
 
   const hide = () => {
     const snap = deleteModule(id);
     if (!snap) return;
-    toast(`Модуль «${orig.name}» сховано`, { label: 'Скасувати', run: () => undoDelete(snap) });
+    toast(t('spy.library.builtin.hiddenToast', { name: orig.name }), { label: t('core.common.cancel'), run: () => undoDelete(snap) });
     goBack();
   };
 
@@ -77,31 +78,31 @@ export function BuiltinView({ id }: { id: string }) {
     <Screen name="module">
       <TopBar title={orig.name} />
       <div class="lib-builtin">
-        <p class="lib-builtin__kicker">Вбудований модуль · {tag}</p>
+        <p class="lib-builtin__kicker">{t('spy.library.builtin.kicker', { tag })}</p>
         <h2 class="lib-builtin__name">{orig.name}</h2>
         {orig.description && <p class="lib-builtin__desc">{orig.description}</p>}
 
         {hidden ? (
           <div class="lib-builtin__hidden">
-            <p>Модуль сховано: його немає ні в бібліотеці, ні в «Новій грі».</p>
+            <p>{t('spy.library.builtin.hiddenNotice')}</p>
             <Button kind="primary" icon="undo" onClick={() => unhideBuiltin(id)}>
-              Повернути
+              {t('spy.library.builtin.restore')}
             </Button>
           </div>
         ) : (
           <>
             <div class="lib-builtin__bar">
               <p class="lib-builtin__count" aria-live="polite">
-                {active === total ? `Усі ${total} у грі` : `${active} з ${total} у грі`}
+                {active === total ? t('spy.library.builtin.allInGame', { total }) : t('spy.library.builtin.someInGame', { active, total })}
               </p>
               {active < total && (
                 <Button kind="ghost" icon="check" onClick={() => enableAllBuiltinLocations(id)}>
-                  Увімкнути всі
+                  {t('spy.library.builtin.enableAll')}
                 </Button>
               )}
             </div>
-            {active === 0 && <p class="lib-builtin__warn">Усі локації вимкнено — у гру цей модуль не потрапить.</p>}
-            {active === 1 && <p class="lib-builtin__warn">Увімкнено лише одну локацію — самого цього модуля для гри не вистачить.</p>}
+            {active === 0 && <p class="lib-builtin__warn">{t('spy.library.builtin.warnNone')}</p>}
+            {active === 1 && <p class="lib-builtin__warn">{t('spy.library.builtin.warnOne')}</p>}
           </>
         )}
 
@@ -115,21 +116,20 @@ export function BuiltinView({ id }: { id: string }) {
 
         <div class="lib-builtin__actions">
           <Button kind="primary" block icon="copy" onClick={duplicate}>
-            Створити копію
+            {t('spy.library.builtin.duplicate')}
           </Button>
           <p class="lib-builtin__hint">
-            Вбудований модуль змінити не можна, а копію — як завгодно.
-            {active < total ? ' Вимкнені локації в копію не потраплять.' : ''}
+            {active < total ? t('spy.library.builtin.duplicateHintPartial') : t('spy.library.builtin.duplicateHint')}
           </p>
           <Button kind="secondary" block icon="share" onClick={() => setExportOpen(true)}>
-            Поділитися
+            {t('spy.library.builtin.share')}
           </Button>
           {!hidden && (
             <>
               <Button kind="ghost" block icon="hide" onClick={hide}>
-                Сховати модуль
+                {t('spy.library.builtin.hide')}
               </Button>
-              <p class="lib-builtin__hint">Повернути його можна будь-коли: «Сховані модулі» внизу бібліотеки.</p>
+              <p class="lib-builtin__hint">{t('spy.library.builtin.hideHint')}</p>
             </>
           )}
         </div>
