@@ -1,0 +1,7 @@
+/**
+ * The union of every game's routes. Add a new game's route type here
+ * (type-only, so the core never loads a game's code through this file).
+ */
+import type { SpyRoute } from './spy/routes';
+
+export type GameRoute = SpyRoute;

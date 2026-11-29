@@ -31,10 +31,10 @@ import {
   type GameConfig,
   type History,
   type Rules,
-} from '../../src/game/engine';
-import { sortUk, type PoolItem } from '../../src/game/pool';
-import { dedupeKey } from '../../src/logic/text';
-import type { U32Source } from '../../src/logic/random';
+} from '../../src/games/spy/logic/engine';
+import { sortUk, type PoolItem } from '../../src/games/spy/logic/pool';
+import { dedupeKey } from '../../src/core/logic/text';
+import type { U32Source } from '../../src/core/logic/random';
 
 function xorshift(seed = 0x1234567): U32Source {
   let x = seed | 0 || 1;

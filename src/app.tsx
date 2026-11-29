@@ -1,13 +1,14 @@
 import { useEffect } from 'preact/hooks';
-import { route, goBack, stack } from './ui/nav';
-import { Toasts } from './ui/components';
-import { HomeScreen } from './screens/Home';
-import { SetupScreen } from './screens/Setup';
-import { GameScreen } from './screens/game/Game';
-import { SettingsScreen } from './screens/Settings';
-import { RulesScreen } from './screens/Rules';
-import { LibraryScreen } from './screens/library/Library';
-import { ModuleScreen } from './screens/library/ModuleScreen';
+import { route, goBack, stack, type Route } from './core/ui/nav';
+import { Toasts } from './core/ui/components';
+import { SettingsScreen } from './core/screens/Settings';
+import { gameOf } from './games/registry';
+
+/** App-level screens first, then the game the route belongs to. */
+function renderRoute(r: Route) {
+  if (r.name === 'settings') return <SettingsScreen />;
+  return gameOf(r)?.render(r) ?? null;
+}
 
 export function App() {
   const r = route.value;
@@ -33,34 +34,9 @@ export function App() {
     if (main && !main.contains(document.activeElement)) main.focus({ preventScroll: true });
   }, [stack.value.length, r.name]);
 
-  let screen;
-  switch (r.name) {
-    case 'home':
-      screen = <HomeScreen />;
-      break;
-    case 'setup':
-      screen = <SetupScreen />;
-      break;
-    case 'game':
-      screen = <GameScreen />;
-      break;
-    case 'library':
-      screen = <LibraryScreen />;
-      break;
-    case 'module':
-      screen = <ModuleScreen id={r.id} key={r.id} />;
-      break;
-    case 'settings':
-      screen = <SettingsScreen />;
-      break;
-    case 'rules':
-      screen = <RulesScreen />;
-      break;
-  }
-
   return (
     <>
-      {screen}
+      {renderRoute(r)}
       <Toasts />
     </>
   );

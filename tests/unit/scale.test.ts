@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scaleFor } from '../../src/ui/scale';
+import { scaleFor } from '../../src/core/ui/scale';
 
 describe('tablet scale', () => {
   it('keeps phones, landscape phones and split-screen halves at 1:1', () => {

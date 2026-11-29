@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { appUpdate, checkForUpdate, currentVersion, installUpdater, isNewer, onAppResume, parseVersion, startUpdate, type Release, type UpdaterBackend } from '../../src/update';
+import { appUpdate, checkForUpdate, currentVersion, installUpdater, isNewer, onAppResume, parseVersion, startUpdate, type Release, type UpdaterBackend } from '../../src/core/platform/update';
 
 const rel = (version: string): Release => ({ version, url: `https://github.com/volodymyr-holovan/shpyhun/releases/download/v${version}/Shpyhun-${version}.apk`, size: 1_000_000, notes: '' });
 

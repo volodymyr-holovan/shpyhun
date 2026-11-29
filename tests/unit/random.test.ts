@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cryptoU32, randInt, randomId, sample, shuffle, type U32Source } from '../../src/logic/random';
+import { cryptoU32, randInt, randomId, sample, shuffle, type U32Source } from '../../src/core/logic/random';
 
 const TWO_32 = 2 ** 32;
 

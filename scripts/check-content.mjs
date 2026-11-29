@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dir = new URL('../content/modules/', import.meta.url);
+const dir = new URL('../src/games/spy/content/uk/', import.meta.url);
 const TAGS = new Set(['місця', 'тварини', 'країни', 'їжа', 'інше']);
 const RQ = String.fromCodePoint(0x2019);
 const BAD_APOS = /['`ʼ´‘]/;

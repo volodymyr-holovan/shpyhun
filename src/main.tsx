@@ -1,30 +1,29 @@
+// Core styles first: every game's CSS (imported by its index) builds on them.
+import './core/styles/fonts.css';
+import './core/styles/tokens.css';
+import './core/styles/base.css';
+import './core/styles/components.css';
 import { render } from 'preact';
 import { App } from './app';
-import { initNav, setBackGuard } from './ui/nav';
-import { gameBackGuard } from './screens/game/Game';
-import { bootStore } from './state/store';
-import { applyTheme } from './ui/theme';
-import { registerServiceWorker } from './ui/sw-register';
-import { inNativeShell, requestPersistence } from './platform';
-import './styles/fonts.css';
-import './styles/tokens.css';
-import './styles/base.css';
-import './styles/components.css';
-import './styles/screens.css';
-import './styles/game.css';
-import './styles/library.css';
+import { initNav, route, setBackGuard, setRootRoute } from './core/ui/nav';
+import { backGuardFor, START_ROUTE } from './games/registry';
+import { bootApp } from './boot';
+import { applyTheme } from './core/ui/theme';
+import { registerServiceWorker } from './core/ui/sw-register';
+import { inNativeShell, requestPersistence } from './core/platform/platform';
 
 async function start(): Promise<void> {
   if (inNativeShell()) {
     // The Android shell: back button, files, vibration, tablet scale. Browsers never execute this chunk.
-    await import('./native').then((m) => m.initNative()).catch(() => {});
+    await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
   }
-  await bootStore();
+  await bootApp();
   applyTheme();
-  // An unfinished game is offered on the home screen ("Продовжити"), never
+  // An unfinished game is offered on its home screen ("Продовжити"), never
   // reopened straight onto a card.
-  initNav([{ name: 'home' }]);
-  setBackGuard(gameBackGuard);
+  setRootRoute(START_ROUTE);
+  initNav([START_ROUTE]);
+  setBackGuard(() => backGuardFor(route.value)?.() ?? true);
   render(<App />, document.getElementById('app')!);
   requestPersistence();
   registerServiceWorker();

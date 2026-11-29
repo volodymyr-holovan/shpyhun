@@ -13,7 +13,7 @@ import {
   sanitizeModule,
   uniqueName,
   type ModuleData,
-} from '../../src/logic/modules';
+} from '../../src/games/spy/logic/modules';
 
 const cp = (...codes: number[]): string => String.fromCodePoint(...codes);
 const ZWSP = cp(0x200b);

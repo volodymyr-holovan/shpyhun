@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildPool, poolHealth, searchKey, sortUk } from '../../src/game/pool';
-import { dedupeKey } from '../../src/logic/text';
+import { buildPool, poolHealth, searchKey, sortUk } from '../../src/games/spy/logic/pool';
+import { dedupeKey } from '../../src/core/logic/text';
 
 describe('buildPool', () => {
   it('unions modules with unique keys, keeps the first text, accumulates every module id', () => {

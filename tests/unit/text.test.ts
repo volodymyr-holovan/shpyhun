@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanLine, countLabel, dedupeKey, FORMS, plural, truncate } from '../../src/logic/text';
+import { cleanLine, countLabel, dedupeKey, FORMS, plural, truncate } from '../../src/core/logic/text';
 
 // Invisible / special characters are always built from code points so this
 // source file itself contains none of them.
@@ -247,7 +247,7 @@ describe('truncate', () => {
       Object.defineProperty(fakeIntl, 'Segmenter', { value: undefined });
       vi.stubGlobal('Intl', fakeIntl);
       vi.resetModules();
-      const mod = await import('../../src/logic/text');
+      const mod = await import('../../src/core/logic/text');
       vi.unstubAllGlobals();
       const out = mod.cleanLine('a'.repeat(38) + FAMILY, 40); // a code-point cut lands right after a ZWJ
       expect(isWellFormed(out)).toBe(true);
@@ -373,7 +373,7 @@ describe('plural', () => {
       Object.defineProperty(fakeIntl, 'PluralRules', { value: undefined });
       vi.stubGlobal('Intl', fakeIntl);
       vi.resetModules();
-      const mod = await import('../../src/logic/text');
+      const mod = await import('../../src/core/logic/text');
       vi.unstubAllGlobals();
       const forms = ['one', 'few', 'many'] as const;
       for (let n = 0; n <= 1000; n++) {

@@ -5,13 +5,13 @@
  * content files.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Backend } from '../../src/state/storage';
-import type { BuiltinModule } from '../../src/data/builtin';
-import { autoSpies, autoTimerMinutes, clampSpies, maxSpies } from '../../src/game/engine';
-import { LIMITS } from '../../src/logic/modules';
+import type { Backend } from '../../src/core/state/storage';
+import type { BuiltinModule } from '../../src/games/spy/data/builtin';
+import { autoSpies, autoTimerMinutes, clampSpies, maxSpies } from '../../src/games/spy/logic/engine';
+import { LIMITS } from '../../src/games/spy/logic/modules';
 
-type StoreMod = typeof import('../../src/state/store');
-type StorageMod = typeof import('../../src/state/storage');
+type StoreMod = typeof import('../../src/games/spy/state/store');
+type StorageMod = typeof import('../../src/core/state/storage');
 
 const cp = (...codes: number[]): string => String.fromCodePoint(...codes);
 const ZWSP = cp(0x200b);
@@ -41,7 +41,7 @@ let current: Booted | null = null;
 afterEach(() => {
   current?.storage.flush();
   current = null;
-  vi.doUnmock('../../src/data/builtin');
+  vi.doUnmock('../../src/games/spy/data/builtin');
 });
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -57,10 +57,10 @@ async function boot(
   current?.storage.flush();
   vi.resetModules();
   const builtins = opts.builtins ?? FAKE_BUILTINS;
-  if (builtins === 'real') vi.doUnmock('../../src/data/builtin');
-  else vi.doMock('../../src/data/builtin', () => ({ BUILTIN_MODULES: freezeBuiltins(builtins), TAG_LABELS: {} }));
-  const storage = await import('../../src/state/storage');
-  const store = await import('../../src/state/store');
+  if (builtins === 'real') vi.doUnmock('../../src/games/spy/data/builtin');
+  else vi.doMock('../../src/games/spy/data/builtin', () => ({ BUILTIN_MODULES: freezeBuiltins(builtins), TAG_LABELS: {} }));
+  const storage = await import('../../src/core/state/storage');
+  const store = await import('../../src/games/spy/state/store');
   const backend = opts.backend && opts.backend !== 'none' ? opts.backend : storage.memoryBackend(seed instanceof Map ? seed : seedOf(seed));
   await store.bootStore(opts.backend === 'none' ? undefined : backend);
   const data = async () => {
@@ -196,7 +196,7 @@ describe('bootStore — corrupted storage', () => {
 
   it('wrong field types fall back per field (not reported as corrupt)', async () => {
     const { store } = await boot({ settings: { theme: 'neon', reveal: 5, haptics: 'yes', sound: null, keepAwake: false } });
-    expect(store.settings.value).toEqual({ theme: 'system', reveal: 'hold', haptics: true, sound: true, keepAwake: false });
+    expect(store.settings.value).toEqual({ theme: 'system', reveal: 'hold', haptics: true, sound: true, keepAwake: false, language: 'system' });
     expect(store.storageIssue.value).toBe('none');
   });
 
@@ -955,7 +955,7 @@ describe('resetEverything', () => {
 describe('real built-in content (no assumptions about its contents)', () => {
   it('ids are valid and unique, every module is usable, and a default game starts', async () => {
     const { store } = await boot(undefined, { builtins: 'real' });
-    const { BUILTIN_MODULES } = await import('../../src/data/builtin');
+    const { BUILTIN_MODULES } = await import('../../src/games/spy/data/builtin');
     const ids = BUILTIN_MODULES.map((m) => m.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
