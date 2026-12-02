@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 /**
  * Everything that differs between a browser and a future Capacitor build lives
  * here. The web implementation feature-detects and falls back gracefully.
@@ -16,6 +17,9 @@ export interface NativeApi {
 }
 
 let native: NativeApi | null = null;
+
+/** iOS: the screen is being recorded or mirrored. Secret content must not be revealed meanwhile. */
+export const screenCaptured = signal(false);
 
 export function installNative(api: NativeApi): void {
   native = api;

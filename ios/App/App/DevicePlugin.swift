@@ -19,7 +19,7 @@ class MainViewController: CAPBridgeViewController {
  * or mirroring starts.
  */
 @objc(DevicePlugin)
-public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
+public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
     public let identifier = "DevicePlugin"
     public let jsName = "Device"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -46,6 +46,7 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
         nc.addObserver(self, selector: #selector(willResignActive), name: UIApplication.willResignActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(captureChanged), name: UIScreen.capturedDidChangeNotification, object: nil)
+        nc.addObserver(self, selector: #selector(screenshotTaken), name: UIApplication.userDidTakeScreenshotNotification, object: nil)
         DispatchQueue.main.async { [weak self] in
             guard let self = self, let webView = self.bridge?.webView else { return }
             self.boundsObservation = webView.observe(\.bounds, options: [.new]) { [weak self] _, _ in
@@ -92,6 +93,12 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
 
     @objc private func captureChanged() {
         notifyListeners("captured", data: ["on": UIScreen.main.isCaptured])
+    }
+
+    /// iOS cannot prevent a screenshot; hide the role right after one so it can't be repeated.
+    @objc private func screenshotTaken() {
+        guard secure else { return }
+        notifyListeners("captured", data: ["on": UIScreen.main.isCaptured, "screenshot": true])
     }
 
     // MARK: Screen, haptics
@@ -167,6 +174,8 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
         pickerIsExport = export != nil
         exportURL = export
         picker.delegate = self
+        // A swipe-down dismissal calls no picker delegate method; this one catches it.
+        picker.presentationController?.delegate = self
         vc.present(picker, animated: true)
     }
 
@@ -180,6 +189,10 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
 
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         finishPicker(["status": "cancelled"])
+    }
+
+    public func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        if pickerCall != nil { finishPicker(["status": "cancelled"]) }
     }
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
@@ -205,6 +218,8 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
                 return
             }
             finishPicker(["status": "ok", "name": url.lastPathComponent, "base64": data.base64EncodedString()])
+            // asCopy: the picked file was copied into our tmp folder; don't keep it.
+            try? FileManager.default.removeItem(at: url)
         } catch {
             finishPicker(["status": "unreadable"])
         }

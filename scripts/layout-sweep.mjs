@@ -1,0 +1,202 @@
+// Layout sweep: every screen and sheet at many viewport sizes and both themes.
+// Reports horizontal overflow, scrolling on screens that must fit, clipped text and
+// overlapping elements, and saves a screenshot of each state.
+// Usage: dev server on :5173 (npm run dev), then: node scripts/layout-sweep.mjs [outDir] [filter]
+import { chromium } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const OUT = process.argv[2] ?? 'test-results/layout';
+const FILTER = process.argv[3] ?? '';
+const BASE = 'http://localhost:5173/';
+mkdirSync(OUT, { recursive: true });
+
+const VIEWPORTS = [
+  { name: 'p320', width: 320, height: 568, mobile: true },
+  { name: 'p320s', width: 320, height: 515, mobile: true },
+  { name: 'p360', width: 360, height: 640, mobile: true },
+  { name: 'p375', width: 375, height: 667, mobile: true },
+  { name: 'p390', width: 390, height: 844, mobile: true },
+  { name: 'p412', width: 412, height: 915, mobile: true },
+  { name: 'l640', width: 640, height: 360, mobile: true },
+  { name: 'l844', width: 844, height: 390, mobile: true },
+  { name: 't768', width: 768, height: 1024, mobile: true },
+  { name: 't1024', width: 1024, height: 768, mobile: true },
+  { name: 't640s', width: 640, height: 1024, mobile: true }, // 10" tablet after the 1.25 app scale
+  { name: 'd1440', width: 1440, height: 900, mobile: false },
+];
+
+/** Screens that must fit without vertical scrolling (the rest may scroll). */
+const MUST_FIT = new Set(['home', 'deal', 'card', 'ready', 'round', 'reveal']);
+
+// In-page helpers reach the app's own modules through the dev server (same instances).
+// The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
+// load a second copy after hot updates and change nothing on screen).
+const nav = 'window.__shpyhun.nav';
+const store = 'window.__shpyhun.store';
+const engine = 'window.__shpyhun.engine';
+
+const STATES = [
+  { id: 'home', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/home'})})()`) },
+  { id: 'setup', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`) },
+  {
+    id: 'setup-names',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};s.patchSetup({useNames:true});['Олена','Тарас','Марія-Анастасія Довгоіменна','Іван','Петро'].forEach(x=>s.addPerson(x));const n=${nav};n.resetTo({name:'spy/setup'})})()`),
+    after: async (p) => p.evaluate(`(async()=>{const s=${store};s.patchSetup({useNames:false})})()`),
+  },
+  { id: 'sheet-modules', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Модулі'); } },
+  { id: 'sheet-timer', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Таймер'); } },
+  { id: 'sheet-rules', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Додаткові правила'); } },
+  { id: 'rules', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/rules'})})()`) },
+  { id: 'settings', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'settings'})})()`) },
+  { id: 'library', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'})})()`) },
+  { id: 'builtin', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'});n.navigate({name:'spy/module',id:'places-classic'})})()`) },
+  {
+    id: 'editor',
+    go: async (p) =>
+      p.evaluate(`(async()=>{const s=${store};const id=s.createModule({name:'Дуже довга назва модуля для перевірки переносу',description:'Опис',locations:['Перша локація','Друга дуже-дуже довга локація з переносом','Третя']});const n=${nav};n.resetTo({name:'spy/library'});n.navigate({name:'spy/module',id})})()`),
+  },
+  { id: 'sheet-import', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'})})()`); await clickText(p, 'Імпорт'); } },
+  {
+    id: 'deal',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};s.endGame();s.patchSetup({useNames:false,count:5});s.startGame();const n=${nav};n.resetTo({name:'spy/game'})})()`),
+  },
+  { id: 'card', go: async (p) => { await p.evaluate(`(async()=>{const s=${store};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'spy/game'})})()`); await holdPad(p); }, release: true },
+  { id: 'leave', go: async (p) => { await p.evaluate(`(async()=>{const s=${store};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'spy/game'})})()`); await p.waitForTimeout(200); await p.evaluate(`(async()=>{const n=${nav};n.goBack()})()`); } },
+  {
+    id: 'ready',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};const e=${engine};s.endGame();s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`),
+  },
+  {
+    id: 'round',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};const e=${engine};s.endGame();s.patchSetup({timerWords:300});s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}g=e.startRound(g,Date.now());g=e.recordCheck(g,0);s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`),
+    after: async (p) => p.evaluate(`(async()=>{const s=${store};s.patchSetup({timerWords:0})})()`),
+  },
+  {
+    id: 'reveal',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};const e=${engine};s.endGame();s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}g=e.startRound(g,Date.now());g=e.reveal(g,Date.now());s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`),
+  },
+];
+
+async function clickText(p, text) {
+  const el = p.locator('button, [role="button"]', { hasText: text }).first();
+  await el.click({ timeout: 3000 });
+  await p.waitForTimeout(350);
+}
+
+async function holdPad(p) {
+  await p.waitForTimeout(550); // hand-over guard
+  const pad = p.locator('.reveal-pad').first();
+  const b = await pad.boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await p.mouse.down();
+  await p.waitForTimeout(450);
+}
+
+/** In-page layout audit. */
+function audit(mustFit) {
+  const out = [];
+  const de = document.documentElement;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  if (de.scrollWidth > vw + 1) out.push(`horizontal overflow ${de.scrollWidth - vw}px`);
+  const layer = document.querySelector('.sheet, [role="dialog"], [role="alertdialog"]');
+  if (mustFit && !layer && de.scrollHeight > vh + 1) out.push(`vertical scroll ${de.scrollHeight - vh}px on a screen that must fit`);
+  const visible = (e) => {
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    const st = getComputedStyle(e);
+    return st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05;
+  };
+  // Clipped text: a text-bearing element whose content is wider than its box, without an intended ellipsis.
+  const scope = layer ?? document;
+  for (const e of scope.querySelectorAll('h1,h2,h3,p,span,button,label,a,li,dt,dd,strong,b,small,div')) {
+    if (!visible(e)) continue;
+    const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!hasText) continue;
+    const st = getComputedStyle(e);
+    if (st.textOverflow === 'ellipsis') continue;
+    if (e.closest('.fit, .slab, .snipe, .home__logo, .redacted, [aria-hidden="true"]')) continue;
+    if (e.scrollWidth > e.clientWidth + 2 && (st.overflow.includes('hidden') || st.overflowX === 'hidden' || st.overflowX === 'clip')) {
+      out.push(`clipped text "${e.textContent.trim().slice(0, 40)}" (${e.className || e.tagName}) by ${e.scrollWidth - e.clientWidth}px`);
+    }
+    const r = e.getBoundingClientRect();
+    if (r.right > vw + 1 && !e.closest('.snipe')) out.push(`off-screen right "${e.textContent.trim().slice(0, 30)}" (${e.className || e.tagName}) by ${Math.round(r.right - vw)}px`);
+  }
+  // Overlap: interactive controls and text blocks that intersect without one containing the other.
+  const items = [...scope.querySelectorAll('button, a, input, textarea, select, [role="button"], h1, h2, h3, p, label')].filter(
+    (e) => visible(e) && !e.closest('[aria-hidden="true"], .snipe, .reveal-pad__fill'),
+  );
+  const rects = items.map((e) => e.getBoundingClientRect());
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const ra = rects[i];
+      const rb = rects[j];
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 3 && h > 3) {
+        // Ignore elements stacked under an open layer.
+        if (layer && (!layer.contains(a) || !layer.contains(b))) continue;
+        // Ignore content scrolled under a sticky/fixed bar.
+        const fixedA = a.closest('.topbar, .bottombar, .home__main, [class*="__bar"], .sheet__head, .sheet__foot');
+        const fixedB = b.closest('.topbar, .bottombar, .home__main, [class*="__bar"], .sheet__head, .sheet__foot');
+        if (!!fixedA !== !!fixedB) continue;
+        out.push(`overlap ${w.toFixed(0)}×${h.toFixed(0)}: "${(a.textContent || a.getAttribute('aria-label') || a.tagName).trim().slice(0, 25)}" ⟂ "${(b.textContent || b.getAttribute('aria-label') || b.tagName).trim().slice(0, 25)}"`);
+      }
+    }
+  }
+  return [...new Set(out)];
+}
+
+const browser = await chromium.launch({ channel: 'chrome' });
+const report = [];
+for (const theme of ['light', 'dark']) {
+  for (const vp of VIEWPORTS) {
+    const ctx = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height },
+      isMobile: vp.mobile,
+      hasTouch: vp.mobile,
+      deviceScaleFactor: 1,
+      colorScheme: theme,
+    });
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(String(e.message)));
+    await p.goto(BASE);
+    await p.waitForSelector('main.screen');
+    await p.waitForFunction(() => !!window.__shpyhun);
+    await p.evaluate(`(async()=>{const s=${store};s.patchSettings({theme:'${theme}'})})()`);
+    for (const st of STATES) {
+      if (FILTER && !st.id.includes(FILTER)) continue;
+      const key = `${theme}-${vp.name}-${st.id}`;
+      let issues = [];
+      try {
+        await st.go(p);
+        await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
+        issues = await p.evaluate(audit, MUST_FIT.has(st.id));
+        await p.screenshot({ path: `${OUT}/${key}.png` });
+        if (st.release) await p.mouse.up();
+        await st.after?.(p);
+        // Close any layer before the next state.
+        for (let i = 0; i < 3; i++) {
+          const open = await p.evaluate(() => !!document.querySelector('.sheet, [role="dialog"], [role="alertdialog"]'));
+          if (!open) break;
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(250);
+        }
+      } catch (e) {
+        issues = [`ERROR ${String(e.message).split('\n')[0]}`];
+        await p.mouse.up().catch(() => {});
+      }
+      if (errors.length) issues.push(...errors.splice(0).map((m) => `page error: ${m}`));
+      if (issues.length) report.push({ key, issues });
+    }
+    await ctx.close();
+  }
+}
+await browser.close();
+writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
+for (const r of report) console.log(`${r.key}\n  - ${r.issues.join('\n  - ')}`);
+console.log(`\n${report.length} states with issues (screenshots in ${OUT})`);

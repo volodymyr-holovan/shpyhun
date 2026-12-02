@@ -38,7 +38,7 @@ These rules apply to every task in this repository unless the owner's request ex
 
 - **Concept before code** for anything non-trivial: write the concept, have it critiqued, improve it, then build.
 - **Use agents in parallel** for independent work (separate files or areas), plus **independent critics** that review and give feedback (logic, security, UI, copy). Never let two agents edit the same file at the same time.
-- **Test repeatedly** until the result is right the first time for the user: unit tests (`npm test`), content validation (`npm run check:content`), web e2e (`npx playwright test`), the Android device suite on the emulator (`node scripts/android-e2e.mjs`, release smoke test, update test) and visual checks on multiple screen sizes. Look at screenshots; do not assume.
+- **Test repeatedly** until the result is right the first time for the user: unit tests (`npm test`), content validation (`npm run check:content`), web e2e (`npx playwright test`), the Android device suite on the emulator (`node scripts/android-e2e.mjs`, release smoke test, update test) and visual checks on multiple screen sizes (`node scripts/layout-sweep.mjs`, `node scripts/fit-check.mjs`). Look at screenshots; do not assume.
 - **Check the text**: Ukrainian spelling and punctuation (apostrophe ’ U+2019, «» quotes, em dash —), consistent terms, no truncation at 320 px.
 - Fix the bugs you find, including ones outside the immediate task, or report them clearly.
 - Report results honestly: what was verified, what was not (for example, "not tested on a real iPhone").

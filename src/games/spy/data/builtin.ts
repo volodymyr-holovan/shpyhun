@@ -73,7 +73,7 @@ export function tagLabel(tag: string): string {
  */
 export const TAG_LABELS: Readonly<Record<string, string>> = Object.freeze(
   Object.defineProperties(
-    {},
+    Object.create(null) as Record<string, string>,
     Object.fromEntries(Object.keys(TAG_KEYS).map((tag) => [tag, { enumerable: true, get: () => tagLabel(tag) }])),
   ) as Record<string, string>,
 );

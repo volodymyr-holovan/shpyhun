@@ -992,3 +992,164 @@
     height: 128px;
   }
 }
+
+/* Round on portrait phones: everything, actions included, fits without scrolling.
+   The timer and the starter shrink with the height; the reminder line goes first. */
+@media (orientation: portrait) and (max-height: 880px) {
+  .round {
+    gap: 10px;
+  }
+  .timer {
+    padding-top: 4px;
+  }
+  .timer__digits {
+    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), 17vh);
+  }
+  .ruler {
+    margin-top: 8px;
+  }
+  .timer__controls {
+    margin-top: 4px;
+  }
+  .round__lead {
+    padding-top: 8px;
+  }
+  .round__who strong {
+    font-size: min(clamp(3.25rem, 17vw, 5.5rem), 9vh);
+  }
+  .round__rule {
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .round__actions {
+    gap: 8px;
+    padding-top: 0;
+  }
+  .round__pair .btn:not(.btn--ghost) {
+    min-height: 52px;
+  }
+  .round__actions .btn--hold {
+    min-height: 58px;
+  }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  .round {
+    gap: 8px;
+  }
+  .timer__digits {
+    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), 14vh);
+  }
+  .round__who {
+    gap: 2px;
+  }
+  .round__who strong {
+    font-size: min(clamp(3.25rem, 17vw, 5.5rem), 8vh);
+  }
+  .round__rule {
+    display: none;
+  }
+  .round__audit {
+    padding: 6px 10px;
+    font-size: 0.8125rem;
+  }
+  .round__pair .btn:not(.btn--ghost) {
+    min-height: var(--tap);
+    font-size: 1.25rem;
+  }
+  .round__actions .btn--hold {
+    min-height: 54px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  /* The digits speak for themselves; the ruler keeps its bar without the numbers. */
+  .timer__label,
+  .ruler__nums {
+    display: none;
+  }
+}
+
+/* 320-wide phones: «Налаштувати гру» gets the full row, «На головну» goes under it. */
+@media (max-width: 359px) {
+  .reveal .round__pair {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .reveal .round__pair .btn:not(.btn--ghost) {
+    font-size: 1.375rem;
+  }
+}
+/* Short portrait screens: the reveal keeps its proportions but fits, buttons in view. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .reveal .classified {
+    margin: 4px 0 8px;
+  }
+  .reveal__spies {
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  .reveal__spies li {
+    font-size: min(clamp(3.75rem, 22vw, 7rem), 11vh);
+  }
+  /* The deal's hold pad gives up a little height before anything else does. */
+  .deal .reveal-pad {
+    height: clamp(128px, 22vh, 150px);
+  }
+}
+/* Very short screens: the card's playing tip is the one thing that can go. */
+@media (orientation: portrait) and (max-height: 560px) {
+  .deal .role-card__hint {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .reveal {
+    gap: 6px;
+  }
+  .reveal .classified {
+    margin: 0 0 4px;
+  }
+  .reveal__module {
+    font-size: 0.9375rem;
+  }
+  .reveal__spies {
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+  .reveal__spies li {
+    font-size: min(clamp(3.75rem, 22vw, 7rem), 9vh);
+  }
+  .reveal .stage__actions .btn--lg {
+    min-height: 54px;
+  }
+}
+/* A long location wraps into lines at the largest size; capping the box height makes FitText
+   shrink it instead of pushing the spies and the buttons off a short screen. */
+@media (orientation: portrait) and (max-height: 760px) {
+  .reveal__location {
+    max-height: 30vh;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .reveal__location {
+    max-height: 22vh;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .reveal .stage__actions {
+    padding-top: 8px;
+  }
+  .stage.reveal {
+    padding-bottom: calc(12px + var(--safe-b));
+  }
+}
+@media (orientation: portrait) and (max-height: 620px) and (min-height: 561px) {
+  .reveal__location {
+    max-height: 25vh;
+  }
+}

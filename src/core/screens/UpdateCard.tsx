@@ -53,7 +53,7 @@ function message(st: UpdateState): string {
     case 'ready':
       return t('core.update.ready', { version: st.release.version });
     case 'error':
-      return st.message;
+      return t(st.messageKey);
     case 'checking':
       return t('core.update.checking');
     case 'latest':

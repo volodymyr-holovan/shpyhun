@@ -58,6 +58,13 @@ public class DevicePlugin extends Plugin {
     /** FLAG_SECURE: no screenshots, screen recording or recents thumbnail. */
     @PluginMethod
     public void setSecure(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        final Activity activity = getActivity();
+        if (activity != null && Build.VERSION.SDK_INT >= 34 && getBridge() != null) {
+            // Android 14+: only real accessibility tools (not any app with an accessibility service) may read a secret screen.
+            activity.runOnUiThread(() -> getBridge().getWebView().setAccessibilityDataSensitive(
+                on ? android.view.View.ACCESSIBILITY_DATA_SENSITIVE_YES : android.view.View.ACCESSIBILITY_DATA_SENSITIVE_AUTO));
+        }
         setFlag(call, WindowManager.LayoutParams.FLAG_SECURE);
     }
 
@@ -219,6 +226,11 @@ public class DevicePlugin extends Plugin {
         final Uri uri = data == null ? null : data.getData();
         if (result.getResultCode() != Activity.RESULT_OK || uri == null) {
             call.resolve(status("cancelled"));
+            return;
+        }
+        // Only documents from a provider: never file:// (that could point at the app's own private files).
+        if (!"content".equals(uri.getScheme())) {
+            call.resolve(status("unreadable"));
             return;
         }
         getBridge().execute(() -> {

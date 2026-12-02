@@ -3,7 +3,7 @@ export const library = {
   /** «Модулі» — the library list. */
   list: {
     title: 'Модулі',
-    searchPlaceholder: 'Пошук модуля або локації',
+    searchPlaceholder: 'Модуль або локація',
     emptyTitle: 'Нічого не знайшлося',
     emptyText: 'Шукаємо за назвами модулів і локацій.',
     exportMine: 'Експорт ваших модулів',

@@ -442,11 +442,12 @@ export function HoldButton({
   // The fill is a CSS transition (compositor-driven, smooth even when the page is busy);
   // a timer of the same length completes the action. Releasing early eases the fill back.
   const [holding, setHolding] = useState(false);
-  const st = useRef<{ timer: ReturnType<typeof setTimeout> | null; active: boolean }>({ timer: null, active: false });
+  const st = useRef<{ timer: ReturnType<typeof setTimeout> | null; active: boolean; pointer: number | null }>({ timer: null, active: false, pointer: null });
   const stop = useCallback(() => {
     if (st.current.timer) clearTimeout(st.current.timer);
     st.current.timer = null;
     st.current.active = false;
+    st.current.pointer = null;
     setHolding(false);
   }, []);
   const begin = () => {
@@ -462,26 +463,52 @@ export function HoldButton({
     }, ms);
   };
   useEffect(() => stop, [stop]);
+  // Leaving the app (or the native pause handler's synthetic blur) cancels a hold in progress:
+  // a confirmation must never complete in the background.
+  useEffect(() => {
+    const cancel = () => {
+      if (st.current.active) stop();
+    };
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') cancel();
+    };
+    window.addEventListener('blur', cancel);
+    window.addEventListener('pagehide', cancel);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('blur', cancel);
+      window.removeEventListener('pagehide', cancel);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [stop]);
   return (
     <button
       type="button"
       class={['btn', `btn--${kind}`, 'btn--md', 'btn--hold', block && 'btn--block', holding && 'is-holding'].filter(Boolean).join(' ')}
       style={{ '--hold-ms': `${ms}ms` } as JSX.CSSProperties}
       onPointerDown={(e) => {
-        if (e.button !== 0 || !e.isPrimary) return;
+        if (e.button !== 0 || !e.isPrimary || st.current.active) return;
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
         begin();
+        st.current.pointer = e.pointerId;
       }}
       onPointerMove={(e) => {
         // Sliding the finger off the button cancels: a scroll or a brush never confirms.
-        if (!st.current.active) return;
+        if (!st.current.active || e.pointerId !== st.current.pointer) return;
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
         const slack = 16;
         if (e.clientX < r.left - slack || e.clientX > r.right + slack || e.clientY < r.top - slack || e.clientY > r.bottom + slack) stop();
       }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onLostPointerCapture={stop}
+      // Only the finger that started the hold can end it (a second finger lifting doesn't cancel).
+      onPointerUp={(e) => {
+        if (st.current.pointer === null || e.pointerId === st.current.pointer) stop();
+      }}
+      onPointerCancel={(e) => {
+        if (st.current.pointer === null || e.pointerId === st.current.pointer) stop();
+      }}
+      onLostPointerCapture={(e) => {
+        if (st.current.pointer === null || e.pointerId === st.current.pointer) stop();
+      }}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {

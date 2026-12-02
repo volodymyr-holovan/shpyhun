@@ -18,3 +18,7 @@ keystore.properties
 # Local machine paths and tool state.
 android/local.properties
 .claude/
+
+# Machine-specific tool paths and device screenshots.
+scripts/android-env.local.sh
+.device-shots/

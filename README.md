@@ -1,66 +1,65 @@
-# Шпигун
+# Shpyhun («Шпигун»)
 
-Гра для компанії на одному телефоні: усі, крім шпигуна, бачать одну локацію. Застосунок роздає ролі, має таймер, бібліотеку з 20 модулів (480 локацій) і редактор власних модулів. Працює без інтернету.
+A pass-and-play party game for one phone. Everyone sees the same secret location except the spy, who has to blend in. The app deals the roles secretly, runs an optional timer and keeps your location sets; the game itself happens out loud.
 
-## Запуск прототипу на ПК
+- **Fastest start**: enter the number of players and deal. Names and the timer are optional.
+- **Two modes**: associations (one word each) and questions (players question each other).
+- **3 to 99 players** on one device.
+- **20 built-in modules** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own modules, with import and export through files or plain text for messengers.
+- **Secrecy**: hold-to-reveal, a hand-over guard against double taps, roles hidden the moment the app loses focus, screenshots blocked during the game on Android, public counters when someone re-checks their role.
+- **Offline, private**: no accounts, no ads, no analytics. The only network request is the Android update check against this repository's releases.
+- Ukrainian UI; the code is ready for more languages ([docs/I18N.md](docs/I18N.md)) and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 
-```powershell
-npm install
-npm run build
-npm run preview
-```
+## Install
 
-Відкрийте http://localhost:4173 у Chrome. Щоб побачити телефонний вигляд: F12 → значок телефона (Device Toolbar).
+**Android 7.0+** (phones and tablets): download `Shpyhun-x.y.z.apk` from the [latest release](https://github.com/volodymyr-holovan/shpyhun/releases/latest) and open it on the phone. Android asks once to allow installs from that source.
 
-Режим розробки з миттєвим оновленням: `npm run dev` → http://localhost:5173.
+The app then updates itself: on start (at most every 6 hours) or from *Settings → Updates* it checks this repository's releases, downloads a newer APK, verifies that it is signed with the same key and hands it to the Android installer. No update is offered in the middle of a game.
 
-## Android
+**iOS**: prepared, not released yet ([docs/IOS.md](docs/IOS.md)).
 
-Готовий APK для встановлення: [сторінка релізів](https://github.com/volodymyr-holovan/shpyhun/releases/latest) (Android 7.0 і новіші, телефони й планшети). Завантажте `Shpyhun-x.y.z.apk` на телефон і відкрийте його.
+**Browser / PWA**: `npm run build && npm run preview`, then open http://localhost:4173. It installs as a PWA and works offline.
 
-### Оновлення
+## Develop
 
-Застосунок сам перевіряє [релізи на GitHub](https://github.com/volodymyr-holovan/shpyhun/releases): під час запуску, не частіше ніж раз на 6 годин, або одразу кнопкою «Перевірити оновлення» в налаштуваннях. Коли вийшла нова версія, на головному екрані з’являється «Оновити». Застосунок завантажує APK лише з цього репозиторію і перевіряє, що файл підписаний тим самим ключем, а встановлення підтверджує сам Android. Під час гри оновлення не пропонується.
-
-Випустити нову версію (тести → підписаний APK → тег → реліз):
-
-```bash
-scripts/android-release.sh patch "Що нового в цій версії"
-```
-
-Версія одна на все: `version` у `package.json` (з неї беруться `versionName` і `versionCode` APK).
-
-Збірка з нуля (Git Bash; JDK 21 і Android SDK на E:\Android\sdk описані в `scripts/android-env.sh`):
+Requirements: Node 22. For Android: JDK 21 and the Android SDK (paths in `scripts/android-env.sh`). For iOS: a Mac with Xcode 16.
 
 ```bash
-scripts/android-build.sh release      # web → android/ → підписаний APK
-scripts/android-run.sh debug 8        # встановити налагоджувальну збірку на емулятор і запустити
-node scripts/android-e2e.mjs          # 30 перевірок справжніми дотиками на емуляторі (налагоджувальна збірка)
+npm ci
+npm run dev            # http://localhost:5173 with hot reload
+npm test               # unit tests
+npm run check:content  # validate built-in modules
+npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome
 ```
 
-**Ключ підпису** лежить у `android/keystore/` (файл `shpyhun-release.jks` і паролі в `keystore.properties`). Збережіть копію цієї папки в надійному місці: без цього ключа оновлення не встановиться поверх уже встановленого застосунку.
+More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Android builds and the emulator device suite, the layout sweep across screen sizes, and the iOS workflow.
 
-Що робить Android-оболонка (`src/native.ts`, `android/app/src/main/java/.../DevicePlugin.java`):
-- системна кнопка «Назад» закриває вікно, повертає на попередній екран, під час гри питає; на головному екрані згортає застосунок;
-- під час гри екран захищено від скріншотів, запису й прев’ю в «Останніх»;
-- екран не гасне під час раунду, вібрація через системний вібромотор;
-- збереження й відкриття файлів через системний діалог (без дозволів на пам’ять);
-- на планшетах інтерфейс збільшується (1,15–1,35×), на телефонах лишається 1:1;
-- інтернет потрібен лише для перевірки й завантаження оновлень з GitHub; гра працює повністю офлайн.
+## Release
 
-## Перевірки
+```bash
+scripts/android-release.sh patch "What changed"
+```
 
-| Команда | Що робить |
+Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub release that installed apps pick up. See [docs/RELEASING.md](docs/RELEASING.md). The signing key lives in `android/keystore/` (never in git); keep a backup, or existing installs cannot be updated.
+
+## Documentation
+
+| | |
 |---|---|
-| `npm run typecheck` | типи TypeScript |
-| `npm test` | 402 юніт-тести логіки, сховища, імпорту |
-| `npm run check:content` | валідація вбудованих модулів |
-| `npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome` | 24 сценарії гри в трьох браузерах |
+| [CLAUDE.md](CLAUDE.md) | Product, design and engineering rules for every change (for people and AI assistants) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code layout, navigation, state, secrecy model, platform layer |
+| [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md) | How to add another game and the future game menu |
+| [docs/I18N.md](docs/I18N.md) | Message catalogs, plurals, adding a language |
+| [docs/IOS.md](docs/IOS.md) | iOS project status and release checklist |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Tooling, tests, device testing |
+| [docs/RELEASING.md](docs/RELEASING.md) | Versions, releases, signing key |
+| [SECURITY.md](SECURITY.md) | Security model and how to report a problem |
+| `docs/concepts`, `docs/research`, `docs/reviews`, `docs/mockups` | Historical design records: concepts, critiques, research and review reports |
 
-## Де що
+## Tech
 
-- `src/game/` — правила гри (чистий автомат станів, справедлива випадковість)
-- `src/state/` — сховище (асинхронне, готове до Capacitor)
-- `src/screens/` — екрани; `src/styles/` — дизайн «Нічний плакат»
-- `content/modules/` — вбудовані модулі
-- `docs/` — дослідження, концепти, критика, вердикт дизайну, звіти рецензентів
+Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 1 MB; the web bundle is about 60 KB gzipped plus 70 KB of subset fonts.
+
+## License
+
+All rights reserved. The source is public for transparency and review; contact the owner for any other use.

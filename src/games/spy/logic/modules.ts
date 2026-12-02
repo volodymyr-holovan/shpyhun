@@ -293,6 +293,8 @@ const DESCRIPTION = /^>\s?(.*)$/;
  * Several modules follow each other, each starting with "# ". Lines before the
  * first heading (or text without any heading) form a module with the fallback name.
  */
+const MAX_ERRORS = 12;
+
 function importSections(lines: readonly string[], fallbackName: string): ImportResult {
   interface Section {
     name: string;
@@ -303,10 +305,17 @@ function importSections(lines: readonly string[], fallbackName: string): ImportR
     hasText: boolean;
   }
   const sections: Section[] = [{ name: '', headed: false, description: [], body: [], hasText: false }];
+  // A file of nothing but headings must not build 100 000 sections: stop well past the module limit.
+  const maxSections = LIMITS.modules * 2 + 1;
+  let cut = false;
   for (const line of lines) {
     const t = line.trim();
     const h = HEADING.exec(t);
     if (h) {
+      if (sections.length >= maxSections) {
+        cut = true;
+        break;
+      }
       sections.push({ name: h[1] ?? '', headed: true, description: [], body: [], hasText: false });
       continue;
     }
@@ -332,8 +341,10 @@ function importSections(lines: readonly string[], fallbackName: string): ImportR
     modules.push({ name, description: cleanLine(s.description.join(' '), LIMITS.description), locations: items });
   }
   if (modules.length === 0) return { modules: [], errors: [noLocations()] };
-  if (modules.length > LIMITS.modules) errors.push(truncated());
-  return { modules: modules.slice(0, LIMITS.modules), errors };
+  if (modules.length > LIMITS.modules || cut) errors.push(truncated());
+  // Keep the message list readable (a file of empty headings would list each one).
+  const shown = errors.length > MAX_ERRORS ? [...errors.slice(0, MAX_ERRORS - 1), errors[errors.length - 1]!] : errors;
+  return { modules: modules.slice(0, LIMITS.modules), errors: shown };
 }
 
 /** Legacy export: "Шпигун · модуль" / "Назва:" / "Опис:" / "---", then one location per line. */

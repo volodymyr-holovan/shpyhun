@@ -26,6 +26,11 @@ async function start(): Promise<void> {
   initNav([START_ROUTE]);
   setBackGuard(() => backGuardFor(route.value)?.() ?? true);
   render(<App />, document.getElementById('app')!);
+  if (import.meta.env.DEV) {
+    // Test hook for scripts/layout-sweep.mjs (dev server only): the app's own module instances.
+    const [nav, store, engine] = await Promise.all([import('./core/ui/nav'), import('./games/spy/state/store'), import('./games/spy/logic/engine')]);
+    (window as unknown as { __shpyhun: unknown }).__shpyhun = { nav, store, engine };
+  }
   requestPersistence();
   registerServiceWorker();
 }

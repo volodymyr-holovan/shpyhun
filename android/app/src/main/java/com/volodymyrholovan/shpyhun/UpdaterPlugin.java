@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -41,11 +42,43 @@ public class UpdaterPlugin extends Plugin {
     /** The only repository this app updates from. */
     static final String REPO = "volodymyr-holovan/shpyhun";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
-    private static final String ASSET_PREFIX = "https://github.com/" + REPO + "/releases/download/";
     private static final long MAX_APK_BYTES = 60L * 1024 * 1024;
     private static final String UA = "Shpyhun-Android-Updater";
 
     private volatile boolean downloading = false;
+
+    /** Owner/repo/tag/file characters GitHub allows; nothing that could form "..", "%" or a query. */
+    private static final java.util.regex.Pattern SEGMENT = java.util.regex.Pattern.compile("[A-Za-z0-9._-]{1,200}");
+
+    /**
+     * True only for https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.apk of THIS repository,
+     * checked on the parsed, normalised URI (a plain prefix test would let "../" walk to another repository).
+     */
+    static boolean isOwnAsset(String url) {
+        try {
+            URI u = new URI(url);
+            if (!"https".equals(u.getScheme()) || !"github.com".equals(u.getHost()) || u.getPort() != -1) return false;
+            if (u.getRawQuery() != null || u.getRawFragment() != null || u.getRawUserInfo() != null) return false;
+            String raw = u.getRawPath();
+            if (raw == null || raw.contains("%") || raw.contains("//")) return false;
+            String[] p = raw.split("/");
+            // "", owner, repo, "releases", "download", tag, file
+            if (p.length != 7 || !p[0].isEmpty()) return false;
+            String[] repo = REPO.split("/");
+            if (!p[1].equals(repo[0]) || !p[2].equals(repo[1]) || !"releases".equals(p[3]) || !"download".equals(p[4])) return false;
+            for (int i = 5; i < 7; i++) {
+                if (!SEGMENT.matcher(p[i]).matches() || p[i].equals(".") || p[i].equals("..")) return false;
+            }
+            return p[6].endsWith(".apk");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Hosts GitHub serves release assets from (after its redirect). */
+    private static boolean isDownloadHost(String host) {
+        return "github.com".equals(host) || "objects.githubusercontent.com".equals(host) || "release-assets.githubusercontent.com".equals(host);
+    }
 
     private File apkFile() {
         File dir = new File(getContext().getCacheDir(), "updates");
@@ -120,7 +153,7 @@ public class UpdaterPlugin extends Plugin {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject a = assets.getJSONObject(i);
                         String url = a.optString("browser_download_url", "");
-                        if (a.optString("name", "").endsWith(".apk") && url.startsWith(ASSET_PREFIX)) {
+                        if (a.optString("name", "").endsWith(".apk") && isOwnAsset(url)) {
                             r.put("apkUrl", url);
                             r.put("apkSize", a.optLong("size", 0));
                             break;
@@ -151,7 +184,7 @@ public class UpdaterPlugin extends Plugin {
     @PluginMethod
     public void download(PluginCall call) {
         final String url = call.getString("url", "");
-        if (!url.startsWith(ASSET_PREFIX) || !url.endsWith(".apk")) {
+        if (!isOwnAsset(url)) {
             call.reject("not an asset of " + REPO);
             return;
         }
@@ -182,13 +215,15 @@ public class UpdaterPlugin extends Plugin {
                         c.disconnect();
                         if (loc == null) throw new Exception("redirect without location");
                         u = new URL(u, loc);
-                        if (!"https".equals(u.getProtocol())) throw new Exception("insecure redirect");
+                        if (!"https".equals(u.getProtocol()) || !isDownloadHost(u.getHost())) throw new Exception("unexpected redirect");
+                        c = null;
                         continue;
                     }
                     if (code != 200) throw new Exception("http " + code);
                     break;
                 }
-                if (c == null) throw new Exception("no connection");
+                // Still redirecting after the last hop: give up instead of saving a redirect page.
+                if (c == null) throw new Exception("too many redirects");
                 long total = c.getContentLengthLong();
                 if (total > MAX_APK_BYTES) throw new Exception("too big");
                 long loaded = 0;
@@ -262,11 +297,9 @@ public class UpdaterPlugin extends Plugin {
             boolean ok = apk != null && getContext().getPackageName().equals(apk.packageName) && codeOf(apk) > codeOf(mine);
             Signature[] a = signaturesOf(apk);
             Signature[] b = signaturesOf(mine);
-            // Where the platform can read the archive's certificates, they must match ours.
-            // (The installer enforces the same rule anyway; this gives a clear message instead of a failed install.)
-            if (ok && a != null && a.length > 0 && b != null && b.length > 0) {
-                ok = Arrays.asList(b).containsAll(Arrays.asList(a));
-            }
+            // Fail closed: the archive's certificates must be readable and every one of them must be ours.
+            // (The installer enforces the same-key rule too; this gives a clear message instead of a failed install.)
+            ok = ok && a != null && a.length > 0 && b != null && b.length > 0 && Arrays.asList(b).containsAll(Arrays.asList(a));
             if (!ok) {
                 //noinspection ResultOfMethodCallIgnored
                 f.delete();

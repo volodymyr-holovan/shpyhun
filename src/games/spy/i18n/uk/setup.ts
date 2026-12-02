@@ -70,7 +70,7 @@ export const setup = {
   modulesTotal: '{modules} · {locations}',
   nothingSelected: 'Нічого не вибрано',
   done: 'Готово',
-  searchPlaceholder: 'Пошук модуля або локації',
+  searchPlaceholder: 'Модуль або локація',
   deselectAll: 'Зняти всі',
   selectAll: 'Вибрати всі',
   nothingFound: 'Нічого не знайшлося.',

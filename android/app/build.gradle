@@ -3,6 +3,9 @@ apply plugin: 'com.android.application'
 // One version for the web app and the APK: package.json "version" (x.y.z).
 def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
 def appVersionParts = appVersion.tokenize('.').collect { it.toInteger() }
+if (appVersionParts.size() != 3 || appVersionParts[1] > 99 || appVersionParts[2] > 99) {
+    throw new GradleException("package.json version must be x.y.z with y and z at most 99 (versionCode = x*10000 + y*100 + z), got ${appVersion}")
+}
 def appVersionCode = appVersionParts[0] * 10000 + appVersionParts[1] * 100 + appVersionParts[2]
 
 // Release signing: android/keystore/keystore.properties (kept out of version control).

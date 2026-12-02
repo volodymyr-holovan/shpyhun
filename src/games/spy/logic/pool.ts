@@ -22,12 +22,21 @@ export interface PoolModule {
  * The Ukrainian words stay literal so this guard cannot weaken whatever the catalog says;
  * the current language's spy title and role name are added on top.
  */
-const RESERVED_UK = ['Ти шпигун', 'Шпигун', 'Ти — шпигун'].map(dedupeKey);
+const RESERVED_UK = ['Ти шпигун', 'Шпигун', 'Ти — шпигун'];
+
+/** Latin letters that look like Cyrillic ones: «Ти шпигyн» with a Latin y must not slip past the guard. */
+const LOOKALIKES: Record<string, string> = { a: 'а', c: 'с', e: 'е', i: 'і', o: 'о', p: 'р', x: 'х', y: 'у', k: 'к', m: 'м', t: 'т', h: 'н', b: 'в', 3: 'з' };
+const LOOKALIKE_RE = /[aceiopxykmthb3]/g;
+
+/** Comparison key for the reserved-word guard: dedupe key with look-alike Latin folded to Cyrillic. */
+export function reservedKey(s: string): string {
+  return dedupeKey(s).toLowerCase().replace(LOOKALIKE_RE, (ch) => LOOKALIKES[ch] ?? ch);
+}
 
 function reservedKeys(): Set<string> {
-  const keys = new Set(RESERVED_UK);
+  const keys = new Set(RESERVED_UK.map(reservedKey));
   for (const s of [t('spy.logic.card.spyTitle'), t('spy.logic.card.spyRole')]) {
-    const k = dedupeKey(s);
+    const k = reservedKey(s);
     if (k) keys.add(k);
   }
   return keys;
@@ -42,7 +51,7 @@ export function buildPool(modules: readonly PoolModule[]): PoolItem[] {
     for (const text of m.locations) {
       const key = dedupeKey(text);
       // A location that reads like the spy card would fake it for every civilian.
-      if (!key || reserved.has(key) || m.disabled?.has(key)) continue;
+      if (!key || reserved.has(reservedKey(text)) || m.disabled?.has(key)) continue;
       const hit = byKey.get(key);
       if (hit) {
         if (!hit.moduleIds.includes(m.id)) hit.moduleIds.push(m.id);

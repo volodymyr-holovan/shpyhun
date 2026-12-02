@@ -1,0 +1,57 @@
+# Development
+
+Read [CLAUDE.md](../CLAUDE.md) (rules) and [ARCHITECTURE.md](ARCHITECTURE.md) (code layout) first.
+
+## Setup
+
+```bash
+npm ci
+npm run dev        # Vite dev server, http://localhost:5173
+```
+
+`.npmrc` sets `legacy-peer-deps=true`. Node 22 is required (Capacitor 8).
+
+## Checks
+
+| Command | What it checks |
+|---|---|
+| `npm run typecheck` | TypeScript, including every i18n key |
+| `npm test` | unit tests: engine, pool, store, modules, text, i18n-dependent output, scale, updater |
+| `npm run check:content` | built-in modules: schema, duplicates, typography |
+| `npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome` | e2e game flows in three browser engines (builds and serves on :4174) |
+| `node scripts/fit-check.mjs` | every built-in location on the open role card and the reveal at 320×515, 320×568 and 360×640: nothing may scroll (needs `npm run dev`) |
+| `node scripts/layout-sweep.mjs [outDir] [filter]` | every screen and sheet at 12 viewport sizes × 2 themes: horizontal overflow, scrolling on screens that must fit, clipped text, overlapping elements; saves screenshots (needs `npm run dev`; uses the `window.__shpyhun` hook that dev builds expose) |
+
+CI (`.github/workflows/ci.yml`) runs the typecheck, unit tests, content check and builds (web, Android debug, iOS simulator) on every push.
+
+## Android
+
+Tool paths come from `scripts/android-env.sh`, which defaults to Android Studio's SDK location and Gradle's JDK 21 and reads machine-specific overrides from the git-ignored `scripts/android-env.local.sh` (`ANDROID_HOME`, `JAVA_HOME`, `GRADLE_USER_HOME`, `DEVICE_SHOTS`). Use Git Bash and `source scripts/android-env.sh` before the device scripts.
+
+```bash
+scripts/android-build.sh debug|release|both   # web build → cap sync → Gradle
+scripts/android-run.sh debug 8                # install on the running emulator, launch, screenshot after 8 s
+node scripts/android-e2e.mjs                  # device suite: real taps through adb, assertions through DevTools (debug build)
+node scripts/android-e2e.mjs tour <tag>       # screenshots of the main screens in the current display configuration
+node scripts/android-e2e.mjs keyboard         # on-screen keyboard over the names field
+node scripts/android-smoke-release.mjs        # smoke test of the signed release build (no DevTools there)
+node scripts/android-update-test.mjs <ver>    # an older signed build must update itself from GitHub
+```
+
+Start the emulator with `$ANDROID_HOME/emulator/emulator -avd <name> -no-snapshot -no-audio -gpu swiftshader_indirect`. Simulate other displays on the same emulator with `adb shell wm size 1600x2560; adb shell wm density 320` (10" tablet) and `adb shell wm size reset; adb shell wm density reset` afterwards.
+
+Notes:
+- The emulator image is `userdebug`, so every WebView there is debuggable; release builds are not (`run-as` refuses them).
+- Playwright cannot attach to an Android WebView; the device scripts speak the DevTools protocol directly.
+
+## iOS
+
+See [IOS.md](IOS.md). On Windows only `npm run ios:sync` (copy + version sync) is possible; CI compiles the project on macOS.
+
+## Writing code
+
+- UI text: always `t()` / `tn()` ([I18N.md](I18N.md)).
+- New screens: check them with the layout sweep at 320 px and on a tablet before committing.
+- Secret information: only on routes the game declares in `isSecret`, only inside the reveal mechanics.
+- Stored data: parse defensively, cap sizes, never trust imported files.
+- Keep commits in English, imperative, with the why in the body.

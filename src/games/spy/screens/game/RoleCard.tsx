@@ -4,6 +4,8 @@ import { spyTitle, type Card } from '../../logic/engine';
 import { haptic } from '../../../../core/ui/device';
 import { settings } from '../../state/store';
 import { t } from '../../../../core/i18n';
+import { screenCaptured } from '../../../../core/platform/platform';
+import { toast } from '../../../../core/ui/components';
 import { fontReady, loadFont, slabLines, slabSpec, unitWidth, type SlabSpec } from '../../../../core/ui/slab';
 
 /**
@@ -149,6 +151,12 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
 
   const show = () => {
     if (since.current !== null) return;
+    if (screenCaptured.value) {
+      // iOS cannot block recording: refuse to reveal instead.
+      setPressing(false);
+      toast(t('core.common.recordingBlocked'));
+      return;
+    }
     since.current = performance.now();
     document.documentElement.classList.add('role-open');
     setShown(true);
@@ -229,7 +237,10 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
         if (tapMode) {
           if (since.current !== null) hide();
           else show();
-        } else show();
+        } else if (since.current === null && !holdTimer.current) {
+          setPressing(true);
+          holdTimer.current = setTimeout(show, HOLD_DELAY);
+        }
       }
     },
     onKeyUp: (e: KeyboardEvent) => {

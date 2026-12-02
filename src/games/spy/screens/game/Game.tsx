@@ -22,7 +22,7 @@ import { RoleCard, RoleCardCover, RevealPad, Redacted, useReveal, useSlab } from
 import { resetTo, route } from '../../../../core/ui/nav';
 import { signal } from '@preact/signals';
 import { chime, haptic, primeAudio, useWakeLock } from '../../../../core/ui/device';
-import { t, tn, type TextKey } from '../../../../core/i18n';
+import { locale, t, tn, type TextKey } from '../../../../core/i18n';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -39,6 +39,8 @@ export function gameBackGuard(): boolean {
   const cur = game.value;
   if (route.value.name !== 'spy/game' || !cur || cur.phase === 'reveal') return true;
   document.documentElement.classList.remove('role-open');
+  // Also cancels a press still inside the reveal delay, so the card can't open under the dialog.
+  window.dispatchEvent(new Event('blur'));
   leaveAsk.value = cur.phase === 'deal' ? 'deal' : 'round';
   return false;
 }
@@ -122,7 +124,8 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const { spec, measure } = useSlab(texts, stageRef, g.id);
   // The first card gets the full guard too: a double tap on «Роздати ролі» must not open it.
   const [guardUntil] = useState(() => performance.now() + HANDOVER_GUARD_MS);
-  const card = useMemo(() => cardFor(g, i), [g.id, i]);
+  const lang = locale.value; // the card's wording follows the UI language
+  const card = useMemo(() => cardFor(g, i), [g.id, i, lang]);
   const r = useReveal({
     onShow: () => {
       const cur = game.value;
@@ -470,7 +473,8 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
   const texts = useRoundList(g);
   const { spec, measure } = useSlab(texts, stageRef, g.id);
   const [guardUntil] = useState(() => performance.now() + 300);
-  const card = useMemo(() => cardFor(g, idx), [g.id, idx]);
+  const lang = locale.value; // the card's wording follows the UI language
+  const card = useMemo(() => cardFor(g, idx), [g.id, idx, lang]);
   const r = useReveal({
     forceHold: true,
     onShow: () => {

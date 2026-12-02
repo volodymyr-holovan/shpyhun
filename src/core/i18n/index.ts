@@ -3,7 +3,7 @@
  * (src/core/i18n/uk/*, src/games/<id>/i18n/uk/*), merged in src/i18n/catalog.ts.
  *
  *   t('core.settings.title')                      → "Налаштування"
- *   t('spy.setup.deal', { count: 5 })             → interpolates {count}
+ *   t('core.settings.aboutVersion', { version })  → interpolates {version}
  *   tn('core.units.player', 5)                    → "5 гравців"   (plural message)
  *   tn('core.units.player', 5, { bare: true })    → "гравців"     (form only)
  *
@@ -95,9 +95,14 @@ function lookup(lang: string, key: string): unknown {
 }
 
 function find(key: string): unknown {
+  return findWithLang(key).value;
+}
+
+/** The message and the language it was found in (a missing key falls back to Ukrainian). */
+function findWithLang(key: string): { value: unknown; lang: string } {
   const lang = locale.value; // tracked: re-render on language change
   const v = lookup(lang, key);
-  return v !== undefined ? v : lookup(FALLBACK_LANGUAGE, key);
+  return v !== undefined ? { value: v, lang } : { value: lookup(FALLBACK_LANGUAGE, key), lang: FALLBACK_LANGUAGE };
 }
 
 const PARAM_RE = /\{(\w+)\}/g;
@@ -140,9 +145,11 @@ export function pluralCategory(n: number, lang = locale.value): keyof Plural {
  * {n} is prefixed with the number ("5 гравців"). `bare` returns the form alone ("гравців").
  */
 export function tn(key: PluralKey, n: number, params?: { [name: string]: string | number | boolean | undefined; bare?: boolean }): string {
-  const v = find(key) as Plural | undefined;
+  const found = findWithLang(key);
+  const v = found.value as Plural | undefined;
   if (!v || typeof v !== 'object') return key;
-  const form = v[pluralCategory(n)] ?? v.other;
+  // Plural rules of the language the message is written in (a fallback message keeps its own grammar).
+  const form = v[pluralCategory(n, found.lang)] ?? v.other;
   const { bare, ...rest } = params ?? {};
   const vars: Params = { n };
   for (const [k, v] of Object.entries(rest)) if (typeof v === 'string' || typeof v === 'number') vars[k] = v;

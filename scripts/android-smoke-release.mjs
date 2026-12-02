@@ -4,9 +4,11 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const ADB = 'E:/Android/sdk/platform-tools/adb.exe';
+const SDK = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+const ADB = SDK ? `${SDK}/platform-tools/adb${process.platform === 'win32' ? '.exe' : ''}` : 'adb';
+const SHOTS_ROOT = process.env.DEVICE_SHOTS ?? '.device-shots';
 const PKG = 'com.volodymyrholovan.shpyhun';
-const SHOTS = 'E:/Android/shots/spy/release';
+const SHOTS = `${SHOTS_ROOT}/release`;
 mkdirSync(SHOTS, { recursive: true });
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 64 << 20 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

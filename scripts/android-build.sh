@@ -2,7 +2,7 @@
 # Build the web app, copy it into the Android project and assemble the APK(s).
 # Usage: scripts/android-build.sh [debug|release|both]
 set -e
-cd /d/Projects/Spyfall
+cd "$(dirname "$0")/.."
 source scripts/android-env.sh
 npm run build >/dev/null
 npx cap sync android >/dev/null

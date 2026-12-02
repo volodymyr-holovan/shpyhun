@@ -34,7 +34,7 @@ export type UpdateState =
   | { kind: 'downloading'; release: Release; loaded: number; total: number }
   | { kind: 'permission'; release: Release }
   | { kind: 'ready'; release: Release }
-  | { kind: 'error'; release: Release; message: string };
+  | { kind: 'error'; release: Release; messageKey: 'core.update.downloadFailed' | 'core.update.invalidFile' };
 
 export const appUpdate = signal<UpdateState>({ kind: 'idle' });
 /** True inside the Android app (an updater is installed). */
@@ -149,7 +149,7 @@ export async function startUpdate(): Promise<void> {
     ok = false;
   }
   if (!ok) {
-    appUpdate.value = { kind: 'error', release, message: t('core.update.downloadFailed') };
+    appUpdate.value = { kind: 'error', release, messageKey: 'core.update.downloadFailed' };
     return;
   }
   await install(release, true);
@@ -166,7 +166,7 @@ async function install(release: Release, ask: boolean): Promise<void> {
   if (r === 'installing') appUpdate.value = { kind: 'ready', release };
   else if (r === 'permission') appUpdate.value = { kind: 'permission', release };
   else if (r === 'missing') appUpdate.value = { kind: 'available', release };
-  else appUpdate.value = { kind: 'error', release, message: t('core.update.invalidFile') };
+  else appUpdate.value = { kind: 'error', release, messageKey: 'core.update.invalidFile' };
 }
 
 /** Back from the "allow installs" settings page: carry on with the install by itself. */

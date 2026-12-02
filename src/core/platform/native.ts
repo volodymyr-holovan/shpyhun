@@ -6,7 +6,7 @@ import { effect } from '@preact/signals';
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Share } from '@capacitor/share';
-import { decodeText, installNative, type PickResult, type SaveResult } from './platform';
+import { decodeText, installNative, screenCaptured, type PickResult, type SaveResult } from './platform';
 import { route, systemBack } from '../ui/nav';
 import { isSecretRoute } from '../../games/registry';
 import { flush } from '../state/storage';
@@ -25,7 +25,7 @@ interface DevicePlugin {
   setWindowColor(o: { color: string }): Promise<void>;
   addListener(event: 'window', fn: (w: WindowInfo) => void): Promise<PluginListenerHandle>;
   /** iOS only: screen recording / mirroring started or stopped. */
-  addListener(event: 'captured', fn: (e: { on: boolean }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'captured', fn: (e: { on: boolean; screenshot?: boolean }) => void): Promise<PluginListenerHandle>;
 }
 
 const Device = registerPlugin<DevicePlugin>('Device');
@@ -138,7 +138,10 @@ export async function initNative(): Promise<void> {
   if (platform === 'ios') {
     quiet(
       Device.addListener('captured', (e) => {
-        if (e.on && isSecretRoute(route.value)) hideSecrets();
+        // While recording, every reveal is refused (useReveal checks screenCaptured), not just the open one hidden.
+        // A screenshot can't be prevented on iOS; hiding right after it stops a second one.
+        screenCaptured.value = e.on;
+        if ((e.on || e.screenshot) && isSecretRoute(route.value)) hideSecrets();
       }),
     );
   }

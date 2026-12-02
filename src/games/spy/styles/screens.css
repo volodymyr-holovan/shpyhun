@@ -676,3 +676,26 @@
     font-size: 1.5rem;
   }
 }
+
+/* Very short portrait screens (≈320×515): the poster gives up a little height. */
+@media (orientation: portrait) and (max-height: 560px) {
+  .home__logo {
+    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), 16vh);
+  }
+  .home-link {
+    min-height: 42px;
+  }
+}
+/* Small landscape phones (≈640×360): one more notch so the actions stay in view. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .home {
+    gap: 6px;
+  }
+  .home-link {
+    min-height: 40px;
+    font-size: 1.25rem;
+  }
+  .home__main {
+    padding-bottom: calc(8px + var(--safe-b));
+  }
+}
