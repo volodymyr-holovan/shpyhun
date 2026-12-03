@@ -729,6 +729,8 @@ textarea {
   inset: 0;
   z-index: 100;
   display: flex;
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
   background: var(--scrim);
   animation: fade-in 140ms linear;
 }
@@ -739,7 +741,7 @@ textarea {
 .layer--dialog {
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
 }
 
 .sheet {
@@ -748,7 +750,8 @@ textarea {
   width: 100%;
   max-width: var(--col);
   max-height: 92vh;
-  max-height: calc(100dvh - 24px);
+  /* Never under the camera island: a full sheet stops below the top safe area. */
+  max-height: calc(100dvh - 24px - var(--safe-t));
   background-color: var(--stock);
   color: var(--ink);
   border-top: 3px solid var(--ink);
@@ -813,11 +816,11 @@ textarea {
 @media (min-width: 700px) {
   .layer--sheet {
     align-items: center;
-    padding: 24px;
+    padding: calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + var(--safe-b)) calc(24px + var(--safe-l));
   }
   .sheet {
     max-width: 560px;
-    max-height: calc(100vh - 48px);
+    max-height: calc(100vh - 48px - var(--safe-t) - var(--safe-b));
     border: var(--rule-bold) solid var(--ink);
     border-top-width: 3px;
   }
@@ -872,7 +875,7 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 0 12px;
+  padding: 0 calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l));
   pointer-events: none;
 }
 .toast {
@@ -926,13 +929,12 @@ textarea {
 .topbar {
   gap: 10px;
 }
-/* m2: the «···» menus read at arm's length: full ink, fat dots. */
-.icon-btn[aria-label='Меню гри'],
-.icon-btn[aria-label='Ще дії'] {
+/* m2: the «···» menus read at arm's length: full ink, fat dots. (A class, not the aria-label:
+   labels are translated.) */
+.icon-btn--menu {
   color: var(--ink);
 }
-.icon-btn[aria-label='Меню гри'] .icon,
-.icon-btn[aria-label='Ще дії'] .icon {
+.icon-btn--menu .icon {
   width: 28px;
   height: 28px;
   stroke-width: 4.5;
@@ -945,7 +947,7 @@ textarea {
 /* A toast fired from inside an open sheet/dialog must still be seen: float it at the top, above the layer. */
 html.has-layer .toasts {
   z-index: 200;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--safe-t));
   bottom: auto;
 }
 .screen--setup ~ .toasts,

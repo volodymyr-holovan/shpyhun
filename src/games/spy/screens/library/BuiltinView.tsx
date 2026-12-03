@@ -33,6 +33,7 @@ import { dedupeKey } from '../../../../core/logic/text';
 import { Button, Screen, Toggle, TopBar, toast } from '../../../../core/ui/components';
 import { goBack, replace } from '../../../../core/ui/nav';
 import { t } from '../../../../core/i18n';
+import { DifficultyMark } from './DifficultyMark';
 import { ExportSheet } from './ExportSheet';
 import { noNewModuleText } from './Editor';
 
@@ -79,6 +80,9 @@ export function BuiltinView({ id }: { id: string }) {
       <TopBar title={orig.name} />
       <div class="lib-builtin">
         <p class="lib-builtin__kicker">{t('spy.library.builtin.kicker', { tag })}</p>
+        <p class="lib-builtin__difficulty">
+          <span>{t('spy.library.difficulty.label')}:</span> <DifficultyMark level={orig.difficulty} word />
+        </p>
         <h2 class="lib-builtin__name">{orig.name}</h2>
         {orig.description && <p class="lib-builtin__desc">{orig.description}</p>}
 
@@ -137,7 +141,7 @@ export function BuiltinView({ id }: { id: string }) {
 
       {exportOpen && (
         <ExportSheet
-          modules={[{ name: orig.name, description: orig.description, locations: orig.locations.filter(isOn) }]}
+          modules={[{ name: orig.name, description: orig.description, difficulty: orig.difficulty, locations: orig.locations.filter(isOn) }]}
           onClose={() => setExportOpen(false)}
         />
       )}

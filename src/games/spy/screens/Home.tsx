@@ -57,7 +57,7 @@ export function HomeScreen() {
 
   return (
     <Screen name="home">
-      <div class="home">
+      <div class={unfinished ? 'home home--resume' : 'home'}>
         <header class="home__brand">
           <h1 class="home__logo" aria-label={t('spy.home.logoLabel')}>
             <span class="home__logo-line" aria-hidden="true">{t('spy.home.logoLine1')}</span>
@@ -127,12 +127,16 @@ export function HomeScreen() {
           <Button kind="primary" size="lg" block onClick={() => navigate({ name: 'spy/setup' })}>
             {t('spy.home.newGame')}
           </Button>
-          <button type="button" class="quick" onClick={() => quickStart()} disabled={!poolOk}>
-            <span class="quick__label">{t('spy.home.quickLabel')}</span>
-            <span class="quick__summary">{line1}</span>
-            <span class="quick__summary quick__summary--mods">{poolOk ? line2 : t('spy.home.quickNoModules')}</span>
-            <Icon name="play" class="quick__icon" />
-          </button>
+          {/* With an unfinished round, «Продовжити» is the quick way back in; «Як минулого разу»
+              would only replace that game, so it waits until the round is finished. */}
+          {!unfinished && (
+            <button type="button" class="quick" onClick={() => quickStart()} disabled={!poolOk}>
+              <span class="quick__label">{t('spy.home.quickLabel')}</span>
+              <span class="quick__summary">{line1}</span>
+              <span class="quick__summary quick__summary--mods">{poolOk ? line2 : t('spy.home.quickNoModules')}</span>
+              <Icon name="play" class="quick__icon" />
+            </button>
+          )}
         </nav>
 
       </div>

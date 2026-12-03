@@ -14,7 +14,7 @@
   position: relative;
 }
 .home__logo {
-  --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), 27vh);
+  --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.27));
   position: relative;
   margin-top: 12px;
   font: 1000 var(--logo) / 0.745 var(--face-poster);
@@ -514,7 +514,7 @@
     gap: 10px;
   }
   .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), 19vh);
+    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.19));
     margin-top: 8px;
   }
   .home-link {
@@ -582,7 +582,7 @@
     max-width: none;
   }
   .home {
-    --pad: max(24px, env(safe-area-inset-left));
+    --pad: 24px;
     column-gap: 32px;
     gap: 8px;
     padding-top: calc(10px + var(--safe-t));
@@ -680,10 +680,13 @@
 /* Very short portrait screens (≈320×515): the poster gives up a little height. */
 @media (orientation: portrait) and (max-height: 560px) {
   .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), 16vh);
+    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.16));
   }
   .home-link {
     min-height: 42px;
+  }
+  .home {
+    gap: 8px;
   }
 }
 /* Small landscape phones (≈640×360): one more notch so the actions stay in view. */
@@ -697,5 +700,127 @@
   }
   .home__main {
     padding-bottom: calc(8px + var(--safe-b));
+  }
+}
+
+
+/* Landscape phones (an unfinished round adds the resume card): the section links become one row
+   and the resume card shrinks, so «Як минулого разу» and «Нова гра» stay in view. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home__links {
+    flex-direction: row;
+    gap: 16px;
+  }
+  .home-link {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    gap: 6px;
+    border-bottom: 0;
+    font-size: 1.25rem;
+  }
+  /* In a row, arrows would read as a sequence («Модулі → Правила»): hairline separators instead. */
+  .home-link::after {
+    display: none;
+  }
+  .home-link + .home-link {
+    padding-left: 16px;
+    border-left: var(--rule) solid var(--hairline);
+  }
+  .resume {
+    gap: 2px;
+    padding: 8px 12px 10px;
+  }
+  .resume__title {
+    font-size: 1.375rem;
+  }
+  .resume__state {
+    font-size: 0.875rem;
+  }
+  .resume__actions {
+    margin-top: 4px;
+  }
+  .resume__actions .btn {
+    min-height: 44px;
+  }
+}
+
+/* An unfinished round: «Продовжити» leads; the poster steps back so everything fits. */
+.home--resume .home__logo {
+  --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.17));
+}
+.home--resume .resume__title {
+  font-size: 1.5rem;
+}
+@media (max-height: 720px) {
+  .home--resume .home__logo {
+    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.13));
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .home--resume .home__logo {
+    --logo: min(calc((100vw * 0.5 - 60px) / 1.635), 30vh);
+  }
+}
+
+/* Resume card: title with a quiet «Скинути» on its right, the state, then «Продовжити» full width
+   (no two buttons sharing a narrow row, nothing truncated). */
+.resume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.resume__title {
+  grid-column: 1;
+  grid-row: 1;
+}
+.resume__state {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.resume__actions {
+  display: contents;
+}
+.resume__actions .btn--primary {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-top: 6px;
+}
+.resume__actions .btn--ghost {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 1rem;
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .home--resume .home__logo {
+    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.11));
+  }
+  .home--resume .home-link {
+    min-height: 40px;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .home--resume .home__logo {
+    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.09));
+  }
+  .home--resume .resume {
+    padding: 8px 12px 10px;
+  }
+}
+
+/* Small landscape phones: three links in one row must fit 640 px with side cutouts. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+  .home__links {
+    gap: 10px;
+  }
+  .home-link {
+    font-size: 1.0625rem;
+  }
+  .home-link + .home-link {
+    padding-left: 10px;
   }
 }

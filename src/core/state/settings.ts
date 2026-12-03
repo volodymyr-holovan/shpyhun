@@ -10,7 +10,10 @@ export type RevealStyle = 'hold' | 'tap';
 
 export interface Settings {
   theme: Theme;
-  /** How secret cards open: press-and-hold or tap. Used by every game that hides cards. */
+  /**
+   * @deprecated Unused since 1.2: cards always open with a short hold (the tap mode re-opened a
+   * brushing leak once cards stay open until passed). Kept so older backups still parse.
+   */
   reveal: RevealStyle;
   haptics: boolean;
   sound: boolean;

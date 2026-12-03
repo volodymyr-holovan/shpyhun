@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { game, setGame, startGame, endGame, GameError, library } from '../../state/store';
+import { game, setGame, startGame, endGame, GameError, library, showDealNews, markDealNewsSeen } from '../../state/store';
 import {
   cardFor,
   dealNext,
@@ -19,7 +19,7 @@ import {
 import { buildPool, sortUk, searchKey } from '../../logic/pool';
 import { Button, Dialog, HoldButton, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
 import { RoleCard, RoleCardCover, RevealPad, Redacted, useReveal, useSlab } from './RoleCard';
-import { resetTo, route } from '../../../../core/ui/nav';
+import { lastLayerClosedAt, resetTo, route } from '../../../../core/ui/nav';
 import { signal } from '@preact/signals';
 import { chime, haptic, primeAudio, useWakeLock } from '../../../../core/ui/device';
 import { locale, t, tn, type TextKey } from '../../../../core/i18n';
@@ -114,88 +114,179 @@ export function GameScreen() {
 
 /** Input is ignored this long after a hand-over, so a double tap cannot open the next card. */
 const HANDOVER_GUARD_MS = 450;
+/** The pass button arms this long after the card appears … */
+const PASS_MIN_VIEW_MS = 600;
+/** … and this long after the finger (or key) that opened it lifted. */
+const PASS_AFTER_RELEASE_MS = 200;
+/** A tap on the pass button: shorter than this and moving less than TAP_SLOP_PX (no resting thumb, no drag). */
+const TAP_MAX_MS = 700;
+const TAP_SLOP_PX = 12;
+
+/** Last input was a key: move focus to a button only for keyboard users. */
+let keyboardUser = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => (keyboardUser = true), true);
+  window.addEventListener('pointerdown', () => (keyboardUser = false), true);
+}
+
+/**
+ * «ПЕРЕДАТИ»: hides the card and hands over. Disarmed (outline, aria-disabled) until `armAt`;
+ * then a keyboard/screen-reader click or a clean tap that STARTED after arming passes. The finger
+ * that held the pad can never trigger it by lifting, and neither can a resting thumb.
+ */
+function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
+  const [armed, setArmed] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  const down = useRef<{ id: number; t: number; x: number; y: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    setArmed(false);
+    if (armAt === null) return;
+    const tm = setTimeout(() => {
+      setArmed(true);
+      if (keyboardUser) ref.current?.focus({ preventScroll: true });
+    }, Math.max(0, armAt - performance.now()));
+    return () => clearTimeout(tm);
+  }, [armAt]);
+  const ready = () => armed && performance.now() - lastLayerClosedAt() > HANDOVER_GUARD_MS;
+  return (
+    <button
+      ref={ref}
+      type="button"
+      class={['pass', armed && 'is-armed'].filter(Boolean).join(' ')}
+      aria-disabled={!armed}
+      aria-label={aria}
+      onPointerDown={(e) => {
+        down.current = ready() && e.isPrimary && e.button === 0 ? { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY, moved: false } : null;
+      }}
+      onPointerMove={(e) => {
+        const d = down.current;
+        if (d && e.pointerId === d.id && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP_PX) d.moved = true;
+      }}
+      onPointerCancel={() => (down.current = null)}
+      onKeyDown={(e) => {
+        // A held key repeats clicks: only the first press counts.
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      }}
+      onClick={(e) => {
+        const d = down.current;
+        down.current = null;
+        if (!ready()) return;
+        // detail 0: keyboard or screen reader. Otherwise only a clean tap that began after arming.
+        if (e.detail !== 0 && (!d || d.moved || performance.now() - d.t > TAP_MAX_MS)) return;
+        onPass();
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <span class="pass__word">{word}</span>
+      <span class="pass__sub" dir="auto">
+        {sub}
+      </span>
+    </button>
+  );
+}
 
 function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const i = g.dealIdx;
   const n = g.players.length;
   const name = g.players[i]!;
+  const nextName = g.players[i + 1];
+  const last = i === n - 1;
   const stageRef = useRef<HTMLDivElement>(null);
   const texts = useRoundList(g);
   const { spec, measure } = useSlab(texts, stageRef, g.id);
-  // The first card gets the full guard too: a double tap on «Роздати ролі» must not open it.
-  const [guardUntil] = useState(() => performance.now() + HANDOVER_GUARD_MS);
+  // Deal is keyed by player: this is the moment the phone reached this player.
+  const [arrivedAt] = useState(() => performance.now());
+  const guardUntil = arrivedAt + HANDOVER_GUARD_MS;
   const lang = locale.value; // the card's wording follows the UI language
   const card = useMemo(() => cardFor(g, i), [g.id, i, lang]);
   const r = useReveal({
+    persist: true,
     onShow: () => {
       const cur = game.value;
       if (cur) setGame(recordOpen(cur, i));
     },
     disabledUntil: guardUntil,
-    alreadySeen: (g.opens[i] ?? 0) > 0,
   });
-  const last = i === n - 1;
+  // Seen: opened at least once (also across a reload). Hidden again = state A′.
+  const seen = (g.opens[i] ?? 0) > 0;
+  // Keyboard / screen-reader users: the pad unmounts when the card opens; put focus on the card,
+  // and on a new player's pad when the deal moves on.
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!keyboardUser) return;
+    if (r.shown) cardRef.current?.focus({ preventScroll: true });
+    else (document.querySelector('.deal__controls .reveal-pad') as HTMLElement | null)?.focus({ preventScroll: true });
+  }, [r.shown]);
+  // The ⋯ menu opens the leave dialog: hide an open card first (the back button does the same).
+  const menu = () => {
+    r.hide();
+    onMenu();
+  };
+  const news = i === 0 && showDealNews.value;
 
-  const next = () => {
+  const pass = () => {
     const cur = game.value;
-    if (!cur || !r.viewedEnough || r.shown) return;
-    r.reset();
+    if (!cur) return;
+    r.hide(); // synchronous: the class goes before the next frame
     haptic(8);
+    if (news) markDealNewsSeen();
     setGame(dealNext(cur));
   };
 
+  let armAt: number | null = null;
+  if (r.shown && r.shownAt !== null && r.releasedAt !== null) armAt = Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS);
+  else if (!r.shown && seen) armAt = r.hiddenAt + HANDOVER_GUARD_MS;
+
+  const passButton = (
+    <PassButton
+      armAt={armAt}
+      word={last ? t('spy.game.deal.hideWord') : t('spy.game.deal.passWord')}
+      sub={last ? t('spy.game.deal.hideSub') : t('spy.game.deal.passSub', { name: nextName ?? '' })}
+      aria={last ? t('spy.game.deal.hideAria') : t('spy.game.deal.passAria', { name: nextName ?? '' })}
+      onPass={pass}
+    />
+  );
+
+  const state = r.shown ? 'open' : seen ? 'seen' : 'cover';
   return (
-    <div class="deal">
-      {/* «Далі» sits top-right and small: far from the pad, so a double tap on the pad can never reach it. */}
+    <div class={`deal deal--${state}`}>
       <div class="deal__top">
         <span class="deal__count" aria-label={t('spy.game.deal.countLabel', { index: i + 1, total: n })}>
           <b>{i + 1}</b>/{n}
         </span>
-        <button
-          type="button"
-          class={['deal__next', r.viewedEnough && !r.shown && 'is-ready'].filter(Boolean).join(' ')}
-          disabled={!r.viewedEnough || r.shown}
-          onClick={next}
-          onKeyDown={(e) => {
-            if (e.repeat) e.preventDefault();
-          }}
-        >
-          {last ? (
-            t('spy.game.deal.toGame')
-          ) : (
-            <>
-              {t('spy.game.deal.nextTo')}{' '}
-              <span class="deal__next-name" dir="auto">
-                {g.players[i + 1]}
-              </span>
-            </>
-          )}
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 12h15M13.5 6 19.5 12 13.5 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
-          </svg>
-        </button>
-        <IconButton icon="more" label={t('spy.game.menu')} class="deal__menu" onClick={onMenu} />
+        <IconButton icon="more" label={t('spy.game.menu')} class="deal__menu icon-btn--menu" onClick={menu} />
       </div>
 
       <div class="deal__stage" ref={stageRef}>
         {r.shown ? (
-          <RoleCard card={card} who={name} spec={spec} measure={measure} />
+          <div class="deal__card" ref={cardRef} tabIndex={-1}>
+            <RoleCard card={card} who={name} spec={spec} measure={measure} />
+          </div>
         ) : (
           <RoleCardCover spec={spec}>
-            <p class="handover__lead">{r.viewedEnough ? t('spy.game.deal.leadDone') : i === 0 ? t('spy.game.deal.leadFirst') : t('spy.game.deal.leadNext')}</p>
+            <p class="handover__lead">{seen ? t('spy.game.deal.leadHidden') : i === 0 ? t('spy.game.deal.leadFirst') : t('spy.game.deal.leadNext')}</p>
             <div class="handover__name">
               <FitText text={name} max={150} min={36} />
             </div>
             <Redacted lines={spec.lines} />
-            <p class="handover__hint">
-              {r.viewedEnough ? (last ? t('spy.game.deal.hintLast') : t('spy.game.deal.hintNext')) : t('spy.game.deal.hintOthers')}
-            </p>
+            <p class="handover__hint">{seen ? t('spy.game.deal.hintHidden') : t('spy.game.deal.hintOthers')}</p>
+            {news && !seen && <p class="deal__news">{t('spy.game.deal.news')}</p>}
           </RoleCardCover>
         )}
       </div>
 
+      {/* One fixed-height zone in the thumb area for all three states: nothing moves when the card opens. */}
       <div class="deal__controls">
-        <RevealPad pad={r.padProps} tapMode={r.tapMode} shown={r.shown} pressing={r.pressing} />
+        {r.shown ? (
+          passButton
+        ) : seen ? (
+          <>
+            <RevealPad strip pad={r.padProps} shown={false} pressing={r.pressing} word={t('spy.game.deal.again')} />
+            {passButton}
+          </>
+        ) : (
+          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} label={t('spy.game.card.padSee')} />
+        )}
       </div>
     </div>
   );
@@ -204,7 +295,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
 /* ─────────────────────────── Ready ─────────────────────────── */
 
 function Ready({ g }: { g: GameState }) {
-  // A double tap on the last «Далі» must not start the round (and timer) by itself.
+  // A double tap on the last «Сховати» must not start the round (and timer) by itself.
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setArmed(true), 450);
@@ -310,7 +401,7 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
       <div class="round__top">
         <span class="round__mode">{g.mode === 'words' ? t('spy.game.round.modeWords') : t('spy.game.round.modeQuestions')}</span>
         <span class="round__spies">{SPY_WORDS[g.spies.length] ? t(SPY_WORDS[g.spies.length]!) : tn('core.units.spy', g.spies.length)}</span>
-        <IconButton icon="more" label={t('spy.game.menu')} onClick={onMenu} />
+        <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu" onClick={onMenu} />
       </div>
 
       <div class="round__lead">
@@ -476,7 +567,6 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
   const lang = locale.value; // the card's wording follows the UI language
   const card = useMemo(() => cardFor(g, idx), [g.id, idx, lang]);
   const r = useReveal({
-    forceHold: true,
     onShow: () => {
       if (counted.current) return;
       counted.current = true;
@@ -501,7 +591,13 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
           </RoleCardCover>
         )}
       </div>
-      <RevealPad pad={r.padProps} tapMode={false} shown={r.shown} pressing={r.pressing} />
+      <RevealPad
+        pad={r.padProps}
+        shown={r.shown}
+        pressing={r.pressing}
+        word={r.shown ? t('spy.game.card.recheckRelease') : t('spy.game.card.padHold')}
+        label={r.shown ? t('spy.game.card.recheckHides') : t('spy.game.card.padSee')}
+      />
       <Button kind="ghost" block onClick={onDone}>
         {t('spy.game.done')}
       </Button>

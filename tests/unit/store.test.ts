@@ -20,9 +20,9 @@ const HOUR = 60 * 60 * 1000;
 const ID_RE = /^[a-z0-9-]{1,64}$/;
 
 const FAKE_BUILTINS: BuiltinModule[] = [
-  { id: 'places-classic', name: 'Класика', description: 'Класичні місця', tag: 'місця', locations: ['Банк', 'Лікарня', 'Школа', 'Пляж', 'Театр'] },
-  { id: 'places-city', name: 'Місто', description: '', tag: 'місця', locations: ['Парк', 'Банк', 'Метро', 'Вокзал'] },
-  { id: 'food', name: 'Їжа', description: 'Страви', tag: 'їжа', locations: ['Борщ', 'Вареники', 'Сало'] },
+  { id: 'places-classic', name: 'Класика', description: 'Класичні місця', tag: 'місця', difficulty: 1, locations: ['Банк', 'Лікарня', 'Школа', 'Пляж', 'Театр'] },
+  { id: 'places-city', name: 'Місто', description: '', tag: 'місця', difficulty: 1, locations: ['Парк', 'Банк', 'Метро', 'Вокзал'] },
+  { id: 'food', name: 'Їжа', description: 'Страви', tag: 'їжа', difficulty: 1, locations: ['Борщ', 'Вареники', 'Сало'] },
 ];
 
 const freezeBuiltins = (list: readonly BuiltinModule[]): readonly BuiltinModule[] =>
@@ -144,7 +144,7 @@ describe('bootStore — round trip', () => {
     s.patchSetup({ useNames: true });
     s.startGame();
     const saved = await a.data();
-    expect(keysOf(saved)).toEqual(['builtinPrefs', 'game', 'history', `mod:${id}`, 'modules', 'roster', 'settings', 'setup']);
+    expect(keysOf(saved)).toEqual(['builtinPrefs', 'game', 'history', `mod:${id}`, 'modules', 'roster', 'settings', 'setup', 'spy:tips']);
 
     const b = await boot(saved);
     expect(snapshot(b.store)).toEqual(snapshot(s));
@@ -967,5 +967,43 @@ describe('real built-in content (no assumptions about its contents)', () => {
     for (const id of store.DEFAULT_SETUP.moduleIds) expect(ids).toContain(id);
     const g = store.startGame();
     expect(store.activePool.value.map((p) => p.text)).toContain(g.location);
+  });
+});
+
+describe('module difficulty in the store', () => {
+  it('built-ins carry theirs; user modules can be rated, re-rated and cleared, and it persists', async () => {
+    const { store, data } = await boot();
+    expect(store.library.value.find((m) => m.id === 'places-classic')?.difficulty).toBe(1);
+    const id = store.createModule({ name: 'Мій', description: '', locations: ['Банк', 'Пляж'], difficulty: 3 })!;
+    expect(store.getModule(id)?.difficulty).toBe(3);
+    store.updateModule(id, { difficulty: 2 });
+    expect(store.getUserModule(id)?.difficulty).toBe(2);
+    store.updateModule(id, { name: 'Мій 2' }); // a patch without the key keeps the rating
+    expect(store.getUserModule(id)?.difficulty).toBe(2);
+    const saved = json(await data(), `mod:${id}`) as { difficulty?: number };
+    expect(saved.difficulty).toBe(2);
+    store.updateModule(id, { difficulty: undefined });
+    expect(store.getUserModule(id)).not.toHaveProperty('difficulty');
+    const copy = store.duplicateModule('places-classic')!;
+    expect(store.getUserModule(copy)?.difficulty).toBe(1);
+  });
+  it('a stored module with a bad difficulty loads unrated, not corrupt', async () => {
+    const { store } = await boot({ modules: ['u-x'], 'mod:u-x': { id: 'u-x', name: 'X', description: '', locations: ['Банк', 'Пляж'], difficulty: 9 } });
+    expect(store.getUserModule('u-x')).toBeDefined();
+    expect(store.getUserModule('u-x')).not.toHaveProperty('difficulty');
+    expect(store.storageIssue.value).toBe('none');
+  });
+});
+
+describe('one-off "what is new" note for the 1.2 deal', () => {
+  it('a first-time player never sees it; a returning player sees it once', async () => {
+    const fresh = await boot();
+    expect(fresh.store.showDealNews.value).toBe(false);
+    const returning = await boot({ history: { recent: ['банк'], spyRounds: [], lastStarter: null } });
+    expect(returning.store.showDealNews.value).toBe(true);
+    returning.store.markDealNewsSeen();
+    expect(returning.store.showDealNews.value).toBe(false);
+    const again = await boot(await returning.data());
+    expect(again.store.showDealNews.value).toBe(false);
   });
 });

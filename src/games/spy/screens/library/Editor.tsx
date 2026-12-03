@@ -50,11 +50,12 @@ import {
   type UserModule,
 } from '../../state/store';
 import { flush as flushStorage } from '../../../../core/state/storage';
-import { LIMITS, uniqueName, type ModuleData } from '../../logic/modules';
+import { LIMITS, uniqueName, type Difficulty, type ModuleData } from '../../logic/modules';
 import { cleanLine, dedupeKey } from '../../../../core/logic/text';
 import { t, tn } from '../../../../core/i18n';
 import { sortUk } from '../../logic/pool';
-import { Button, Dialog, IconButton, Screen, Sheet, TopBar, toast } from '../../../../core/ui/components';
+import { Button, Dialog, IconButton, Screen, Segmented, Sheet, TopBar, toast } from '../../../../core/ui/components';
+import { difficultyWord } from './DifficultyMark';
 import { Icon } from '../../../../core/ui/icons';
 import { goBack } from '../../../../core/ui/nav';
 import { cleanItem, fmtNum, noRoomText, PasteSheet, punctOnlyText, roomFor } from './PasteSheet';
@@ -253,6 +254,23 @@ function MetaFields({ m, save, autoFocus }: { m: UserModule; save: Autosave; aut
             {descLen}/{LIMITS.description}
           </span>
         )}
+      </div>
+      <div class="ed-field ed-field--difficulty">
+        <span class="ed-field__label" id={`ed-diff-${m.id}`}>
+          {t('spy.library.difficulty.label')}
+        </span>
+        <Segmented<0 | Difficulty>
+          label={t('spy.library.difficulty.label')}
+          value={m.difficulty ?? 0}
+          onChange={(v) => updateModule(m.id, { difficulty: v === 0 ? undefined : v })}
+          options={[
+            { value: 0, label: t('spy.library.difficulty.unrated') },
+            { value: 1, label: difficultyWord(1) },
+            { value: 2, label: difficultyWord(2) },
+            { value: 3, label: difficultyWord(3) },
+          ]}
+        />
+        <p class="ed-field__hint ed-field__hint--quiet">{t('spy.library.difficulty.hint')}</p>
       </div>
     </div>
   );
@@ -648,7 +666,7 @@ export function Editor({ id }: { id: string }) {
     <Screen name="module">
       <TopBar title={t('spy.library.editor.title')}>
         <IconButton icon="share" label={t('spy.library.editor.share')} onClick={() => setExportOpen(true)} />
-        <IconButton icon="more" label={t('spy.library.editor.moreActions')} onClick={() => setMenuOpen(true)} />
+        <IconButton icon="more" label={t('spy.library.editor.moreActions')} class="icon-btn--menu" onClick={() => setMenuOpen(true)} />
       </TopBar>
 
       <div class="ed">

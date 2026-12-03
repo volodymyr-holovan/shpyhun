@@ -6,6 +6,15 @@ import { goBack, pushLayer } from './nav';
 import { haptic } from './device';
 import { t } from '../i18n';
 
+/** Keep receiving this pointer's events; an unknown pointer (rare, synthetic) must not abort the handler. */
+export function capturePointer(e: PointerEvent): void {
+  try {
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  } catch {
+    /* no capture: pointerup still arrives on the element in practice */
+  }
+}
+
 /* ─────────────────────────── Buttons ─────────────────────────── */
 
 type BtnKind = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -488,7 +497,7 @@ export function HoldButton({
       style={{ '--hold-ms': `${ms}ms` } as JSX.CSSProperties}
       onPointerDown={(e) => {
         if (e.button !== 0 || !e.isPrimary || st.current.active) return;
-        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        capturePointer(e);
         begin();
         st.current.pointer = e.pointerId;
       }}

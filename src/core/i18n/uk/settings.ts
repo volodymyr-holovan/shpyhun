@@ -10,13 +10,6 @@ export const settings = {
   themeDark: 'Темна',
   themeHint: 'Екрани самої гри завжди темні: у напівтемряві світлий екран видно з іншого кінця кімнати.',
 
-  revealTitle: 'Як показувати роль',
-  /** aria-label of the reveal-mode picker. */
-  revealLabel: 'Показ ролі',
-  revealHold: 'Утримуванням',
-  revealTap: 'Дотиком',
-  revealHoldHint: 'Роль видно, поки палець на екрані. Найнадійніше: передати телефон із відкритою роллю неможливо.',
-  revealTapHint: 'Дотик відкриває роль, ще один — ховає. Через 8 секунд вона сховається сама.',
 
   haptics: 'Вібрація',
   /** Shown in the browser only (not in the Android app). */

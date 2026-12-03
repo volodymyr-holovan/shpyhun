@@ -46,12 +46,20 @@ export function setBackGuard(fn: Guard | null): void {
 /** A layer's close() returns false if it had in fact already closed (its cleanup hasn't run yet). */
 const layers: Array<() => boolean> = [];
 
+let layerClosedAt = -Infinity;
+
+/** performance.now() of the last sheet/dialog closing (guards against a double tap landing behind it). */
+export function lastLayerClosedAt(): number {
+  return layerClosedAt;
+}
+
 export function pushLayer(close: () => boolean): () => void {
   layers.push(close);
   syncTrap();
   return () => {
     const i = layers.lastIndexOf(close);
     if (i !== -1) layers.splice(i, 1);
+    layerClosedAt = performance.now();
     // Let a closing layer settle before deciding whether the trap is still needed.
     queueMicrotask(syncTrap);
   };

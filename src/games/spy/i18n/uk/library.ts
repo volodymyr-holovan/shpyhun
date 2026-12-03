@@ -203,4 +203,16 @@ export const library = {
     /** Under the preview: remaining lines. */
     moreLines: { one: 'і ще {n} рядок', few: 'і ще {n} рядки', many: 'і ще {n} рядків', other: 'і ще {n} рядки' },
   },
+  /** Module difficulty: how well-known its words are. */
+  difficulty: {
+    label: 'Складність',
+    easy: 'Легкий',
+    medium: 'Середній',
+    hard: 'Складний',
+    unrated: 'Не вказано',
+    /** Screen-reader text of the three-bar mark. */
+    aria: 'Складність: {level}',
+    /** Editor hint under the choice. */
+    hint: 'Легкий — слова знає кожен, навіть діти. Складний — потрібні певні знання.',
+  },
 };

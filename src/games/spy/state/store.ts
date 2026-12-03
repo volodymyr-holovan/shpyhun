@@ -3,7 +3,7 @@ import { schedule, flush, wipeAll, type Backend } from '../../../core/state/stor
 import { int, isObj, makeReader, oneOf, openData, own, bool, storageIssue, strArr, type Reader } from '../../../core/state/data';
 import { bootSettings, parseSettings, resetSettings, settings, type Settings } from '../../../core/state/settings';
 import { cleanLine, dedupeKey } from '../../../core/logic/text';
-import { LIMITS, uniqueName, type ModuleData, cleanList } from '../logic/modules';
+import { LIMITS, uniqueName, type ModuleData, cleanList, parseDifficulty, type Difficulty } from '../logic/modules';
 import { randomId } from '../../../core/logic/random';
 import { t, tn } from '../../../core/i18n';
 import { BUILTIN_MODULES, type BuiltinModule } from '../data/builtin';
@@ -82,6 +82,8 @@ export interface LibModule {
   disabled: ReadonlySet<string>;
   /** Locations that take part in the game. */
   activeCount: number;
+  /** Undefined for unrated user modules. */
+  difficulty?: Difficulty;
 }
 
 /* ─────────────────────────── Defaults ──────────────────────────── */
@@ -161,6 +163,7 @@ export function parseUserModule(raw: unknown): UserModule | null {
     name: cleanLine(own(raw, 'name'), LIMITS.moduleName) || t('spy.logic.names.untitledModule'),
     description: cleanLine(own(raw, 'description'), LIMITS.description),
     locations: items,
+    ...((d) => (d ? { difficulty: d } : {}))(parseDifficulty(own(raw, 'difficulty'))),
     createdAt: int(own(raw, 'createdAt'), 0, Number.MAX_SAFE_INTEGER, now),
     updatedAt: int(own(raw, 'updatedAt'), 0, Number.MAX_SAFE_INTEGER, now),
   };
@@ -259,6 +262,17 @@ export const userModules = signal<UserModule[]>([]);
 export const builtinPrefs = signal<BuiltinPref[]>([]);
 export const history = signal<History>(EMPTY_HISTORY);
 export const game = signal<Game | null>(null);
+/** One-off notes already shown (stored under 'spy:tips'). */
+export const tips = signal<string[]>([]);
+/** Games were played before this launch (history existed at boot): returning players get "what's new" notes. */
+const playedBefore = signal(false);
+
+/** 1.2: the role now stays until «Передати». Shown once, on the first deal, to players who knew the old flow. */
+export const showDealNews = computed(() => playedBefore.value && !tips.value.includes('deal-v2'));
+
+export function markDealNewsSeen(): void {
+  if (!tips.value.includes('deal-v2')) tips.value = [...tips.value, 'deal-v2'];
+}
 export const ready = signal(false);
 
 /**
@@ -295,6 +309,10 @@ export function bootSpy(raw: ReadonlyMap<string, string>, read: Reader): void {
     roster.value = read('roster', parseRoster) ?? [];
     builtinPrefs.value = read('builtinPrefs', parseBuiltinPrefs) ?? [];
     history.value = read('history', parseHistory) ?? EMPTY_HISTORY;
+    playedBefore.value = history.value.recent.length > 0;
+    tips.value = (read('spy:tips', (v) => (Array.isArray(v) ? strArr(v, 50) : null)) ?? []).map((x) => x.slice(0, 40));
+    // A first-time player never knew the old flow: the 1.2 note is not news to them.
+    if (!playedBefore.value && !tips.value.includes('deal-v2')) tips.value = [...tips.value, 'deal-v2'];
     userModules.value = mods;
     // An expired or invalid game is dropped quietly, not reported as corruption.
     const g = raw.get('game');
@@ -334,6 +352,10 @@ function startPersisting(): void {
     schedule('history', () => v);
   });
   effect(() => {
+    const v = tips.value;
+    schedule('spy:tips', () => (v.length ? v : undefined));
+  });
+  effect(() => {
     const v = game.value;
     // Immediately: a phone can lock mid-deal at any moment.
     schedule('game', () => v ?? undefined, 0);
@@ -365,10 +387,10 @@ export const library = computed<LibModule[]>(() => {
     if (p?.hidden) continue;
     const disabled = p && p.disabled.length ? new Set(p.disabled) : EMPTY_SET;
     const activeCount = disabled.size ? b.locations.filter((l) => !disabled.has(dedupeKey(l))).length : b.locations.length;
-    out.push({ id: b.id, name: b.name, description: b.description, tag: b.tag, builtin: true, locations: b.locations, disabled, activeCount });
+    out.push({ id: b.id, name: b.name, description: b.description, tag: b.tag, builtin: true, locations: b.locations, disabled, activeCount, difficulty: b.difficulty });
   }
   for (const m of userModules.value) {
-    out.push({ id: m.id, name: m.name, description: m.description, tag: 'свої', builtin: false, locations: m.locations, disabled: EMPTY_SET, activeCount: m.locations.length });
+    out.push({ id: m.id, name: m.name, description: m.description, tag: 'свої', builtin: false, locations: m.locations, disabled: EMPTY_SET, activeCount: m.locations.length, difficulty: m.difficulty });
   }
   return out;
 });
@@ -403,6 +425,7 @@ export function createModule(data: ModuleData): string | null {
     name: uniqueName(cleanLine(data.name, LIMITS.moduleName) || t('spy.logic.names.newModule'), library.value.map((m) => m.name)),
     description: cleanLine(data.description, LIMITS.description),
     locations: cleanList(data.locations).items.slice(0, Math.min(LIMITS.locationsPerModule, room)),
+    ...(parseDifficulty(data.difficulty) ? { difficulty: parseDifficulty(data.difficulty) } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -429,6 +452,12 @@ export function updateModule(id: string, patch: Partial<ModuleData>): void {
         : cur.locations,
     updatedAt: Date.now(),
   };
+  // `difficulty: undefined` in the patch clears the rating; a missing key keeps it.
+  if ('difficulty' in patch) {
+    const d = parseDifficulty(patch.difficulty);
+    if (d) next.difficulty = d;
+    else delete next.difficulty;
+  }
   userModules.value = userModules.value.map((m) => (m.id === id ? next : m));
 }
 
@@ -509,7 +538,7 @@ export function duplicateModule(id: string): string | null {
   const base = cur.name.replace(new RegExp(`${escapeRegExp(suffix)}( \\(\\d+\\))?$`), '');
   const room = LIMITS.moduleName - suffix.length - 4;
   const name = (Array.from(base).length > room ? Array.from(base).slice(0, room).join('').trimEnd() : base) + suffix;
-  return createModule({ name, description: cur.description, locations });
+  return createModule({ name, description: cur.description, locations, ...(cur.difficulty ? { difficulty: cur.difficulty } : {}) });
 }
 
 /** Import several modules at once. Returns created ids; `replace` maps a new module index to an existing module id to overwrite. */
@@ -519,7 +548,7 @@ export function importModules(list: readonly ModuleData[], replace: ReadonlyMap<
     list.forEach((m, i) => {
       const target = replace.get(i);
       if (target && getUserModule(target)) {
-        updateModule(target, { name: m.name, description: m.description, locations: m.locations });
+        updateModule(target, { name: m.name, description: m.description, locations: m.locations, difficulty: m.difficulty });
         ids.push(target);
       } else {
         const id = createModule(m);
@@ -784,6 +813,8 @@ export function resetSpy(): void {
     builtinPrefs.value = [];
     history.value = EMPTY_HISTORY;
     game.value = null;
+    tips.value = [];
+    playedBefore.value = false;
   });
 }
 

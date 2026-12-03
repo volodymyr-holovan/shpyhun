@@ -1,4 +1,4 @@
-// Validates content/modules/*.json. Run: npm run check:content
+// Validates the built-in modules (src/games/spy/content/uk/*.json). Run: npm run check:content
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -28,7 +28,9 @@ for (const f of files) {
     continue;
   }
   const keys = Object.keys(m).sort().join(',');
-  if (keys !== 'description,id,locations,name,tag') err(f, 'fields: ' + keys);
+  if (keys !== 'description,difficulty,id,locations,name,tag') err(f, 'fields: ' + keys);
+  // 1 easy (everyone, kids too), 2 medium (general adult knowledge), 3 hard (needs some specific knowledge).
+  if (![1, 2, 3].includes(m.difficulty)) err(f, 'difficulty must be 1, 2 or 3');
   if (m.id + '.json' !== f) err(f, 'id ≠ file name');
   if (!/^[a-z0-9-]+$/.test(m.id)) err(f, 'bad id');
   if (typeof m.name !== 'string' || m.name.length < 2 || m.name.length > 28) err(f, 'name length');

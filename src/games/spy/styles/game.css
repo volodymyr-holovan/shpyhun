@@ -75,34 +75,6 @@
   color: var(--ink);
 }
 
-/* «Далі: Ігор» — small, top-right, nowhere near the pad. Invisible until the card was seen. */
-.deal__next {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--tap);
-  max-width: 62%;
-  padding: 0 12px 0 14px;
-  border: var(--rule-bold) solid var(--ink);
-  border-radius: var(--cut);
-  font: 850 1.375rem/1 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-.deal__next-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.deal__next:disabled {
-  visibility: hidden;
-}
-.deal__next:active:not(:disabled) {
-  background: var(--lift);
-  transform: translateY(1px);
-}
-
 .deal__stage {
   flex: 1;
   display: flex;
@@ -110,9 +82,6 @@
   justify-content: center;
   min-height: 0;
   padding: 8px 0 20px;
-}
-.deal__controls {
-  padding-bottom: calc(24px + var(--safe-b));
 }
 
 /* The hand-over (cover). */
@@ -269,11 +238,11 @@
   /* Released before the reveal: ease back. */
   transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-/* A press that counts (not swallowed by the hand-over guard): fill over the reveal delay
-   (HOLD_DELAY in RoleCard.tsx), eased so it starts at once and lands softly. */
+/* A press that counts (not swallowed by the hand-over guard): fill linearly over the reveal
+   delay (HOLD_DELAY in RoleCard.tsx), so the fill is an honest progress bar. */
 .reveal-pad.is-pressing .reveal-pad__fill {
   transform: scaleX(1);
-  transition: transform 200ms cubic-bezier(0.3, 0.6, 0.4, 1);
+  transition: transform 200ms linear;
 }
 .reveal-pad.is-active .reveal-pad__fill {
   transform: scaleX(1);
@@ -740,7 +709,8 @@
     max-width: none;
     height: 100%;
     min-height: 0;
-    padding: calc(6px + var(--safe-t)) max(var(--pad), env(safe-area-inset-right)) calc(10px + var(--safe-b)) max(var(--pad), env(safe-area-inset-left));
+    /* #app already keeps clear of side cutouts (base.css): only the poster margin here. */
+    padding: calc(6px + var(--safe-t)) var(--pad) calc(10px + var(--safe-b));
   }
 
   /* Deal: hand-over / card on the left, the pad as a tall column on the right. */
@@ -765,10 +735,10 @@
   .deal__controls {
     grid-column: 2;
     grid-row: 1 / -1;
-    display: flex;
+    height: auto;
     padding: 0;
   }
-  .reveal-pad {
+  .deal--cover .reveal-pad {
     height: 100%;
   }
   .reveal-pad__word {
@@ -985,17 +955,11 @@
   .deal__stage {
     padding: 0 0 8px;
   }
-  .deal__controls {
-    padding-bottom: calc(6px + var(--safe-b));
-  }
-  .deal .reveal-pad {
-    height: 128px;
-  }
 }
 
 /* Round on portrait phones: everything, actions included, fits without scrolling.
    The timer and the starter shrink with the height; the reminder line goes first. */
-@media (orientation: portrait) and (max-height: 880px) {
+@media (orientation: portrait) and (max-height: 960px) {
   .round {
     gap: 10px;
   }
@@ -1003,7 +967,7 @@
     padding-top: 4px;
   }
   .timer__digits {
-    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), 17vh);
+    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.17));
   }
   .ruler {
     margin-top: 8px;
@@ -1015,7 +979,7 @@
     padding-top: 8px;
   }
   .round__who strong {
-    font-size: min(clamp(3.25rem, 17vw, 5.5rem), 9vh);
+    font-size: min(clamp(3.25rem, 17vw, 5.5rem), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.09));
   }
   .round__rule {
     margin-top: 6px;
@@ -1041,13 +1005,13 @@
     gap: 8px;
   }
   .timer__digits {
-    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), 14vh);
+    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.14));
   }
   .round__who {
     gap: 2px;
   }
   .round__who strong {
-    font-size: min(clamp(3.25rem, 17vw, 5.5rem), 8vh);
+    font-size: min(clamp(3.25rem, 17vw, 5.5rem), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.08));
   }
   .round__rule {
     display: none;
@@ -1066,7 +1030,7 @@
     padding-bottom: 4px;
   }
 }
-@media (orientation: portrait) and (max-height: 560px) {
+@media (orientation: portrait) and (max-height: 620px) {
   /* The digits speak for themselves; the ruler keeps its bar without the numbers. */
   .timer__label,
   .ruler__nums {
@@ -1095,10 +1059,6 @@
   }
   .reveal__spies li {
     font-size: min(clamp(3.75rem, 22vw, 7rem), 11vh);
-  }
-  /* The deal's hold pad gives up a little height before anything else does. */
-  .deal .reveal-pad {
-    height: clamp(128px, 22vh, 150px);
   }
 }
 /* Very short screens: the card's playing tip is the one thing that can go. */
@@ -1151,5 +1111,162 @@
 @media (orientation: portrait) and (max-height: 620px) and (min-height: 561px) {
   .reveal__location {
     max-height: 25vh;
+  }
+}
+
+
+/* ═════════════ Deal v2: the role stays until «Передати» (docs/concepts/05-deal-flow-v2.md) ═════════════ */
+
+/* One fixed-height zone in the thumb area for all three states, so nothing moves when the card
+   opens: cover — the hold pad fills it; open — the pass button at its foot; seen — strip + pass. */
+.deal {
+  --deal-zone: clamp(120px, 20vh, 168px);
+}
+.deal__top {
+  min-height: 48px;
+}
+.deal__controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  height: var(--deal-zone);
+  box-sizing: content-box;
+  padding-bottom: calc(20px + var(--safe-b));
+}
+.deal--cover .reveal-pad {
+  height: 100%;
+}
+
+/* «Тримай — глянути ще раз»: a quiet outlined strip; the pass button below is the expected action. */
+.reveal-pad--strip {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  border-color: var(--ink-half);
+}
+.reveal-pad--strip .reveal-pad__word {
+  font: 850 1.25rem/1 var(--face-poster);
+  letter-spacing: 0.01em;
+}
+
+/* «ПЕРЕДАТИ · далі: Тарас». Disarmed: an ink outline that does nothing. Armed: the fluoro act-here. */
+.pass {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 60px;
+  max-height: 80px;
+  padding: 6px 18px;
+  border: var(--rule-bold) solid var(--ink-half);
+  border-radius: var(--cut);
+  background: transparent;
+  color: var(--ink-half);
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+}
+.pass.is-armed {
+  background: var(--fluoro);
+  border-color: var(--fluoro);
+  color: var(--on-fluoro);
+}
+.pass.is-armed:active {
+  background: var(--fluoro-press);
+  border-color: var(--fluoro-press);
+}
+.pass__word {
+  font: 1000 2.125rem/0.86 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+.pass__sub {
+  max-width: 100%;
+  overflow: hidden;
+  font: 600 0.9375rem/1.2 var(--face-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One-off «what's new» note on the first cover after the update. */
+.deal__news {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: var(--rule-bold) dashed var(--fluoro);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* Motion: the card fades in; hiding is instant (no transition on the way out). The next
+   player's cover slides in, so the change of player is visible. Reduced motion: base.css. */
+.deal--open .deal__stage > .role-card {
+  animation: card-in 120ms var(--ease);
+}
+.deal--cover .deal__stage {
+  animation: handover-in 180ms var(--ease);
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes handover-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+/* Short screens: the zone and the pass button tighten; the card keeps its room. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .deal__top {
+    min-height: 44px;
+  }
+  .deal__controls {
+    padding-bottom: calc(10px + var(--safe-b));
+  }
+  .pass {
+    min-height: 56px;
+  }
+  .pass__word {
+    font-size: 1.875rem;
+  }
+}
+
+/* Landscape phones: the controls are the right column, actions at its foot. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .deal__controls {
+    height: auto;
+    align-self: stretch;
+    padding-bottom: 0;
+  }
+  .pass {
+    flex: none;
+    height: 76px;
+  }
+}
+
+
+/* Landscape phones (side cutouts eat width): action labels shrink before they would cut. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .round__pair .btn:not(.btn--ghost) {
+    font-size: 1.125rem;
+    padding: 0 10px;
+  }
+  .round__pair .btn .icon {
+    display: none;
+  }
+  .reveal .round__pair {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }

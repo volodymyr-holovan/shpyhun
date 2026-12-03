@@ -12,10 +12,22 @@ export const LIMITS = {
   playerName: 24,
 } as const;
 
+/** How well-known a module's words are: 1 easy (everyone, kids too), 2 medium, 3 hard. */
+export type Difficulty = 1 | 2 | 3;
+
+export const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3];
+
+/** A valid difficulty or undefined (unrated). */
+export function parseDifficulty(v: unknown): Difficulty | undefined {
+  return v === 1 || v === 2 || v === 3 ? v : undefined;
+}
+
 export interface ModuleData {
   name: string;
   description: string;
   locations: string[];
+  /** Optional: user modules may be unrated. Travels in JSON exports, not in the text format. */
+  difficulty?: Difficulty;
 }
 
 export interface ParsedList {
@@ -190,10 +202,12 @@ export function sanitizeModule(raw: unknown, fallbackName = t('spy.logic.names.u
   // Items are already separated: a lone "Вашингтон, округ Колумбія" must stay one location.
   const { items } = cleanList(strings);
   if (items.length === 0) return null;
+  const difficulty = parseDifficulty(get('difficulty'));
   return {
     name: cleanLine(get('name') ?? get('title'), LIMITS.moduleName) || nameOr(fallbackName),
     description: cleanLine(get('description'), LIMITS.description),
     locations: items,
+    ...(difficulty ? { difficulty } : {}),
   };
 }
 
@@ -389,7 +403,8 @@ export function exportJSON(modules: readonly ModuleData[]): string {
     {
       format: EXPORT_FORMAT,
       version: 1,
-      modules: modules.map((m) => ({ name: m.name, description: m.description, locations: m.locations })),
+      // difficulty is optional: older versions ignore it, so the format version stays 1.
+      modules: modules.map((m) => ({ name: m.name, description: m.description, ...(m.difficulty ? { difficulty: m.difficulty } : {}), locations: m.locations })),
     },
     null,
     2,

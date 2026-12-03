@@ -55,24 +55,6 @@ export function SettingsScreen() {
         </section>
 
         <section class="block">
-          <h2 class="block__title">{t('core.settings.revealTitle')}</h2>
-          <Segmented
-            label={t('core.settings.revealLabel')}
-            value={st.reveal}
-            onChange={(reveal) => patchSettings({ reveal })}
-            options={[
-              { value: 'hold', label: t('core.settings.revealHold') },
-              { value: 'tap', label: t('core.settings.revealTap') },
-            ]}
-          />
-          <p class="block__hint">
-            {st.reveal === 'hold'
-              ? t('core.settings.revealHoldHint')
-              : t('core.settings.revealTapHint')}
-          </p>
-        </section>
-
-        <section class="block">
           <Toggle checked={st.haptics} onChange={(haptics) => patchSettings({ haptics })} label={t('core.settings.haptics')} hint={native ? undefined : t('core.settings.hapticsHintWeb')} />
           <Toggle checked={st.sound} onChange={(sound) => patchSettings({ sound })} label={t('core.settings.sound')} />
           <Toggle checked={st.keepAwake} onChange={(keepAwake) => patchSettings({ keepAwake })} label={t('core.settings.keepAwake')} />

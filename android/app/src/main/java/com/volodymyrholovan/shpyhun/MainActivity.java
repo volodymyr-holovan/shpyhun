@@ -22,6 +22,16 @@ public class MainActivity extends BridgeActivity {
         // Draw behind the system bars; the page pads itself with the safe-area insets.
         // Start with light icons on the night stock; src/native.ts switches them with the theme.
         EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Let the window reach into camera cutouts on every side (landscape too); the WebView is
+            // still padded clear of them, and the cutout band is painted in the theme colour
+            // instead of a black letterbox.
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // No grey scrim over the dark game screens with 3-button navigation.
             getWindow().setNavigationBarContrastEnforced(false);

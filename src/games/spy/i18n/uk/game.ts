@@ -22,15 +22,24 @@ export const game = {
   /** Passing the phone round: one card per player. */
   deal: {
     countLabel: 'Гравець {index} із {total}',
-    toGame: 'До гри',
-    /** Followed by a space and the next player's name (styled separately). */
-    nextTo: 'Далі:',
-    leadDone: 'Готово',
     leadFirst: 'Почнімо з тебе',
     leadNext: 'Тепер черга',
-    hintLast: 'Усе ясно? Тисни «До гри» вгорі.',
-    hintNext: 'Усе ясно? Тисни «Далі» вгорі й передай телефон.',
     hintOthers: 'Решта — не підглядайте.',
+    /** The card was seen, then hidden (app left, back button, a minute untouched, reload). */
+    leadHidden: 'Роль сховано',
+    hintHidden: 'Ще один погляд побачать усі.',
+    /** Hold strip in the hidden state: look again (counted publicly). */
+    again: 'Тримай — глянути ще раз',
+    /** The pass button: big word + the next player (no dative: names don't decline reliably). */
+    passWord: 'Передати',
+    passSub: 'далі: {name}',
+    passAria: 'Сховати роль і передати. Далі: {name}',
+    /** The last player's button: the phone goes on the table next. */
+    hideWord: 'Сховати',
+    hideSub: 'усі ролі роздано',
+    hideAria: 'Сховати роль. Усі ролі роздано',
+    /** One-off note for players who knew 1.1 (the role used to hide on release). */
+    news: 'Нове: роль лишається, доки не натиснеш «Передати».',
   },
 
   /** Everyone has seen their card; the phone goes on the table. */
@@ -97,10 +106,10 @@ export const game = {
     forYou: '{name} — лише тобі',
     hintSpy: 'Слухай уважно, не видай себе — і вгадай локацію.',
     hintCivilian: 'Говори натяками: свої зрозуміють, шпигун — ні.',
-    padTap: 'Торкнись',
-    padRelease: 'Відпусти',
     padHold: 'Тримай',
-    padHides: 'і роль сховається',
     padSee: 'щоб побачити свою роль',
+    /** «Моя роль» re-check during the round: the card shows only while held. */
+    recheckRelease: 'Відпусти',
+    recheckHides: 'і роль сховається',
   },
 };

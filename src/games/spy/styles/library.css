@@ -626,6 +626,15 @@ textarea.ed-field__input {
 .screen--library .bottombar__row > .btn--secondary {
   flex: 0 0 auto;
 }
+@media (max-width: 400px) {
+  .screen--library .bottombar__row > .btn {
+    font-size: 1.25rem;
+    padding: 0 12px;
+  }
+  .screen--library .bottombar__row > .btn--secondary .icon {
+    display: none;
+  }
+}
 
 /* ═════════════ Review 1 fixes ═════════════ */
 
@@ -661,4 +670,63 @@ textarea.ed-field__input {
 }
 .ed-tools .btn:nth-child(3) {
   display: none;
+}
+
+/* ───────────── Module difficulty: three short bars (the redaction-bar motif) ───────────── */
+.diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.diff__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+}
+/* Rising bars, like a level meter: one lit = easy, three = hard. */
+.diff__bar {
+  width: 4px;
+  height: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--ink-half);
+}
+.diff__bar:nth-child(2) {
+  height: 9px;
+}
+.diff__bar:nth-child(3) {
+  height: 13px;
+}
+.diff__bar.is-on {
+  background: var(--ink);
+  box-shadow: none;
+}
+.diff__word {
+  font: 700 0.9375rem/1 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+  color: var(--ink);
+}
+.lib-item__meta,
+.mod-pick__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.lib-builtin__difficulty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font: 700 0.9375rem/1.25 var(--face-text);
+  font-variation-settings: 'SHRP' 100;
+  color: var(--ink-half);
+}
+.ed-field--difficulty .segmented {
+  margin-top: 6px;
+}
+.ed-field__hint--quiet {
+  margin-top: 6px;
+  color: var(--ink-half);
+  text-decoration: none;
 }

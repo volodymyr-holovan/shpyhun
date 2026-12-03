@@ -61,8 +61,12 @@ Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) h
 ## Secrecy model
 
 - The role card exists in the DOM only while `<html>` has the class `role-open`; hiding removes the class synchronously before any re-render, so an OS snapshot taken at that moment shows nothing.
-- Hold-to-reveal needs a deliberate press (150 ms), a hand-over guard (450 ms) ignores taps right after the phone is passed on, and leaving the app or losing focus hides the role.
+- The deal (`docs/concepts/05-deal-flow-v2.md`): a deliberate press (200 ms) opens the role and it stays until «Передати», which hides it and advances in one action. The pass button arms only after the opening finger/key lifted (and 600 ms of viewing); it then needs a clean tap that started after arming. A hand-over guard (450 ms) ignores input right after the phone is passed on or a dialog closes. Leaving the app, losing focus, screen capture (iOS) or a minute untouched hides the role into a "seen, hidden" state whose main action is still «Передати»; a second look there is counted publicly.
 - Secret routes are declared by each game (`isSecret`); the native shell blocks screenshots there (Android `FLAG_SECURE`, iOS app-switcher cover and capture detection).
+
+## Safe areas
+
+Every edge uses the `--safe-t/b/l/r` tokens (`core/styles/tokens.css`, from `env(safe-area-inset-*)`), never `env()` directly, so `scripts/layout-sweep.mjs … insets` can pretend to be a phone with a camera island and check that nothing readable or tappable sits under it. On Android `scripts/android-postsync.mjs` removes `viewport-fit=cover` from the app's copy of `index.html`: Capacitor then lays the WebView out inside the safe area on every WebView version (the tokens are 0 there) and paints the system-bar areas with the theme colour (`DevicePlugin.setWindowColor`). iOS and the PWA draw edge to edge and rely on the tokens.
 
 ## Platform layer
 

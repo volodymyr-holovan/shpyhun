@@ -107,6 +107,9 @@ main.screen:focus-visible {
 #app {
   min-height: 100vh;
   min-height: 100dvh;
+  /* Landscape cutouts: the column never runs under the camera at the side. */
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
 }
 
 .screen {

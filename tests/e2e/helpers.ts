@@ -1,7 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Press and hold the reveal pad, read the card, release. Returns {title, note}. */
-export async function holdAndRead(page: Page, holdMs = 750): Promise<{ title: string; note: string; box: { width: number; height: number } }> {
+/**
+ * Press and hold the reveal pad, read the card, release. Returns {title, note}.
+ * `persist` (the deal): the card stays after the release until «Передати»; otherwise (the
+ * round's «Моя роль») releasing hides it.
+ */
+export async function holdAndRead(page: Page, holdMs = 750, persist = true): Promise<{ title: string; note: string; box: { width: number; height: number } }> {
   const pad = page.locator('.reveal-pad').first();
   await expect(pad).toBeVisible();
   // The pad ignores presses for a moment after each hand-over (double-tap guard); a person
@@ -18,8 +22,16 @@ export async function holdAndRead(page: Page, holdMs = 750): Promise<{ title: st
   const note = ((await card.locator('.role-card__note').textContent()) ?? '').trim();
   const cb = (await card.boundingBox())!;
   await page.mouse.up();
-  await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
+  await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(persist ? 1 : 0);
   return { title, note, box: { width: Math.round(cb.width), height: Math.round(cb.height) } };
+}
+
+/** «Передати»: wait until it arms (it ignores the release of the opening hold), then tap it. */
+export async function passOn(page: Page): Promise<void> {
+  const pass = page.locator('.pass');
+  await expect(pass).toHaveClass(/is-armed/);
+  await pass.click();
+  await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
 }
 
 export async function clearStorage(page: Page): Promise<void> {
@@ -45,9 +57,7 @@ export async function dealAll(page: Page, n: number) {
   for (let i = 0; i < n; i++) {
     await expect(page.locator('.deal__count')).toContainText(`${i + 1}/${n}`);
     cards.push(await holdAndRead(page));
-    const next = page.locator('.deal__next');
-    await expect(next).toBeEnabled();
-    await next.click();
+    await passOn(page);
   }
   return cards;
 }

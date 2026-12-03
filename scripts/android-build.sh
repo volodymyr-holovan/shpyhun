@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 source scripts/android-env.sh
 npm run build >/dev/null
 npx cap sync android >/dev/null
+node scripts/android-postsync.mjs >/dev/null
 cd android
 case "${1:-both}" in
   debug) T=assembleDebug ;;

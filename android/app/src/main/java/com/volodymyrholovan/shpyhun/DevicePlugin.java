@@ -292,6 +292,15 @@ public class DevicePlugin extends Plugin {
     }
 
     @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        super.handleOnConfigurationChanged(newConfig);
+        // After the system re-lays out the window for the new orientation.
+        View v = getBridge() == null ? null : getBridge().getWebView();
+        if (v != null) v.post(this::applyWindowColor);
+        else applyWindowColor();
+    }
+
+    @Override
     public void load() {
         View v = getBridge().getWebView();
         v.addOnLayoutChangeListener((view, l, t, rgt, b, ol, ot, or, ob) -> {
@@ -310,25 +319,29 @@ public class DevicePlugin extends Plugin {
         call.resolve(windowInfo());
     }
 
-    /** Colour behind the system bars when the WebView is padded below them (WebView < 140). */
+    /** Last colour set by the page; re-applied after rotation (the window falls back to the theme's dark background). */
+    private Integer windowColor = null;
+
+    private void applyWindowColor() {
+        final Activity activity = getActivity();
+        final Integer c = windowColor;
+        if (activity == null || c == null) return;
+        activity.runOnUiThread(() -> {
+            activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
+            activity.getWindow().getDecorView().setBackgroundColor(c);
+        });
+    }
+
+    /** Colour of the safe-area bands around the page (status bar, navigation bar, camera cutouts). */
     @PluginMethod
     public void setWindowColor(PluginCall call) {
-        final Activity activity = getActivity();
-        int color;
         try {
-            color = Color.parseColor(call.getString("color", "#17130F"));
+            windowColor = Color.parseColor(call.getString("color", "#17130F"));
         } catch (IllegalArgumentException e) {
             call.resolve();
             return;
         }
-        if (activity == null) {
-            call.resolve();
-            return;
-        }
-        final int c = color;
-        activity.runOnUiThread(() -> {
-            activity.getWindow().getDecorView().setBackgroundColor(c);
-            call.resolve();
-        });
+        applyWindowColor();
+        call.resolve();
     }
 }

@@ -8,7 +8,9 @@
  * because inside the page the layout width is the value we set ourselves.
  */
 
-const BASE = 'initial-scale=1, viewport-fit=cover';
+// Android only: no viewport-fit=cover, the native side keeps the page inside the safe area
+// (scripts/android-postsync.mjs).
+const BASE = 'initial-scale=1';
 
 /** Scale by the window's shorter side: phones (and split-screen halves) stay 1:1. */
 export function scaleFor(width: number, height: number): number {
@@ -36,7 +38,7 @@ export function setScaleSource(w: WindowSize): void {
   if (!meta || !(w.width > 0)) return;
   const z = Math.min(scaleFor(w.classWidth ?? w.width, w.classHeight ?? w.height), scaleFor(w.width, w.classHeight ?? w.height));
   // initial-scale pins the zoom to fit; the WebView scales the fixed layout width to the screen.
-  const content = z === 1 ? `width=device-width, ${BASE}` : `width=${Math.floor(w.width / z)}, initial-scale=${z}, viewport-fit=cover`;
+  const content = z === 1 ? `width=device-width, ${BASE}` : `width=${Math.floor(w.width / z)}, initial-scale=${z}`;
   if (content === last) return;
   last = content;
   meta.setAttribute('content', content);

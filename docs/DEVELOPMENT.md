@@ -20,6 +20,7 @@ npm run dev        # Vite dev server, http://localhost:5173
 | `npm run check:content` | built-in modules: schema, duplicates, typography |
 | `npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome` | e2e game flows in three browser engines (builds and serves on :4174) |
 | `node scripts/fit-check.mjs` | every built-in location on the open role card and the reveal at 320×515, 320×568 and 360×640: nothing may scroll (needs `npm run dev`) |
+| `node scripts/layout-sweep.mjs [outDir] [filter] insets` | the same with safe areas of real phones (camera island, home indicator, landscape cutouts): nothing readable or tappable may sit under them |
 | `node scripts/layout-sweep.mjs [outDir] [filter]` | every screen and sheet at 12 viewport sizes × 2 themes: horizontal overflow, scrolling on screens that must fit, clipped text, overlapping elements; saves screenshots (needs `npm run dev`; uses the `window.__shpyhun` hook that dev builds expose) |
 
 CI (`.github/workflows/ci.yml`) runs the typecheck, unit tests, content check and builds (web, Android debug, iOS simulator) on every push.

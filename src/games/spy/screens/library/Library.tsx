@@ -29,6 +29,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createModule, hiddenBuiltins, library, unhideBuiltin, userModules, type LibModule } from '../../state/store';
 import { BUILTIN_MODULES, TAG_LABELS } from '../../data/builtin';
 import { t, tn } from '../../../../core/i18n';
+import { DifficultyMark } from './DifficultyMark';
 import { searchKey } from '../../logic/pool';
 import { BottomBar, Button, Empty, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
 import { navigate } from '../../../../core/ui/nav';
@@ -178,8 +179,11 @@ export function LibraryScreen() {
                         </>
                       }
                       value={
-                        <span class={m.activeCount < m.locations.length ? 'lib-item__count lib-item__count--partial' : 'lib-item__count'}>
-                          {countText(m)}
+                        <span class="lib-item__meta">
+                          <DifficultyMark level={m.difficulty} />
+                          <span class={m.activeCount < m.locations.length ? 'lib-item__count lib-item__count--partial' : 'lib-item__count'}>
+                            {countText(m)}
+                          </span>
                         </span>
                       }
                     />

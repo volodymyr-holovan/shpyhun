@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check:content": "node scripts/check-content.mjs",
-    "android:sync": "npm run build && cap sync android",
+    "android:sync": "npm run build && cap sync android && node scripts/android-postsync.mjs",
     "ios:sync": "npm run build && node scripts/sync-native-version.mjs && cap sync ios"
   },
   "dependencies": {

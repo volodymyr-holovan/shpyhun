@@ -7,6 +7,19 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const OUT = process.argv[2] ?? 'test-results/layout';
 const FILTER = process.argv[3] ?? '';
+// 'insets': pretend to be a phone with a camera island and a home indicator (iPhone-like safe
+// areas; the side cutout in landscape) and check that nothing readable or tappable sits in them.
+const INSETS = process.argv[4] === 'insets';
+// Realistic per size: small phones (iPhone SE / compact Android) have a status bar and no island;
+// tall phones a camera island and a home indicator; tablets a status bar and a home bar.
+function insetsFor(vp) {
+  if (!vp.mobile) return { t: 0, b: 0, l: 0, r: 0 };
+  const land = vp.width > vp.height;
+  const short = Math.min(vp.width, vp.height);
+  if (short >= 600) return land ? { t: 24, b: 20, l: 0, r: 0 } : { t: 24, b: 20, l: 0, r: 0 };
+  if (land) return vp.width >= 800 ? { t: 0, b: 21, l: 59, r: 59 } : { t: 0, b: 0, l: 32, r: 0 };
+  return vp.height >= 800 ? { t: 59, b: 34, l: 0, r: 0 } : { t: 24, b: 16, l: 0, r: 0 };
+}
 const BASE = 'http://localhost:5173/';
 mkdirSync(OUT, { recursive: true });
 
@@ -26,7 +39,7 @@ const VIEWPORTS = [
 ];
 
 /** Screens that must fit without vertical scrolling (the rest may scroll). */
-const MUST_FIT = new Set(['home', 'deal', 'card', 'ready', 'round', 'reveal']);
+const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal']);
 
 // In-page helpers reach the app's own modules through the dev server (same instances).
 // The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
@@ -37,6 +50,11 @@ const engine = 'window.__shpyhun.engine';
 
 const STATES = [
   { id: 'home', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/home'})})()`) },
+  {
+    id: 'home-resume',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'spy/home'})})()`),
+    after: async (p) => p.evaluate(`(async()=>{const s=${store};s.endGame()})()`),
+  },
   { id: 'setup', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`) },
   {
     id: 'setup-names',
@@ -93,7 +111,7 @@ async function holdPad(p) {
 }
 
 /** In-page layout audit. */
-function audit(mustFit) {
+function audit([mustFit, ins]) {
   const out = [];
   const de = document.documentElement;
   const vw = window.innerWidth;
@@ -114,7 +132,11 @@ function audit(mustFit) {
     const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (!hasText) continue;
     const st = getComputedStyle(e);
-    if (st.textOverflow === 'ellipsis') continue;
+    // Ellipsis is fine for user text in lists, never for a button's own label.
+    if (st.textOverflow === 'ellipsis') {
+      if (e.classList.contains('btn__label') && e.scrollWidth > e.clientWidth + 1) out.push(`truncated button "${e.textContent.trim().slice(0, 30)}"`);
+      continue;
+    }
     if (e.closest('.fit, .slab, .snipe, .home__logo, .redacted, [aria-hidden="true"]')) continue;
     if (e.scrollWidth > e.clientWidth + 2 && (st.overflow.includes('hidden') || st.overflowX === 'hidden' || st.overflowX === 'clip')) {
       out.push(`clipped text "${e.textContent.trim().slice(0, 40)}" (${e.className || e.tagName}) by ${e.scrollWidth - e.clientWidth}px`);
@@ -147,6 +169,44 @@ function audit(mustFit) {
       }
     }
   }
+  // Safe areas: text and controls must stay out of the camera island, the home indicator and
+  // the side cutouts. (Scrolling content may pass under the bottom band; fixed/sticky things may not.)
+  if (ins && (ins.t || ins.b || ins.l || ins.r)) {
+    const pinned = (e) => {
+      for (let n = e; n && n !== document.body; n = n.parentElement) {
+        const pos = getComputedStyle(n).position;
+        // Fixed, or sticky to the bottom (a bar stuck to the top can sit anywhere in the flow).
+        if (pos === 'fixed' || (pos === 'sticky' && getComputedStyle(n).bottom !== 'auto')) return true;
+      }
+      return false;
+    };
+    const root = document.querySelector('.layer') ?? document;
+    // The part of an element its scroll containers actually show (content scrolled out of a sheet doesn't count).
+    const shownRect = (e) => {
+      let r = e.getBoundingClientRect();
+      let { top, bottom, left, right } = r;
+      for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) {
+        const o = getComputedStyle(n);
+        if (/(auto|scroll|hidden|clip)/.test(o.overflowY + o.overflowX)) {
+          const c = n.getBoundingClientRect();
+          top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); left = Math.max(left, c.left); right = Math.min(right, c.right);
+        }
+      }
+      return bottom > top && right > left ? { top, bottom, left, right } : null;
+    };
+    const things = [...root.querySelectorAll('button, a, input, textarea, select, h1, h2, h3, p, label, li, span')].filter((e) => {
+      if (!visible(e) || e.closest('[aria-hidden="true"], .snipe') || !shownRect(e)) return false;
+      return [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
+    });
+    for (const e of things) {
+      const r = shownRect(e);
+      const name = (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 25);
+      if (r.top < ins.t - 1 && r.bottom > 0) out.push(`under the top inset (${Math.round(ins.t - r.top)}px): "${name}"`);
+      if (r.left < ins.l - 1) out.push(`under the left inset: "${name}"`);
+      if (r.right > vw - ins.r + 1) out.push(`under the right inset: "${name}"`);
+      if (r.bottom > vh - ins.b + 1 && r.top < vh && pinned(e)) out.push(`under the bottom inset (${Math.round(r.bottom - (vh - ins.b))}px): "${name}"`);
+    }
+  }
   return [...new Set(out)];
 }
 
@@ -167,6 +227,8 @@ for (const theme of ['light', 'dark']) {
     await p.goto(BASE);
     await p.waitForSelector('main.screen');
     await p.waitForFunction(() => !!window.__shpyhun);
+    const ins = INSETS ? insetsFor(vp) : null;
+    if (ins) await p.addStyleTag({ content: `:root{--safe-t:${ins.t}px!important;--safe-b:${ins.b}px!important;--safe-l:${ins.l}px!important;--safe-r:${ins.r}px!important}` });
     await p.evaluate(`(async()=>{const s=${store};s.patchSettings({theme:'${theme}'})})()`);
     for (const st of STATES) {
       if (FILTER && !st.id.includes(FILTER)) continue;
@@ -175,7 +237,7 @@ for (const theme of ['light', 'dark']) {
       try {
         await st.go(p);
         await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
-        issues = await p.evaluate(audit, MUST_FIT.has(st.id));
+        issues = await p.evaluate(audit, [MUST_FIT.has(st.id), ins]);
         await p.screenshot({ path: `${OUT}/${key}.png` });
         if (st.release) await p.mouse.up();
         await st.after?.(p);

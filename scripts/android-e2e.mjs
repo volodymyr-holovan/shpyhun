@@ -133,8 +133,16 @@ async function toScreen(l) {
 }
 
 function uiDump() {
-  adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
-  return adb('shell', 'cat', '/sdcard/ui.xml');
+  // The dump fails while the screen animates or the system is busy: retry a few times.
+  for (let i = 0; ; i++) {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
+      return adb('shell', 'cat', '/sdcard/ui.xml');
+    } catch (e) {
+      if (i >= 4) throw e;
+      execFileSync(process.execPath, ['-e', 'setTimeout(()=>{},800)']);
+    }
+  }
 }
 
 function webviewBounds() {
@@ -234,18 +242,20 @@ async function run() {
   await lift;
   await sleep(300);
   check('holding shows the card', openMid && cardMid === 1, `role-open=${openMid} card=${cardMid}`);
-  check('releasing hides it', (await count('.role-card:not(.role-card--cover)')) === 0);
+  // Deal v2: the card stays after the finger lifts; the release itself never passes.
+  check('the card stays after the release', (await count('.role-card:not(.role-card--cover)')) === 1);
+  check('the release did not pass the phone on', /^\s*1\s*\//.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
+  await sleep(400);
+  check('«Передати» arms after the release', await ev(() => !!document.querySelector('.pass.is-armed')));
 
-  // Leaving the app mid-hold hides the card.
-  const lift2 = hold(pad, 2500);
-  await sleep(900);
+  // Leaving the app with the card open hides it; back in the app: «Роль сховано», pass still possible.
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
-  await lift2;
   await sleep(800);
   const hiddenAfterHome = await ev(() => !document.documentElement.classList.contains('role-open'));
   launcher();
   await sleep(1500);
-  check('going Home mid-hold hides the card', hiddenAfterHome && (await count('.role-card:not(.role-card--cover)')) === 0);
+  check('going Home hides an open card', hiddenAfterHome && (await count('.role-card:not(.role-card--cover)')) === 0);
+  check('back in the app: «Роль сховано» with «Передати»', (await isVisible(text('Роль сховано'))) && (await count('.pass')) === 1);
   check('screen shot is blocked on the game screen (FLAG_SECURE)', secureFlag() === true);
 
   // Back during the deal asks first; back again closes the question.
@@ -260,12 +270,13 @@ async function run() {
   let dealt = 0;
   for (let i = 0; i < total; i++) {
     await sleep(500);
-    const l = hold(L('.reveal-pad'), 900);
-    await l;
-    await sleep(200);
-    const next = L('.deal__next');
-    if ((await findIn(null, next))?.disabled !== false) break;
-    await tap(next);
+    // Player 1 is already in «Роль сховано» (seen); everyone else holds to open first.
+    if ((await count('.pass')) === 0) {
+      await hold(L('.reveal-pad'), 900);
+      await sleep(300);
+    }
+    for (let w = 0; w < 20 && !(await ev(() => !!document.querySelector('.pass.is-armed'))); w++) await sleep(100);
+    await tap(L('.pass'));
     dealt++;
   }
   check(`dealt all ${total} cards with touches`, dealt === total, `${dealt}/${total}`);

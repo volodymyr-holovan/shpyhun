@@ -27,14 +27,18 @@ for (const [w, h] of SIZES) {
     await wait(600);
     // The open card (a civilian's: the location is on it).
     const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' };
+    // Two civilians, alternated: a new dealIdx remounts the deal on a fresh cover each time
+    // (the card stays open after the release since 1.2).
+    const civs = g0.players.map((_, k) => k).filter((k) => !g0.spies.includes(k));
+    let flip = 0;
     for (const [loc] of locs) {
-      s.setGame({ ...g0, location: loc, dealIdx: g0.spies.includes(0) ? 1 : 0 });
+      s.setGame({ ...g0, location: loc, dealIdx: civs[flip++ % 2] });
       await wait(520); // hand-over guard
       document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerdown', pointer));
       await wait(320);
       const over = document.documentElement.scrollHeight - innerHeight;
       const shown = !!document.querySelector('.role-card:not(.role-card--cover)');
-      document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerup', pointer));
+      document.dispatchEvent(new PointerEvent('pointerup', pointer)); // the pad is gone once the card shows
       if (!shown) out.push(`card not shown: ${loc}`);
       else if (over > 1) out.push(`card +${over}px: ${loc}`);
     }

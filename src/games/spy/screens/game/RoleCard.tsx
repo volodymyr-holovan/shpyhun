@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import { spyTitle, type Card } from '../../logic/engine';
 import { haptic } from '../../../../core/ui/device';
-import { settings } from '../../state/store';
 import { t } from '../../../../core/i18n';
 import { screenCaptured } from '../../../../core/platform/platform';
-import { toast } from '../../../../core/ui/components';
+import { capturePointer, toast } from '../../../../core/ui/components';
 import { fontReady, loadFont, slabLines, slabSpec, unitWidth, type SlabSpec } from '../../../../core/ui/slab';
+
 
 /**
  * One size and line count for every card of a deal, measured against the stage width.
@@ -122,34 +122,43 @@ export function Redacted({ lines = 3 }: { lines?: number }) {
 
 /** A deliberate press: long enough that brushing the screen shows nothing, short enough to feel instant. */
 const HOLD_DELAY = 200;
-const TAP_AUTOHIDE = 8000;
+/** An open card left alone this long hides itself (persist mode): a phone put down face-up stops showing it. */
+const IDLE_HIDE_MS = 60_000;
 
 /**
- * Press-and-hold (or tap, per settings) surface that reveals a card.
- * - Reveal needs a deliberate hold (≥200 ms), so brushing the screen shows nothing; the pad fills
- *   smoothly over that time (`pressing`), and only for presses that count.
- * - Hides on release, pointercancel, lost capture, blur, tab hidden.
+ * Press-and-hold surface that reveals a card.
+ * - Opening needs a deliberate hold (200 ms, the pad fills smoothly meanwhile), so brushing the
+ *   screen shows nothing. Keyboard and screen-reader activation open it the same way.
+ * - `persist` (the deal): the card stays after the finger lifts, until the caller hides it (pass),
+ *   the app loses focus, the screen is captured (iOS) or it is left alone for a minute.
+ *   Without `persist` (the round's re-check) releasing hides it.
+ * - Always hides on window blur, pagehide, a hidden tab and freeze.
  * - `disabledUntil` swallows input right after a hand-over (double-tap guard).
- * Reports visible time so the caller can gate "Далі".
+ * - `releasedAt`: when the opening finger/key was lifted (for arming the pass button).
  */
-export function useReveal(opts: { onShow: () => void; disabledUntil?: number; forceHold?: boolean; alreadySeen?: boolean }) {
+export function useReveal(opts: { onShow: () => void; disabledUntil?: number; persist?: boolean }) {
   const [shown, setShown] = useState(false);
   const [pressing, setPressing] = useState(false);
-  const viewed = useRef(0);
-  // After a reload mid-deal the current player has already seen the card: don't force a second (publicly counted) look.
-  const [viewedEnough, setViewedEnough] = useState(!!opts.alreadySeen);
+  const [releasedAt, setReleasedAt] = useState<number | null>(null);
+  const [shownAt, setShownAt] = useState<number | null>(null);
+  /** When the card last went from shown to hidden (or the hook mounted): arms the pass button of the hidden state. */
+  const [hiddenAt, setHiddenAt] = useState(() => performance.now());
   const since = useRef<number | null>(null);
+  const holding = useRef(false);
+  /** The pointer that is holding (null for a key), tracked on the window: the pad unmounts when the card opens. */
+  const holdPointer = useRef<number | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const autoHide = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tapMode = !opts.forceHold && settings.value.reveal === 'tap';
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const persist = !!opts.persist;
 
   const clearTimers = () => {
     if (holdTimer.current) clearTimeout(holdTimer.current);
-    if (autoHide.current) clearTimeout(autoHide.current);
-    holdTimer.current = autoHide.current = null;
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    holdTimer.current = idleTimer.current = null;
   };
 
   const show = () => {
+    holdTimer.current = null;
     if (since.current !== null) return;
     if (screenCaptured.value) {
       // iOS cannot block recording: refuse to reveal instead.
@@ -160,32 +169,73 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
     since.current = performance.now();
     document.documentElement.classList.add('role-open');
     setShown(true);
+    setShownAt(since.current);
+    setPressing(false);
+    // Opened without a press (screen reader, keyboard click): nothing left to release.
+    if (!holding.current) setReleasedAt(since.current);
     haptic(18);
     opts.onShow();
-    if (tapMode) autoHide.current = setTimeout(hide, TAP_AUTOHIDE);
+    if (persist) idleTimer.current = setTimeout(hide, IDLE_HIDE_MS);
   };
 
   const hide = () => {
     clearTimers();
+    holding.current = false;
     setPressing(false);
     // Synchronous: drop the class before React re-renders, so an OS snapshot taken now shows nothing.
     document.documentElement.classList.remove('role-open');
     if (since.current !== null) {
-      viewed.current += performance.now() - since.current;
       since.current = null;
-      if (viewed.current >= 600) setViewedEnough(true);
+      setHiddenAt(performance.now());
     }
     setShown(false);
+    setShownAt(null);
+    setReleasedAt(null);
   };
 
-  // While shown, track whether 600 ms total have passed (enable "Далі" without a release).
+  /** The opening finger/key lifted: before the reveal it cancels; after it, persist keeps the card. */
+  const release = () => {
+    if (!holding.current) return;
+    holding.current = false;
+    if (since.current === null) {
+      clearTimers();
+      setPressing(false);
+      return;
+    }
+    if (persist) setReleasedAt(performance.now());
+    else hide();
+  };
+
+  const beginHold = (pointerId: number | null) => {
+    if (since.current !== null || holdTimer.current) return;
+    holding.current = true;
+    holdPointer.current = pointerId;
+    setPressing(true);
+    holdTimer.current = setTimeout(show, HOLD_DELAY);
+  };
+
+  // Screen recording or mirroring started while the card is open (iOS): hide it.
   useEffect(() => {
-    if (!shown) return;
-    const t = setTimeout(() => {
-      if (since.current !== null && viewed.current + (performance.now() - since.current) >= 600) setViewedEnough(true);
-    }, Math.max(0, 600 - viewed.current) + 20);
-    return () => clearTimeout(t);
-  }, [shown]);
+    if (screenCaptured.value && since.current !== null) hide();
+  }, [screenCaptured.value]);
+
+  // The release of the opening finger/key, wherever it lands (the pad is gone once the card shows).
+  useEffect(() => {
+    const onUp = (e: PointerEvent) => {
+      if (holding.current && holdPointer.current === e.pointerId) release();
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (holding.current && holdPointer.current === null && (e.key === ' ' || e.key === 'Enter')) release();
+    };
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
+  }, []);
 
   useEffect(() => {
     const onHide = () => hide();
@@ -211,61 +261,62 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; fo
   const padProps = {
     onPointerDown: (e: PointerEvent) => {
       if (!e.isPrimary || e.button !== 0 || blocked()) return;
-      if (tapMode) return;
-      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-      clearTimers();
-      setPressing(true);
-      holdTimer.current = setTimeout(show, HOLD_DELAY);
+      capturePointer(e);
+      beginHold(e.pointerId);
     },
-    onPointerUp: () => {
-      if (!tapMode) hide();
-    },
-    onPointerCancel: hide,
-    onLostPointerCapture: () => {
-      if (!tapMode) hide();
-    },
-    onClick: () => {
-      if (!tapMode || blocked()) return;
-      if (since.current !== null) hide();
-      else show();
+    onPointerUp: release,
+    onPointerCancel: release,
+    onLostPointerCapture: release,
+    // Screen readers activate with a synthetic click and no press (detail 0): open at once.
+    onClick: (e: MouseEvent) => {
+      if (e.detail !== 0 || blocked() || holding.current) return;
+      if (since.current === null) show();
+      else if (!persist) hide();
     },
     onContextMenu: (e: Event) => e.preventDefault(),
     onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault(); // no synthetic click: the key works like a finger
       if (e.repeat || blocked()) return;
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-        if (tapMode) {
-          if (since.current !== null) hide();
-          else show();
-        } else if (since.current === null && !holdTimer.current) {
-          setPressing(true);
-          holdTimer.current = setTimeout(show, HOLD_DELAY);
-        }
-      }
+      beginHold(null);
     },
     onKeyUp: (e: KeyboardEvent) => {
-      if (!tapMode && (e.key === ' ' || e.key === 'Enter')) hide();
+      if (e.key === ' ' || e.key === 'Enter') release();
     },
-    onBlur: hide,
+    onBlur: () => {
+      // Focus leaving the pad mid-press cancels it; an open, persistent card stays.
+      if (since.current === null || !persist) hide();
+    },
   };
 
-  const reset = () => {
-    hide();
-    viewed.current = 0;
-    setViewedEnough(false);
-  };
-
-  return { shown, pressing, viewedEnough, padProps, reset, tapMode, hide };
+  return { shown, pressing, shownAt, releasedAt, hiddenAt, padProps, hide };
 }
 
-export function RevealPad({ pad, tapMode, shown, pressing, label }: { pad: ReturnType<typeof useReveal>['padProps']; tapMode: boolean; shown: boolean; pressing?: boolean; label?: string }) {
-  const word = tapMode ? t('spy.game.card.padTap') : shown ? t('spy.game.card.padRelease') : t('spy.game.card.padHold');
-  const sub = label ?? (shown ? t('spy.game.card.padHides') : t('spy.game.card.padSee'));
+/** Hold pad. `strip`: the compact re-open control of the "seen, hidden" state. */
+export function RevealPad({
+  pad,
+  shown,
+  pressing,
+  word,
+  label,
+  strip,
+}: {
+  pad: ReturnType<typeof useReveal>['padProps'];
+  shown: boolean;
+  pressing?: boolean;
+  word?: string;
+  label?: string;
+  strip?: boolean;
+}) {
   return (
-    <button type="button" class={['reveal-pad', shown && 'is-active', pressing && !shown && 'is-pressing', tapMode && 'reveal-pad--tap'].filter(Boolean).join(' ')} {...pad}>
+    <button
+      type="button"
+      class={['reveal-pad', strip && 'reveal-pad--strip', shown && 'is-active', pressing && !shown && 'is-pressing'].filter(Boolean).join(' ')}
+      {...pad}
+    >
       <span class="reveal-pad__fill" aria-hidden="true" />
-      <span class="reveal-pad__word">{word}</span>
-      <span class="reveal-pad__label">{sub}</span>
+      <span class="reveal-pad__word">{word ?? t('spy.game.card.padHold')}</span>
+      {label && <span class="reveal-pad__label">{label}</span>}
     </button>
   );
 }

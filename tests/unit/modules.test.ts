@@ -666,3 +666,23 @@ describe('fileNameFor', () => {
     }
   });
 });
+
+describe('module difficulty', () => {
+  it('JSON keeps a valid difficulty, drops anything else', () => {
+    expect(sanitizeModule({ name: 'A', locations: ['Банк', 'Пляж'], difficulty: 2 })?.difficulty).toBe(2);
+    for (const bad of [0, 4, '2', 1.5, null, {}]) {
+      expect(sanitizeModule({ name: 'A', locations: ['Банк', 'Пляж'], difficulty: bad })).not.toHaveProperty('difficulty');
+    }
+  });
+  it('round-trips through the JSON export; unrated modules export no field', () => {
+    const rated: ModuleData = { name: 'A', description: '', locations: ['Банк', 'Пляж'], difficulty: 3 };
+    const plain: ModuleData = { name: 'B', description: '', locations: ['Школа', 'Парк'] };
+    const back = parseImport(exportJSON([rated, plain]));
+    expect(back.modules[0]!.difficulty).toBe(3);
+    expect(back.modules[1]).not.toHaveProperty('difficulty');
+    expect(JSON.parse(exportJSON([plain])).modules[0]).not.toHaveProperty('difficulty');
+  });
+  it('the text format is unchanged (older versions still import it)', () => {
+    expect(exportText({ name: 'A', description: '', locations: ['Банк'], difficulty: 2 })).not.toMatch(/2|склад/i);
+  });
+});

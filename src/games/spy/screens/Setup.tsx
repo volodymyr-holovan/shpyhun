@@ -30,6 +30,7 @@ import { Button, BottomBar, IconButton, Row, Screen, Segmented, Sheet, Stepper, 
 import { Icon } from '../../../core/ui/icons';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
+import { DifficultyMark } from './library/DifficultyMark';
 import { LIMITS } from '../logic/modules';
 import { searchKey } from '../logic/pool';
 
@@ -358,7 +359,10 @@ function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void })
                       {m.description || tn('core.units.location', m.activeCount)}
                     </span>
                   </span>
-                  <span class="mod-pick__count">{m.activeCount}</span>
+                  <span class="mod-pick__meta">
+                    <DifficultyMark level={m.difficulty} />
+                    <span class="mod-pick__count">{m.activeCount}</span>
+                  </span>
                 </label>
               ))}
             </section>

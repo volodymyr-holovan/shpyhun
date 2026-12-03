@@ -19,8 +19,14 @@
   --cut: 2px;            /* corner radius: paper is cut, not rounded */
   --bar-h: 64px;         /* primary action height */
   --tap: 48px;           /* smallest target */
+  /* Safe area (camera island / notch, status bar, home indicator, landscape cutouts).
+     Always use these tokens, never env() directly: scripts/layout-sweep.mjs overrides them
+     to check every screen against a phone with a camera island. On Android the native side
+     keeps the page inside the safe area, so they are 0 there. */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   --topbar-h: 60px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --halftone-cell: 6px;

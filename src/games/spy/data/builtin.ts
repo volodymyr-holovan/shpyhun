@@ -1,10 +1,13 @@
 import { t, type TextKey } from '../../../core/i18n';
+import type { Difficulty } from '../logic/modules';
 
 export interface BuiltinModule {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly tag: string;
+  /** 1 easy, 2 medium, 3 hard (validated by scripts/check-content.mjs). */
+  readonly difficulty: Difficulty;
   readonly locations: readonly string[];
 }
 
