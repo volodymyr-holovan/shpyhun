@@ -44,7 +44,7 @@ export function RolesScreen({ focus }: { focus?: string }) {
   }, [focus]);
 
   return (
-    <Screen name="mafia-roles" game="mafia">
+    <Screen name="mafia-roles" game="mafia" dark>
       <TopBar title={t('mafia.home.linkRoles')} />
       <div class="mi-gallery-wrap">
         <ul class="mi-gallery">

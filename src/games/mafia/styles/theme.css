@@ -1,7 +1,6 @@
 /*
  * «Місто після опівночі»: Mafia's look. Night: cream type on wet-asphalt stock, sodium-lamp
- * light, ONE act colour — blood red. Day (light theme, outside the game): «Ранкова газета»,
- * black ink on newsprint. Playfair Display for names and titles, Geologica for small text.
+ * light, ONE act colour — blood red. Always night, in both phone themes. Playfair Display for names and titles, Geologica for small text.
  *
  * Every rule is scoped to :root.game-mafia (set by <Screen game="mafia">), so sheets and
  * dialogs rendered outside <main> wear the look too, and Spy is never touched.
@@ -51,28 +50,7 @@
   color-scheme: dark;
 }
 
-/* DAY: «Ранкова газета», only outside the game. */
-:root.game-mafia[data-theme='light']:not(.stage-dark) {
-  --stock: #ebe6da;
-  --wall: #dcd5c4;
-  --lift: #e0d9c8;
-  --ink: #15130f;
-  --ink-half: #57524a;     /* 6.9:1 */
-  --hairline: #c4bcaa;
-  --redact: #cfc7b5;
-  --fluoro: #a81220;       /* 6.6:1 on newsprint: fills and text */
-  --fluoro-press: #870e1a;
-  --on-fluoro: #f8f3e8;
-  --focus: #15130f;
-  --scrim: rgba(21, 19, 15, 0.5);
-  --bg: #ebe6da;
-  --grain: none;
-  --sodium: #9a5f12;
-  --sodium-hi: #6d4208;
-  --brass: #7a5a2a;
-  --steel: #c9c2b2;
-  color-scheme: light;
-}
+/* No day theme: Mafia is always night, whatever the phone's theme (every Mafia screen is dark). */
 
 /* Core components in the Mafia voice: serif titles in sentence case, letter-spaced caps on buttons. */
 :root.game-mafia .btn {

@@ -47,7 +47,7 @@ function Section({ no, title, children }: { no: number; title: string; children:
 
 export function RulesScreen() {
   return (
-    <Screen name="mafia-rules" game="mafia">
+    <Screen name="mafia-rules" game="mafia" dark>
       <TopBar title={t('mafia.rules.title')} />
       <article class="mi-doc">
         <Section no={1} title={t('mafia.rules.howTitle')}>

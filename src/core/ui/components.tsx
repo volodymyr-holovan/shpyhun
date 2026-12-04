@@ -83,7 +83,8 @@ export function Screen({ name, children, dark, game }: { name: string; children:
     const meta = document.querySelector('meta[name="theme-color"]');
     const prev = meta?.getAttribute('content') ?? null;
     root.classList.add('stage-dark');
-    meta?.setAttribute('content', STAGE_COLOR);
+    // The game's own night colour when it has one (Mafia), else Spy's stage.
+    meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || STAGE_COLOR);
     return () => {
       root.classList.remove('stage-dark');
       const bg = getComputedStyle(root).getPropertyValue('--bg').trim();

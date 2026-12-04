@@ -6,10 +6,18 @@ import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
 import { Button, Dialog, HoldButton, Screen, Segmented, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, pickTextFile, saveFile } from '../platform/platform';
-import { resetTo } from '../ui/nav';
+import { resetTo, stack } from '../ui/nav';
+import { gameOf } from '../../games/registry';
 import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
 import { t, tn } from '../i18n';
+
+/** Opened from inside Mafia (always night), the settings wear its night too. */
+function openedFrom(): { game?: string; dark?: boolean } {
+  const st = stack.value;
+  const prev = st[st.length - 2];
+  return prev && gameOf(prev)?.id === 'mafia' ? { game: 'mafia', dark: true } : {};
+}
 
 export function SettingsScreen() {
   const st = settings.value;
@@ -36,7 +44,7 @@ export function SettingsScreen() {
   };
 
   return (
-    <Screen name="settings">
+    <Screen name="settings" {...openedFrom()}>
       <TopBar title={t('core.settings.title')} />
       <div class="settings">
         <section class="block">

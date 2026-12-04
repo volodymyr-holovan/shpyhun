@@ -135,7 +135,8 @@
   overflow: hidden;
   border-radius: 6px;
   background: #0b0f14;
-  box-shadow: 0 0 0 1px var(--brass), 0 18px 40px rgba(0, 0, 0, 0.5);
+  /* A ring, not a wide blurred shadow: cheap to paint on old phones' software rendering. */
+  box-shadow: 0 0 0 1px var(--brass);
   animation: mcard-in 200ms var(--ease);
 }
 @supports not (width: 1cqw) {
@@ -147,7 +148,7 @@
 @keyframes mcard-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(8px);
   }
 }
 .mcard__art {

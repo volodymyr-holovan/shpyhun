@@ -49,7 +49,7 @@ export function HomeScreen() {
   }
 
   return (
-    <Screen name="mafia-home" game="mafia">
+    <Screen name="mafia-home" game="mafia" dark>
       <div class={unfinished ? 'mhome mhome--resume' : 'mhome'}>
         <header class="mhome__poster">
           {artUrl('back') && <img class="mhome__art" src={artUrl('back')} alt="" decoding="async" />}

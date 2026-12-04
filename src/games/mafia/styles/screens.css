@@ -78,18 +78,6 @@
   letter-spacing: 0.005em;
   text-transform: uppercase;
 }
-/* The logo sits on the art, which is night in both themes: keep it cream until it reaches the stock. */
-/* By day the poster is a print pasted on newsprint: a hard edge, no fade into the paper. */
-:root.game-mafia[data-theme='light'] .mhome__poster::after {
-  background: linear-gradient(to bottom, rgba(11, 15, 20, 0) 40%, rgba(11, 15, 20, 0.88) 100%);
-}
-:root.game-mafia[data-theme='light'] .mhome__poster {
-  border-bottom: 3px double var(--brass);
-}
-:root.game-mafia[data-theme='light'] .mhome__logo {
-  color: #e9dfca;
-  bottom: 18px;
-}
 
 .mhome__links {
   display: flex;

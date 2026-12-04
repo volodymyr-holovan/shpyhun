@@ -472,8 +472,47 @@ async function keyboard() {
   await key('KEYCODE_BACK');
 }
 
+/** A long Mafia session with real touches: three full deals of 12, watching memory and crashes. */
+async function mafiaStress() {
+  adb('logcat', '-c');
+  await launch(true);
+  await key('KEYCODE_BACK'); // from Spy home back to the menu
+  await ev(() => {
+    localStorage.setItem('shpyhun.v1.mafia:setup', JSON.stringify({ useNames: false, count: 12, mafia: 0, roles: ['doctor', 'commissar', 'don', 'courtesan', 'maniac', 'cupid', 'bodyguard', 'kamikaze', 'sergeant', 'journalist'], host: 'host', voiceHost: true, timer: 0, rules: {} }));
+    location.reload();
+  });
+  await sleep(2500);
+  await connect();
+  for (let round = 0; round < 3; round++) {
+    await tap(L('.game-tile--mafia'));
+    await tap(text('Як минулого разу'));
+    for (let i = 0; i < 12; i++) {
+      await sleep(600);
+      await hold(L('.mg-deal .reveal-pad'), 500);
+      await sleep(900);
+      const ok = await count('.mcard:not(.mcard--cover)');
+      if (ok !== 1) {
+        check(`round ${round + 1}: card ${i + 1} opens`, false, `card=${ok}`);
+        break;
+      }
+      await tap(L('.pass.is-armed'));
+    }
+    const mem = adb('shell', 'dumpsys', 'meminfo', PKG).match(/TOTAL PSS:\s+([\d,]+)/)?.[1] ?? '?';
+    check(`round ${round + 1}: all 12 cards dealt`, await isVisible(text('Передайте телефон ведучому')), `pss=${mem}K`);
+    console.log(`  round ${round + 1} app PSS ${mem} K`);
+    await key('KEYCODE_BACK');
+    await tap(btn('Завершити гру'));
+    await key('KEYCODE_BACK');
+  }
+  const crash = adb('logcat', '-d', '-b', 'crash');
+  check('no crash in logcat', !crash.trim(), crash.slice(0, 300));
+  const renderer = adb('logcat', '-d').split(String.fromCharCode(10)).filter((l) => /renderer.*(crash|gone|killed)|lowmemorykiller|Out of memory|SIGSEGV/i.test(l)).slice(0, 5).join(' | ');
+  check('no WebView renderer crash or low-memory kill', !renderer, renderer);
+}
+
 try {
-  if (process.argv[2] === 'keyboard') await keyboard();
+  if (process.argv[2] === 'mafia-stress') await mafiaStress();
+  else if (process.argv[2] === 'keyboard') await keyboard();
   else if (process.argv[2] === 'tour') await tour(process.argv[3] ?? 'tour');
   else await run();
 } catch (e) {

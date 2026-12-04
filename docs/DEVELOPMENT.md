@@ -39,7 +39,15 @@ node scripts/android-smoke-release.mjs        # smoke test of the signed release
 node scripts/android-update-test.mjs <ver>    # an older signed build must update itself from GitHub
 ```
 
-Start the emulator with `$ANDROID_HOME/emulator/emulator -avd <name> -no-snapshot -no-audio -gpu swiftshader_indirect`. Simulate other displays on the same emulator with `adb shell wm size 1600x2560; adb shell wm density 320` (10" tablet) and `adb shell wm size reset; adb shell wm density reset` afterwards.
+Start the emulator with `scripts/android-emulator.sh` (in the background). It runs the software GPU without Vulkan, because the Vulkan path crashes the emulator on this machine, and keeps the emulator's temporary files on `EMU_TMP` (set in `android-env.local.sh`).
+
+Keep the AVD and its data off a nearly full system drive. An AVD whose `config.ini` says `disk.dataPartition.path = <temp>` writes its 6 GB data partition into the system temp folder. When that drive fills up mid-game, the emulator dies with exit code 139, typically while the app decodes the role-card images in the deal. The fix:
+
+- give the data partition a file next to the AVD (`disk.dataPartition.path = <avd dir>/userdata-qemu.img`);
+- put the AVDs on a roomy drive (`ANDROID_AVD_HOME`, and the `path=` in `~/.android/avd/<name>.ini`);
+- turn Vulkan off for every launch in `~/.android/advancedFeatures.ini` (`Vulkan = off`).
+
+`node scripts/android-e2e.mjs mafia-stress` deals three games of 12 with real touches and checks memory, logcat crashes and renderer kills. Simulate other displays on the same emulator with `adb shell wm size 1600x2560; adb shell wm density 320` (10" tablet) and `adb shell wm size reset; adb shell wm density reset` afterwards.
 
 Notes:
 - The emulator image is `userdebug`, so every WebView there is debuggable; release builds are not (`run-as` refuses them).

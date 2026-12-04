@@ -54,7 +54,7 @@ export function SetupScreen() {
   };
 
   return (
-    <Screen name="mafia-setup" game="mafia">
+    <Screen name="mafia-setup" game="mafia" dark>
       <TopBar title={t('mafia.setup.title')} />
       <div class="ms">
         <PlayersSection s={s} present={present} />
