@@ -3,5 +3,6 @@
  * (type-only, so the core never loads a game's code through this file).
  */
 import type { SpyRoute } from './spy/routes';
+import type { MafiaRoute } from './mafia/routes';
 
-export type GameRoute = SpyRoute;
+export type GameRoute = SpyRoute | MafiaRoute;

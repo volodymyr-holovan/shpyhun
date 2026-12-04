@@ -1,6 +1,13 @@
 # Shpyhun («Шпигун»)
 
-A pass-and-play party game for one phone. Everyone sees the same secret location except the spy, who has to blend in. The app deals the roles secretly, runs an optional timer and keeps your location sets; the game itself happens out loud.
+Party games for one phone, offline, in Ukrainian. The app opens on a game menu:
+
+- **«Шпигун»**: everyone sees the same secret location except the spy, who has to blend in.
+- **«Мафія»**: the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
+
+## «Шпигун»
+
+The app deals the roles secretly, runs an optional timer and keeps your location sets; the game itself happens out loud.
 
 - **Fastest start**: enter the number of players and deal. Names and the timer are optional.
 - **Two modes**: associations (one word each) and questions (players question each other).
@@ -64,3 +71,9 @@ Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS),
 ## License
 
 All rights reserved. The source is public for transparency and review; contact the owner for any other use.
+
+## Credits
+
+- **Mafia narrator**: generated locally with [VoiceStudio](https://github.com/debpalash/VoiceStudio) (k2-fsa OmniVoice, model weights **CC BY-NC**: the recordings may only be used non-commercially) from the voice «Mykyta» of the Ukrainian [OpenTTS-UK](https://huggingface.co/datasets/Yehor/opentts-uk) dataset (Apache-2.0). Details and the commands to re-make a line: [docs/research/mafia-voice.md](docs/research/mafia-voice.md).
+- **Mafia role cards**: drawn for this app in VectorCraft from generated SVG scenes ([docs/research/mafia-art.md](docs/research/mafia-art.md)).
+- **Fonts**: Sofia Sans Extra Condensed, Geologica, Handjet, Playfair Display (all SIL Open Font License).

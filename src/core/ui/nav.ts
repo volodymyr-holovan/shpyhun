@@ -2,7 +2,7 @@ import { signal, computed } from '@preact/signals';
 import type { GameRoute } from '../../games/routes';
 
 /** App-level screens (shared by every game). */
-export type CoreRoute = { name: 'settings' };
+export type CoreRoute = { name: 'menu' } | { name: 'settings' };
 
 /**
  * Every screen in the app. Game routes are namespaced `<gameId>/<screen>`
@@ -10,8 +10,8 @@ export type CoreRoute = { name: 'settings' };
  */
 export type Route = CoreRoute | GameRoute;
 
-/** The bottom of the stack: today the single game's home, later the game menu. */
-let root: Route = { name: 'spy/home' };
+/** The bottom of the stack: the game menu. */
+let root: Route = { name: 'menu' };
 
 export function setRootRoute(r: Route): void {
   root = r;

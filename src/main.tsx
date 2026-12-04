@@ -3,6 +3,7 @@ import './core/styles/fonts.css';
 import './core/styles/tokens.css';
 import './core/styles/base.css';
 import './core/styles/components.css';
+import './core/styles/menu.css';
 import { render } from 'preact';
 import { App } from './app';
 import { initNav, route, setBackGuard, setRootRoute } from './core/ui/nav';
@@ -28,8 +29,14 @@ async function start(): Promise<void> {
   render(<App />, document.getElementById('app')!);
   if (import.meta.env.DEV) {
     // Test hook for scripts/layout-sweep.mjs (dev server only): the app's own module instances.
-    const [nav, store, engine] = await Promise.all([import('./core/ui/nav'), import('./games/spy/state/store'), import('./games/spy/logic/engine')]);
-    (window as unknown as { __shpyhun: unknown }).__shpyhun = { nav, store, engine };
+    const [nav, store, engine, mstore, mengine] = await Promise.all([
+      import('./core/ui/nav'),
+      import('./games/spy/state/store'),
+      import('./games/spy/logic/engine'),
+      import('./games/mafia/state/store'),
+      import('./games/mafia/logic/engine'),
+    ]);
+    (window as unknown as { __shpyhun: unknown }).__shpyhun = { nav, store, engine, mstore, mengine };
   }
   requestPersistence();
   registerServiceWorker();

@@ -2,10 +2,12 @@ import { useEffect } from 'preact/hooks';
 import { route, goBack, stack, type Route } from './core/ui/nav';
 import { Toasts } from './core/ui/components';
 import { SettingsScreen } from './core/screens/Settings';
+import { MenuScreen } from './core/screens/Menu';
 import { gameOf } from './games/registry';
 
 /** App-level screens first, then the game the route belongs to. */
 function renderRoute(r: Route) {
+  if (r.name === 'menu') return <MenuScreen />;
   if (r.name === 'settings') return <SettingsScreen />;
   return gameOf(r)?.render(r) ?? null;
 }

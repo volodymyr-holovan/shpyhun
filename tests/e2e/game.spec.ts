@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearStorage, dealAll, holdAndRead, holdButton, passOn, setPlayers } from './helpers';
+import { clearStorage, dealAll, holdAndRead, holdButton, openSpy, passOn, setPlayers } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await clearStorage(page);
@@ -75,6 +75,8 @@ test('reload in the middle of the deal resumes on the hand-over screen, never on
   // Player 2 opens the card, then the page reloads with it open.
   await holdAndRead(page);
   await page.reload();
+  await expect(page.locator('.game-tile--spy')).toContainText('Незавершена гра');
+  await openSpy(page);
   await expect(page.getByText('Раунд не завершено')).toBeVisible();
   await expect(page.getByText('Роздача: 2/4')).toBeVisible();
   await page.getByRole('button', { name: 'Продовжити' }).click();
@@ -139,6 +141,7 @@ test('corrupted storage does not break the app', async ({ page }) => {
     localStorage.setItem('shpyhun.v1.game', JSON.stringify({ v: 1, players: ['a'], spies: [5] }));
   });
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Нова гра' })).toBeVisible();
   await expect(page.locator('.notice')).toContainText('не вдалося прочитати');
+  await openSpy(page);
+  await expect(page.getByRole('button', { name: 'Нова гра' })).toBeVisible();
 });

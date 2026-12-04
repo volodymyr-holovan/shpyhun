@@ -1,0 +1,438 @@
+/*
+ * «Мафія» setup: one scroll of quiet sections, each headed in Playfair with a brass rule.
+ * Rows sit on hairlines; no cards inside cards. Classes are prefixed ms-.
+ */
+
+.ms {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12px;
+}
+
+.ms-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px var(--pad) 8px;
+}
+.ms-sec:first-child {
+  padding-top: 18px;
+}
+
+/* Heading: «Мафія ─────────── aside». */
+.ms-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.ms-head__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 800 1.5rem/1.15 var(--face-display);
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+.ms-head::after,
+.ms-fold::after {
+  content: '';
+  order: 1;
+  flex: 1 1 24px;
+  min-width: 24px;
+  align-self: center;
+  border-bottom: var(--rule) solid var(--brass);
+  transform: translateY(2px);
+}
+.ms-head__aside {
+  order: 2;
+  flex: none;
+  color: var(--ink-half);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ms-note {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-half);
+}
+.ms-note--ink {
+  color: var(--ink);
+}
+
+/* Numbers in the Mafia voice. */
+.ms .stepper__value {
+  padding-top: 0;
+  font: 800 1.75rem/1 var(--face-display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ms-count .stepper {
+  grid-template-columns: 80px minmax(64px, 1fr) 80px;
+  height: 76px;
+}
+.ms-count .stepper__value {
+  font-size: 3rem;
+}
+.ms-count .stepper__btn .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.ms-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ms-line__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.ms-line .stepper {
+  flex: none;
+  grid-template-columns: 52px 64px 52px;
+}
+
+.ms-sec > .toggle {
+  border-top: var(--rule) solid var(--hairline);
+  margin-top: 2px;
+}
+
+.ms-result {
+  font: 700 1.25rem/1.25 var(--face-display);
+  font-variant-numeric: lining-nums;
+}
+
+/* ───────── Names ───────── */
+.ms-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ms-roster__add {
+  display: flex;
+  gap: 8px;
+}
+.ms-roster__add .icon-btn {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: var(--rule-bold) solid var(--ink);
+  border-radius: var(--cut);
+}
+.ms-people {
+  list-style: none;
+  counter-reset: seat;
+  border-top: var(--rule) solid var(--hairline);
+}
+.ms-person {
+  counter-increment: seat;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  border-bottom: var(--rule) solid var(--hairline);
+}
+.ms-person::before {
+  content: '№' counter(seat);
+  flex: none;
+  width: 34px;
+  font: 700 0.9375rem/1 var(--face-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink-half);
+}
+.ms-person__check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  cursor: pointer;
+}
+.ms-person__check input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ms-person__box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: var(--rule-bold) solid var(--ink-half);
+  border-radius: var(--cut);
+  color: transparent;
+}
+.ms-person__check input:checked + .ms-person__box {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--stock);
+}
+.ms-person__check input:focus-visible + .ms-person__box {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.ms-person__name {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 6px 0;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ms-person__input {
+  flex: 1;
+  min-width: 0;
+}
+.ms-person__tools {
+  display: flex;
+  flex: none;
+}
+.ms-person__tools .icon-btn {
+  width: var(--tap);
+  color: var(--ink-half);
+}
+.ms-person.is-off .ms-person__name {
+  color: var(--ink-half);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.ms-link {
+  align-self: flex-start;
+  min-height: var(--tap);
+  margin-top: -4px;
+  font: 700 0.875rem/1 var(--face-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-underline-offset: 5px;
+}
+
+/* ───────── Roles ───────── */
+.ms-roles {
+  list-style: none;
+  border-top: var(--rule) solid var(--hairline);
+}
+.ms-role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-bottom: var(--rule) solid var(--hairline);
+}
+.ms-role__main {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-areas:
+    'art name'
+    'art short'
+    'art why';
+  grid-template-rows: auto auto 1fr;
+  column-gap: 14px;
+  width: 100%;
+  padding: 12px 0 14px;
+  text-align: left;
+}
+.ms-role__main:active {
+  background: var(--lift);
+}
+.ms-role__art {
+  grid-area: art;
+  display: block;
+  width: 44px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--brass);
+  background: #0b0f14;
+  transition: filter 160ms var(--ease), opacity 160ms var(--ease);
+}
+.ms-role__name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font: 800 1.125rem/1.15 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.ms-role__short {
+  grid-area: short;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-half);
+}
+.ms-role__why {
+  grid-area: why;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--ink-half);
+}
+.ms-role__ctl {
+  padding-top: 12px;
+  padding-left: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 84px;
+  height: var(--tap);
+}
+.ms-role__always {
+  font: 700 0.75rem/1 var(--face-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-half);
+}
+.toggle.ms-role__switch {
+  min-height: var(--tap);
+  padding: 0;
+  gap: 0;
+}
+
+.ms-role.is-off .ms-role__art {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.ms-role.is-skipped .ms-role__art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.ms-role.is-skipped .ms-role__name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.ms-role.is-skipped .ms-role__why {
+  color: var(--ink);
+  text-decoration: underline wavy var(--fluoro);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+
+/* ───────── Variants (folded) ───────── */
+.ms-sec--variants {
+  padding-bottom: 12px;
+}
+.ms-fold {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+}
+.ms-fold {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding: 4px 0;
+}
+/* «змінено: 1» goes under the heading, so the heading never has to wrap. */
+.ms-fold .ms-head__aside {
+  order: 4;
+  flex-basis: 100%;
+  font-size: 0.875rem;
+}
+.ms-fold__chev {
+  order: 3;
+  flex: none;
+  color: var(--ink-half);
+  transition: transform 180ms var(--ease);
+}
+.ms-fold[aria-expanded='true'] .ms-fold__chev {
+  transform: rotate(180deg);
+}
+.ms-variants {
+  display: flex;
+  flex-direction: column;
+  margin-top: -4px;
+}
+.ms-variants .toggle + .toggle {
+  border-top: var(--rule) solid var(--hairline);
+}
+
+/* ───────── The role sheet ───────── */
+.ms-sheet {
+  display: grid;
+  gap: 16px;
+}
+.ms-sheet__art {
+  justify-self: center;
+  display: block;
+  width: min(100%, 300px, calc(44dvh * 2 / 3));
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--brass);
+  background: #0b0f14;
+}
+.ms-sheet__text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ms-sheet__team {
+  font: 700 0.8125rem/1 var(--face-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sodium);
+}
+.ms-sheet__full {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .ms-sheet {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .ms-sheet__art {
+    width: min(160px, calc((100dvh - 150px) * 2 / 3));
+  }
+}
+
+@media (max-width: 359px) {
+  .ms-role__main {
+    column-gap: 12px;
+  }
+  .ms-count .stepper {
+    grid-template-columns: 72px minmax(64px, 1fr) 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-fold__chev,
+  .ms-role__art {
+    transition: none;
+  }
+}
+
+/* A role without its drawing yet: an empty framed card, not a broken image. */
+.ms-role__art.is-blank,
+.ms-sheet__art.is-blank {
+  background: var(--steel);
+}
+
+@media (max-width: 359px) {
+  .ms .segmented__opt {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
+/* Someone not playing today takes no seat number. */
+.ms-person.is-off {
+  counter-increment: none;
+}
+.ms-person.is-off::before {
+  content: '';
+}

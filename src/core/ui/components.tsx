@@ -54,7 +54,27 @@ export function IconButton({ icon, label, class: cls, ...rest }: Omit<JSX.Button
 /** Night stock, used for the browser UI colour while a game screen is up (both themes). */
 const STAGE_COLOR = '#17130F';
 
-export function Screen({ name, children, dark }: { name: string; children: ComponentChildren; dark?: boolean }) {
+/**
+ * One screen. `dark`: a game screen on night stock in both themes. `game`: the game whose look
+ * the screen wears (its CSS scopes tokens under [data-game='<id>'] and :root.game-<id>, so the
+ * wall around the column and the browser bar follow).
+ */
+export function Screen({ name, children, dark, game }: { name: string; children: ComponentChildren; dark?: boolean; game?: string }) {
+  useLayoutEffect(() => {
+    if (!game) return;
+    const root = document.documentElement;
+    root.classList.add(`game-${game}`);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const sync = () => {
+      const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+      if (meta && bg) meta.setAttribute('content', bg);
+    };
+    sync();
+    return () => {
+      root.classList.remove(`game-${game}`);
+      sync();
+    };
+  }, [game]);
   // Game screens are always night stock: mark <html> so the wall around the column and the
   // browser bar go dark too (no :has() on the target browsers), and drop the grain layer.
   useLayoutEffect(() => {
@@ -71,7 +91,7 @@ export function Screen({ name, children, dark }: { name: string; children: Compo
     };
   }, [dark]);
   return (
-    <main class={`screen screen--${name}`} data-stage={dark ? 'dark' : undefined} tabIndex={-1}>
+    <main class={`screen screen--${name}`} data-stage={dark ? 'dark' : undefined} data-game={game} tabIndex={-1}>
       {children}
     </main>
   );
@@ -439,6 +459,7 @@ export function HoldButton({
   block,
   icon,
   hint = t('core.common.holdHint'),
+  quiet = false,
 }: {
   ms?: number;
   onDone: () => void;
@@ -447,6 +468,8 @@ export function HoldButton({
   block?: boolean;
   icon?: IconName;
   hint?: string;
+  /** No vibration when it fires (a phone lying on a table must not tell who confirmed). */
+  quiet?: boolean;
 }) {
   // The fill is a CSS transition (compositor-driven, smooth even when the page is busy);
   // a timer of the same length completes the action. Releasing early eases the fill back.
@@ -466,7 +489,7 @@ export function HoldButton({
     st.current.timer = setTimeout(() => {
       st.current.timer = null;
       st.current.active = false;
-      haptic(30);
+      if (!quiet) haptic(30);
       setHolding(false);
       onDone();
     }, ms);

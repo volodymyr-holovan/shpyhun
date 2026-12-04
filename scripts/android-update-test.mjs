@@ -91,7 +91,7 @@ check(`app updated ${before} → ${EXPECT}`, after === EXPECT, after);
 // The new version starts clean: no notice, no leftover APK.
 adb('shell', 'am', 'force-stop', PKG);
 execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
-await waitFor(/Нова гра/, 15000);
+await waitFor(/Шпигун. Усі/, 15000);
 await sleep(2500);
 check('no update notice after updating', !find(/Вийшла версія/));
 shot('5-after');

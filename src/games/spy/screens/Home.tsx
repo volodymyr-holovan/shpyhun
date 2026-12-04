@@ -1,12 +1,11 @@
 import { useState } from 'preact/hooks';
-import { game, setup, players, effectiveSpies, activeModules, activePool, startGame, endGame, GameError, storageIssue, timerSecondsFor } from '../state/store';
+import { game, setup, players, effectiveSpies, activeModules, activePool, startGame, endGame, GameError, timerSecondsFor } from '../state/store';
 import { timeLeft } from '../logic/engine';
 import { Button, Dialog, Screen, toast } from '../../../core/ui/components';
 import { Icon } from '../../../core/ui/icons';
-import { navigate } from '../../../core/ui/nav';
-import { updateReady, applyUpdate } from '../../../core/ui/sw-register';
+import { navigate, resetTo } from '../../../core/ui/nav';
+import { START_ROUTE } from '../../registry';
 import { t, tn } from '../../../core/i18n';
-import { UpdateNotice } from '../../../core/screens/UpdateCard';
 
 export function summaryLine(): string {
   const s = setup.value;
@@ -69,30 +68,6 @@ export function HomeScreen() {
           </h1>
         </header>
 
-        {updateReady.value && !unfinished && (
-          <div class="notice notice--update">
-            <p>{t('spy.home.updateAvailable')}</p>
-            <Button kind="secondary" onClick={applyUpdate}>
-              {t('spy.home.updateButton')}
-            </Button>
-          </div>
-        )}
-        {!unfinished && <UpdateNotice />}
-        {storageIssue.value !== 'none' && (
-          <div class="notice">
-            <p>
-              {storageIssue.value === 'unavailable'
-                ? t('spy.home.storageUnavailable')
-                : storageIssue.value === 'quota'
-                  ? t('spy.home.storageQuota')
-                  : t('spy.home.storageCorrupt')}
-            </p>
-            <button type="button" class="notice__close" aria-label={t('spy.home.close')} onClick={() => (storageIssue.value = 'none')}>
-              <Icon name="close" size={18} />
-            </button>
-          </div>
-        )}
-
         {unfinished && (
           <section class="resume" aria-label={t('spy.home.resumeLabel')}>
             <p class="resume__title">{t('spy.home.resumeTitle')}</p>
@@ -117,9 +92,9 @@ export function HomeScreen() {
             <Icon name="book" />
             <span>{t('spy.home.linkRules')}</span>
           </button>
-          <button type="button" class="home-link" onClick={() => navigate({ name: 'settings' })}>
-            <Icon name="gear" />
-            <span>{t('spy.home.linkSettings')}</span>
+          <button type="button" class="home-link" onClick={() => resetTo(START_ROUTE)}>
+            <Icon name="stack" />
+            <span>{t('spy.home.linkGames')}</span>
           </button>
         </nav>
 

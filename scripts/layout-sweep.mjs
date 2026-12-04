@@ -39,7 +39,7 @@ const VIEWPORTS = [
 ];
 
 /** Screens that must fit without vertical scrolling (the rest may scroll). */
-const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal']);
+const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card']);
 
 // In-page helpers reach the app's own modules through the dev server (same instances).
 // The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
@@ -47,8 +47,31 @@ const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round
 const nav = 'window.__shpyhun.nav';
 const store = 'window.__shpyhun.store';
 const engine = 'window.__shpyhun.engine';
+const mstore = 'window.__shpyhun.mstore';
+const mengine = 'window.__shpyhun.mengine';
+/** A Mafia game moved to a phase: deal all cards, then `steps` (JS over g, e = engine). */
+const mafiaAt = (steps, setup = "{useNames:false,count:9,mafia:0,roles:['doctor','commissar','don','courtesan','kamikaze'],host:'host',voiceHost:false}") =>
+  `(async()=>{const s=${mstore};const e=${mengine};s.endGame();s.patchSetup(${setup});s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}${steps};s.setGame(g);const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/game'})})()`;
 
 const STATES = [
+  { id: 'menu', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'menu'})})()`) },
+  { id: 'mafia-home', go: async (p) => p.evaluate(`(async()=>{const s=${mstore};s.endGame();const n=${nav};n.resetTo({name:'mafia/home'})})()`) },
+  {
+    id: 'mafia-home-resume',
+    go: async (p) => p.evaluate(`(async()=>{const s=${mstore};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'mafia/home'})})()`),
+    after: async (p) => p.evaluate(`(async()=>{const s=${mstore};s.endGame()})()`),
+  },
+  { id: 'mafia-setup', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/setup'})})()`) },
+  { id: 'mafia-rules', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/rules'})})()`) },
+  { id: 'mafia-roles', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/roles'})})()`) },
+  { id: 'mafia-deal', go: async (p) => p.evaluate(`(async()=>{const s=${mstore};s.endGame();s.patchSetup({useNames:false,count:9});s.startGame();const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/game'})})()`) },
+  { id: 'mafia-card', go: async (p) => { await p.evaluate(`(async()=>{const s=${mstore};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/game'})})()`); await holdPad(p); }, release: true },
+  { id: 'mafia-handoff', go: async (p) => p.evaluate(mafiaAt('')) },
+  { id: 'mafia-day', go: async (p) => p.evaluate(mafiaAt('g=e.startFirst(g)')) },
+  { id: 'mafia-night', go: async (p) => p.evaluate(mafiaAt('g=e.startNight(e.startFirst(g))')) },
+  { id: 'mafia-morning', go: async (p) => p.evaluate(mafiaAt("g=e.startNight(e.startFirst(g));g={...g,players:g.players.map((x,i)=>i<2?{...x,alive:false,out:{at:1,day:false,cause:'mafia'}}:x)};g={...g,phase:'morning',report:'dawn',dead:[0,1]}")) },
+  { id: 'mafia-vote', go: async (p) => p.evaluate(mafiaAt('g=e.startVote(e.startFirst(g),[0,1,2])')) },
+  { id: 'mafia-end', go: async (p) => p.evaluate(mafiaAt("g={...e.startFirst(g),phase:'end',winner:'town'}")) },
   { id: 'home', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/home'})})()`) },
   {
     id: 'home-resume',
@@ -122,6 +145,9 @@ function audit([mustFit, ins]) {
   const visible = (e) => {
     const r = e.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
+    // The body of a closed <details> keeps a layout box in Chromium (content-visibility: hidden).
+    const closed = e.closest('details:not([open])');
+    if (closed && !e.closest('summary')) return false;
     const st = getComputedStyle(e);
     return st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05;
   };

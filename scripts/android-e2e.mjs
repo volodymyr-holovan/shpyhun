@@ -202,6 +202,8 @@ async function launch(clear = false) {
   launcher();
   await sleep(2500);
   await connect();
+  // The app opens on the game menu; this suite covers Spy.
+  if (await isVisible(L('.game-tile--spy'), 4000)) await tap(L('.game-tile--spy'));
 }
 
 async function toast(sub, timeout = 4000) {
@@ -295,16 +297,21 @@ async function run() {
   check('FLAG_SECURE off outside the game', secureFlag() === false, String(secureFlag()));
   await screenshot('06-home-resume');
 
-  // Home + back → background.
+  // Spy home + back → the game menu; back again → background.
   await key('KEYCODE_BACK');
-  check('back on home sends the app to the background', !resumedActivity().includes(PKG), resumedActivity().slice(0, 120));
+  check('back on Spy home returns to the game menu', await isVisible(L('.game-tile--mafia')));
+  await key('KEYCODE_BACK');
+  check('back on the menu sends the app to the background', !resumedActivity().includes(PKG), resumedActivity().slice(0, 120));
   launcher();
   await sleep(1500);
   await connect();
-  check('reopening after back keeps state', await isVisible(text('Продовжити')));
+  check('reopening after back keeps state', await isVisible(L('.game-tile--spy')));
+  await tap(L('.game-tile--spy'));
+  check('the unfinished game is still offered', await isVisible(text('Продовжити')));
 
-  // Settings: theme toggle + backup through the system "save as".
-  await tap(text('Налаштування'));
+  // Settings (on the game menu): theme toggle + backup through the system "save as".
+  await key('KEYCODE_BACK');
+  await tap(L('.menu__settings'));
   check('settings open', await isVisible(text('Резервна копія')));
   await tap(btn('Зберегти копію'));
   await sleep(2500);
@@ -347,7 +354,8 @@ async function run() {
   check('2 MB file saves without crashing', big === 'saved', String(big));
 
   await key('KEYCODE_BACK');
-  check('back from settings → home', await isVisible(text('Нова гра')));
+  check('back from settings → the game menu', await isVisible(L('.game-tile--spy')));
+  await tap(L('.game-tile--spy'));
 
   // Library: export a module via the share sheet and the clipboard.
   await tap(text('Модулі'));
@@ -366,8 +374,45 @@ async function run() {
   adb('shell', 'settings', 'put', 'system', 'user_rotation', '0');
   await sleep(1500);
 
+  await mafia();
+
   const errors = await ev(() => (window.__errs ?? []).join(' | ')).catch(() => '');
   check('no page errors recorded', !errors, errors);
+}
+
+/** «Мафія» on the device: the menu, a quick deal with a real finger, secrecy, the narrator's audio. */
+async function mafia() {
+  adb('shell', 'am', 'force-stop', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+  check('the game menu lists Mafia', await isVisible(L('.game-tile--mafia')));
+  await tap(L('.game-tile--mafia'));
+  check('Mafia home opens', await isVisible(text('Як минулого разу')));
+  await screenshot('20-mafia-home');
+  await tap(text('Як минулого разу'));
+  check('the Mafia deal opens', await isVisible(L('.mg-deal .reveal-pad')));
+  await sleep(600);
+  check('FLAG_SECURE on during the Mafia game', secureFlag() === true, String(secureFlag()));
+  const lift = hold(L('.mg-deal .reveal-pad'), 1300);
+  await sleep(900);
+  const card = await count('.mcard:not(.mcard--cover)');
+  await cdpShot('21-mafia-card');
+  await lift;
+  await sleep(500);
+  check('holding shows the Mafia role card', card === 1, `card=${card}`);
+  const art = await ev(() => {
+    const img = document.querySelector('.mcard:not(.mcard--cover) .mcard__art');
+    return img ? img.complete && img.naturalWidth > 0 : false;
+  });
+  check('the role art is loaded', art === true, String(art));
+  // The narrator: a bundled line plays in the WebView (after a tap, as on a real phone).
+  const audio = await ev(() => new Audio().canPlayType('audio/mp4; codecs="mp4a.40.2"')).catch((e) => 'error: ' + e.message);
+  check('the WebView can play the narrator (AAC in MP4)', audio === 'probably' || audio === 'maybe', String(audio));
+  await key('KEYCODE_BACK');
+  check('back during the Mafia deal asks first', await isVisible(text('Вийти з гри?')));
+  await tap(btn('Завершити гру'));
+  check('ending the game returns to Mafia home', await isVisible(text('Нова гра')));
 }
 
 /** Screenshots of the main screens in the current display configuration (no assertions). */

@@ -54,13 +54,18 @@ adb('shell', 'am', 'force-stop', PKG);
 adb('shell', 'pm', 'clear', PKG);
 adb('logcat', '-c');
 execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
-let home = null;
-for (let t = 0; t < 20 && !home; t++) {
+let menu = null;
+for (let t = 0; t < 20 && !menu; t++) {
   await sleep(500);
-  home = find('Нова гра');
+  menu = find('Шпигун. Усі');
 }
+shot('0-menu');
+check('release app starts on the game menu', !!menu);
+await tapText('Шпигун. Усі');
+await sleep(800);
+const home = find('Нова гра');
 shot('1-home');
-check('release app starts and shows home', !!home);
+check('the Spy poster opens Spy home', !!home);
 // (Emulator images are userdebug and open every WebView to DevTools, so check the app flag instead.)
 let runAs = '';
 try {
@@ -96,6 +101,8 @@ await tapText('Вийти з гри');
 await sleep(600);
 check('leaving the game returns home', !!find('Нова гра'));
 
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+await sleep(800);
 await tapText('Налаштування');
 await tapText('Зберегти копію');
 await sleep(2000);
@@ -108,9 +115,10 @@ check('cancelling the dialog returns to the app', front());
 
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 await sleep(800);
+check('back from settings returns to the game menu', !!find('Мафія. Місто'));
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 await sleep(1200);
-check('back on home sends the app to the background', !front());
+check('back on the menu sends the app to the background', !front());
 
 const crash = adb('logcat', '-d', '-b', 'crash');
 check('no crash in logcat', !crash.includes(PKG), crash.slice(0, 200));

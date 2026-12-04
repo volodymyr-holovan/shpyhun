@@ -1,0 +1,95 @@
+/*
+ * «Місто після опівночі»: Mafia's look. Night: cream type on wet-asphalt stock, sodium-lamp
+ * light, ONE act colour — blood red. Day (light theme, outside the game): «Ранкова газета»,
+ * black ink on newsprint. Playfair Display for names and titles, Geologica for small text.
+ *
+ * Every rule is scoped to :root.game-mafia (set by <Screen game="mafia">), so sheets and
+ * dialogs rendered outside <main> wear the look too, and Spy is never touched.
+ */
+
+@font-face {
+  font-family: 'Playfair Mafia';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: block;
+  src: url('../assets/fonts/playfair-cyr.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+2116;
+}
+@font-face {
+  font-family: 'Playfair Mafia';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: block;
+  src: url('../assets/fonts/playfair-lat.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2192, U+2212, U+2265;
+}
+
+/* NIGHT (dark theme, and every game screen in both themes). */
+:root.game-mafia,
+:root.game-mafia[data-theme='dark'],
+:root.game-mafia.stage-dark,
+:root.game-mafia [data-stage='dark'] {
+  --face-display: 'Playfair Mafia', 'Georgia', 'Times New Roman', serif;
+  --stock: #0b0f14;
+  --wall: #06080b;
+  --lift: #161d26;
+  --ink: #e9dfca;
+  --ink-half: #9aa3ad;     /* 7.4:1 on stock */
+  --hairline: #27313c;
+  --redact: #1b232c;
+  --fluoro: #c8202f;       /* the act colour: blood red, 3.4:1 on the stock */
+  --fluoro-press: #a51826;
+  --on-fluoro: #f6eedf;    /* 4.6:1 on the red */
+  --focus: #e39a3a;
+  --scrim: rgba(3, 5, 8, 0.78);
+  --bg: #0b0f14;
+  --grain: none;
+  --sodium: #e39a3a;
+  --sodium-hi: #ffd596;
+  --brass: #8a6a3a;
+  --steel: #263443;
+  color-scheme: dark;
+}
+
+/* DAY: «Ранкова газета», only outside the game. */
+:root.game-mafia[data-theme='light']:not(.stage-dark) {
+  --stock: #ebe6da;
+  --wall: #dcd5c4;
+  --lift: #e0d9c8;
+  --ink: #15130f;
+  --ink-half: #57524a;     /* 6.9:1 */
+  --hairline: #c4bcaa;
+  --redact: #cfc7b5;
+  --fluoro: #a81220;       /* 6.6:1 on newsprint: fills and text */
+  --fluoro-press: #870e1a;
+  --on-fluoro: #f8f3e8;
+  --focus: #15130f;
+  --scrim: rgba(21, 19, 15, 0.5);
+  --bg: #ebe6da;
+  --grain: none;
+  --sodium: #9a5f12;
+  --sodium-hi: #6d4208;
+  --brass: #7a5a2a;
+  --steel: #c9c2b2;
+  color-scheme: light;
+}
+
+/* Core components in the Mafia voice: serif titles in sentence case, letter-spaced caps on buttons. */
+:root.game-mafia .btn {
+  font: 700 1.0625rem/1 var(--face-display);
+  letter-spacing: 0.09em;
+}
+:root.game-mafia .btn--lg {
+  font-size: 1.1875rem;
+}
+:root.game-mafia .topbar__title,
+:root.game-mafia .sheet__title,
+:root.game-mafia .dialog__title,
+:root.game-mafia .empty__title {
+  font: 800 1.75rem/1.1 var(--face-display);
+  text-transform: none;
+  letter-spacing: -0.005em;
+}
+:root.game-mafia .topbar {
+  border-bottom: var(--rule) solid var(--brass);
+}

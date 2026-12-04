@@ -1,0 +1,77 @@
+/*
+ * The game menu: one poster per game on the wall. Each game styles its own poster content
+ * (.game-tile--<id> in the game's CSS); this file only lays the posters out.
+ */
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  padding: calc(4px + var(--safe-t)) var(--pad) calc(16px + var(--safe-b));
+}
+.menu__top {
+  display: flex;
+  justify-content: flex-end;
+  min-height: var(--tap);
+  margin-right: -12px;
+}
+.menu__notices:empty {
+  display: none;
+}
+.menu__notices {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.menu__games {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+}
+
+.game-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  overflow: hidden;
+  border-radius: var(--cut);
+  text-align: left;
+  transition: transform 160ms var(--ease);
+}
+.game-tile:active {
+  transform: scale(0.985);
+}
+.game-tile__art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.game-tile__meta {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font: 600 0.9375rem/1.2 var(--face-text);
+}
+.game-tile__unfinished {
+  padding: 3px 8px 4px;
+  border: var(--rule) solid currentColor;
+  border-radius: var(--cut);
+  font-size: 0.8125rem;
+}
+
+/* Side by side when there is width to spare. */
+@media (orientation: landscape) and (min-width: 560px), (min-width: 900px) {
+  .menu__games {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+}

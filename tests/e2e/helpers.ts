@@ -38,6 +38,13 @@ export async function clearStorage(page: Page): Promise<void> {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await openSpy(page);
+}
+
+/** From the game menu (the start screen) into Spy's home. */
+export async function openSpy(page: Page): Promise<void> {
+  await page.locator('.game-tile--spy').click();
+  await expect(page.locator('.screen--home')).toBeVisible();
 }
 
 /** Set the player count on the setup screen via the stepper. */

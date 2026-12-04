@@ -1,0 +1,237 @@
+/* «Мафія»: the poster on the game menu, the home screen, and shared bits of the outer screens. */
+
+/* ───────── The poster on the game menu (always night: it is an illustration) ───────── */
+.game-tile--mafia {
+  background: #0b0f14;
+  color: #e9dfca;
+  box-shadow: inset 0 0 0 1px #8a6a3a;
+}
+.mafia-tile {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.mafia-tile__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+.mafia-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(11, 15, 20, 0) 40%, rgba(11, 15, 20, 0.92) 100%);
+}
+.mafia-tile__name {
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  bottom: 40px;
+  font: 900 clamp(44px, min(11vh, 15vw), 104px) / 0.9 'Playfair Mafia', Georgia, serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.game-tile--mafia .game-tile__meta {
+  z-index: 1;
+}
+
+/* ───────── Home ───────── */
+.mhome {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  padding: 0 var(--pad) calc(16px + var(--safe-b));
+}
+.mhome__poster {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 34dvh;
+  margin: 0 calc(-1 * var(--pad));
+  overflow: hidden;
+  background: #0b0f14;
+}
+.mhome__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.mhome__poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(11, 15, 20, 0) 45%, var(--stock) 100%);
+}
+.mhome__logo {
+  position: absolute;
+  z-index: 1;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 6px;
+  color: var(--ink);
+  font: 900 clamp(56px, 18vw, 128px) / 0.86 var(--face-display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+/* The logo sits on the art, which is night in both themes: keep it cream until it reaches the stock. */
+/* By day the poster is a print pasted on newsprint: a hard edge, no fade into the paper. */
+:root.game-mafia[data-theme='light'] .mhome__poster::after {
+  background: linear-gradient(to bottom, rgba(11, 15, 20, 0) 40%, rgba(11, 15, 20, 0.88) 100%);
+}
+:root.game-mafia[data-theme='light'] .mhome__poster {
+  border-bottom: 3px double var(--brass);
+}
+:root.game-mafia[data-theme='light'] .mhome__logo {
+  color: #e9dfca;
+  bottom: 18px;
+}
+
+.mhome__links {
+  display: flex;
+  align-items: center;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  padding: 12px 0 4px;
+  border-top: var(--rule) solid var(--brass);
+  margin-top: 10px;
+}
+.mlink {
+  min-height: var(--tap);
+  font: 700 0.9375rem/1 var(--face-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.mlink--icon {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  margin-right: -12px;
+}
+@media (hover: hover) {
+  .mlink:hover {
+    color: var(--fluoro);
+  }
+}
+
+.mhome__main {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.mquick {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 48px 13px 16px;
+  border: var(--rule) solid var(--brass);
+  border-radius: var(--cut);
+  text-align: left;
+}
+.mquick:active {
+  background: var(--lift);
+}
+.mquick__label {
+  font: 700 1rem/1.1 var(--face-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mquick__summary {
+  color: var(--ink-half);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.mquick__icon {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fluoro);
+}
+
+.mresume {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: var(--rule) solid var(--brass);
+  border-radius: var(--cut);
+}
+.mresume__title {
+  font: 800 1.375rem/1.1 var(--face-display);
+}
+.mresume__state {
+  margin-top: 4px;
+  color: var(--ink-half);
+}
+.mresume__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Short screens: the poster yields first. */
+@media (max-height: 640px) {
+  .mhome__poster {
+    min-height: 26dvh;
+  }
+  .mhome__logo {
+    font-size: clamp(56px, 18vw, 96px);
+  }
+}
+/* Landscape: poster left, actions right. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .mhome {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto auto;
+    column-gap: 24px;
+  }
+  .mhome__poster {
+    grid-row: 1 / 4;
+    margin: 0 0 0 calc(-1 * var(--pad));
+    min-height: 0;
+  }
+  .mhome__links {
+    align-self: end;
+  }
+  .mhome__logo {
+    font-size: clamp(40px, 11vh, 56px);
+  }
+}
+
+/* An unfinished game: the poster gives way to the resume card. */
+.mhome--resume .mhome__poster {
+  min-height: calc(14dvh + var(--safe-t));
+}
+@media (max-height: 600px) {
+  .mhome--resume .mhome__logo {
+    font-size: 48px;
+  }
+  .mhome--resume .mresume__state {
+    display: none;
+  }
+}
+.mhome--resume .mresume {
+  padding: 12px 14px;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .mhome--resume .mresume {
+    margin-top: 0;
+    padding: 10px 12px;
+  }
+  .mhome--resume .mresume__actions {
+    margin-top: 8px;
+  }
+  .mhome--resume .mhome__links {
+    padding-top: 4px;
+  }
+  .mhome--resume .mhome__main {
+    display: none;
+  }
+}

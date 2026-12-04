@@ -8,7 +8,8 @@ import { GameScreen, gameBackGuard } from './screens/game/Game';
 import { RulesScreen } from './screens/Rules';
 import { LibraryScreen } from './screens/library/Library';
 import { ModuleScreen } from './screens/library/ModuleScreen';
-import { bootSpy, resetSpy } from './state/store';
+import { bootSpy, resetSpy, game } from './state/store';
+import { t } from '../../core/i18n';
 import './styles/screens.css';
 import './styles/game.css';
 import './styles/library.css';
@@ -18,6 +19,20 @@ export const spyGame: GameDefinition = {
   titleKey: 'spy.title',
   descriptionKey: 'spy.description',
   home: { name: 'spy/home' },
+  players: [3, 99],
+  tile: () => (
+    <span class="spy-tile">
+      <span class="spy-tile__logo">
+        <span>{t('spy.home.logoLine1')}</span>
+        <span>{t('spy.home.logoLine2')}</span>
+      </span>
+      <span class="spy-tile__snipe">{t('spy.home.snipe')}</span>
+    </span>
+  ),
+  hasUnfinished: () => {
+    const g = game.value;
+    return !!g && g.phase !== 'reveal';
+  },
   render(r) {
     switch (r.name) {
       case 'spy/home':

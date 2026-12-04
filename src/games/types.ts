@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Route } from '../core/ui/nav';
 import type { Reader } from '../core/state/data';
+import type { TextKey } from '../core/i18n';
 
 /**
  * Everything the app shell needs to know about one game. A new game is a folder
@@ -11,10 +12,16 @@ import type { Reader } from '../core/state/data';
 export interface GameDefinition {
   /** Stable id: route prefix (`<id>/…`) and storage-key prefix (`<id>:…`) for new games. */
   id: string;
-  /** i18n key of the game's name (for the future game menu). */
-  titleKey: string;
-  /** i18n key of a one-line description (for the future game menu). */
-  descriptionKey: string;
+  /** i18n key of the game's name. */
+  titleKey: TextKey;
+  /** i18n key of a one-line description (screen readers on the game menu). */
+  descriptionKey: TextKey;
+  /** Smallest and largest group the game supports (shown on the game menu). */
+  players: readonly [min: number, max: number];
+  /** The game's poster on the game menu, in the game's own look (inside a button). */
+  tile(): ComponentChildren;
+  /** True while a started game waits to be continued (marked on the menu). */
+  hasUnfinished(): boolean;
   /** The game's start screen. */
   home: Route;
   /** Render a route that belongs to this game, or null when it isn't one of its routes. */

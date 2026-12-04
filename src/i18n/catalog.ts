@@ -9,10 +9,11 @@
  */
 import { core } from '../core/i18n/uk';
 import { spy } from '../games/spy/i18n/uk';
+import { mafia } from '../games/mafia/i18n/uk';
 
 export const FALLBACK_LANGUAGE = 'uk';
 
-export const uk = { core, spy };
+export const uk = { core, spy, mafia };
 
 export type Catalog = typeof uk;
 

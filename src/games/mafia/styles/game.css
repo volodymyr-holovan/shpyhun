@@ -1,0 +1,564 @@
+/*
+ * «Мафія»: the game screen. Always night stock. The deal reuses the shared hold pad and pass
+ * button (core/ui/deal.tsx) in the Mafia voice; the night in «Телефон» mode is a black screen
+ * that only lights up for the woken player.
+ */
+
+.screen--mafia-game {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+}
+
+/* ───────── Top bar: the day, undo, the host's table, the menu ───────── */
+.mg-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: calc(2px + var(--safe-t)) var(--pad) 0;
+  border-bottom: var(--rule) solid var(--hairline);
+}
+.mg-bar__day {
+  flex: 1;
+  min-width: 0;
+  font: 800 1.25rem/1 var(--face-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mg-bar .btn {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+}
+
+/* ───────── Stages ───────── */
+.mg-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px var(--pad) calc(18px + var(--safe-b));
+}
+.mg-stage--center {
+  justify-content: center;
+}
+.mg-kicker {
+  color: var(--sodium);
+  font: 700 0.8125rem/1.2 var(--face-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mg-title {
+  font: 800 clamp(1.75rem, 8vw, 2.5rem)/1.05 var(--face-display);
+}
+.mg-lead {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.mg-note {
+  padding: 10px 12px;
+  border-left: var(--rule-bold) solid var(--brass);
+  color: var(--ink-half);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.mg-note--strong {
+  color: var(--ink);
+}
+.mg-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.mg-count {
+  font: 800 1.5rem/1 var(--face-display);
+}
+
+/* ───────── The deal ───────── */
+.mg-deal {
+  --deal-zone: clamp(116px, 19vh, 160px);
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  padding: var(--safe-t) var(--pad) 0;
+}
+.mg-deal__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-right: -12px;
+}
+.mg-deal__count {
+  color: var(--ink-half);
+  font: 700 1rem/1 var(--face-display);
+}
+.mg-deal__count b {
+  color: var(--ink);
+  font-size: 1.375rem;
+}
+.mg-deal__stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 4px 0 10px;
+}
+.mg-deal__card {
+  display: contents;
+}
+.mg-deal__controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  height: var(--deal-zone);
+  box-sizing: content-box;
+  padding-bottom: calc(18px + var(--safe-b));
+}
+.mg-deal--cover .reveal-pad {
+  height: 100%;
+}
+
+/* The card: 2:3, as large as the stage allows, art full-bleed, text over its dark foot. */
+.mcard {
+  position: relative;
+  width: min(100cqw, 66.6667cqh);
+  aspect-ratio: 2 / 3;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0b0f14;
+  box-shadow: 0 0 0 1px var(--brass), 0 18px 40px rgba(0, 0, 0, 0.5);
+  animation: mcard-in 200ms var(--ease);
+}
+@supports not (width: 1cqw) {
+  .mcard {
+    width: auto;
+    height: 100%;
+  }
+}
+@keyframes mcard-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+.mcard__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+.mcard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(7, 9, 13, 0) 48%, rgba(7, 9, 13, 0.82) 72%, rgba(7, 9, 13, 0.96) 100%);
+  pointer-events: none;
+}
+.mcard__text {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 4px;
+  padding: 0 clamp(12px, 5cqw, 22px) clamp(12px, 4cqw, 20px);
+  color: #e9dfca;
+}
+.mcard__who {
+  color: #e39a3a;
+  font: 700 clamp(0.75rem, 3.4cqw, 0.9375rem)/1.2 'Playfair Mafia', Georgia, serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.mcard__name {
+  font: 900 clamp(1.75rem, 11cqw, 3.25rem)/0.95 'Playfair Mafia', Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.mcard__short {
+  font-size: clamp(0.8125rem, 3.6cqw, 1rem);
+  line-height: 1.38;
+  color: #d8cfbd;
+}
+.mcard__known {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(138, 106, 58, 0.8);
+  font: 600 clamp(0.8125rem, 3.6cqw, 1rem)/1.35 var(--face-text);
+  overflow-wrap: anywhere;
+}
+.mcard--cover::after {
+  background: linear-gradient(to bottom, rgba(7, 9, 13, 0.35) 0%, rgba(7, 9, 13, 0.55) 45%, rgba(7, 9, 13, 0.94) 100%);
+}
+.mcard--cover .mcard__text {
+  top: 0;
+  align-content: end;
+}
+.mcard__lead {
+  color: #e39a3a;
+  font: 700 0.875rem/1.2 'Playfair Mafia', Georgia, serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mcard__holder {
+  font: 900 1rem/0.95 'Playfair Mafia', Georgia, serif;
+}
+.mcard__holder .fit {
+  font-family: 'Playfair Mafia', Georgia, serif;
+  font-weight: 900;
+}
+.mcard__hint {
+  color: #b9b1a1;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* The shared hold pad and pass button, in the Mafia voice. */
+:root.game-mafia .reveal-pad__word,
+:root.game-mafia .pass__word {
+  font-family: var(--face-display);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+:root.game-mafia .pass__word {
+  font-size: 1.75rem;
+}
+:root.game-mafia .reveal-pad__word {
+  font-size: clamp(1.75rem, 9vw, 2.5rem);
+  text-transform: uppercase;
+}
+:root.game-mafia .reveal-pad--strip .reveal-pad__word {
+  font: 700 1rem/1 var(--face-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ───────── The host's table ───────── */
+.mg-table {
+  display: grid;
+}
+.mg-table li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: var(--rule) solid var(--hairline);
+}
+.mg-table li.is-out {
+  opacity: 0.5;
+}
+.mg-table__art {
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.mg-table__name {
+  font-weight: 700;
+}
+.mg-table__role {
+  color: var(--ink-half);
+  font-size: 0.875rem;
+}
+
+/* ───────── The night ───────── */
+.mg-night--dark {
+  justify-content: center;
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  background: #000;
+}
+.mg-subtitle {
+  color: #6f7782;
+  font: 700 1.25rem/1.35 var(--face-display);
+  text-align: center;
+}
+.mg-subtitle--host {
+  color: var(--ink-half);
+  font-size: 1rem;
+  text-align: left;
+  min-height: 1.35em;
+}
+.mg-say {
+  padding: 12px 14px;
+  border: var(--rule) solid var(--brass);
+  border-radius: var(--cut);
+  font: 700 1.375rem/1.3 var(--face-display);
+}
+.mg-window {
+  display: grid;
+  gap: 12px;
+}
+.mg-window__ask {
+  font: 800 1.75rem/1.1 var(--face-display);
+}
+.mg-answer {
+  align-self: center;
+  margin: auto 0;
+  font: 900 clamp(2.5rem, 13vw, 4.5rem)/1 var(--face-display);
+  text-align: center;
+}
+.mg-answer--host {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--sodium-hi);
+}
+.mg-hoststep {
+  display: grid;
+  gap: 6px;
+}
+.mg-hoststep__role {
+  font: 900 clamp(2rem, 10vw, 3rem)/1 var(--face-display);
+}
+.mg-hoststep__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-weight: 600;
+}
+.mg-hoststep__who .is-dead {
+  color: var(--ink-half);
+  text-decoration: line-through;
+}
+.mg-hoststep__note {
+  color: var(--ink-half);
+  font-size: 0.9375rem;
+}
+
+/* ───────── Picker ───────── */
+.mg-picker,
+.mg-window,
+.mg-lastword,
+.mg-kamikaze {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mg-stage > * {
+  min-width: 0;
+}
+.mg-picker {
+  display: grid;
+  gap: 12px;
+}
+.mg-picker__confirm .btn {
+  white-space: normal;
+}
+.mg-picker__list,
+.mg-deadlist,
+.mg-tally,
+.mg-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mg-picker__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(88px, 100%), 1fr));
+  gap: 8px;
+}
+.mg-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--cut);
+  color: var(--ink);
+  font: 700 1.0625rem/1.15 var(--face-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+.mg-pick.is-on {
+  border-color: var(--fluoro);
+  background: var(--fluoro);
+  color: var(--on-fluoro);
+}
+.mg-pick:disabled {
+  opacity: 0.35;
+}
+.mg-pick__tag {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mg-picker__hint {
+  color: var(--ink-half);
+  text-align: center;
+  min-height: 56px;
+  display: grid;
+  place-items: center;
+}
+
+/* ───────── The morning paper ───────── */
+.mg-paper {
+  padding-bottom: 12px;
+  border-bottom: 3px double var(--brass);
+}
+.mg-paper__kicker {
+  color: var(--sodium);
+  font: 700 0.8125rem/1.2 var(--face-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mg-paper__head {
+  margin-top: 6px;
+  font: 900 clamp(1.875rem, 9vw, 2.75rem)/1.02 var(--face-display);
+}
+.mg-deadlist {
+  display: grid;
+  gap: 10px;
+}
+.mg-dead {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+}
+.mg-dead__art {
+  grid-row: 1 / 3;
+  width: 48px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--brass);
+}
+.mg-dead__name {
+  font: 800 1.375rem/1.1 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.mg-dead__role {
+  color: var(--ink-half);
+}
+.mg-deadlist--all .mg-dead.is-out .mg-dead__name {
+  color: var(--ink-half);
+  text-decoration: line-through;
+}
+.mg-lastword,
+.mg-kamikaze {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+}
+
+/* ───────── Timer ───────── */
+.mg-timer {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.mg-timer__label {
+  font: 700 1.125rem/1.2 var(--face-display);
+}
+.mg-timer__time {
+  font: 900 clamp(3.5rem, 22vw, 6rem)/1 var(--face-display);
+  font-variant-numeric: tabular-nums;
+}
+.mg-timer.is-over .mg-timer__time {
+  color: var(--fluoro);
+}
+.mg-timer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ───────── Vote ───────── */
+.mg-vote__name {
+  font: 900 clamp(2.25rem, 12vw, 3.5rem)/1 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.mg-tally {
+  display: grid;
+}
+.mg-tally li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: var(--rule) solid var(--hairline);
+  font-size: 1.0625rem;
+}
+.mg-tally b {
+  font: 900 1.375rem/1 var(--face-display);
+}
+.mg-tally__nobody {
+  color: var(--ink-half);
+}
+
+/* Short phones: smaller numbers, the card keeps the room. */
+@media (max-height: 700px), (max-width: 359px) {
+  .mg-say {
+    font-size: 1.0625rem;
+  }
+  .mg-hoststep__role {
+    font-size: 1.875rem;
+  }
+}
+@media (max-height: 620px) {
+  .mg-stage {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .mg-timer__time {
+    font-size: 3.25rem;
+  }
+}
+/* Landscape: the deal puts the card beside the controls. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .mg-deal {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 40%);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .mg-deal__top {
+    grid-column: 1 / 3;
+  }
+  .mg-deal__controls {
+    height: auto;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcard {
+    animation: none;
+  }
+}
+
+/* «Далі: «Мафія засинає.»» carries the line to say: it wraps rather than cuts. */
+.mg-next {
+  height: auto;
+  min-height: 56px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  white-space: normal;
+}
+.mg-next .btn__label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: left;
+  line-height: 1.2;
+}

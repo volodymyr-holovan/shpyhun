@@ -1,0 +1,13 @@
+/** The game menu and the app-wide notices shown on it. */
+export const menu = {
+  gamesLabel: 'Ігри',
+  settings: 'Налаштування',
+  unfinished: 'Незавершена гра',
+  playersRange: '{min}–{max} {noun}',
+  updateAvailable: 'Є нова версія застосунку.',
+  updateButton: 'Оновити',
+  storageUnavailable: 'Браузер не дозволяє зберігати дані: налаштування й модулі зникнуть після закриття.',
+  storageQuota: 'Пам’ять для даних заповнена. Збережіть резервну копію й видаліть кілька власних модулів.',
+  storageCorrupt: 'Частину збережених даних не вдалося прочитати — їх замінено стандартними.',
+  close: 'Закрити',
+};

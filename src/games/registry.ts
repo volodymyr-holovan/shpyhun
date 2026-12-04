@@ -1,15 +1,15 @@
 /**
- * Every game in the app. Today there is one, so the app opens straight into it;
- * with two or more, START_ROUTE becomes the game menu (docs/ADDING-A-GAME.md).
+ * Every game in the app, in menu order. The app opens on the game menu (core/screens/Menu.tsx).
  */
 import type { Route } from '../core/ui/nav';
 import type { GameDefinition } from './types';
 import { spyGame } from './spy';
+import { mafiaGame } from './mafia';
 
-export const GAMES: readonly GameDefinition[] = [spyGame];
+export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame];
 
 /** Where the app starts and where "home" leads. */
-export const START_ROUTE: Route = spyGame.home;
+export const START_ROUTE: Route = { name: 'menu' };
 
 /** The game a route belongs to (by its `<id>/` prefix). */
 export function gameOf(route: Route): GameDefinition | undefined {

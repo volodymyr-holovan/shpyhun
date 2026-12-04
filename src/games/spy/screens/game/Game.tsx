@@ -19,7 +19,8 @@ import {
 import { buildPool, sortUk, searchKey } from '../../logic/pool';
 import { Button, Dialog, HoldButton, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
 import { RoleCard, RoleCardCover, RevealPad, Redacted, useReveal, useSlab } from './RoleCard';
-import { lastLayerClosedAt, resetTo, route } from '../../../../core/ui/nav';
+import { resetTo, route } from '../../../../core/ui/nav';
+import { HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS, PassButton, keyboardUser } from '../../../../core/ui/deal';
 import { signal } from '@preact/signals';
 import { chime, haptic, primeAudio, useWakeLock } from '../../../../core/ui/device';
 import { locale, t, tn, type TextKey } from '../../../../core/i18n';
@@ -112,79 +113,6 @@ export function GameScreen() {
 
 /* ─────────────────────────── Deal ─────────────────────────── */
 
-/** Input is ignored this long after a hand-over, so a double tap cannot open the next card. */
-const HANDOVER_GUARD_MS = 450;
-/** The pass button arms this long after the card appears … */
-const PASS_MIN_VIEW_MS = 600;
-/** … and this long after the finger (or key) that opened it lifted. */
-const PASS_AFTER_RELEASE_MS = 200;
-/** A tap on the pass button: shorter than this and moving less than TAP_SLOP_PX (no resting thumb, no drag). */
-const TAP_MAX_MS = 700;
-const TAP_SLOP_PX = 12;
-
-/** Last input was a key: move focus to a button only for keyboard users. */
-let keyboardUser = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', () => (keyboardUser = true), true);
-  window.addEventListener('pointerdown', () => (keyboardUser = false), true);
-}
-
-/**
- * «ПЕРЕДАТИ»: hides the card and hands over. Disarmed (outline, aria-disabled) until `armAt`;
- * then a keyboard/screen-reader click or a clean tap that STARTED after arming passes. The finger
- * that held the pad can never trigger it by lifting, and neither can a resting thumb.
- */
-function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
-  const [armed, setArmed] = useState(false);
-  const ref = useRef<HTMLButtonElement>(null);
-  const down = useRef<{ id: number; t: number; x: number; y: number; moved: boolean } | null>(null);
-  useEffect(() => {
-    setArmed(false);
-    if (armAt === null) return;
-    const tm = setTimeout(() => {
-      setArmed(true);
-      if (keyboardUser) ref.current?.focus({ preventScroll: true });
-    }, Math.max(0, armAt - performance.now()));
-    return () => clearTimeout(tm);
-  }, [armAt]);
-  const ready = () => armed && performance.now() - lastLayerClosedAt() > HANDOVER_GUARD_MS;
-  return (
-    <button
-      ref={ref}
-      type="button"
-      class={['pass', armed && 'is-armed'].filter(Boolean).join(' ')}
-      aria-disabled={!armed}
-      aria-label={aria}
-      onPointerDown={(e) => {
-        down.current = ready() && e.isPrimary && e.button === 0 ? { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY, moved: false } : null;
-      }}
-      onPointerMove={(e) => {
-        const d = down.current;
-        if (d && e.pointerId === d.id && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP_PX) d.moved = true;
-      }}
-      onPointerCancel={() => (down.current = null)}
-      onKeyDown={(e) => {
-        // A held key repeats clicks: only the first press counts.
-        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-      }}
-      onClick={(e) => {
-        const d = down.current;
-        down.current = null;
-        if (!ready()) return;
-        // detail 0: keyboard or screen reader. Otherwise only a clean tap that began after arming.
-        if (e.detail !== 0 && (!d || d.moved || performance.now() - d.t > TAP_MAX_MS)) return;
-        onPass();
-      }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <span class="pass__word">{word}</span>
-      <span class="pass__sub" dir="auto">
-        {sub}
-      </span>
-    </button>
-  );
-}
-
 function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const i = g.dealIdx;
   const n = g.players.length;
@@ -213,7 +141,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   // and on a new player's pad when the deal moves on.
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!keyboardUser) return;
+    if (!keyboardUser()) return;
     if (r.shown) cardRef.current?.focus({ preventScroll: true });
     else (document.querySelector('.deal__controls .reveal-pad') as HTMLElement | null)?.focus({ preventScroll: true });
   }, [r.shown]);

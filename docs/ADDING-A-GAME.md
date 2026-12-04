@@ -61,14 +61,22 @@ Register it in `src/games/registry.ts` (`GAMES`) and import its CSS from its `in
 
 Add `src/games/<id>/i18n/uk/index.ts` exporting the namespace object (with `title` and `description`) and merge it in `src/i18n/catalog.ts`: `export const uk = { core, spy, alias };`. Use `t()` / `tn()` everywhere ([I18N.md](I18N.md)).
 
-## 6. The game menu (when there are two games)
+## 6. The game menu
 
-With a second game, the app needs the menu the first version deliberately leaves out:
+The app opens on the game menu (`core/screens/Menu.tsx`, core route `menu`). Each game draws its own
+poster there:
 
-1. Add a core route `{ name: 'menu' }` to `CoreRoute` in `core/ui/nav.ts` and a `core/screens/Menu.tsx` that lists `GAMES` (title, description, entry = `game.home`).
-2. Set `START_ROUTE = { name: 'menu' }` in the registry; render it in `app.tsx`.
-3. Remember the last game played (a `settings` field) if the menu should offer "continue".
-4. Make backups per game (today the backup file holds Spy's data; give each game a section).
+- `players: [min, max]` is shown under the poster;
+- `tile()` returns the poster content, inside the menu's button, in the game's own look;
+- `hasUnfinished()` marks the poster «Незавершена гра».
+
+Shared pieces a game should reuse rather than copy:
+
+- `core/state/roster.ts`: the people list (names typed once serve every game);
+- `core/ui/deal.tsx`: the secret deal (`useReveal`, `PassButton`, `RevealPad`, the guards);
+- `<Screen game="<id>">`: scopes the game's tokens under `:root.game-<id>` (see `games/mafia/styles/theme.css`).
+
+Backups still hold Spy's data only; give each game a section when it needs one.
 
 ## 7. Checklist
 

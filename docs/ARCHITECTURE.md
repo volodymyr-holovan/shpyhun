@@ -13,10 +13,10 @@ src/
     i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
     logic/            random (crypto RNG), text (cleaning, normalising user text)
     platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates)
-    screens/          app-level screens: Settings, update notice
-    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts
+    screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, roster.ts (the people list every game seats)
     styles/           tokens (colours, type), base, components, fonts
-    ui/               components, icons, nav (screen stack + back handling), theme, device (haptics, sound, wake lock), scale (tablets)
+    ui/               components, icons, nav (screen stack + back handling), theme, device (haptics, sound, wake lock), scale (tablets), deal (the shared secret deal: useReveal, PassButton, RevealPad)
     assets/           fonts (subset), grain textures
   games/
     types.ts          GameDefinition: what a game provides to the shell
@@ -31,6 +31,16 @@ src/
       styles/         screens, game, library
       content/uk/     built-in location modules (JSON)
       i18n/uk/        Ukrainian messages (namespace `spy`)
+    mafia/            «Мафія» (docs/concepts/06-mafia.md)
+      routes.ts       mafia/home, mafia/setup, mafia/roles, mafia/rules, mafia/game
+      logic/          roles (data), setup (mafia count, line-up), engine (pure game state: deal, night, dawn, vote, win), night (the narrated timeline)
+      state/store.ts  mafia:setup, mafia:game (parsed defensively), undo stack
+      screens/        Home, Setup, Roles, Rules, game/ (deal, hand-off, night, morning, day, vote, end)
+      voice.ts        the narrator: recorded lines, timing even without sound
+      art.ts          the role card illustrations (assets/cards/*.webp, drawn in VectorCraft)
+      assets/         cards/, voice/ (AAC lines), fonts/ (Playfair Display subset)
+      styles/         theme (tokens under :root.game-mafia), screens, setup, info, game
+      i18n/uk/        Ukrainian messages (namespace `mafia`): roles, voice lines, rules
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks
@@ -45,14 +55,14 @@ tests/                unit (Vitest), e2e (Playwright)
 
 `core/ui/nav.ts` keeps a stack of routes (`signal<Route[]>`). Browsers get one extra "trap" history entry while the user is deeper than the root, so the system back gesture is handled in-app; on Android the hardware back button calls `systemBack()` directly. Open sheets and dialogs register as **layers**, and back closes the top layer first. A game can install a **back guard** (for example "leave the round?").
 
-Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) have no prefix. The root route is `START_ROUTE` from the registry: today Spy's home, later the game menu.
+Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) have no prefix. The root route is `START_ROUTE` from the registry: the game menu (core route `menu`).
 
 ## State and storage
 
 - One async key/value backend (`localStorage` in browsers and the WebView). Keys are prefixed `shpyhun.v1.` in storage; code sees them without the prefix.
 - Storage is read **once** at boot (`bootApp`). The core boots `settings`; each game reads its own keys through a `Reader` that parses defensively and keeps unreadable values aside under `corrupt:*` keys instead of losing them.
 - Writes are debounced per key and flushed when the page is hidden (phones kill background apps without warning). The running game is written immediately.
-- Spy predates the multi-game layout, so its keys are unprefixed (`setup`, `roster`, `modules`, `mod:<id>`, `builtinPrefs`, `history`, `game`). **New games must prefix their keys `<gameId>:`.**
+- Spy predates the multi-game layout, so its keys are unprefixed (`setup`, `modules`, `mod:<id>`, `builtinPrefs`, `history`, `game`). `roster` (the people list) now belongs to the core and is shared by every game. **New games prefix their keys `<gameId>:`** (Mafia: `mafia:setup`, `mafia:game`).
 
 ## The Spy engine
 

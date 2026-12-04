@@ -14,7 +14,7 @@ from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "node_modules" / "@fontsource-variable"
-OUT = ROOT / "src" / "assets" / "fonts"
+OUT = ROOT / "src" / "core" / "assets" / "fonts"
 OUT.mkdir(parents=True, exist_ok=True)
 
 LATIN_MIN = list(range(0x20, 0x7F)) + [0xA0, 0xAB, 0xB7, 0xBB, 0xD7, 0x2013, 0x2014, 0x2018, 0x2019,
@@ -22,7 +22,7 @@ LATIN_MIN = list(range(0x20, 0x7F)) + [0xA0, 0xAB, 0xB7, 0xBB, 0xD7, 0x2013, 0x2
 DIGITS = [ord(c) for c in "0123456789:/+ "]
 
 
-def build(src, out, axes, codepoints=None):
+def build(src, out, axes, codepoints=None, out_dir=OUT):
     font = TTFont(SRC / src, lazy=False)
     if codepoints is not None:
         opts = subset.Options()
@@ -35,8 +35,8 @@ def build(src, out, axes, codepoints=None):
         s.subset(font)
     font = instancer.instantiateVariableFont(font, axes)
     font.flavor = "woff2"
-    font.save(OUT / out)
-    print(f"{out:40s} {(OUT / out).stat().st_size:6d} B")
+    font.save(out_dir / out)
+    print(f"{out:40s} {(out_dir / out).stat().st_size:6d} B")
 
 
 build("sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2",
@@ -50,4 +50,12 @@ build("geologica/files/geologica-latin-full-normal.woff2",
 build("handjet/files/handjet-latin-full-normal.woff2",
       "handjet-digits.woff2", {"wght": (600, 750), "ELSH": 8, "ELGR": 1}, DIGITS)
 
-print("total", sum(p.stat().st_size for p in OUT.glob("*.woff2")), "B")
+# Mafia's display face: Playfair Display, roman only, the heavy end of the axis.
+MAFIA = ROOT / "src" / "games" / "mafia" / "assets" / "fonts"
+MAFIA.mkdir(parents=True, exist_ok=True)
+build("playfair-display/files/playfair-display-cyrillic-wght-normal.woff2",
+      "playfair-cyr.woff2", {"wght": (600, 900)}, out_dir=MAFIA)
+build("playfair-display/files/playfair-display-latin-wght-normal.woff2",
+      "playfair-lat.woff2", {"wght": (600, 900)}, LATIN_MIN, out_dir=MAFIA)
+
+print("total", sum(p.stat().st_size for d in (OUT, MAFIA) for p in d.glob("*.woff2")), "B")

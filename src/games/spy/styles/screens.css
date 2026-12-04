@@ -824,3 +824,38 @@
     padding-left: 10px;
   }
 }
+
+/* ───────── The poster on the game menu ───────── */
+.game-tile--spy {
+  background: var(--stock);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 var(--rule) var(--hairline);
+}
+.spy-tile {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.spy-tile__logo {
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  display: block;
+  font: 1000 clamp(64px, 17vh, 150px) / 0.745 var(--face-poster);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+.spy-tile__logo span {
+  display: block;
+}
+.spy-tile__snipe {
+  position: absolute;
+  right: -30px;
+  top: calc(10px + clamp(64px, 17vh, 150px) * 1.05);
+  padding: 8px 46px 8px 18px;
+  background: var(--fluoro);
+  color: var(--on-fluoro);
+  font: 900 1.25rem/1 var(--face-poster);
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+}
