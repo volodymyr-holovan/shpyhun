@@ -1,0 +1,747 @@
+# Concept 07: online play
+
+Status: v2, revised after an independent review (December 2026). Nothing here is built yet. §15 lists what the review changed.
+
+Online play gives every player their own phone: each person sees their own role, votes and makes their night moves on their own screen. People still talk on their own channel (Discord, a call, or the same room). Offline one-phone play stays exactly as it is.
+
+## 1. Goals and non-goals
+
+**Goals**
+
+- Play «Шпигун» and «Мафія» over the internet, one phone per player, with no server of our own.
+- A room is created by one device and joined with a short numeric code. The start stays fast: name is optional, the code is the only input.
+- The creator's device holds the game (**host**). Bad mobile internet is the normal case: short drops never move the host; a long absence or leaving does.
+- Rights (**admin**) are separate from the network role (**host**) and can be handed over.
+- Everything sent is end-to-end encrypted with a key that only admitted players hold.
+- Offline code paths are untouched. Online is an opt-in mode and is loaded lazily.
+
+**Non-goals (v1)**
+
+- Voice, chat, video, reactions. Players talk elsewhere.
+- Bluetooth, local hotspot, LAN discovery.
+- Cheat resistance against a player with dev tools (accepted by the owner).
+- Accounts, matchmaking, public rooms, rooms that outlive the session.
+- Spectators, and joining a Mafia game in progress.
+
+## 2. Transport: an encrypted message bus over Nostr relays
+
+### 2.1 Decision
+
+The game runs over **Nostr relays used as a small encrypted publish/subscribe bus**. There is no WebRTC in v1.
+
+- Every device opens WebSockets to the same 3 relays (§2.4).
+- It publishes signed, **ephemeral** events. Kinds 20000–29999 are forwarded but "not expected to be stored by relays" ([NIP-01](https://raw.githubusercontent.com/nostr-protocol/nips/master/01.md)). Each event is tagged with a hashed room topic.
+- The content is AES-GCM ciphertext. Relays see opaque bytes, a random-looking topic, a per-room public key, timing, size and the device's IP address.
+
+[Trystero](https://github.com/dmotz/trystero), the best-known serverless WebRTC library, uses the same relays and the same ephemeral kinds to carry encrypted WebRTC offers:
+
+- topics map to kinds 20000–29999 with an `x` tag ([protocol.ts](https://raw.githubusercontent.com/dmotz/trystero/main/packages/nostr/src/protocol.ts));
+- the default list has about 30 relays, 5 used at a time ([index.ts](https://raw.githubusercontent.com/dmotz/trystero/main/packages/nostr/src/index.ts)).
+
+NIP-46 remote signers use relays in the same way, for encrypted request/response traffic. We carry the game messages themselves instead of WebRTC offers.
+
+**Public relays are not free of limits.**
+
+- damus' policy plugin noteguard rate-limits writes per IP (its example: 8 posts/min) and caps events delivered per connection (example: 5,000) ([noteguard](https://github.com/damus-io/noteguard)).
+- strfry, the most common relay, rejects ephemeral events whose `created_at` is more than 60 s old ([strfry.conf](https://raw.githubusercontent.com/hoytech/strfry/master/strfry.conf)).
+
+A whole party on one Wi-Fi, or behind one carrier NAT, shares an IP. The design therefore budgets writes carefully (§7.1). It only uses relays that pass a sustained one-IP probe (§2.4), and a **stage-0 spike is a go/no-go gate** before any product work (§14).
+
+### 2.2 Why not WebRTC (Trystero) for the data
+
+Our traffic is tiny: a few KB per state change, a few changes per minute. WebRTC would buy latency and bandwidth we do not need, at the cost of the reliability we do need.
+
+- **NAT traversal fails often without TURN.**
+  - Trystero's guide says roughly 10–15 % of connections cannot hole-punch, and names cellular CGNAT as a cause ([troubleshooting.md](https://raw.githubusercontent.com/dmotz/trystero/main/docs/troubleshooting.md)).
+  - Vendors report 15–25 % of sessions relayed ([discuss-webrtc](https://groups.google.com/g/discuss-webrtc/c/5d_EJwM6iJM), [Fora Soft](https://www.forasoft.com/learn/video-streaming/articles-streaming/turn-bandwidth-calculator)).
+  - With 8 phones in a star, at least one player failing becomes likely.
+- **No free TURN meets rule 1.**
+  - Cloudflare TURN has 1,000 GB/month free, but its credentials expire within 48 h and must be minted by a backend holding an API token ([Cloudflare TURN](https://developers.cloudflare.com/realtime/turn/), [FAQ](https://developers.cloudflare.com/realtime/turn/faq/)).
+  - Metered's Open Relay needs a sign-up and an API key, and gives 20 GB/month ([Open Relay](https://metered.ca/tools/openrelay/)).
+- **Phones drop WebRTC anyway.**
+  - Backgrounded web views stop timers and lose ICE freshness ([Mozilla bug 1810514](https://bugzilla.mozilla.org/show_bug.cgi?id=1810514), [discuss-webrtc](https://groups.google.com/g/discuss-webrtc/c/9yxjg86Ixng)).
+  - On iOS, once the app is suspended, all low-level networking stops ([Apple forums](https://developer.apple.com/forums/thread/813092)).
+  - Each return would need an ICE restart through the signaling relays. The relays are on the critical path either way, so a WebSocket reconnect plus a resync is simpler and as robust.
+- **Size.** Trystero with Nostr is about 46 KB brotli ([signaling.md](https://raw.githubusercontent.com/dmotz/trystero/main/docs/signaling.md)), and we would still have to write replication, election and resend ourselves.
+
+A WebRTC **direct lane** remains possible later under the same `Transport` interface (§9), for latency only.
+
+### 2.3 Other media considered
+
+| Medium | Verdict |
+|---|---|
+| **Nostr public relays** | **Chosen**, subject to the stage-0 gate. Open by design, many independent operators, ephemeral kinds not stored, plain WebSocket, no keys. |
+| MQTT public brokers | Rejected as primary. HiveMQ's is "for quick, temporary MQTT testing … not intended for private or production data" ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/)). Few operators; larger client (Trystero's MQTT build is about 122 KB). |
+| WebTorrent trackers | Carry only announce/offer messages; not a data bus. |
+| Firebase / Supabase | Need a project and a key embedded in the app, which can be revoked or abused (rule 1). |
+| IPFS pubsub | Not in Trystero's current strategies; unreliable in browsers. |
+| Owner's relay (TrueNAS or Cloudflare) | Optional fallback (§2.5); an owner decision. |
+
+### 2.4 Relays and the probe
+
+**Choosing the room's relays**
+
+- The app ships a curated list of about 8 relays (`src/core/net/relays.ts`).
+- A room uses the **top 3 by rendezvous hashing** (rank = `SHA-256(roomTopic ‖ url)`) among relays this device can reach. Every device computes the same ranking, so two app versions with slightly different lists still overlap.
+- The host's heartbeat names its relays, and members adopt that set.
+
+**Using them**
+
+- Snapshots and intents go to **all** room relays. Heartbeats go to **one** relay in rotation (§7.1).
+- Every device subscribes on all room relays and deduplicates by event id (LRU of 2,000 ids).
+- Relay feedback:
+  - on `OK false`, `NOTICE` or `CLOSED` with `rate-limited:`, back off that relay exponentially (1 s → 60 s) and use the next ranked one;
+  - on an `invalid:` reason that mentions `created_at`, show «Перевір час на телефоні» (§6.2).
+- Reconnect silently with jittered backoff (0.5 s → 15 s). Reconnect at once on app resume or the `online` event.
+
+**The probe: `scripts/relay-probe.mjs`**
+
+It runs before every release and weekly in CI. It **fails the job and reports**; it never commits list changes. A human edits the list. For each relay it checks:
+
+1. **NIP-11 limits** ([NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md)): it reads the `limitation` object and rejects relays with `auth_required`, `payment_required`, `restricted_writes` or `min_pow_difficulty > 0`, or with `max_message_length` / `max_content_length` below our maximum event. Our largest event is a 32 KB plaintext, which is ≈ 43 KB after base64 and JSON.
+2. **Forwarding.** It publishes our kind (§6.2) at the maximum size on one socket and receives it on another.
+3. **Sustained load from one IP.** For 10 minutes it writes about 100 events/min over 3+ sockets and checks that every one is forwarded, with no `rate-limited` replies.
+4. **Latency** p50 and p95, and a 10-minute idle hold.
+
+The kind is not in the [NIPs kinds table](https://raw.githubusercontent.com/nostr-protocol/nips/master/README.md). Check it against the [registry of kinds](https://github.com/nostr-protocol/registry-of-kinds) before shipping.
+
+### 2.5 Owner-run fallbacks (owner decision; neither is required)
+
+Both options speak the same small NIP-01 subset, so the client is unchanged: it is one more relay URL. It is added at **build time** (`NET_EXTRA_RELAYS`), always ranked first and listed in the CSP.
+
+| | A. Cloudflare Worker + Durable Object | B. TrueNAS relay |
+|---|---|---|
+| What | About 100 lines: one Durable Object per topic, using the WebSocket Hibernation API, implementing `EVENT`/`REQ`/`CLOSE` for our kind and `x` tag. Nothing stored. | Stock strfry ([strfry](https://github.com/hoytech/strfry)) or nostr-rs-relay ([image](https://hub.docker.com/r/scsibug/nostr-rs-relay)) as a TrueNAS SCALE custom app. No custom code. |
+| Cost / limits | Workers Free plan with SQLite-backed Durable Objects (since April 2025): 100,000 requests/day ([pricing](https://developers.cloudflare.com/durable-objects/platform/pricing), [limits](https://developers.cloudflare.com/durable-objects/platform/limits)). Incoming WebSocket messages bill at a 20:1 ratio (to verify for Free). One 16-player game is about 1 msg/s, a few hundred requests/h. | Free. Bound by home upload and uptime. |
+| Reach | Anycast, no home network involved, TLS included. | Needs a public `wss://`: port-forward plus a TLS proxy, or a Cloudflare Tunnel behind CGNAT. Home power and line are single points of failure. |
+| Needs | **The owner's Cloudflare account** (not embedded in the app; the Worker has no secrets). | The owner's server and maintenance. |
+| Ranking | **Preferred** if the owner accepts the account. | Second. |
+
+coturn is not needed while there is no WebRTC lane.
+
+## 3. Identity
+
+- **Device secret:** 32 random bytes, created on first online use and stored as `net:device`. It is never sent.
+- **Per-room key pair:** `sk = HMAC-SHA256(deviceSecret, "room" ‖ roomId)`, reduced to a valid secp256k1 scalar.
+  - The x-only public key is the player id (`pid`).
+  - The same device keeps its `pid` in a room, so a rejoin after a crash finds its seat.
+  - Relays cannot link a device across rooms.
+- **Signatures and keys.** Every event is signed with `sk` (Schnorr, `@noble/secp256k1`). The encrypted body repeats `pid`, and a mismatch is dropped. The same key gives ECDH for the room-key delivery (§4.1).
+- **Display name:** optional (`net:profile`), the roster's first name offered. Otherwise the host assigns «Гравець N» in join order. Names are cleaned with `core/logic/text`, capped at 24 characters and made unique.
+- **Reinstall or lost phone:** a new `pid`. The admin can give an offline seat to a new device («Віддати місце»); the seat keeps its role.
+
+## 4. Rooms
+
+### 4.1 Code, room key, admission
+
+**The code**
+
+- **12 digits**, shown as `4821-0937-5512` (≈ 40 bits).
+- Typed with `inputmode="numeric"`, because Ukrainian keyboards produce Cyrillic look-alikes for Latin letters. Pasted text is accepted and its digits extracted.
+- Read aloud or pasted into Discord. «Поділитися» uses the system share sheet. The code is never put in a URL query.
+
+**The code only finds the room and protects joining.**
+
+- `PBKDF2-SHA256(code, salt "shpyhun/join/v1", 100 000 iterations)` → HKDF → `topicJoin` and `kJoin`.
+- `hello` messages travel on `topicJoin`, encrypted with `kJoin`.
+- A fixed salt allows one precomputation against all rooms. That is acceptable because the code no longer protects the game itself. The work factor only slows scanning relays for join topics.
+
+**The room key carries the game.**
+
+- The creator generates a random 256-bit **room key** `K` with a generation number `kg`.
+- `topicRoom`, `topicInbox` and `kEnc` are derived from `K` by HKDF.
+- An admitted `pid` receives `K` in a `welcome` message encrypted to it. The scheme is NIP-44-style: secp256k1 ECDH between the host's and the joiner's per-room keys → HKDF → AES-256-GCM ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md) uses ChaCha20; we use AES-GCM because WebCrypto has it).
+- **Admission:**
+  - in the lobby, the host admits automatically;
+  - after a game starts, a new `pid` needs the admin's approval («Олег хоче приєднатися»);
+  - known `pid`s are re-admitted silently.
+- **Rekey on kick.** When a player is removed, the host creates `K′` (`kg+1`) and sends it in `welcome` to every remaining `pid`. Traffic moves to the new topics.
+  - A member who was offline during the rekey sends `hello` on `topicJoin` when back and receives the current key.
+  - Kicked `pid`s are listed in the room state and ignored.
+- **The kicked player still knows the code.** They can only ask to join again. In the lobby the admin can also tap «Новий код», which issues a new code; players already admitted are unaffected.
+
+### 4.2 Create, join, lobby
+
+1. **Create.** On a game's home: «Грати онлайн» → «Створити кімнату».
+   - The device generates the code and `K`, becomes host, admin and player 1, and opens the lobby.
+   - The room carries the game id; the game is fixed for the room's life.
+2. **Join.** «Приєднатися» on the game menu → the code.
+   - The device derives `topicJoin` and sends `hello`, repeated every 3 s for up to **30 s**, while showing «Шукаємо кімнату…».
+   - Failures are told apart:
+     - **No relay reachable** («Немає зв’язку з сервером кімнат», with «Ще раз»): no socket opened within 10 s.
+     - **No host answered** («Кімнату не знайдено. Перевір код.»): sockets were open, but no `welcome` arrived in 30 s.
+     - Also «Онови застосунок», «Кімната заповнена», «Гра вже йде» (Mafia), «Ти зайдеш у наступному раунді» (Spy), and waiting for the admin's approval.
+3. **Lobby.** It shows:
+   - the code (big; copy, share);
+   - players with status dots;
+   - the admin's mark;
+   - the game settings, which only the admin edits. This reuses the game's setup controls, minus the player count and names.
+
+   «Почати» is admin-only. A player offline for 5 min is removed from the lobby; they can rejoin.
+
+### 4.3 Player limits
+
+| | offline | online (v1) |
+|---|---|---|
+| Spy | 3–99 | **3–16** |
+| Mafia | 5–30 | **5–16** |
+
+Justification:
+
+- **Writes from one IP.** With 16 players behind one IP, the budget in §7.1 peaks at about 80 events/min per relay. That is the probe's 100/min line with a small margin. The stage-0 spike measures this; the cap moves only with measurements.
+- **Inbound load per device:** about 3 events/s worst case across 3 relays.
+- **The screen.** A vote list of 16 names already needs a two-column grid to fit 320 × 568 without scrolling.
+- **The table.** A 16-person voice call is the practical limit of the game itself.
+
+The limits are constants in each game's online adapter.
+
+## 5. Host and admin
+
+### 5.1 Host
+
+- **The host** is the network role: one device per **epoch**.
+  - It holds the authoritative state, applies intents through the game's pure engine, and publishes snapshots and heartbeats.
+  - It answers `hello`s and sends `welcome`s.
+  - It is visible only in the connection sheet («Гру тримає: Олег») and in the host-change notice.
+- **Who deals.** The **admin's device** runs `createGame` with its own module library and setup, exactly as offline, and sends the game as a `deal` intent. Spy's fairness history is room history in `RoomState` (§8.2). The host validates the game with the game's parser and installs it.
+
+### 5.2 Admin: a verifiable chain
+
+The admin has the rights: settings, start and end, kick, «Віддати місце», approve joins, «Передати права», «Зробити хостом». In Mafia the admin also has the hosting duties: start the night and the day, close nominations and votes, extend timers.
+
+- **Genesis.** The room state carries `adminChain`. Entry 0 names the creator's `pid`, signed by the creator.
+- **Transfer.** Each later entry `{n, to}` is signed by the key of the admin named in entry `n−1`.
+- **Checks.** Every device verifies the chain on every snapshot and rejects a snapshot with a broken chain. Admin-only intents are accepted only when signed by the chain's head, or by the acting admin (below).
+- **A host cannot assign admin rights.** It can only append entries signed by the admin.
+- **The creator keeps admin rights** across rejoins: admin is a `pid`, and the creator's device derives the same `pid`.
+
+### 5.3 Acting admin
+
+- **When.** The admin has not been heard for ≥ 120 s according to the host's presence table.
+- **Who.** A pure function of replicated state: the first online `pid` in `succ` (§7.2). The host cannot name someone else.
+- **Limits.** An acting admin cannot append to the chain (cannot transfer admin rights).
+- **Ends** as soon as the admin is heard again.
+
+### 5.4 The creator is host and admin, and their phone dies
+
+1. At 90 s + stagger, the first device in `succ` takes over as host (§7.3).
+2. The takeover itself shows that the old host, who is the admin, was silent for ≥ 90 s. The new host therefore computes the acting admin **at the moment of takeover** from the inherited presence; there is no extra 120 s wait.
+3. When the creator returns:
+   - their device is a player (no automatic host return);
+   - it is admin again at once (chain head);
+   - it can move the host back with «Зробити хостом».
+
+## 6. Replication and the message protocol
+
+### 6.1 State and intents
+
+- **One authoritative state** `RoomState = { room, game }`, versioned by `(epoch, rev)`.
+- **The host publishes the full state** (`snap`) after each change (coalesced over 150 ms). It never sends diffs.
+  - Typically ≤ 8 KB; hard cap 32 KB of plaintext.
+  - Any later snapshot replaces every earlier one.
+- **The full secret state goes to every member** (owner's rule 4), so any member can take over. The UI renders only the viewer's own secrets, and other players' roles never enter the DOM.
+- **Intents** (`ready`, `vote`, `pick`, `deal`, `kick`, …):
+  - each device numbers them `seq = 1, 2, 3…`;
+  - one is in flight at a time;
+  - resent at 3 s, then 5 s, then every 10 s.
+- **Idempotency.**
+  - The host applies an intent only if `seq === acks[pid] + 1`. It acks `seq ≤ acks[pid]` without reapplying.
+  - `acks` is replicated, so a new host inherits it.
+  - Out-of-phase intents are acked and change nothing.
+- **Durability across host changes.**
+  - A device **keeps every intent until a snapshot at the highest epoch it knows acks it**. An ack from an older epoch does not release it.
+  - If a newer-epoch snapshot shows `acks[pid]` lower than the old one did (the new host started from an older state), the device re-sends the intents above it, in order.
+  - `seq` and the unconfirmed intents are persisted in `net:session`. After a restart, the next `seq` is `max(local, snap.acks[pid]) + 1`.
+- **The host's own intents** go through the same queue.
+  - They are confirmed only when some **member's** heartbeat reports `rev ≥ n`, where `n` is the snapshot that applied them.
+  - A relay's `OK true` proves nothing for an ephemeral event: it may have been forwarded to nobody.
+  - Until confirmed, they stay pending, so a demoted host re-sends them.
+
+### 6.2 Envelope
+
+- **Kind:** one fixed ephemeral kind. `25913` is proposed; it is not in the NIPs table. Confirm it in the registry and forward-test it in the probe.
+- **Tags:** `[["x", topic]]`.
+- **Content:** base64 of `kg(1) ‖ iv(12) ‖ AES-GCM(kEnc, body, aad = topic ‖ pubkey)`. `hello` and `welcome` use `kJoin` and ECDH instead (§4.1).
+- **`created_at`:** the local clock plus the room-time offset once known (§6.3). strfry rejects ephemeral events more than 60 s old.
+- **Subscriptions:** `{kinds:[K], "#x":[topics]}` **without `since`**. Ephemeral events are not stored, so there is nothing old to filter, and a `since` would drop live events from phones whose clocks are behind.
+- **Clock errors:** an `OK false` whose reason mentions `created_at` (too old or too new) shows «Перевір час на телефоні» once, and the device retries with the corrected offset.
+- **Body:** JSON, ≤ 32 KB after decryption. It is parsed defensively: unknown fields dropped, sizes capped, invalid bodies discarded.
+
+```
+{ p: 1, t: <type>, from: <pid>, ep: <epoch>, … }
+```
+
+| type | from → topic | payload | when |
+|---|---|---|---|
+| `hello` | anyone → join | name, app version, `p`, last `(ep, rev)` | join, resume, reconnect, missing key |
+| `welcome` | host → join | ECDH-encrypted `K`, `kg` for one `pid` | admission, rekey, re-admission |
+| `phb` | player → inbox (+ room in watch mode), **one relay in rotation** | `(ep, rev)`, foreground flag | §7.1 |
+| `intent` | player → inbox, all relays | `seq`, kind, data, signature | on action; resend 3/5/10 s |
+| `need` | player → inbox | own `(ep, rev)` | a heartbeat shows a newer `rev`; after resume |
+| `snap` | host → room, all relays | `ep, rev, hostNow, relays, state` | after changes; on `need` (≤ 1 per 2 s); every 60 s |
+| `hb` | host → room, one relay in rotation | `ep, rev, hostNow, relays, presence, succ` | 15 s without a `snap` |
+| `claim` | candidate → room | new `ep`, `rev`, rank | takeover (§7.3) |
+| `veto` | anyone → room | the `ep` of the host just heard | a claim while the host is alive |
+| `handover` | host → room | `to`, new `ep` | planned move |
+| `bye` | any → inbox/room | — | «Вийти з кімнати» |
+
+- **Versioning.** `p` is the protocol version. A joiner with `p` below the room's `minP` gets «Онови застосунок». Each game also has a `logicV` that must match across the room.
+- **Ordering.** A device accepts `snap`/`hb` only if `(ep, rev)` is greater than its own (lexicographic) and the sender is the host of that `ep`.
+
+### 6.3 Room time
+
+- Every `hb` and `snap` carries `hostNow`.
+- Each device keeps `offset = hostNow − localNow`, using the smallest of the last 5 samples.
+- **Room time** (`localNow + offset`) drives timers and `created_at`. A new host carries room time on with its own offset, so timers continue across a host change.
+
+## 7. Presence, timeouts and host election
+
+### 7.1 Numbers and the write budget
+
+| What | Value | Why |
+|---|---|---|
+| Host heartbeat | every **15 s** without a `snap`, to one relay in rotation | A snapshot counts as a heartbeat. |
+| Player heartbeat (`phb`) | every **25 s**, to one relay in rotation | Any intent counts as one. |
+| Watch-mode `phb` | every **8 s**, to the room topic, one relay in rotation | Only while the host is silent. |
+| «Нестабільний зв’язок» (amber) | host silent 35 s; player silent 55 s | Two missed beats plus slack. |
+| «Офлайн» | host 50 s; player 80 s | Rides out app switches and short tunnels. |
+| Own chip «Немає зв’язку» | after 15 s with no event from any relay | Reconnects are silent before that. |
+| Watch mode | host silent 35 s | Players start room-topic heartbeats so candidates can see who is alive. Screen: «Чекаємо на хоста…». |
+| Host takeover | **90 s** silent + 10 s × rank | Survives an iPhone host reading Discord for a minute, a metro stop or a Wi-Fi switch. A real loss costs about 1.5–2 min. |
+| Claim window | 5 s | Time for vetoes and better claims. |
+| Early takeover by the admin | host silent ≥ 50 s | A non-host admin sees «Хост не на зв’язку · Призначити новий». Same claim rules, rank 0. |
+| Acting admin | admin silent ≥ 120 s (at once if the admin was the lost host) | §5.3–5.4. |
+| Seat of an offline player | whole game | Roles are personal; the admin decides. |
+| Lobby removal | 5 min offline | |
+| Session resume | 6 h | `net:session` holds the code, `K`, `pid`, `seq`, pending intents and the last snapshot. |
+
+**Write budget per relay from one IP** (16 players on one Wi-Fi, 3 relays):
+
+| Source | Events/min per relay |
+|---|---|
+| host `hb` | ≈ 1.3 |
+| `snap` | ≈ 10 during a vote |
+| `phb` | 16 × 2.4 / 3 ≈ 13 |
+| watch mode instead of normal `phb` | 16 × 7.5 / 3 ≈ 40 |
+| intents (vote bursts, all relays) | ≈ 16 |
+| **Worst case** | **≈ 70–80** |
+
+That is below the probe's 100/min requirement. Relays with stricter limits (such as noteguard's example of 8/min) fail the probe and are not listed. All numbers live in one `NET_TIMING` constant; tests inject small values.
+
+### 7.2 Succession
+
+- The host's `hb` and `snap` carry `succ`: the online members except the host, with the admin first, then in join order.
+- Every device keeps the last `succ` it saw.
+- The order is predictable ("if Олег drops, Іра takes over") and avoids connection-quality metrics that flap.
+
+### 7.3 Takeover (Raft-lite with PreVote and fencing)
+
+This borrows Raft terms and PreVote/leader stickiness ([raft.github.io](https://raft.github.io/)) and fencing tokens ([Kleppmann](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)). There is no majority quorum, because most phones may be offline and the trust model is friendly.
+
+1. **Watch mode.** After 35 s of host silence, members send room-topic heartbeats every 8 s.
+2. **Eligibility.** A device may claim only if:
+   - it is in the last `succ`;
+   - it is **healthy**: it heard **another member** (not its own echo) within the last 20 s, which is more than two watch-mode intervals. A phone in a tunnel never elects itself.
+3. **Timing.** Its rank `r` is its position in `succ`, skipping members not heard in watch mode within 20 s. At silence = 90 s + 10 s × r, with no newer epoch seen, it publishes `claim {ep+1, rev, r}`.
+4. **Stickiness (PreVote).** Every device ignores a claim:
+   - if it heard the current host within the last **60 s**; it then publishes `veto` with that epoch;
+   - if the claimant is not in its last `succ`.
+
+   A live host that sees a claim publishes an immediate `hb`. The claimant aborts on any `veto` or any `hb` of the current epoch.
+5. **Becoming host.** After a quiet **5 s** window, the claimant publishes `snap` with the new `ep` from its latest state.
+6. **Conflicting claims at the same epoch.** Highest `rev` wins, then the lowest rank, then the lowest `pid`. The loser yields.
+7. **Epoch fencing.**
+   - Devices accept snapshots and heartbeats only from the host of the highest known `ep`.
+   - A device that thinks it is host and sees a higher `ep` **demotes itself at once**. It shows «Тепер гру тримає Іра» and re-sends its unconfirmed intents (§6.1).
+   - Intents are not fenced; `acks` make that safe.
+8. **A returning host probes.**
+   - A **gap** means no event received from any relay for ≥ 20 s.
+   - After a gap, the host first listens for 5 s and **publishes nothing**: no `hb` or `snap`, and no intents applied. Only then does it resume.
+   - The same applies to any device on app resume, so a stale host never fires a heartbeat at the old epoch.
+9. **No automatic return.** The old host comes back as a player. Only the admin moves the host back.
+
+**What a takeover can lose:** nothing that a member sent. Intents stay with their senders until a snapshot at the newest epoch acks them (§6.1). The only loss is a state transition the old host made on a timer (for example a night cap firing) that nobody received; the new host's `tick` re-derives it.
+
+### 7.4 Planned handover
+
+On «Вийти з кімнати» by the host, or «Зробити хостом» by the admin:
+
+1. The host publishes `snap`, then `handover {to, ep+1}`.
+2. The target publishes `snap` at `ep+1`.
+3. If the target does not do so within 10 s, the next device in `succ` is tried.
+
+### 7.5 App lifecycle
+
+- **Online screens** force keep-awake (the existing wake lock) regardless of the setting.
+- **On `pause` or hidden:** send `phb {fg: false}` (others show «вийшов із застосунку»), then flush storage.
+- **On `resume`, visible or `online`:**
+  1. reconnect all sockets at once;
+  2. listen for 5 s (§7.3 step 8);
+  3. send `hello` if needed, and `need`.
+- **Behaviour by platform:**
+  - iOS suspends us within seconds, and we come back with a resync.
+  - Android usually keeps the WebView alive for a while, but battery savers vary. Measure it in stage 0.
+- **Advice in the lobby:** with an iPhone host, the admin may move the host to an Android phone. Advice only.
+
+## 8. Games online
+
+### 8.1 Secret screens
+
+- **Own role:** cover «Твоя роль» → **«Показати»** (a tap; rule 6) → the card → **«Сховати»**.
+- **Hiding:** the card hides on blur, pagehide, `pause`, screen capture (iOS) and after 60 s untouched. It reuses the `role-open` mechanism of `core/ui/deal.tsx` without the pass chain.
+- **Screenshots:** all online game routes are declared in `isSecret`, so `FLAG_SECURE` and the iOS cover apply.
+- **No public re-check counter:** everyone holds their own phone.
+- **Equal screens:** every screen a secret could shape has the same layout, colours, timing and haptics for every role.
+
+### 8.2 «Шпигун»
+
+**Deal.**
+
+1. The admin taps «Роздати». The admin's device runs `createGame` with the room's players in join order and the **room's history**, and sends a `deal` intent.
+   - The history lives in `RoomState.spyHistory` and is updated on every deal.
+   - The offline `history` key is **never** written by online games.
+2. Each phone shows its own cover. After a player has opened and hidden the card, their phone sends `ready`.
+3. A public board shows «Ролі подивилися: 5/7».
+4. The round starts when all online players are ready, or when the admin taps «Почати раунд».
+
+**Round.**
+
+- A synced timer (room time); the admin can pause, add a minute or end.
+- On every phone: «Моя роль» and the public location list.
+
+**Spy's guess (optional, on by default; «Шпигун може вгадувати локацію»).**
+
+- «Я знаю локацію» sits inside the spy's own card, which only the spy sees.
+- The spy picks from the public list and confirms with a tap. The round ends: «Шпигун Олег назвав: Театр — вгадав / не вгадав», then the reveal.
+- With 2+ spies, the first guess counts.
+- This is the one place where the app compares two strings from a fixed list.
+
+**Vote «Хто шпигун?»**
+
+- **Opening.** The admin taps «Голосування» at any time, or it opens when the timer ends.
+- **Voting.** Each player picks one other player and can change the pick until the vote closes. Only the count is public («Проголосували 5/7»).
+- **Closing.** The vote closes when all online players have voted plus 5 s, or by the admin's «Закрити». If someone has not voted, the admin confirms: «2 не проголосували (офлайн). Закрити?».
+- **Result.** The tally with names. The app shows who got the most votes and does not judge further. «Відкрити ролі» shows the reveal.
+
+**Next round.** «Ще раунд» deals again in the same room.
+
+**Drops and rejoins.**
+
+| Phase | Effect |
+|---|---|
+| Deal | An offline player keeps their role. The admin may start without them. |
+| Round | Unaffected. |
+| Vote | The offline player does not vote. |
+| Spy leaves | The admin taps «Завершити раунд». |
+
+A new device joining mid-round waits for the next deal.
+
+**State** (`games/spy/logic/online.ts`, pure). The existing `Game` and its transitions are reused unchanged.
+
+```
+SpyOnline = { game: Game, seats: pid[], ready: pid[],
+              vote: { open, ballots: Record<pid, pid> } | null,
+              guess: { by, text, ok } | null, round }
+```
+
+### 8.3 «Мафія»
+
+Everyone has a phone, so the night is **simultaneous**. It uses the equal-screen pass-around design of `06-mafia.md` §6.2, with each player on their own phone.
+
+`askFor(g, seat)`, `targets`, `choose`, `checkAnswer`, `compareAnswer`, `mafiaTarget`, `resolveDawn` and `applyDawn` already work per seat and are reused.
+
+**Deal.**
+
+- As in Spy. `createGame` runs with `seats = false`.
+- The cards show the family, the sergeant or the commissar as offline.
+
+**Night (and every other secret step).**
+
+1. The admin taps «Ніч». **Every living player** gets the same screen: one list of names and one question from `askFor`.
+   - Civilians get the cover question «Кого ти підозрюєш?».
+   - Checks show their result after the same 3 s pause for every role.
+2. **The Cupid night and the Kamikaze's pick work the same way.** The acting role gets the real question. Everyone else who is living gets the cover screen at the same moment. The Kamikaze is the one dead player who gets a screen; all screens look alike, so «Закрита гра» leaks nothing.
+3. **The mafia's kill** follows the engine's `mafiaTarget`: the Don's pick, otherwise the family's unanimous pick, otherwise no kill. Mafia members see their teammates' picks live, as offline. There is no «стріляєш ти» shooter confirmation.
+4. **No progress at night.**
+   - No "submitted N/M" and no per-player status.
+   - Presence dots are hidden during secret steps (connection problems show only on one's own chip).
+   - Every phone shows «Ніч…» until the night ends.
+5. **The night ends** when every online living player has submitted, or after 90 s. A missing actor counts as «Пропустити».
+6. **Order.** Picks are fed to `choose()` per actor in wake order, so the dawn equals the offline engine's.
+7. **Dead players** see «Ніч. Ти поза грою».
+
+**Morning.**
+
+- The newspaper screen («Ранковий випуск») on every phone, from `applyDawn`.
+- A synced last-word timer.
+
+**Day.**
+
+- A synced discussion timer, if enabled.
+- **Nominations:** each living player can tap «Висунути» for one player. The admin taps «До голосування».
+- **Vote:** a secret ballot of a nominee or «Нікого» (two-column grid). It closes when all online living players have voted, or by the admin.
+  - Players who are offline count as «Нікого» (the existing `living − Σ votes` rule). The admin must confirm this at «Закрити»: «2 не проголосували (офлайн) — рахуємо як «Нікого». Закрити?».
+  - Who voted for whom is shown after closing.
+  - `voteOutcome`, ties, «Підйом усіх» and the alibi stay engine rules.
+
+**Narrator.**
+
+- Off by default. «Голос на телефоні адміна» is for one-room groups: phase lines only, no role calls.
+- Text lines show on every phone.
+
+**Drops and rejoins.**
+
+| Phase | Effect |
+|---|---|
+| Night | An offline actor skips. A pick that arrives after the night is acked and ignored. |
+| Day vote | As above. |
+| Gone for good | The admin taps «Вилучити з гри». This needs a new `Cause` `'left'`: the player is out, their role is revealed unless «Закрита гра», then cascades and the win check run. The room is rekeyed (§4.1). |
+
+A new device cannot join a running Mafia game. It can take an offline seat with the admin's approval.
+
+**State** (`games/mafia/logic/online.ts`, pure):
+
+```
+MafiaOnline = { game: MafiaGame, seats: pid[], ready: pid[],
+                night: Record<seat, pick | 'skip'>, noms: seat[],
+                ballots: Record<seat, seat | 0> | null }
+```
+
+## 9. Code architecture
+
+```
+src/core/net/
+  crypto.ts      WebCrypto: PBKDF2, HKDF, AES-GCM; ECDH via @noble/secp256k1; base64
+  code.ts        12-digit codes: generate, normalise (digits from pasted text), format
+  identity.ts    device secret, per-room key pair, signing
+  nostr.ts       minimal NIP-01 client: EVENT/REQ/CLOSE, OK/NOTICE/CLOSED, backoff, clock errors
+  relays.ts      curated list (+ build-time extra), rendezvous ranking, health, rotation
+  transport.ts   interface Transport { publish(topic, bytes, fanout: 'all' | 'one'); subscribe; status }
+                 RelayTransport (real) · MemoryTransport (tests: latency, loss, partitions, clocks)
+  protocol.ts    message types, version, parse + validate with size caps
+  room.ts        PURE: room state, admin chain, presence, succession, election, acks, rekey
+  node.ts        the loop around room.ts: host and player roles, timers, resend, lifecycle
+  session.ts     UI signals (room, me, status, notices); net:* persistence
+  screens/       Join, Lobby, ConnectionSheet, AdminSheet, notices
+```
+
+**How games plug in.** `GameDefinition` gets an optional, lazily loaded adapter:
+
+```ts
+online?: () => Promise<OnlineGame<unknown, unknown>>;
+
+interface OnlineGame<S, I> {
+  players: readonly [min: number, max: number];
+  settings(): ComponentChildren;                        // admin's lobby controls
+  deal(seats: Seat[], room: RoomState): S;              // on the admin's device
+  parse(raw: unknown): S | null;                        // validates snapshots and 'deal'
+  parseIntent(raw: unknown): I | null;
+  apply(s: S, i: I, from: Seat, now: number): S;        // PURE, on the host
+  tick?(s: S, now: number): S;                          // night cap, vote close
+  seatLeft(s: S, seat: Seat): S;
+  render(s: S, me: Seat, act: (i: I) => void): ComponentChildren;
+}
+```
+
+**Routes:** `spy/online` and `mafia/online` (secret), plus core `online/join` and `online/lobby`.
+
+**Offline untouched.** The online files are separate. They reuse the engines without changing their signatures; the one engine change is Mafia's `'left'` cause. Online games never write `game`, `history` or `mafia:game`.
+
+**Lazy loading.** `core/net` and the adapters load on «Грати онлайн» or «Приєднатися». Budget: **≤ 20 KB gzipped for `core/net` plus both adapters** (including `@noble/secp256k1`); the online screens get a separate ≤ 15 KB. The offline bundle does not change.
+
+**CSP.** `connect-src 'self'` becomes `connect-src 'self' wss://<each curated relay> wss://<extra relay>`, generated in `vite.config.ts` from `relays.ts`.
+
+- No runtime-entered relays: they would need a wide `wss:`.
+- e2e builds add `ws://localhost:*`.
+
+## 10. Privacy and the product-rule change
+
+CLAUDE.md rule 5 changes. Proposed text:
+
+> Works offline; online play is opt-in. The game never needs the network unless the players choose «Грати онлайн». Then encrypted game messages go through Nostr relays (public ones or the owner's); nothing else. Updates as before. No accounts, no ads, no analytics.
+
+What leaves the device during online play:
+
+- **Readable only by admitted room members** (AES-256-GCM, random room key delivered by ECDH): display name, game state including roles, votes and picks, app version, foreground flag.
+- **Visible to relay operators:** IP address, timing and sizes, a per-room public key, random-looking topics.
+- **Never sent:** the device secret, the code (only derived topics), the roster, module libraries (only the frozen location list of the round), offline history, settings.
+
+The settings screen and the online entry each need one line about this.
+
+## 11. Test plan
+
+### 11.1 Unit tests (Vitest)
+
+- **`crypto`, `code`, `identity`:** known vectors; digit extraction from pasted text; stable and unlinkable `pid`s; ECDH welcome round trip.
+- **`protocol`:** every type round-trips. Oversize, malformed, wrong-`p`, forged-`from`, broken admin chains and wrong-`kg` input is rejected (fuzzed).
+- **`room.ts`** in a **deterministic simulator** on `MemoryTransport`:
+  - seeded RNG and virtual clock;
+  - per-link latency 50–2,000 ms, loss 0–40 %, duplication and reordering;
+  - partitions;
+  - device sleeps;
+  - clock skew ±90 s.
+
+  Properties over 10,000 seeds:
+  1. At most one accepted host per epoch, and convergence within 20 s after healing.
+  2. No host change for any host outage < 90 s.
+  3. No takeover while any member hears the host (stickiness).
+  4. A claim from a `pid` not in `succ` is ignored.
+  5. A takeover after a long outage; the returning host demotes itself and never comes back by itself.
+  6. **Every intent applied exactly once**, including across a partition where the old host acked votes that the new host never saw.
+  7. All devices converge on the same `(ep, rev, state)`.
+  8. The admin chain cannot be extended by a non-admin. The acting admin is computed identically on every device. The creator-is-host-and-admin loss gives an acting admin at takeover.
+  9. Room time stays continuous within 1 s across a host change.
+  10. After a rekey, a kicked `pid` cannot decrypt new traffic, and a member who was offline gets the key on `hello`.
+  11. The write budget per relay per IP stays ≤ 80/min for 16 players in every phase, including watch mode.
+- **Game adapters:** `apply` for each intent and phase; stale intents are no-ops. The same night picks give the same dawn as the offline engine (`mafia.test.ts` tables). Cupid and Kamikaze steps give every living player a screen.
+
+### 11.2 Web e2e (Playwright)
+
+- **Setup.** Several browser contexts (separate identities) against a **local test relay** (`tests/e2e/relay.mjs`, about 150 lines of NIP-01 subset).
+- **Partitions are made in the relay** (drop or delay per `pid` or per socket) or with `page.routeWebSocket`. `context.setOffline` may not close open WebSockets.
+- **Scenarios:**
+  - create and join with 4 players;
+  - Spy with a vote and a guess;
+  - Mafia to a win with 6 players;
+  - a reload mid-night;
+  - host partitioned for 30 s (no change) and for 120 s (takeover, then demotion);
+  - admin transfer;
+  - kick with rekey;
+  - seat replacement;
+  - a skewed clock (`created_at` rejected → the clock notice);
+  - DOM checks that other players' roles are never rendered and that no night progress is shown.
+- **Visual checks.** The layout sweep and fit-check cover the online screens at 320 × 568 up to tablets, both orientations and both themes. Vote grids for 16 names fit without scrolling.
+
+### 11.3 Devices
+
+- **Android emulator plus a second client** (Chromium or a second emulator):
+  - screen off for 10 s, 60 s and 3 min;
+  - Doze (`adb shell dumpsys deviceidle force-idle`);
+  - app switches;
+  - airplane mode for 20 s and 2 min.
+- **The release smoke test** gains «online create, join, deal» against the local relay.
+- **iOS** is untested on hardware until a device is available; say so in release notes.
+
+### 11.4 Manual bad-network checklist
+
+Run on two Ukrainian operators and with 8+ phones on one home Wi-Fi:
+
+- [ ] Join by a code read aloud.
+- [ ] Wi-Fi to LTE switch on the host: no host change.
+- [ ] Host locked for 1 min: no change.
+- [ ] Host off for 3 min: takeover and notice; the old host returns as a player.
+- [ ] The creator (host and admin) loses the phone: new host plus acting admin; on return, admin again.
+- [ ] A player in a lift during a vote: the «не проголосували (офлайн)» confirm.
+- [ ] Throttled 3G with 400 ms and 10 % loss: actions land within 3 s.
+- [ ] Data and battery per hour, for a player and for the host.
+- [ ] A phone with its clock 3 min off: the clock notice.
+- [ ] One relay blocked: no visible effect. All public relays blocked with an owner relay built in: the game works.
+
+## 12. Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| **Relay write limits per IP** (one Wi-Fi, carrier NAT) | Lost or delayed messages | Budget ≤ 80/min per relay; heartbeats to one relay in rotation; a probe with a sustained 100/min test; the stage-0 gate; the owner's relay. |
+| **Public relays change policy or vanish** | Rooms fail | 3 relays per room from ~8; weekly probe that fails CI; owner fallback (§2.5). |
+| **Phone clocks wrong** | Events rejected as too old | Room-time `created_at`; no `since`; the clock notice. |
+| **iOS suspends** when switching to Discord | The player goes offline | Long thresholds; fast resync; advise an Android host. |
+| **False takeover or hijack** | Two hosts, lost state | PreVote stickiness and vetoes; claims only from `succ`; health means hearing another member; epoch fencing; a 5 s listen after gaps. |
+| **Partition after acks** | Lost votes | Intents kept until acked at the newest epoch and re-sent (§6.1). The only loss is an undelivered host-side timer transition, which `tick` re-derives. |
+| **Latency** 0.2–1 s per hop | Slight delay | Own pick shown at once, marked «надсилаємо…». |
+| **Data and battery** | ~3–6 MB/h for the host | Measured in stage 0; the host can be moved. |
+| **Cheating by reading memory** | Roles visible to a tech-savvy player | Accepted (owner's rule 4). |
+| **A kicked player keeps the code** | Rejoin attempts | Rekey; ban list; approval after start; «Новий код». |
+| **Rule versions differ** | Diverging rules | `p`, `minP` and per-game `logicV` checks in `hello`. |
+
+## 13. Open questions (owner decisions)
+
+1. **Owner relay.** Cloudflare Worker (needs the owner's Cloudflare account; preferred) or TrueNAS, or none.
+2. **QR and tap-to-join links.** A camera scanner in the WebView; an `https` landing page on GitHub Pages that opens `shpyhun://join#CODE`. After stage 3?
+3. **A non-playing human narrator in online Mafia** (the admin sees the notebook)?
+4. **Relay-stored snapshot** (an addressable event with a NIP-40 expiry), so a room survives everyone being offline at once?
+5. **Spy vote:** should a majority end the round automatically?
+6. **A WebRTC direct lane**, only if latency hurts in the field.
+
+## 14. Staged implementation
+
+### Stage 0: spike, the go/no-go gate (about 2–3 days)
+
+- **Scope:**
+  - `nostr.ts`, `relays.ts` and the probe;
+  - a headless script with **16 clients from one IP** running the real message schedule of §7.1 (including 10 min of watch mode and vote bursts) on the real public relays for **1 hour**;
+  - one Android phone on mobile data and one iPhone if available, for background behaviour.
+- **Go:**
+  - ≥ 5 listed relays pass the probe;
+  - in the 1 h run, ≥ 99.5 % of events reach all clients within 2 s, with no rate-limit closures on the 3 chosen relays;
+  - Android background behaviour is measured and recorded.
+- **No-go:** the owner decides on the Cloudflare or TrueNAS relay (§2.5) as the **primary**, then re-run the spike on it.
+
+### Stage 1: rooms and the online deal
+
+- **Scope:**
+  - `core/net` complete except election;
+  - join with retries and errors, lobby, admission and rekey, the connection chip and sheet;
+  - Spy and Mafia online deal and role screens; Spy's synced timer;
+  - the CSP change, the local test relay, and the rule-change text in CLAUDE.md and README.
+- **Acceptance:**
+  - 4 contexts plus an Android emulator join by code; each sees only its own role.
+  - A killed app resumes its role within 5 s of restart.
+  - A host offline for 60 s causes no loss.
+  - The clock notice works.
+  - Unit, e2e and layout checks pass. The offline bundle is unchanged; the online chunks are within budget.
+
+### Stage 2: votes and actions
+
+- **Scope:**
+  - Spy vote, guess, results, next round;
+  - Mafia simultaneous night (Cupid and Kamikaze with cover screens), morning, nominations, ballots, cascades, end;
+  - kick, «Вилучити з гри», «Віддати місце», join approval; optional narrator.
+- **Acceptance:**
+  - Full games in e2e with 20 % loss injected by the relay.
+  - The offline-equivalent dawn tables pass.
+  - Exactly-once intents hold in the simulator.
+  - Equal night screens and no night progress (DOM and timing tests).
+  - `FLAG_SECURE` is on in the online routes.
+
+### Stage 3: host migration and admin transfer
+
+- **Scope:** watch mode, succession, claims with PreVote and vetoes, fencing, gap probing, planned handover, the admin chain, acting admin, notices.
+- **Acceptance:**
+  - All §11.1 properties over 10,000 seeds.
+  - The e2e partition scenarios.
+  - The manual checklist on two operators and one shared Wi-Fi.
+  - Release notes state what was tested on real devices and what was not.
+
+## 15. Review changes (v1 → v2)
+
+- **C1, relay write limits.**
+  - Heartbeats cut: host 15 s, and a snapshot counts as one; players 25 s to one relay in rotation; watch mode 8 s.
+  - The write budget is computed (≤ 80/min per relay per IP).
+  - The probe now reads NIP-11 `limitation`, runs a 10-min 100/min one-IP test, and checks kind forwarding and 43 KB events. It fails CI instead of editing the list.
+  - A stage-0 spike is the go/no-go gate.
+  - The Cloudflare Durable Object relay is added and ranked above TrueNAS, as an owner decision. *Why:* public relays rate-limit per IP, and parties share IPs.
+- **C2, clock skew.** No `since`; `created_at` in room time; clock-error detection with «Перевір час на телефоні». *Why:* strfry rejects ephemeral events more than 60 s old.
+- **C3, election safety.**
+  - PreVote stickiness with vetoes; claims only from `succ`.
+  - Health means hearing another member; the claim window is 5 s.
+  - A gap means no event from any relay; publishing is blocked for 5 s after a gap.
+  - Admin is a signed chain that hosts cannot forge; the acting admin is computed deterministically.
+
+  *Why:* to prevent false takeovers and admin hijack.
+- **C4, durability.** Intents are kept until acked at the newest epoch, re-sent when a newer host shows a lower ack, and `seq` is persisted. Host self-confirmation uses member heartbeats, not relay `OK`. The risk text is corrected. *Why:* acked votes could be lost in a partition.
+- **I1.** The code only finds the inbox and protects `hello`. A random room key is delivered by ECDH and rotated on kick. PBKDF2 drops to 100k.
+- **I2.** A lazy `online?: () => Promise<OnlineGame>`; a 20 KB budget for net plus adapters.
+- **I3.** The case where the creator is both host and admin is spelled out (acting admin at takeover).
+- **I4.** Mafia secrecy:
+  - Cupid and Kamikaze steps show cover screens to everyone;
+  - no night progress or presence dots;
+  - the engine's `mafiaTarget` rule;
+  - offline voters counted as «Нікого» only after the admin confirms.
+- **I5.** A 12-digit numeric code with `inputmode=numeric`; pasted text accepted.
+- **I6.** «Шукаємо кімнату…» for 30 s; "no relay" and "no host" are told apart.
+- **I7.** The 16 cap is tied to the write budget and stage-0 measurements; 16-name vote lists use a two-column grid.
+- **Minor.**
+  - The kind is checked against the registry (25913 is not in the NIPs table).
+  - Spy history is room state, and the offline history is never written.
+  - e2e partitions use the test relay or `routeWebSocket`.
+  - Reconnects are silent until 15 s.
