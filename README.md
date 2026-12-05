@@ -13,7 +13,7 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 - **Two modes**: associations (one word each) and questions (players question each other).
 - **3 to 99 players** on one device.
 - **20 built-in modules** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own modules, with import and export through files or plain text for messengers.
-- **Secrecy**: a short hold opens your role and it stays until you press «Передати», which hides it and hands the phone on in one move; a hand-over guard against double taps; roles hidden the moment the app loses focus; screenshots blocked during the game on Android; public counters when someone re-checks their role.
+- **Secrecy**: a tap opens your role and it stays until you press «Передати», which hides it and hands the phone on in one move; a hand-over guard against double taps; roles hidden the moment the app loses focus; screenshots blocked during the game on Android; public counters when someone re-checks their role.
 - **Difficulty per module** (easy / medium / hard), shown in the library and the module picker; rate your own modules in the editor.
 - **Offline, private**: no accounts, no ads, no analytics. The only network request is the Android update check against this repository's releases.
 - Ukrainian UI; the code is ready for more languages ([docs/I18N.md](docs/I18N.md)) and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).

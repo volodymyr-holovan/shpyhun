@@ -16,13 +16,9 @@ async function startHostGame(page: Page) {
   await expect(page.locator('.mg-deal')).toBeVisible();
 }
 
-async function hold(page: Page, locator: ReturnType<Page['locator']>, ms: number) {
+async function tap(locator: ReturnType<Page['locator']>) {
   await expect(locator).toBeVisible();
-  const b = (await locator.boundingBox())!;
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(ms);
-  await page.mouse.up();
+  await locator.click();
 }
 
 async function dealAll(page: Page, n: number): Promise<string[]> {
@@ -30,7 +26,7 @@ async function dealAll(page: Page, n: number): Promise<string[]> {
   for (let i = 0; i < n; i++) {
     await expect(page.locator('.mg-deal__count')).toContainText(`${i + 1}/${n}`);
     await page.waitForTimeout(500); // the hand-over guard
-    await hold(page, page.locator('.mg-deal__controls .reveal-pad'), 450);
+    await tap(page.locator('.mg-deal__controls .reveal-pad'));
     const name = page.locator('.mcard__name');
     await expect(name).toBeVisible();
     roles.push(((await name.textContent()) ?? '').trim());
@@ -48,7 +44,7 @@ test('host mode: deal, hand-off, Day 1 without a vote, a full night, the morning
 
   // The phone goes to the host.
   await expect(page.getByText('Передайте телефон ведучому')).toBeVisible();
-  await hold(page, page.getByRole('button', { name: /Я ведучий/ }), 900);
+  await tap(page.getByRole('button', { name: /Я ведучий/ }));
 
   // Day 1: nobody is nominated.
   await expect(page.locator('.mg-bar__day')).toHaveText('День 1');
@@ -61,7 +57,7 @@ test('host mode: deal, hand-off, Day 1 without a vote, a full night, the morning
   for (const role of ['Мафія', 'Лікар', 'Комісар']) {
     await expect(page.locator('.mg-hoststep__role')).toHaveText(role);
     await page.locator('.mg-pick:not([disabled])').first().click();
-    await hold(page, page.locator('.mg-picker__confirm button'), 800);
+    await tap(page.locator('.mg-picker__confirm button'));
     await expect(page.locator('.mg-answer')).toBeVisible();
     await page.getByRole('button', { name: /^Далі/ }).click();
   }
@@ -69,24 +65,25 @@ test('host mode: deal, hand-off, Day 1 without a vote, a full night, the morning
   await expect(page.locator('.mg-paper__kicker')).toContainText('День 2');
 });
 
-test('the role table is only at night and behind a hold', async ({ page }) => {
+test('the role table is only at night and behind a confirmation', async ({ page }) => {
   await startHostGame(page);
   await dealAll(page, 5);
-  await hold(page, page.getByRole('button', { name: /Я ведучий/ }), 900);
+  await tap(page.getByRole('button', { name: /Я ведучий/ }));
   // Day screens are public: no table there.
   await expect(page.getByRole('button', { name: 'Стіл' })).toHaveCount(0);
   await page.getByRole('button', { name: 'До голосування' }).click();
   await page.getByRole('button', { name: 'Без кандидатів' }).click();
   await page.getByRole('button', { name: 'Настає ніч' }).click();
   await expect(page.locator('.mg-table')).toHaveCount(0);
-  await hold(page, page.getByRole('button', { name: 'Стіл' }), 1300);
+  await tap(page.getByRole('button', { name: 'Стіл' }));
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Показати' }).click();
   await expect(page.locator('.mg-table li')).toHaveCount(5);
 });
 
 test('a reload in the middle of the deal never reopens a card', async ({ page }) => {
   await startHostGame(page);
   await page.waitForTimeout(500);
-  await hold(page, page.locator('.mg-deal__controls .reveal-pad'), 450);
+  await tap(page.locator('.mg-deal__controls .reveal-pad'));
   await expect(page.locator('.mcard__name')).toBeVisible();
   await page.reload();
   await page.locator('.game-tile--mafia').click();
@@ -110,20 +107,20 @@ test('phone mode: the narrated night stays black outside the window and reaches 
   await page.getByText('Як минулого разу').click();
   for (let i = 0; i < 5; i++) {
     await page.clock.runFor(600);
-    await hold(page, page.locator('.mg-deal__controls .reveal-pad'), 450);
+    await tap(page.locator('.mg-deal__controls .reveal-pad'));
     await page.clock.runFor(1000);
     await page.locator('.pass.is-armed').click();
   }
   // Night 1 comes first with the variant; the phone asks to be laid down, then speaks.
   await expect(page.getByText('Покладіть телефон посередині')).toBeVisible();
-  await hold(page, page.getByRole('button', { name: 'Почати ніч' }), 900);
+  await tap(page.getByRole('button', { name: 'Почати ніч' }));
   await expect(page.locator('.mg-night--dark')).toBeVisible();
   await expect(page.locator('.mg-picker')).toHaveCount(0);
   // Through the intro and the mafia's wake lines into its window: the picker shows for the woken.
   for (let k = 0; k < 40 && !(await page.locator('.mg-picker').count()); k++) await page.clock.runFor(1000);
   await expect(page.locator('.mg-window__ask')).toHaveText('Кого вбиваєте?');
   await page.locator('.mg-pick:not([disabled])').first().click();
-  await hold(page, page.locator('.mg-picker__confirm button'), 800);
+  await tap(page.locator('.mg-picker__confirm button'));
   await expect(page.locator('.mg-picker')).toHaveCount(0);
   // The rest of the night runs by itself.
   for (let k = 0; k < 200 && !(await page.locator('.mg-paper').count()); k++) await page.clock.runFor(1000);

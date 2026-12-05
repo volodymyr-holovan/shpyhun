@@ -1,5 +1,5 @@
 /*
- * «Мафія»: the game screen. Always night stock. The deal reuses the shared hold pad and pass
+ * «Мафія»: the game screen. Always night stock. The deal reuses the shared tap pad and pass
  * button (core/ui/deal.tsx) in the Mafia voice; the night in «Телефон» mode is a black screen
  * that only lights up for the woken player.
  */
@@ -228,7 +228,7 @@
   line-height: 1.4;
 }
 
-/* The shared hold pad and pass button, in the Mafia voice. */
+/* The shared tap pad and pass button, in the Mafia voice. */
 :root.game-mafia .reveal-pad__word,
 :root.game-mafia .pass__word {
   font-family: var(--face-display);

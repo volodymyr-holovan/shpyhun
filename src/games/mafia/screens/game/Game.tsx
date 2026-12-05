@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { Button, Dialog, FitText, HoldButton, IconButton, Screen, Sheet } from '../../../../core/ui/components';
+import { Button, Dialog, FitText, IconButton, Screen, Sheet } from '../../../../core/ui/components';
 import { haptic, useWakeLock } from '../../../../core/ui/device';
 import { resetTo, route } from '../../../../core/ui/nav';
 import { HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, keyboardUser, useReveal } from '../../../../core/ui/deal';
@@ -114,6 +114,7 @@ export function GameScreen() {
 /** «Стіл»: every role, behind a hold; it closes on blur and after 15 s untouched (critique B3). */
 function TableButton({ g }: { g: MafiaGame }) {
   const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState(false);
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
@@ -135,9 +136,25 @@ function TableButton({ g }: { g: MafiaGame }) {
   }, [open]);
   return (
     <>
-      <HoldButton kind="ghost" ms={1000} onDone={() => setOpen(true)}>
+      <Button kind="ghost" onClick={() => setAsk(true)}>
         {t('mafia.game.table.open')}
-      </HoldButton>
+      </Button>
+      <Dialog
+        open={ask}
+        title={t('mafia.game.table.ask')}
+        onClose={() => setAsk(false)}
+        actions={[
+          { label: t('mafia.game.table.cancel'), kind: 'secondary', onClick: () => setAsk(false) },
+          {
+            label: t('mafia.game.table.show'),
+            kind: 'primary',
+            onClick: () => {
+              setAsk(false);
+              setOpen(true);
+            },
+          },
+        ]}
+      />
       <Sheet open={open} title={t('mafia.game.table.title')} onClose={() => setOpen(false)}>
         <ul class="mg-table">
           {g.players.map((p, i) => (
@@ -264,18 +281,17 @@ function Handoff({ g }: { g: MafiaGame }) {
       <p class="mg-lead">{t('mafia.game.handoff.lead')}</p>
       <Rechecks g={g} />
       <div class="mg-actions">
-        <HoldButton
+        <Button
           kind="primary"
           block
-          ms={600}
-          onDone={() => {
+          onClick={() => {
             unlockVoice();
             const cur = game.value;
             if (cur) commit(startFirst(cur));
           }}
         >
           {t('mafia.game.handoff.start')}
-        </HoldButton>
+        </Button>
       </div>
     </div>
   );

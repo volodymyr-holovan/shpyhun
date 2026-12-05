@@ -131,53 +131,6 @@
   }
 }
 
-/* Hold-to-confirm: ink outline that fills with fluoro halftone while held. */
-.btn--hold {
-  overflow: hidden;
-  flex-direction: column;
-  gap: 4px;
-  min-height: var(--bar-h);
-  padding: 8px 18px;
-  -webkit-touch-callout: none;
-}
-.btn--hold__fill {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at center, var(--fluoro) 0 2.4px, transparent 2.9px);
-  background-size: var(--halftone-cell) var(--halftone-cell);
-  transform: scaleX(0);
-  transform-origin: left center;
-  pointer-events: none;
-  will-change: transform;
-  /* Released early: ease back quickly. */
-  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-/* Held: fill linearly over exactly the hold time (set inline as --hold-ms). */
-.btn--hold.is-holding .btn--hold__fill {
-  transform: scaleX(1);
-  transition: transform var(--hold-ms, 1000ms) linear;
-}
-.btn--hold .btn__label,
-.btn--hold .icon,
-.btn--hold__hint {
-  position: relative;
-}
-.btn--hold__hint {
-  font: 500 0.8125rem/1.1 var(--face-text);
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ink-half);
-}
-.btn--hold.is-holding .btn__label {
-  background-color: var(--stock);
-  padding: 2px 6px 1px;
-}
-.btn--hold.is-holding .btn--hold__hint {
-  color: var(--ink);
-  background-color: var(--stock);
-  padding: 0 4px;
-}
-
 /* Icon button: always a full 48px target. */
 .icon-btn {
   display: inline-grid;

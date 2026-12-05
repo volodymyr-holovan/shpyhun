@@ -17,7 +17,7 @@ import {
   type Game as GameState,
 } from '../../logic/engine';
 import { buildPool, sortUk, searchKey } from '../../logic/pool';
-import { Button, Dialog, HoldButton, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
+import { Button, Dialog, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
 import { RoleCard, RoleCardCover, RevealPad, Redacted, useReveal, useSlab } from './RoleCard';
 import { resetTo, route } from '../../../../core/ui/nav';
 import { HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS, PassButton, keyboardUser } from '../../../../core/ui/deal';
@@ -303,6 +303,7 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const left = timeLeft(g, now);
   const over = hasTimer && left <= 0;
   const [listOpen, setListOpen] = useState(false);
+  const [finishAsk, setFinishAsk] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
   const alarmed = useRef(false);
 
@@ -395,11 +396,27 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
             </Button>
           )}
         </div>
-        <HoldButton kind="secondary" block ms={1000} onDone={() => update(reveal)} hint={t('spy.game.round.finishHint')}>
+        <Button kind="secondary" block onClick={() => setFinishAsk(true)}>
           {t('spy.game.round.finish')}
-        </HoldButton>
+        </Button>
       </div>
 
+      <Dialog
+        open={finishAsk}
+        title={t('spy.game.round.finishAsk')}
+        onClose={() => setFinishAsk(false)}
+        actions={[
+          { label: t('spy.game.round.finishCancel'), kind: 'secondary', onClick: () => setFinishAsk(false) },
+          {
+            label: t('spy.game.round.finishConfirm'),
+            kind: 'primary',
+            onClick: () => {
+              setFinishAsk(false);
+              update(reveal);
+            },
+          },
+        ]}
+      />
       <LocationsSheet g={g} open={listOpen} onClose={() => setListOpen(false)} />
       {g.allowRecheck && <RecheckSheet g={g} open={checkOpen} onClose={() => setCheckOpen(false)} />}
     </div>

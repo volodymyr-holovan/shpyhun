@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearStorage, dealAll, holdAndRead, holdButton, openSpy, passOn, setPlayers } from './helpers';
+import { clearStorage, confirmButton, dealAll, openSpy, passOn, setPlayers, swipeOver, tapAndRead } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await clearStorage(page);
@@ -22,42 +22,38 @@ test('full round: one spy, everyone else sees the same location, reveal matches'
   await expect(page.getByText('Покладіть телефон посеред столу')).toBeVisible();
   await page.waitForTimeout(500); // the ready button ignores taps for 450 ms after the last card
   await page.getByRole('button', { name: /Почати раунд/ }).click();
-  await holdButton(page, /Завершити й розкрити/);
+  await confirmButton(page, /Завершити й розкрити/, 'Показати');
   await expect(page.locator('.reveal__location')).toHaveText(civ[0]!.title);
 });
 
-test('the role stays after the release; the opening hold cannot pass; a double tap cannot open the next card', async ({ page }) => {
+test('the role stays until passed; the opening tap cannot pass; a swipe opens nothing', async ({ page }) => {
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await setPlayers(page, 3);
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
-  // The cover has no pass button; a brush shorter than the hold delay reveals nothing.
+  // The cover has no pass button; a swipe across the pad reveals nothing.
   await expect(page.locator('.pass')).toHaveCount(0);
-  const pad = page.locator('.reveal-pad');
   await page.waitForTimeout(500);
-  await pad.click();
+  await swipeOver(page);
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
-  await holdAndRead(page);
-  // Right after the release the button is not armed: a tap now does nothing.
+  await tapAndRead(page);
+  // Right after the opening tap the button is not armed: a tap now does nothing.
   await expect(page.locator('.pass')).not.toHaveClass(/is-armed/);
   await page.locator('.pass').click({ force: true });
   await expect(page.locator('.deal__count')).toContainText('1/3');
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(1);
   await passOn(page);
   await expect(page.locator('.deal__count')).toContainText('2/3');
-  // Immediately press the pad again: inside the hand-over guard nothing opens.
-  const b = (await pad.boundingBox())!;
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
+  // Immediately tap the pad again: inside the hand-over guard nothing opens.
+  await page.locator('.reveal-pad').first().click();
   await page.waitForTimeout(250);
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
-  await page.mouse.up();
 });
 
 test('leaving the app hides an open role; the player can still pass, a second look is public', async ({ page }) => {
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await setPlayers(page, 3);
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
-  await holdAndRead(page);
+  await tapAndRead(page);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
   await expect(page.getByText('Роль сховано')).toBeVisible();
@@ -70,10 +66,10 @@ test('reload in the middle of the deal resumes on the hand-over screen, never on
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await setPlayers(page, 4);
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
-  await holdAndRead(page);
+  await tapAndRead(page);
   await passOn(page);
   // Player 2 opens the card, then the page reloads with it open.
-  await holdAndRead(page);
+  await tapAndRead(page);
   await page.reload();
   await expect(page.locator('.game-tile--spy')).toContainText('Незавершена гра');
   await openSpy(page);
@@ -117,7 +113,7 @@ test('re-check is public: the round screen shows who looked', async ({ page }) =
   await page.getByRole('button', { name: /Почати раунд/ }).click();
   await page.getByRole('button', { name: 'Моя роль' }).click();
   await page.getByRole('button', { name: 'Гравець 2' }).click();
-  await holdAndRead(page, 750, false);
+  await tapAndRead(page, false);
   await page.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByText('Перевіряли роль: Гравець 2 ×1')).toBeVisible();
 });

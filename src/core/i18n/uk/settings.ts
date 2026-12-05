@@ -41,7 +41,9 @@ export const settings = {
 
   resetTitle: 'Почати з чистого аркуша',
   resetHint: 'Видалить ваші модулі, список гравців і всі налаштування. Повернути не вийде.',
-  resetHoldHint: 'Утримуйте півтори секунди',
+  resetAsk: 'Скинути все?',
+  resetCancel: 'Скасувати',
+  resetConfirm: 'Скинути',
   resetButton: 'Скинути все',
   resetDone: 'Усе скинуто до початкового стану.',
 

@@ -1,5 +1,7 @@
 # Concept: deal flow v2 — the role stays until it is passed on
 
+> **Update 1.4:** the owner replaced every press-and-hold with a tap. The pad now opens the card on a deliberate tap (a swipe or a long rest opens nothing); a quick re-check opens on a tap and hides on a second tap or after 8 s. Every other guard below is unchanged.
+
 Status: proposal for review (December 2026), based on player feedback after 1.1.0.
 
 ## Problem

@@ -28,8 +28,8 @@ export const game = {
     /** The card was seen, then hidden (app left, back button, a minute untouched, reload). */
     leadHidden: 'Роль сховано',
     hintHidden: 'Ще один погляд побачать усі.',
-    /** Hold strip in the hidden state: look again (counted publicly). */
-    again: 'Тримай — глянути ще раз',
+    /** Tap strip in the hidden state: look again (counted publicly). */
+    again: 'Глянути ще раз',
     /** The pass button: big word + the next player (no dative: names don't decline reliably). */
     passWord: 'Передати',
     passSub: 'далі: {name}',
@@ -81,7 +81,9 @@ export const game = {
     locations: 'Локації',
     myRole: 'Моя роль',
     finish: 'Завершити й розкрити',
-    finishHint: 'Утримуйте секунду',
+    finishAsk: 'Завершити раунд і показати шпигуна?',
+    finishCancel: 'Грати далі',
+    finishConfirm: 'Показати',
     locationsTitle: 'Локації · {count}',
     searchLocation: 'Пошук локації',
     nothingFound: 'Нічого не знайшлося.',
@@ -100,16 +102,16 @@ export const game = {
     setup: 'Налаштувати гру',
   },
 
-  /** The role card and the press-and-hold pad. */
+  /** The role card and the tap pad. */
   card: {
     secret: 'Цілком таємно',
     forYou: '{name} — лише тобі',
     hintSpy: 'Слухай уважно, не видай себе — і вгадай локацію.',
     hintCivilian: 'Говори натяками: свої зрозуміють, шпигун — ні.',
-    padHold: 'Тримай',
+    padHold: 'Торкнись',
     padSee: 'щоб побачити свою роль',
     /** «Моя роль» re-check during the round: the card shows only while held. */
-    recheckRelease: 'Відпусти',
-    recheckHides: 'і роль сховається',
+    recheckRelease: 'Торкнись',
+    recheckHides: 'щоб сховати роль',
   },
 };

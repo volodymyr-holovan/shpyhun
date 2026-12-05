@@ -601,7 +601,7 @@
 }
 /* M6 + M7: while a role is open the pad is a quiet ink outline with a small label: no fluoro
    glow across the table, and «Відпусти» no longer outshouts the role. Fluoro stays for the
-   hold progress only. */
+   pressed pad only. */
 .reveal-pad.is-active .reveal-pad__fill {
   background-image: radial-gradient(circle at center, var(--hairline) 0 1.6px, transparent 2px);
 }

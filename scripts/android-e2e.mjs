@@ -1,7 +1,7 @@
 // Device test for the installed Android app: real touches and keys through adb,
 // assertions through the WebView's DevTools socket (debug build only).
 // Usage: node scripts/android-e2e.mjs   (emulator running, debug APK installed)
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SDK = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
@@ -158,13 +158,11 @@ async function tap(locator) {
   await sleep(450);
 }
 
-/** Long press; resolves when the finger lifts. */
-async function hold(locator, ms) {
+/** A real finger swiping across the element (300 px sideways): too far to count as a tap. */
+async function swipe(locator) {
   const p = await toScreen(locator);
-  return new Promise((res) => {
-    const c = spawn(ADB, ['shell', 'input', 'swipe', String(p.x), String(p.y), String(p.x), String(p.y), String(ms)]);
-    c.on('exit', () => res());
-  });
+  adb('shell', 'input', 'swipe', String(p.x - 150), String(p.y), String(p.x + 150), String(p.y), '250');
+  await sleep(450);
 }
 
 const launcher = () => execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
@@ -234,19 +232,19 @@ async function run() {
   await sleep(500);
   check('FLAG_SECURE on during the game', secureFlag() === true, String(secureFlag()));
 
-  // Hold to reveal with a real finger.
+  // A swipe across the pad opens nothing; a real tap opens the card.
   const pad = L('.reveal-pad');
-  const lift = hold(pad, 1400);
-  await sleep(900);
+  await swipe(pad);
+  check('a swipe across the pad opens nothing', (await count('.role-card:not(.role-card--cover)')) === 0);
+  await tap(pad);
   const openMid = await ev(() => document.documentElement.classList.contains('role-open'));
   const cardMid = await count('.role-card:not(.role-card--cover)');
   await cdpShot('03-card-open');
-  await lift;
   await sleep(300);
-  check('holding shows the card', openMid && cardMid === 1, `role-open=${openMid} card=${cardMid}`);
-  // Deal v2: the card stays after the finger lifts; the release itself never passes.
-  check('the card stays after the release', (await count('.role-card:not(.role-card--cover)')) === 1);
-  check('the release did not pass the phone on', /^\s*1\s*\//.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
+  check('tapping shows the card', openMid && cardMid === 1, `role-open=${openMid} card=${cardMid}`);
+  // Deal v2: the card stays until «Передати»; the opening tap itself never passes.
+  check('the card stays after the tap', (await count('.role-card:not(.role-card--cover)')) === 1);
+  check('the opening tap did not pass the phone on', /^\s*1\s*\//.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
   await sleep(400);
   check('«Передати» arms after the release', await ev(() => !!document.querySelector('.pass.is-armed')));
 
@@ -272,9 +270,9 @@ async function run() {
   let dealt = 0;
   for (let i = 0; i < total; i++) {
     await sleep(500);
-    // Player 1 is already in «Роль сховано» (seen); everyone else holds to open first.
+    // Player 1 is already in «Роль сховано» (seen); everyone else taps to open first.
     if ((await count('.pass')) === 0) {
-      await hold(L('.reveal-pad'), 900);
+      await tap(L('.reveal-pad'));
       await sleep(300);
     }
     for (let w = 0; w < 20 && !(await ev(() => !!document.querySelector('.pass.is-armed'))); w++) await sleep(100);
@@ -394,13 +392,11 @@ async function mafia() {
   check('the Mafia deal opens', await isVisible(L('.mg-deal .reveal-pad')));
   await sleep(600);
   check('FLAG_SECURE on during the Mafia game', secureFlag() === true, String(secureFlag()));
-  const lift = hold(L('.mg-deal .reveal-pad'), 1300);
-  await sleep(900);
+  await tap(L('.mg-deal .reveal-pad'));
   const card = await count('.mcard:not(.mcard--cover)');
   await cdpShot('21-mafia-card');
-  await lift;
   await sleep(500);
-  check('holding shows the Mafia role card', card === 1, `card=${card}`);
+  check('tapping shows the Mafia role card', card === 1, `card=${card}`);
   const art = await ev(() => {
     const img = document.querySelector('.mcard:not(.mcard--cover) .mcard__art');
     return img ? img.complete && img.naturalWidth > 0 : false;
@@ -434,10 +430,9 @@ async function tour(tag) {
     await tap(btn('Роздати ролі'));
     await sleep(800);
     await cdpShot(`${t}-3-deal`);
-    const lift = hold(L('.reveal-pad'), 1300);
-    await sleep(800);
+    await tap(L('.reveal-pad'));
+    await sleep(350);
     await cdpShot(`${t}-4-card`);
-    await lift;
     await key('KEYCODE_BACK');
     await sleep(300);
     await cdpShot(`${t}-5-leave`);
@@ -488,7 +483,7 @@ async function mafiaStress() {
     await tap(text('Як минулого разу'));
     for (let i = 0; i < 12; i++) {
       await sleep(600);
-      await hold(L('.mg-deal .reveal-pad'), 500);
+      await tap(L('.mg-deal .reveal-pad'));
       await sleep(900);
       const ok = await count('.mcard:not(.mcard--cover)');
       if (ok !== 1) {

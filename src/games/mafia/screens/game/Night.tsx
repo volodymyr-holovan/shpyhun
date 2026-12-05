@@ -6,7 +6,7 @@
  * - Manual: «Ведучий» without voice; the host reads the lines and moves on with «Далі».
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, HoldButton } from '../../../../core/ui/components';
+import { Button } from '../../../../core/ui/components';
 import { haptic } from '../../../../core/ui/device';
 import { t } from '../../../../core/i18n';
 import { applyDawn, checkAnswer, choose, compareAnswer, script, type Ask, type MafiaGame } from '../../logic/engine';
@@ -65,9 +65,9 @@ function HostGuard({ children }: { children: preact.ComponentChildren }) {
     <div class="mg-stage mg-stage--center mg-night">
       <p class="mg-lead">{t('mafia.game.night.hiddenForHost')}</p>
       <div class="mg-actions">
-        <HoldButton kind="primary" block quiet ms={600} onDone={() => setShown(true)}>
+        <Button kind="primary" block onClick={() => setShown(true)}>
           {t('mafia.game.night.showForHost')}
-        </HoldButton>
+        </Button>
       </div>
     </div>
   );
@@ -173,18 +173,16 @@ function TimedNight({ g }: { g: MafiaGame }) {
         <p class="mg-kicker">{nightTitle(g)}</p>
         <p class="mg-lead">{phone ? t('mafia.game.night.placePhone') : t('mafia.game.night.hostTimed')}</p>
         <div class="mg-actions">
-          <HoldButton
+          <Button
             kind="primary"
             block
-            quiet
-            ms={600}
-            onDone={() => {
+            onClick={() => {
               unlockVoice();
               setStarted(true);
             }}
           >
             {t('mafia.game.night.begin')}
-          </HoldButton>
+          </Button>
         </div>
       </div>
     );

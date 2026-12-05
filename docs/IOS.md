@@ -42,7 +42,7 @@ In Xcode: select the *App* target → *Signing & Capabilities* → choose your t
 ## Checklist before the first App Store release
 
 1. Run the full manual test on an iPhone (small and large) and an iPad, both orientations:
-   hold-to-reveal, the hand-over guard, timer and sound, keyboard on the names screen, file export/import, dark/light themes, safe areas (notch, home indicator).
+   tap-to-reveal, the hand-over guard, timer and sound, keyboard on the names screen, file export/import, dark/light themes, safe areas (notch, home indicator).
 2. Decide on iPad scaling: enable it in `src/core/platform/native.ts` (remove the `platform !== 'android'` early return) and check the layout, or keep 1:1.
 3. Check that the app-switcher cover appears on game screens and the role hides when screen recording starts (Control Centre → Screen Recording).
 4. App Store Connect: app record, privacy "Data Not Collected" (true: nothing leaves the device), age rating, screenshots (6.7" and 13" iPad), description in Ukrainian.

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { HoldButton } from '../../../../core/ui/components';
+import { Button } from '../../../../core/ui/components';
 import { t } from '../../../../core/i18n';
 import { targets, type Ask, type MafiaGame } from '../../logic/engine';
 
@@ -41,9 +41,9 @@ export function Picker({ g, ask, actor, onConfirm }: { g: MafiaGame; ask: Ask; a
       </ul>
       <div class="mg-picker__confirm">
         {ready ? (
-          <HoldButton kind="primary" block quiet ms={500} onDone={() => onConfirm(need === 2 ? [sel[0]!, sel[1]!] : sel[0]!)}>
+          <Button kind="primary" block onClick={() => onConfirm(need === 2 ? [sel[0]!, sel[1]!] : sel[0]!)}>
             {t('mafia.game.night.confirm')}
-          </HoldButton>
+          </Button>
         ) : (
           <p class="mg-picker__hint">{need === 2 ? t('mafia.game.night.pickTwo') : t('mafia.game.night.pickOne')}</p>
         )}

@@ -248,12 +248,4 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
-  /* Hold progress is feedback, not decoration: it must still fill over the real hold time,
-     or people let go early when it looks complete. */
-  .btn--hold.is-holding .btn--hold__fill {
-    transition-duration: var(--hold-ms, 1000ms) !important;
-  }
-  .reveal-pad.is-pressing .reveal-pad__fill {
-    transition-duration: 200ms !important;
-  }
 }

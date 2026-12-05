@@ -4,7 +4,7 @@ import { settings, patchSettings } from '../state/settings';
 import { makeBackup, readBackup, applyBackup, userModules, type BackupPreview } from '../../games/spy/state/store';
 import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
-import { Button, Dialog, HoldButton, Screen, Segmented, Toggle, TopBar, toast } from '../ui/components';
+import { Button, Dialog, Screen, Segmented, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, pickTextFile, saveFile } from '../platform/platform';
 import { resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
@@ -23,6 +23,7 @@ export function SettingsScreen() {
   const st = settings.value;
   const native = inNativeShell();
   const [restore, setRestore] = useState<BackupPreview | null>(null);
+  const [resetAsk, setResetAsk] = useState(false);
 
   const backup = () => {
     const date = new Date().toISOString().slice(0, 10);
@@ -92,20 +93,30 @@ export function SettingsScreen() {
         <section class="block block--danger">
           <h2 class="block__title">{t('core.settings.resetTitle')}</h2>
           <p class="block__hint">{t('core.settings.resetHint')}</p>
-          <HoldButton
-            kind="danger"
-            block
-            ms={1500}
-            hint={t('core.settings.resetHoldHint')}
-            onDone={() => {
-              void resetApp().then(() => {
-                toast(t('core.settings.resetDone'));
-                resetTo(START_ROUTE);
-              });
-            }}
-          >
+          <Button kind="danger" block onClick={() => setResetAsk(true)}>
             {t('core.settings.resetButton')}
-          </HoldButton>
+          </Button>
+          <Dialog
+            open={resetAsk}
+            title={t('core.settings.resetAsk')}
+            onClose={() => setResetAsk(false)}
+            actions={[
+              { label: t('core.settings.resetCancel'), kind: 'secondary', onClick: () => setResetAsk(false) },
+              {
+                label: t('core.settings.resetConfirm'),
+                kind: 'danger',
+                onClick: () => {
+                  setResetAsk(false);
+                  void resetApp().then(() => {
+                    toast(t('core.settings.resetDone'));
+                    resetTo(START_ROUTE);
+                  });
+                },
+              },
+            ]}
+          >
+            <p>{t('core.settings.resetHint')}</p>
+          </Dialog>
         </section>
 
         <footer class="about">
