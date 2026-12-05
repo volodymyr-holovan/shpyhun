@@ -39,7 +39,7 @@ node scripts/android-smoke-release.mjs        # smoke test of the signed release
 node scripts/android-update-test.mjs <ver>    # an older signed build must update itself from GitHub
 ```
 
-Start the emulator with `scripts/android-emulator.sh` (in the background). It runs the software GPU without Vulkan, because the Vulkan path crashes the emulator on this machine, and keeps the emulator's temporary files on `EMU_TMP` (set in `android-env.local.sh`).
+Start the emulator with `scripts/android-emulator.sh` (in the background). It runs the host GPU without Vulkan, because the Vulkan path crashes the emulator on this machine and the software GPU (`swiftshader_indirect`) crashes it in long Mafia deals (an access violation in SwiftShader's shader JIT, exit code 139; the app itself stays healthy). On a machine without a usable GPU, set `EMU_GPU=swiftshader_indirect`. It keeps the emulator's temporary files on `EMU_TMP` (set in `android-env.local.sh`). A crashed emulator leaves `hardware-qemu.ini.lock` and `multiinstance.lock` in the AVD folder, and the next start then crashes at once; the script removes them when no emulator is running.
 
 Keep the AVD and its data off a nearly full system drive. An AVD whose `config.ini` says `disk.dataPartition.path = <temp>` writes its 6 GB data partition into the system temp folder. When that drive fills up mid-game, the emulator dies with exit code 139, typically while the app decodes the role-card images in the deal. The fix:
 
