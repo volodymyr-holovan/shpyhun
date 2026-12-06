@@ -22,9 +22,11 @@ export const game = {
   /** Passing the phone round: one card per player. */
   deal: {
     countLabel: 'Гравець {index} із {total}',
+    /** The counter in the top band. */
+    count: '{index} з {total}',
     leadFirst: 'Почнімо з тебе',
     leadNext: 'Тепер черга',
-    hintOthers: 'Решта — не підглядайте.',
+    hintOthers: 'Решта — не дивіться.',
     /** The card was seen, then hidden (app left, back button, a minute untouched, reload). */
     leadHidden: 'Роль сховано',
     hintHidden: 'Ще один погляд побачать усі.',
@@ -44,7 +46,6 @@ export const game = {
 
   /** Everyone has seen their card; the phone goes on the table. */
   ready: {
-    codeline: 'Операція {time} · ролі роздано',
     title: 'Покладіть телефон посеред столу',
     leadWords: 'Кожен по черзі каже одне слово про локацію. Шпигун — теж, і йому доведеться імпровізувати.',
     leadQuestions: 'Ставте одне одному питання про локацію. Відповідайте так, щоб свої зрозуміли, а шпигун — ні.',
@@ -53,7 +54,6 @@ export const game = {
   },
 
   round: {
-    codeline: 'Операція {time}',
     modeWords: 'Асоціації',
     modeQuestions: 'Питання',
     /** Spy count in words up to four; larger counts use core.units.spy ("5 шпигунів"). */
@@ -64,15 +64,20 @@ export const game = {
     /** Followed by the starting player's name (in <strong>). */
     starterWords: 'Починає',
     starterQuestions: 'Перше питання ставить',
-    ruleWords: 'Далі — по колу, у тому ж порядку, що й телефон. Одне слово на людину; після одного-двох кіл — обговорення й голосування.',
-    ruleQuestions: 'Не можна питати того, хто щойно питав вас. Підозрюєте когось — зупиняйте гру й голосуйте.',
-    timeUp: 'Час вийшов. Хто брехав?',
-    timerLabel: 'До кінця операції',
+    /** One line under the starter: the rest was said on the «put the phone down» screen. */
+    ruleWords: 'Далі — по колу, як ішов телефон.',
+    ruleQuestions: 'Не можна питати того, хто щойно питав вас.',
+    timeUpLabel: 'Час вийшов',
+    timeUpTitle: 'Хто брехав?',
+    timeUpNote: 'Обговоріть і проголосуйте — підніміть руки.',
+    timerLabel: 'До кінця раунду',
     paused: 'Пауза',
     pause: 'Пауза',
     resume: 'Продовжити',
-    addMinute: '+1 хв',
-    noTimer: 'Без таймера. Голосуйте, коли будете готові.',
+    addMinute: '1 хв',
+    addMinuteAria: 'Додати хвилину',
+    noTimerLabel: 'Без таймера',
+    noTimer: 'Голосуйте, коли будете готові.',
     /** Audit lines: {list} is auditItem entries joined with auditSeparator. */
     auditOpens: 'Під час роздачі відкривали кілька разів: {list}',
     auditChecks: 'Перевіряли роль: {list}',
@@ -89,11 +94,14 @@ export const game = {
     nothingFound: 'Нічого не знайшлося.',
     recheckTitle: 'Чия роль?',
     recheckNote: 'Кожна перевірка видна всім на екрані раунду.',
+    recheckLead: 'Перевірка ролі',
     recheckHint: 'Дивиться лише {name}. Решта — відверніться.',
   },
 
   reveal: {
     classified: 'Розсекречено',
+    /** The folder's tab on the reveal. */
+    closed: 'Справу закрито',
     location: 'Локація',
     spy: 'Шпигун',
     spies: 'Шпигуни',
@@ -102,16 +110,18 @@ export const game = {
     setup: 'Налаштувати гру',
   },
 
-  /** The role card and the tap pad. */
+  /** The role card (a folder) and its open button. */
   card: {
     secret: 'Цілком таємно',
     forYou: '{name} — лише тобі',
     hintSpy: 'Слухай уважно, не видай себе — і вгадай локацію.',
     hintCivilian: 'Говори натяками: свої зрозуміють, шпигун — ні.',
-    padHold: 'Торкнись',
-    padSee: 'щоб побачити свою роль',
-    /** «Моя роль» re-check during the round: the card shows only while held. */
-    recheckRelease: 'Торкнись',
-    recheckHides: 'щоб сховати роль',
+    /** Field labels above the role word. */
+    labelLocation: 'Локація',
+    labelRole: 'Твоя роль',
+    /** The cover's primary action (a tap). */
+    open: 'Відкрити роль',
+    /** «Моя роль» re-check: the open card's button (a second tap hides it too). */
+    hide: 'Сховати',
   },
 };

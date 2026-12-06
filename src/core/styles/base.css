@@ -89,13 +89,13 @@ img {
   color: var(--on-fluoro);
 }
 
-/* ───────────── Focus: 3px ring, 2px offset; fluoro at night, ink by day ───────────── */
+/* ───────────── Focus: 2px ring, 2px offset; paper at night, ink by day ───────────── */
 
 :focus {
   outline: none;
 }
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 main.screen:focus-visible {
@@ -167,14 +167,32 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
   text-underline-offset: 4px;
 }
 
-/* Error text is always words plus a wavy underline, never colour alone. */
+/* Warning text is always words plus a mark, never colour alone. A wavy underline read as a
+   spelling error in the calm «Нічний архів» screens, so warnings get a small «!» badge instead. */
 .wavy,
 .block__warn,
-.row__warn {
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
+.row__warn,
+.lib-builtin__warn,
+.ed-field__hint {
+  color: var(--ink);
+}
+.wavy::before,
+.block__warn::before,
+.row__warn::before,
+.lib-builtin__warn::before,
+.ed-field__hint::before {
+  content: '!';
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.4em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.05em;
 }
 
 /* The fit-to-width display word (FitText). Sized in JS after the font has loaded. */
@@ -187,28 +205,6 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
   text-transform: uppercase;
   letter-spacing: -0.01em;
   overflow-wrap: normal;
-}
-
-/* A classified-document code line: the one place small spaced caps are allowed. */
-.codeline {
-  font: 650 0.75rem/1.2 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-half);
-  font-variant-numeric: tabular-nums;
-}
-
-/* An orientation label on a classified sheet («ЦІЛКОМ ТАЄМНО», «РОЗСЕКРЕЧЕНО»). */
-.classified {
-  display: inline-block;
-  align-self: flex-start;
-  padding: 5px 9px 4px;
-  border: 2px solid currentColor;
-  border-radius: var(--cut);
-  font: 900 1.0625rem/1 var(--face-poster);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .visually-hidden {

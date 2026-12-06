@@ -244,7 +244,7 @@ async function run() {
   check('tapping shows the card', openMid && cardMid === 1, `role-open=${openMid} card=${cardMid}`);
   // Deal v2: the card stays until «Передати»; the opening tap itself never passes.
   check('the card stays after the tap', (await count('.role-card:not(.role-card--cover)')) === 1);
-  check('the opening tap did not pass the phone on', /^\s*1\s*\//.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
+  check('the opening tap did not pass the phone on', /^\s*1\s*з\s/.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
   await sleep(400);
   check('«Передати» arms after the release', await ev(() => !!document.querySelector('.pass.is-armed')));
 
@@ -266,7 +266,7 @@ async function run() {
   check('back again closes the question, game stays', !(await isVisible(dlg, 800)) && (await count('.reveal-pad')) > 0);
 
   // Deal everyone with real touches.
-  const total = Number(((await ev(() => document.querySelector('.deal__count')?.textContent ?? '')).split('/')[1] ?? '0').replace(/\D/g, ''));
+  const total = Number(((await ev(() => document.querySelector('.deal__count')?.textContent ?? '')).split(' з ')[1] ?? '0').replace(/\D/g, ''));
   let dealt = 0;
   for (let i = 0; i < total; i++) {
     await sleep(500);

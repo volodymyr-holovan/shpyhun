@@ -66,7 +66,7 @@ const updater: UpdaterBackend = {
   },
 };
 /** Night stock: game screens are always on it (tokens.css). */
-const NIGHT = '#17130f';
+const NIGHT = '#101113';
 
 function base64ToBuffer(b64: string): ArrayBuffer {
   const bin = atob(b64);

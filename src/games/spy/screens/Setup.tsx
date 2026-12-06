@@ -21,7 +21,7 @@ import {
   GameError,
   timerSecondsFor,
   TIMER_AUTO,
-  type Setup,
+
 } from '../state/store';
 import { autoSpies, autoTimerMinutes, maxSpies, MAX_PLAYERS, MIN_PLAYERS, type ListSize } from '../logic/engine';
 import { poolHealth } from '../logic/pool';
@@ -29,20 +29,17 @@ import { TAG_LABELS } from '../data/builtin';
 import { Button, BottomBar, IconButton, Row, Screen, Segmented, Sheet, Stepper, Toggle, TopBar, toast, SearchField } from '../../../core/ui/components';
 import { Icon } from '../../../core/ui/icons';
 import { navigate } from '../../../core/ui/nav';
+import { modulesLine } from './Home';
 import { t, tn } from '../../../core/i18n';
-import { DifficultyMark } from './library/DifficultyMark';
 import { LIMITS } from '../logic/modules';
 import { searchKey } from '../logic/pool';
-
-const PRESETS = [4, 6, 8, 10, 15, 20];
 
 export function SetupScreen() {
   const s = setup.value;
   const n = playerCount.value;
-  const [sheet, setSheet] = useState<null | 'modules' | 'timer' | 'rules'>(null);
+  const [sheet, setSheet] = useState<null | 'names' | 'mode' | 'spies' | 'timer' | 'modules'>(null);
   const pool = activePool.value;
   const health = poolHealth(pool.length);
-  const mods = activeModules.value;
   const timerSec = timerSecondsFor(s, n);
   const timerRaw = s.mode === 'words' ? s.timerWords : s.timerQuestions;
 
@@ -61,123 +58,78 @@ export function SetupScreen() {
   };
 
   const timerLabel = timerSec === 0 ? t('spy.setup.noTimer') : t(timerRaw === TIMER_AUTO ? 'spy.setup.timerMinutesAuto' : 'spy.setup.timerMinutes', { n: Math.round(timerSec / 60) });
-  const rulesOn = [
-    s.rules.spyKnowsTheme && t('spy.setup.ruleSpyKnowsTheme'),
-    s.rules.spiesKnowEachOther && t('spy.setup.ruleSpiesKnowEachOther'),
-    !s.rules.allowRecheck && t('spy.setup.ruleNoRecheck'),
-    s.rules.listSize > 0 && t('spy.setup.ruleListSize', { n: s.rules.listSize }),
-  ].filter(Boolean);
+  const rulesOn = [s.rules.spyKnowsTheme, s.rules.spiesKnowEachOther, !s.rules.allowRecheck, s.rules.listSize > 0].filter(Boolean).length;
+  const mode = s.mode === 'words' ? t('spy.setup.modeWords') : t('spy.setup.modeQuestions');
+  const names = players.value;
+  const namesValue = !s.useNames
+    ? t('spy.setup.namesOff')
+    : names.length === 0
+      ? t('spy.setup.namesEmpty')
+      : names.length > 2
+        ? t('spy.setup.namesMore', { names: names.slice(0, 2).join(t('spy.home.summaryNamesSeparator')), n: names.length - 2 })
+        : names.join(t('spy.home.summaryNamesSeparator'));
 
   return (
-    <Screen name="setup">
+    <Screen name="setup" night>
       <TopBar title={t('spy.setup.title')} />
       <div class="setup">
-        {/* Fastest path: the count and «Роздати ролі» dominate; names are an optional row under them. */}
-        <section class="block block--players">
-          <div class="block__head">
-            <h2 class="block__title">{t('spy.setup.playersTitle')}</h2>
-            <span class="block__count">{tn('core.units.player', n)}</span>
-          </div>
+        {/* Fastest path: the count and «Роздати ролі»; everything else is a value row with a sheet. */}
+        <section class="setup__count">
+          <p class="field-label" id="setup-count-label">
+            {t('spy.setup.playersTitle')}
+          </p>
           {s.useNames ? (
-            <>
-              <Toggle checked={s.useNames} onChange={(useNames) => patchSetup({ useNames })} label={t('spy.setup.useNamesLabel')} hint={t('spy.setup.useNamesHint')} />
-              <RosterEditor />
-            </>
+            <p class="setup__count-n" aria-labelledby="setup-count-label">
+              <span class="stepper__value">{n}</span>
+              <span class="note">{t('spy.setup.countFromNames')}</span>
+            </p>
           ) : (
-            <>
-              <CountPicker s={s} />
-              <Toggle checked={s.useNames} onChange={(useNames) => patchSetup({ useNames })} label={t('spy.setup.useNamesLabel')} hint={t('spy.setup.useNamesHint')} />
-            </>
+            <Stepper size="lg" label={t('spy.setup.playersStepperLabel')} value={s.count} min={MIN_PLAYERS} max={MAX_PLAYERS} onChange={(count) => patchSetup({ count })} />
           )}
         </section>
 
-        <section class="block">
-          <h2 class="block__title">{t('spy.setup.modeTitle')}</h2>
-          <Segmented
-            label={t('spy.setup.modeLabel')}
-            value={s.mode}
-            onChange={(mode) => patchSetup({ mode })}
-            options={[
-              { value: 'words', label: t('spy.setup.modeWords') },
-              { value: 'questions', label: t('spy.setup.modeQuestions') },
-            ]}
-          />
-          <p class="block__hint">
-            {s.mode === 'words' ? t('spy.setup.modeWordsHint') : t('spy.setup.modeQuestionsHint')}
-          </p>
-        </section>
-
-        <section class="block">
-          <div class="block__head">
-            <h2 class="block__title">{t('spy.setup.spiesTitle')}</h2>
-            <span class="block__count">{tn('core.units.spy', effectiveSpies.value)}</span>
-          </div>
-          <Segmented
-            label={t('spy.setup.spiesCountLabel')}
-            value={s.spies === 0 ? 'auto' : 'manual'}
-            onChange={(v) => patchSetup({ spies: v === 'auto' ? 0 : autoSpies(Math.max(MIN_PLAYERS, n)) })}
-            options={[
-              { value: 'auto', label: t('spy.setup.spiesAuto', { n: autoSpies(Math.max(MIN_PLAYERS, n)) }) },
-              { value: 'manual', label: t('spy.setup.spiesManual') },
-            ]}
-          />
-          {s.spies !== 0 && (
-            <div class="block__row">
-              <span class="block__label">{t('spy.setup.spiesHowMany')}</span>
-              <Stepper label={t('spy.setup.spiesStepperLabel')} value={effectiveSpies.value} min={1} max={maxSpies(Math.max(MIN_PLAYERS, n))} onChange={(spies) => patchSetup({ spies })} />
-            </div>
-          )}
-          <p class="block__hint">
-            {maxSpies(Math.max(MIN_PLAYERS, n)) === 1 && n < 7 ? t('spy.setup.spiesTwoNeedPlayers', { n: 7 }) : t('spy.setup.spiesRatio')}
-          </p>
-        </section>
-
-        <section class="block block--rows">
+        <div class="setup__rows">
+          <Row label={t('spy.setup.namesLabel')} value={namesValue} onClick={() => setSheet('names')} />
+          <Row label={t('spy.setup.modeTitle')} value={rulesOn ? t('spy.setup.modeWithRules', { mode, n: rulesOn }) : mode} onClick={() => setSheet('mode')} />
           <Row
-            icon="stack"
+            label={t('spy.setup.spiesTitle')}
+            value={s.spies === 0 ? t('spy.setup.spiesValueAuto', { n: effectiveSpies.value }) : String(effectiveSpies.value)}
+            onClick={() => setSheet('spies')}
+          />
+          <Row label={t('spy.setup.timerLabel')} value={timerLabel} onClick={() => setSheet('timer')} />
+          <Row
             label={t('spy.setup.modulesLabel')}
-            value={mods.length ? t('spy.setup.modulesValue', { count: mods.length, locations: tn('core.units.location', pool.length) }) : t('spy.setup.modulesNone')}
+            value={modulesLine()}
             warn={health === 'small' ? t('spy.setup.modulesFewLocations') : health === 'large' && s.rules.listSize === 0 ? t('spy.setup.modulesManyLocations') : undefined}
             onClick={() => setSheet('modules')}
           />
-          <Row icon="timer" label={t('spy.setup.timerLabel')} value={timerLabel} onClick={() => setSheet('timer')} />
-          <Row icon="dice" label={t('spy.setup.extraRules')} value={rulesOn.length ? t('spy.setup.rulesOnCount', { n: rulesOn.length }) : t('spy.setup.rulesStandard')} onClick={() => setSheet('rules')} />
-        </section>
+        </div>
       </div>
 
       <BottomBar note={blocker || undefined}>
         <Button kind="primary" size="lg" block disabled={!!blocker} onClick={deal}>
           {t('spy.setup.dealButton')}
-          {!blocker && n >= MIN_PLAYERS && <span class="btn__count">{t('spy.setup.dealButtonCount', { players: tn('core.units.player', n) })}</span>}
         </Button>
       </BottomBar>
 
-      <ModulesSheet open={sheet === 'modules'} onClose={() => setSheet(null)} />
+      <NamesSheet open={sheet === 'names'} onClose={() => setSheet(null)} />
+      <ModeSheet open={sheet === 'mode'} onClose={() => setSheet(null)} />
+      <SpiesSheet open={sheet === 'spies'} onClose={() => setSheet(null)} />
       <TimerSheet open={sheet === 'timer'} onClose={() => setSheet(null)} />
-      <RulesSheet open={sheet === 'rules'} onClose={() => setSheet(null)} />
+      <ModulesSheet open={sheet === 'modules'} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
 
 /* ─────────────────────────── Players ─────────────────────────── */
 
-function CountPicker({ s }: { s: Setup }) {
+function NamesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = setup.value;
   return (
-    <>
-      <div class="block__row block__row--count">
-        <Stepper label={t('spy.setup.playersStepperLabel')} value={s.count} min={MIN_PLAYERS} max={MAX_PLAYERS} onChange={(count) => patchSetup({ count })} />
-      </div>
-      <p class="block__hint block__hint--range">
-        {t('spy.setup.countRange', { min: MIN_PLAYERS, max: MAX_PLAYERS })}
-      </p>
-      <div class="chips" role="group" aria-label={t('spy.setup.quickPickLabel')}>
-        {PRESETS.map((p) => (
-          <button key={p} type="button" class={['chip', s.count === p && 'is-on'].filter(Boolean).join(' ')} aria-pressed={s.count === p} onClick={() => patchSetup({ count: p })}>
-            {p}
-          </button>
-        ))}
-      </div>
-    </>
+    <Sheet open={open} onClose={onClose} title={t('spy.setup.namesLabel')} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
+      <Toggle checked={s.useNames} onChange={(useNames) => patchSetup({ useNames })} label={t('spy.setup.useNamesLabel')} hint={t('spy.setup.useNamesHint')} />
+      {s.useNames && <RosterEditor />}
+    </Sheet>
   );
 }
 
@@ -360,7 +312,6 @@ function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void })
                     </span>
                   </span>
                   <span class="mod-pick__meta">
-                    <DifficultyMark level={m.difficulty} />
                     <span class="mod-pick__count">{m.activeCount}</span>
                   </span>
                 </label>
@@ -384,61 +335,46 @@ function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-const TIMER_OPTS = [0, TIMER_AUTO, 3, 5, 8, 10, 15] as const;
-
-function TimerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const s = setup.value;
-  const n = Math.max(MIN_PLAYERS, playerCount.value);
-  const raw = s.mode === 'words' ? s.timerWords : s.timerQuestions;
-  const set = (v: number) => patchSetup(s.mode === 'words' ? { timerWords: v } : { timerQuestions: v });
-  const preset = raw === 0 || raw === TIMER_AUTO ? raw : TIMER_OPTS.includes((raw / 60) as never) && raw % 60 === 0 ? raw / 60 : 'custom';
-  const minutes = raw > 0 ? Math.round(raw / 60) : autoTimerMinutes(s.mode, n);
+/** One choice of a few, each with a line that says what it means (the mode sheet). */
+function Choice({ on, title, hint, onPick }: { on: boolean; title: string; hint?: string; onPick: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title={t('spy.setup.timerSheetTitle', { mode: s.mode === 'words' ? t('spy.setup.modeWords') : t('spy.setup.modeQuestions') })} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
-      <div class="chips chips--wrap" role="radiogroup" aria-label={t('spy.setup.timerDurationLabel')}>
-        {TIMER_OPTS.map((o) => {
-          const on = preset === o;
-          const label = o === 0 ? t('spy.setup.noTimer') : o === TIMER_AUTO ? t('spy.setup.timerAuto', { n: autoTimerMinutes(s.mode, n) }) : t('spy.setup.timerMinutes', { n: o });
-          return (
-            <button key={o} type="button" role="radio" aria-checked={on} class={['chip', on && 'is-on'].filter(Boolean).join(' ')} onClick={() => set(o <= 0 ? o : o * 60)}>
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <div class="block__row">
-        <span class="block__label">{t('spy.setup.timerCustom')}</span>
-        <Stepper label={t('spy.setup.minutesStepperLabel')} value={minutes} min={1} max={60} onChange={(m) => set(m * 60)} />
-      </div>
-      <p class="block__hint">{s.mode === 'words' ? t('spy.setup.timerHintWords') : t('spy.setup.timerHintQuestions')}</p>
-    </Sheet>
+    <button type="button" role="radio" aria-checked={on} class={['choice', on && 'is-on'].filter(Boolean).join(' ')} onClick={onPick}>
+      <span class="choice__text">
+        <span class="choice__title">{title}</span>
+        {hint && <span class="choice__hint">{hint}</span>}
+      </span>
+      {on && <Icon name="check" />}
+    </button>
   );
 }
 
-function RulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const r = setup.value.rules;
+function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = setup.value;
+  const r = s.rules;
   const multi = activeModules.value.length >= 2;
   const spies = effectiveSpies.value;
   return (
-    <Sheet open={open} onClose={onClose} title={t('spy.setup.extraRules')} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
-      <Toggle
-        checked={r.spyKnowsTheme}
-        onChange={(v) => patchRules({ spyKnowsTheme: v })}
-        label={t('spy.setup.spyKnowsThemeLabel')}
-        hint={multi ? t('spy.setup.spyKnowsThemeHint') : t('spy.setup.spyKnowsThemeNeedsModules')}
-      />
-      <Toggle
-        checked={r.spiesKnowEachOther}
-        onChange={(v) => patchRules({ spiesKnowEachOther: v })}
-        label={t('spy.setup.spiesKnowEachOtherLabel')}
-        hint={spies >= 2 ? t('spy.setup.spiesKnowEachOtherHint') : t('spy.setup.spiesKnowEachOtherNeedsSpies')}
-      />
-      <Toggle
-        checked={r.allowRecheck}
-        onChange={(v) => patchRules({ allowRecheck: v })}
-        label={t('spy.setup.allowRecheckLabel')}
-        hint={t('spy.setup.allowRecheckHint')}
-      />
+    <Sheet open={open} onClose={onClose} title={t('spy.setup.modeSheetTitle')} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
+      <div class="choices" role="radiogroup" aria-label={t('spy.setup.modeLabel')}>
+        <Choice on={s.mode === 'words'} title={t('spy.setup.modeWords')} hint={t('spy.setup.modeWordsHint')} onPick={() => patchSetup({ mode: 'words' })} />
+        <Choice on={s.mode === 'questions'} title={t('spy.setup.modeQuestions')} hint={t('spy.setup.modeQuestionsHint')} onPick={() => patchSetup({ mode: 'questions' })} />
+      </div>
+      <div class="block">
+        <h3 class="block__title">{t('spy.setup.extraRules')}</h3>
+        <Toggle
+          checked={r.spyKnowsTheme}
+          onChange={(v) => patchRules({ spyKnowsTheme: v })}
+          label={t('spy.setup.spyKnowsThemeLabel')}
+          hint={multi ? t('spy.setup.spyKnowsThemeHint') : t('spy.setup.spyKnowsThemeNeedsModules')}
+        />
+        <Toggle
+          checked={r.spiesKnowEachOther}
+          onChange={(v) => patchRules({ spiesKnowEachOther: v })}
+          label={t('spy.setup.spiesKnowEachOtherLabel')}
+          hint={spies >= 2 ? t('spy.setup.spiesKnowEachOtherHint') : t('spy.setup.spiesKnowEachOtherNeedsSpies')}
+        />
+        <Toggle checked={r.allowRecheck} onChange={(v) => patchRules({ allowRecheck: v })} label={t('spy.setup.allowRecheckLabel')} hint={t('spy.setup.allowRecheckHint')} />
+      </div>
       <div class="block">
         <h3 class="block__title">{t('spy.setup.listSizeTitle')}</h3>
         <Segmented<ListSize>
@@ -453,6 +389,67 @@ function RulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         />
         <p class="block__hint">{t('spy.setup.listSizeHint')}</p>
       </div>
+    </Sheet>
+  );
+}
+
+function SpiesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = setup.value;
+  const n = Math.max(MIN_PLAYERS, playerCount.value);
+  return (
+    <Sheet open={open} onClose={onClose} title={t('spy.setup.spiesTitle')} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
+      <Segmented
+        label={t('spy.setup.spiesCountLabel')}
+        value={s.spies === 0 ? 'auto' : 'manual'}
+        onChange={(v) => patchSetup({ spies: v === 'auto' ? 0 : autoSpies(n) })}
+        options={[
+          { value: 'auto', label: t('spy.setup.spiesAuto', { n: autoSpies(n) }) },
+          { value: 'manual', label: t('spy.setup.spiesManual') },
+        ]}
+      />
+      {s.spies !== 0 && (
+        <div class="block__row">
+          <span class="block__label">{t('spy.setup.spiesHowMany')}</span>
+          <Stepper label={t('spy.setup.spiesStepperLabel')} value={effectiveSpies.value} min={1} max={maxSpies(n)} onChange={(spies) => patchSetup({ spies })} />
+        </div>
+      )}
+      <p class="block__hint">{maxSpies(n) === 1 && playerCount.value < 7 ? t('spy.setup.spiesTwoNeedPlayers', { n: 7 }) : t('spy.setup.spiesRatio')}</p>
+    </Sheet>
+  );
+}
+
+function TimerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = setup.value;
+  const n = Math.max(MIN_PLAYERS, playerCount.value);
+  const raw = s.mode === 'words' ? s.timerWords : s.timerQuestions;
+  const set = (v: number) => patchSetup(s.mode === 'words' ? { timerWords: v } : { timerQuestions: v });
+  const kind = raw === 0 ? 'off' : raw === TIMER_AUTO ? 'auto' : 'custom';
+  const auto = autoTimerMinutes(s.mode, n);
+  const minutes = raw > 0 ? Math.round(raw / 60) : auto;
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t('spy.setup.timerSheetTitle', { mode: s.mode === 'words' ? t('spy.setup.modeWords') : t('spy.setup.modeQuestions') })}
+      footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}
+    >
+      <Segmented
+        label={t('spy.setup.timerDurationLabel')}
+        value={kind}
+        onChange={(k) => set(k === 'off' ? 0 : k === 'auto' ? TIMER_AUTO : minutes * 60)}
+        options={[
+          { value: 'off', label: t('spy.setup.noTimer') },
+          { value: 'auto', label: t('spy.setup.timerAuto', { n: auto }) },
+          { value: 'custom', label: t('spy.setup.timerOwn') },
+        ]}
+      />
+      {kind === 'custom' && (
+        <div class="block__row">
+          <span class="block__label">{t('spy.setup.timerCustom')}</span>
+          <Stepper label={t('spy.setup.minutesStepperLabel')} value={minutes} min={1} max={60} onChange={(m) => set(m * 60)} />
+        </div>
+      )}
+      <p class="block__hint">{s.mode === 'words' ? t('spy.setup.timerHintWords') : t('spy.setup.timerHintQuestions')}</p>
     </Sheet>
   );
 }

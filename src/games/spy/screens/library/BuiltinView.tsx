@@ -30,7 +30,8 @@ import {
 } from '../../state/store';
 import { TAG_LABELS } from '../../data/builtin';
 import { dedupeKey } from '../../../../core/logic/text';
-import { Button, Screen, Toggle, TopBar, toast } from '../../../../core/ui/components';
+import { Button, Screen, TopBar, toast } from '../../../../core/ui/components';
+import { Icon } from '../../../../core/ui/icons';
 import { goBack, replace } from '../../../../core/ui/nav';
 import { t } from '../../../../core/i18n';
 import { DifficultyMark } from './DifficultyMark';
@@ -113,7 +114,15 @@ export function BuiltinView({ id }: { id: string }) {
         <ul class="lib-builtin__list">
           {orig.locations.map((loc) => (
             <li class="lib-builtin__loc" key={loc}>
-              <Toggle checked={isOn(loc)} disabled={hidden} label={loc} onChange={(on) => toggleBuiltinLocation(id, loc, on)} />
+              <label class={['mod-pick', 'lib-builtin__check', isOn(loc) && 'is-on'].filter(Boolean).join(' ')}>
+                <input type="checkbox" checked={isOn(loc)} disabled={hidden} onChange={(e) => toggleBuiltinLocation(id, loc, (e.currentTarget as HTMLInputElement).checked)} />
+                <span class="mod-pick__box" aria-hidden="true">
+                  <Icon name="check" size={16} />
+                </span>
+                <span class="mod-pick__name" dir="auto">
+                  {loc}
+                </span>
+              </label>
             </li>
           ))}
         </ul>

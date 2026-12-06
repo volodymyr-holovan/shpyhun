@@ -1,4 +1,7 @@
-/* ═════════════ Game screens: always night stock, no grain, no fluoro glow ═════════════ */
+/* ═════════════ Game screens: «Нічний архів» (docs/concepts/08-spy-redesign.md) ═════════════
+ * Always night. Every screen: a status band at the top, the content, a dock in the thumb zone.
+ * The file folder is the one shape that means "classified".
+ */
 
 .screen--game {
   min-height: 100vh;
@@ -6,7 +9,7 @@
 }
 @media (min-width: 900px) {
   .screen--game {
-    max-width: 1040px;
+    max-width: 640px;
   }
 }
 
@@ -17,179 +20,224 @@
   flex-direction: column;
   flex: 1;
   width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   max-width: var(--col);
   margin: 0 auto;
-  padding: calc(10px + var(--safe-t)) var(--pad) calc(24px + var(--safe-b));
+  padding: var(--safe-t) var(--pad) 0;
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .stage,
+  .deal,
+  .round {
+    max-width: 600px;
+  }
 }
 .stage--center {
   justify-content: center;
-  gap: 14px;
-}
-.stage__eyebrow {
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-  color: var(--ink-half);
-}
-.stage__title {
-  font: 1000 clamp(3.25rem, 15vw, 4.5rem) / 0.86 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-}
-.stage__lead {
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  max-width: 34ch;
-}
-.stage__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 24px;
+  gap: 16px;
+  padding-bottom: calc(24px + var(--safe-b));
 }
 
-/* ───────────── Deal: hand-over ⇄ card ───────────── */
+/* ───────────── The band and the dock ───────────── */
 
-.deal {
-  padding-bottom: 0;
-}
-.deal__top {
+.band {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
-  margin-right: -10px;
+  flex: none;
+  min-height: var(--topbar-h);
 }
-.deal__count {
-  display: flex;
-  align-items: baseline;
-  margin-right: auto;
-  padding-top: 4px;
-  font: 700 2rem/1 var(--face-dots);
+.band__meta {
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-half);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.deal__count b {
-  font-weight: 700;
-  color: var(--ink);
+.band__end {
+  margin-left: auto;
+  margin-right: -12px;
+}
+.band__start {
+  margin-left: -12px;
+}
+.dock {
+  display: grid;
+  gap: 8px;
+  flex: none;
+  padding: 12px 0 max(16px, var(--safe-b));
+}
+.dock__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.dock__pair .btn:only-child {
+  grid-column: span 2;
 }
 
-.deal__stage {
+/* ───────────── Type ───────────── */
+
+.field-label,
+.folder__label {
+  font: 600 0.75rem/1.25 var(--face-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.note {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink-half);
+}
+.stage__body {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 0;
-  padding: 8px 0 20px;
+  padding: 8px 0 16px;
 }
-
-/* The hand-over (cover). */
-.role-card--cover {
-  display: flex;
-  flex-direction: column;
-}
-.handover__lead {
-  font: 950 2.75rem/0.9 var(--face-poster);
+.stage__title {
+  font: 900 clamp(2.75rem, 13vw, 4.25rem) / 0.92 var(--face-poster);
   text-transform: uppercase;
   letter-spacing: -0.005em;
 }
-.handover__name {
+.stage__lead {
+  margin-top: 16px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink-half);
+  max-width: 34ch;
+}
+
+/* ───────────── The folder ───────────── */
+
+.folder {
+  --folder-pad: 24px;
+  position: relative;
+  margin-top: 30px;
+  padding: var(--folder-pad);
+  border-radius: 0 var(--cut) var(--cut) var(--cut);
+  background: var(--folder);
+}
+/* Paper tooth on the folder only (static, faint); the ground stays flat so contrast measures true. */
+.folder::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.045;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.folder > * {
+  position: relative;
+}
+.folder > .folder__tab {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  max-width: 82%;
+  height: 30px;
+  padding: 9px 16px 0;
+  border-radius: var(--cut) var(--cut) 0 0;
+  background: var(--folder);
+  font: 600 0.75rem/1.1 var(--face-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-half);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The stack: folders still to deal, offset up and to the right, each a step darker. */
+.folder--stack1 {
+  box-shadow: 5px -5px 0 -1px #232428;
+}
+.folder--stack2 {
+  box-shadow: 5px -5px 0 -1px #232428, 10px -10px 0 -2px #1c1d20;
+}
+.folder--stack3 {
+  box-shadow: 5px -5px 0 -1px #232428, 10px -10px 0 -2px #1c1d20, 15px -15px 0 -3px #17181a;
+}
+
+/* ───────────── Deal: cover ⇄ card ───────────── */
+
+.deal__stage {
+  /* Folder padding on both sides plus the room the stack takes on the right (read by useSlab). */
+  --folder-inset: 63px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 16px 15px 24px 0;
+}
+.deal__card {
+  outline: none;
+}
+
+.cover__lead {
+  font-size: 1.0625rem;
+  color: var(--ink-half);
+}
+.cover__name {
   width: 100%;
   margin-top: 6px;
   overflow: hidden;
 }
-.handover__name .fit {
-  line-height: 0.84;
+.cover__name .fit {
+  line-height: 0.9;
   padding-top: 0.04em;
 }
-.handover__hint {
-  margin-top: 18px;
-  font-size: 1.125rem;
-  line-height: 1.4;
-  font-weight: 550;
-}
-
-/* Redaction bars: the hidden card, blacked out. */
-.redacted {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 22px;
-}
-.redacted i {
-  display: block;
-  height: 18px;
-  background: var(--redact);
-}
-
-/* ───────────── The role card: one slab template for every role ───────────── */
-
-.role-card {
-  display: flex;
-  flex-direction: column;
-}
-.role-card__label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.role-card__secret {
-  flex: none;
-  padding: 5px 9px 4px;
-  border: var(--rule-bold) solid var(--ink);
-  border-radius: var(--cut);
-  font: 900 1.0625rem/1 var(--face-poster);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.role-card__who {
-  min-width: 0;
+.cover__hint {
+  margin-top: 16px;
   font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  line-height: 1.4;
+  color: var(--ink-half);
+}
+.deal__news {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: var(--rule) solid var(--hairline);
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
-/* The slab: each line is a word, then an ink bar to the edge; an empty line is all bar.
-   Bar weight is tuned so a line of bar prints about as much ink as a line of letters
-   (the squint test: spy and civilian cards carry the same light). */
+/* The open card: the role word is set at one size for the whole deal and keeps the height of
+   the longest word's lines, so spy and civilian cards have the same shape. */
 .role-card__title {
-  --bar: 0.46em;
-  font: 1000 var(--slab, 64px) / 0.92 var(--face-poster);
-  letter-spacing: -0.008em;
+  /* The word sits in the middle of the deal's fixed block, so a one-line word does not leave a hole. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(var(--lines, 2) * var(--slab, 64px) * 0.94);
+  margin-top: 8px;
+  font: 900 var(--slab, 64px) / 0.94 var(--face-poster);
+  letter-spacing: -0.005em;
   text-transform: uppercase;
 }
 .slab__line {
-  display: flex;
-  align-items: center;
-  gap: 0.14em;
-  height: 0.92em;
+  display: block;
+  height: 0.94em;
+  white-space: nowrap;
   overflow: hidden;
 }
 .slab__word {
-  flex: none;
-  white-space: nowrap;
+  display: inline-block;
   padding-top: 0.04em;
 }
-.slab__bar {
-  flex: 1 1 0;
-  min-width: 0;
-  height: var(--bar);
-  margin-top: -0.02em;
-  background: var(--ink);
+.slab__word--cut::after {
+  content: '-';
 }
-.slab__line + .slab__line {
-  margin-top: 0.06em;
-}
-
 .role-card__note {
   margin-top: 20px;
-  padding-top: 12px;
-  border-top: var(--rule-bold) solid var(--ink);
+  padding-top: 14px;
+  border-top: var(--rule) solid var(--hairline);
   font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.35;
@@ -198,305 +246,135 @@
   text-overflow: ellipsis;
 }
 .role-card__hint {
-  margin-top: 8px;
+  margin-top: 12px;
   min-height: calc(2 * 1.4em);
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   color: var(--ink-half);
-  max-width: 32ch;
+  max-width: 34ch;
 }
 
-/* ───────────── The reveal pad ───────────── */
-
-.reveal-pad {
-  position: relative;
+/* One fixed-height zone in the thumb area for all three states (cover, open, seen), so the
+   folder never moves when the card opens. */
+.deal__controls {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  height: clamp(150px, 26vh, 216px);
-  padding: 18px 20px 16px;
-  border: var(--rule-bold) solid var(--ink);
-  border-radius: var(--cut);
-  overflow: hidden;
-  text-align: left;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: none;
-}
-/* Progress is fluoro halftone (≈50 % dots), about half the glow of a solid orange block. */
-.reveal-pad__fill {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at center, var(--fluoro) 0 2.4px, transparent 2.9px);
-  background-size: var(--halftone-cell) var(--halftone-cell);
-  transform: scaleX(0);
-  transform-origin: left center;
-  pointer-events: none;
-  will-change: transform;
-  /* Released before the reveal: ease back. */
-  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-/* A press that counts (not swallowed by the hand-over guard): fill linearly over the reveal
-   delay (HOLD_DELAY in RoleCard.tsx), so the fill is an honest progress bar. */
-.reveal-pad.is-pressing .reveal-pad__fill {
-  transform: scaleX(1);
-  transition: transform 200ms linear;
-}
-.reveal-pad.is-active .reveal-pad__fill {
-  transform: scaleX(1);
-  transition: none;
-}
-.reveal-pad__word {
-  position: relative;
-  font: 1000 min(96px, calc((min(100vw, var(--col)) - 2 * var(--pad) - 40px) / 3.45)) / 0.8 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-}
-.reveal-pad__label {
-  position: relative;
-  align-self: flex-start;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.reveal-pad.is-active .reveal-pad__word,
-.reveal-pad.is-active .reveal-pad__label {
-  background-color: var(--stock);
-  box-shadow: 0 0 0 4px var(--stock);
-}
-.reveal-pad.is-active .reveal-pad__word {
-  align-self: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  height: calc(var(--tap) + 8px + var(--bar-tall));
+  box-sizing: content-box;
+  padding-bottom: max(16px, var(--safe-b));
 }
 
-/* ───────────── Ready: corner registration marks ───────────── */
+/* Motion: the card fades in; hiding is instant (no transition on the way out). The next
+   player's folder slides up from the stack. Reduced motion: base.css. */
+.deal--open .role-card {
+  animation: card-in 140ms var(--ease);
+}
+.deal--cover .deal__stage > .folder {
+  animation: folder-in 180ms var(--ease);
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes folder-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 
-.ready {
-  position: relative;
-}
-.ready::before {
-  content: '';
-  position: absolute;
-  inset: calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b));
-  pointer-events: none;
-  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23a89e8c' stroke-width='1.2'%3E%3Ccircle cx='14' cy='14' r='6.5'/%3E%3Cpath d='M14 1v26M1 14h26'/%3E%3C/g%3E%3C/svg%3E");
-  background: var(--mark) left top / 28px no-repeat, var(--mark) right top / 28px no-repeat, var(--mark) left bottom / 28px no-repeat, var(--mark) right bottom / 28px no-repeat;
-  opacity: 0.8;
-}
-.ready .codeline {
-  margin-top: auto;
-}
-.ready .stage__title {
-  margin-top: 4px;
-}
-.ready .stage__actions {
-  margin-top: auto;
+/* ───────────── Ready ───────────── */
+
+.ready .stage__body {
+  justify-content: flex-end;
+  padding-bottom: 32px;
 }
 
 /* ───────────── Round ───────────── */
 
-.round {
-  gap: 14px;
-}
-.round > .codeline {
-  order: 0;
-  padding-top: 6px;
-}
-.round__top {
-  order: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  margin-right: -10px;
-  border-bottom: var(--rule) solid var(--hairline);
-}
-.round__mode {
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-}
-.round__spies {
-  margin-left: auto;
-  font-size: 0.9375rem;
-  color: var(--ink-half);
-}
-.timer {
-  order: 2;
+.round__body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px 0 4px;
+  gap: clamp(20px, 4vh, 40px);
+  min-height: 0;
+  padding-top: 8px;
 }
-.round__lead {
-  order: 3;
-  padding-top: 12px;
-  border-top: var(--rule-bold) solid var(--ink);
-}
-.round__audit {
-  order: 4;
-}
-.round__actions {
-  order: 5;
-  margin-top: auto;
-}
-
-.timer__label {
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-  color: var(--ink-half);
-}
-/* The signature: halftone digits, the whole width, readable across a table. */
 .timer__digits {
-  margin: 6px -2px 0;
-  font: 680 min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), 30vh) / 0.8 var(--face-dots);
+  margin-top: 6px;
+  font: 900 min(34vw, 21vh, 11rem) / 0.9 var(--face-poster);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
-.timer__digits.is-paused {
+.timer.is-paused .timer__digits,
+.round.is-over .timer__digits {
   color: var(--ink-half);
 }
-.timer__over {
-  padding: 18px 0 8px;
-  font: 1000 clamp(3.5rem, 17vw, 5.5rem) / 0.86 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
+.timer__bar {
+  height: 3px;
+  margin-top: 12px;
+  background: var(--hairline);
+  overflow: hidden;
 }
-.timer__none {
-  font-size: 1.0625rem;
-  line-height: 1.45;
-  color: var(--ink-half);
-  padding: 8px 0;
-}
-.timer__controls {
-  display: flex;
-  gap: 4px;
-  margin: 8px -12px 0;
-}
-
-/* The ruler: minutes left drain towards zero; blinks in the last minute (hatched if reduced motion). */
-.ruler {
-  margin-top: 14px;
-}
-.ruler__track {
-  position: relative;
-  height: 12px;
-  box-shadow: inset 0 0 0 1px var(--ink-half);
-}
-.ruler__left {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
+.timer__bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink-half);
   transform-origin: left center;
   transition: transform 250ms linear;
 }
-.ruler__ticks {
-  height: 8px;
-  border-left: 1px solid var(--ink-half);
-  border-right: 1px solid var(--ink-half);
-  background-image: repeating-linear-gradient(to right, var(--ink-half) 0 1px, transparent 1px calc(100% / var(--mins, 8)));
-}
-.ruler__nums {
+.timer__controls {
   display: flex;
-  justify-content: space-between;
-  margin: 4px -3px 0;
-  font: 500 0.8125rem/1 var(--face-text);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-half);
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
-.timer.is-low .ruler__left {
-  animation: blink 1s steps(1, end) infinite;
+.timer--none .note {
+  margin-top: 8px;
+  font-size: 1.0625rem;
 }
-@media (prefers-reduced-motion: reduce) {
-  .timer.is-low .ruler__left {
-    animation: none;
-    background: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 7px);
-  }
+.round__name {
+  margin: 6px 0 8px;
+  font: 850 clamp(2.25rem, 10vw, 3rem) / 0.95 var(--face-poster);
+  text-transform: uppercase;
+  overflow-wrap: break-word;
 }
-
-.round.is-over .timer {
+.round.is-over .round__name {
+  margin-top: 0;
+}
+/* Without a timer the starter is the hero of the table screen. */
+.round--notimer .round__lead {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
 }
-
-.round__who {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-  color: var(--ink-half);
+.round--notimer .round__name {
+  font-size: min(clamp(3.5rem, 18vw, 7rem), 13vh);
 }
-.round__who strong {
-  font: 1000 clamp(3.25rem, 17vw, 5.5rem) / 0.84 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.round__rule {
-  margin-top: 10px;
-  font-size: 1rem;
-  line-height: 1.45;
-  color: var(--ink-half);
-}
+/* The public audit: in paper, so it is noticed without shouting. */
 .round__audit {
-  padding: 10px 14px;
-  border: var(--rule-bold) dashed var(--ink-half);
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-.round__audit p + p {
-  margin-top: 4px;
-}
-.round__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 8px;
-}
-.round__pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: auto;
+  padding-bottom: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.round__audit p {
+  display: flex;
+  align-items: flex-start;
   gap: 10px;
 }
-.round__pair .btn:not(.btn--ghost) {
-  min-height: 56px;
-  font-size: 1.375rem;
-}
-.round__pair .btn:only-child {
-  grid-column: span 2;
-}
-
-/* Desktop: timer | actions side by side. */
-@media (min-width: 900px) {
-  .round {
-    max-width: 1040px;
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
-    grid-template-rows: auto auto auto 1fr auto;
-    column-gap: 56px;
-    align-content: start;
-  }
-  .round > .codeline,
-  .round__top {
-    grid-column: 1 / -1;
-  }
-  .timer {
-    grid-column: 1;
-    grid-row: 3 / span 3;
-  }
-  .timer__digits {
-    font-size: min(calc((1040px * 0.55 - 40px) / 1.76), 34vh);
-  }
-  .round__lead,
-  .round__audit,
-  .round__actions {
-    grid-column: 2;
-  }
-  .round__actions {
-    grid-row: 5;
-  }
+.round__audit .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink-half);
 }
 
 /* Public list of locations */
@@ -507,7 +385,7 @@
 }
 .loc-grid li {
   break-inside: avoid;
-  padding: 9px 0;
+  padding: 10px 0;
   border-bottom: var(--rule) solid var(--hairline);
   font-size: 1rem;
   line-height: 1.3;
@@ -527,175 +405,150 @@
 }
 .pick {
   min-height: 52px;
-  padding: 8px 12px;
-  border: var(--rule-bold) solid var(--ink-half);
+  padding: 8px 14px;
   border-radius: var(--cut);
+  background: var(--lift);
   font-size: 1rem;
   font-weight: 550;
+  text-align: left;
   overflow-wrap: anywhere;
 }
 .pick:active {
-  background: var(--lift);
+  background: var(--hairline);
 }
 .recheck {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 .recheck__stage {
-  min-height: 260px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  min-height: 300px;
+  padding: 8px 15px 16px 0;
 }
-.recheck .reveal-pad {
-  height: 150px;
+.recheck .folder {
+  background: var(--lift);
+}
+.recheck .folder > .folder__tab {
+  background: var(--lift);
+}
+/* The open re-check card: the same button now hides it, so it steps back to an outline. */
+.recheck .reveal-pad.is-active {
+  background: transparent;
+  border-color: var(--edge);
+  color: var(--ink);
 }
 
 /* ───────────── Reveal ───────────── */
 
-.reveal {
-  gap: 10px;
-}
-.reveal .classified {
-  margin: 8px 0 18px;
+.reveal .stage__body {
+  justify-content: center;
 }
 .reveal__location {
   width: 100%;
+  margin-top: 8px;
   overflow: hidden;
 }
 .reveal__location .fit {
-  line-height: 0.86;
+  line-height: 0.92;
 }
 .reveal__module {
-  font-size: 1.0625rem;
-  font-weight: 600;
+  margin-top: 8px;
+  font-size: 0.9375rem;
   color: var(--ink-half);
 }
 .reveal__spies {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: var(--rule-bold) solid var(--ink);
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: var(--rule) solid var(--hairline);
 }
 .reveal__spies ul {
   list-style: none;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 .reveal__spies li {
-  font: 950 clamp(2.5rem, 12vw, 3.5rem) / 0.95 var(--face-poster);
+  font: 850 clamp(2.25rem, 11vw, 3.25rem) / 0.95 var(--face-poster);
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-
-
-/* Less than half an em left after the word: no stub of a bar. */
-.slab__line--full .slab__bar {
-  display: none;
-}
-
-/* ═════════════ Review 1 fixes ═════════════ */
-
-/* M7: the open card rides at the top of the stage, the role word is the biggest thing on screen. */
-.deal__stage > .role-card:not(.role-card--cover) {
-  margin-bottom: auto;
-}
-/* M6 + M7: while a role is open the pad is a quiet ink outline with a small label: no fluoro
-   glow across the table, and «Відпусти» no longer outshouts the role. Fluoro stays for the
-   pressed pad only. */
-.reveal-pad.is-active .reveal-pad__fill {
-  background-image: radial-gradient(circle at center, var(--hairline) 0 1.6px, transparent 2px);
-}
-.reveal-pad.is-active .reveal-pad__word {
-  font-size: 1.75rem;
-  line-height: 1;
-  background: none;
-  box-shadow: none;
-  color: var(--ink-half);
-}
-.reveal-pad.is-active .reveal-pad__label {
-  background: none;
-  box-shadow: none;
-  color: var(--ink-half);
-}
-.reveal-pad.is-active {
-  border-color: var(--ink-half);
-  justify-content: center;
-  gap: 6px;
-}
-
-/* m4: the corner marks sit clear of the start button. */
-.ready {
-  padding-bottom: calc(56px + var(--safe-b));
-}
-.ready::before {
-  inset: calc(10px + var(--safe-t)) 8px calc(12px + var(--safe-b));
-}
-
-/* m11: time over is the dramatic beat: a fluoro snipe, and the stale "first asks" block goes. */
-.timer__over {
-  align-self: flex-start;
-  padding: 12px 22px 10px 18px;
-  margin: 12px -4px;
-  background: var(--fluoro);
-  color: var(--on-fluoro);
-  transform: rotate(-3deg);
-  clip-path: polygon(6px 0, 100% 0, 100% 100%, 2px 100%, 0 86%, 5px 70%, 1px 52%, 6px 36%, 1px 18%);
-}
-.round.is-over .round__lead {
-  display: none;
-}
-
-/* M5: without a timer the starter is the hero of the table screen. */
-.round--notimer .timer--none {
-  order: 2;
-  padding: 0;
-}
-.round--notimer .round__lead {
-  order: 3;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  border-top: 0;
-}
-.round--notimer .round__who {
-  gap: 10px;
-  font-size: 1.0625rem;
-}
-.round--notimer .round__who strong {
-  font-size: min(clamp(3.5rem, 20vw, 8.5rem), 13vh);
-  line-height: 0.84;
-}
-.round--notimer .round__rule {
-  margin-top: 18px;
-  font-size: 1.0625rem;
-  max-width: 34ch;
-}
-
-/* M4: the reveal fills the screen top to bottom; the spy's name is as loud as the place. */
-.reveal {
-  justify-content: flex-start;
-}
-.reveal__spies {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  margin-top: 22px;
-}
-.reveal__spies li {
-  font: 1000 clamp(3.75rem, 22vw, 7rem) / 0.86 var(--face-poster);
-  letter-spacing: -0.01em;
-}
 .reveal__spies li + li {
-  margin-top: 8px;
-}
-.reveal__spies .stage__eyebrow {
-  font-size: 1.0625rem;
+  margin-top: 6px;
 }
 
-/* ═════════════ B1: landscape phones — everything in one screen, no page scroll ═════════════ */
-@media (orientation: landscape) and (max-height: 500px) {
+/* ═════════════ Short portrait phones (≈320×568): tighten, never scroll ═════════════ */
+@media (orientation: portrait) and (max-height: 640px) {
+  :root {
+    --topbar-h: 48px;
+  }
+  .folder {
+    --folder-pad: 18px;
+  }
+  .deal__stage {
+    --folder-inset: 51px;
+    padding-top: 8px;
+    padding-bottom: 12px;
+  }
+  .role-card__note {
+    margin-top: 14px;
+    padding-top: 10px;
+  }
+  .role-card__hint {
+    margin-top: 8px;
+  }
+  .cover__hint {
+    margin-top: 10px;
+  }
+  .deal__controls,
+  .dock {
+    padding-bottom: max(12px, var(--safe-b));
+  }
+  .round__body {
+    gap: 16px;
+  }
+  .round__name {
+    font-size: 2rem;
+  }
+  .recheck__stage {
+    min-height: 260px;
+  }
+  /* A long location wraps; capping its box makes FitText shrink it instead of scrolling. */
+  .reveal__location {
+    max-height: 20vh;
+  }
+  .reveal__spies {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .reveal__spies li {
+    font-size: 2.25rem;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .deal .role-card__hint {
+    display: none;
+  }
+  .reveal .stage__body {
+    padding: 0 0 8px;
+  }
+  .reveal .folder {
+    margin-top: 26px;
+  }
+  .reveal__spies {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .reveal__spies li {
+    font-size: 2rem;
+  }
+  .reveal__location {
+    max-height: 22vh;
+  }
+  .round .round__lead .note {
+    display: none;
+  }
+}
+
+/* ═════════════ Landscape phones: band on top, content left, the dock as the right column ═════════════ */
+@media (orientation: landscape) and (max-height: 520px) {
   .screen--game {
     max-width: none;
     height: 100vh;
@@ -703,577 +556,116 @@
     min-height: 0;
     overflow: hidden;
   }
-  .deal,
   .stage,
+  .deal,
   .round {
-    max-width: none;
+    max-width: 920px;
     height: 100%;
     min-height: 0;
-    /* #app already keeps clear of side cutouts (base.css): only the poster margin here. */
-    padding: calc(6px + var(--safe-t)) var(--pad) calc(10px + var(--safe-b));
-  }
-
-  /* Deal: hand-over / card on the left, the pad as a tall column on the right. */
-  .deal {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 36%);
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 36%);
     grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 24px;
+    column-gap: 32px;
+    padding: var(--safe-t) var(--pad) 0;
   }
-  .deal__top {
-    grid-column: 1;
-    grid-row: 1;
-    min-height: 48px;
-    margin-right: 0;
+  .stage--center {
+    display: flex;
   }
-  .deal__stage {
+  .band {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+  .deal__stage,
+  .round__body,
+  .stage__body {
     grid-column: 1;
     grid-row: 2;
-    padding: 4px 0 0;
     overflow: hidden;
   }
-  .deal__controls {
+  .deal__controls,
+  .dock {
     grid-column: 2;
-    grid-row: 1 / -1;
+    grid-row: 2;
+    align-self: end;
     height: auto;
-    padding: 0;
+    padding-bottom: max(12px, var(--safe-b));
   }
-  .deal--cover .reveal-pad {
-    height: 100%;
+  .dock .btn {
+    padding: 0 12px;
   }
-  .reveal-pad__word {
-    font-size: min(96px, 16vh, calc((36vw - 40px) / 3.45));
-  }
-  .handover__lead {
-    font-size: 1.75rem;
-  }
-  .handover__name {
-    height: 26vh;
-  }
-  .handover__hint {
-    margin-top: 10px;
-    font-size: 1rem;
-  }
-  .redacted {
+  .dock__pair .btn .icon {
     display: none;
   }
-  .role-card__label {
-    margin-bottom: 8px;
+  .deal__stage {
+    padding: 6px 15px 12px 0;
+  }
+  .folder {
+    --folder-pad: 16px;
+    margin-top: 26px;
+  }
+  .folder > .folder__tab {
+    height: 26px;
+    padding-top: 7px;
+  }
+  .deal__stage {
+    --folder-inset: 47px;
   }
   .role-card__note {
     margin-top: 10px;
     padding-top: 8px;
   }
   .role-card__hint {
-    margin-top: 4px;
-    font-size: 0.9375rem;
+    display: none;
   }
-
-  /* Ready: the instruction on the left, the start on the right. */
-  .ready {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(240px, 1fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: 32px;
-    align-content: center;
-    padding: calc(28px + var(--safe-t)) 52px calc(28px + var(--safe-b));
+  .cover__hint {
+    margin-top: 8px;
   }
-  .ready .codeline {
-    grid-column: 1;
-    margin-top: 0;
+  .stage__body {
+    padding: 0 0 12px;
   }
-  .ready .stage__title {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-    font-size: min(4.5rem, 17vh);
-  }
-  .ready .stage__lead {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: end;
-  }
-  .ready .stage__actions {
-    grid-column: 2;
-    grid-row: 3;
-    margin-top: 0;
-    padding-top: 14px;
-    align-self: start;
-  }
-
-  /* Round: timer on the left; who, actions on the right (the desktop layout, by height). */
-  .round {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    column-gap: 32px;
-    row-gap: 6px;
-  }
-  .round > .codeline {
-    grid-column: 1;
-    grid-row: 1;
-    padding-top: 2px;
-  }
-  .round__top {
-    grid-column: 2;
-    grid-row: 1;
-    min-height: 40px;
-  }
-  .timer {
-    grid-column: 1;
-    grid-row: 2 / -1;
-    padding: 0;
+  .ready .stage__body {
     justify-content: center;
+    padding-bottom: 12px;
   }
-  .timer__digits {
-    font-size: min(calc((50vw - 60px) / 1.76), 34vh);
+  .stage__title {
+    font-size: min(3.5rem, 15vh);
   }
-  .ruler {
-    margin-top: 8px;
-  }
-  .timer__controls {
-    margin-top: 2px;
-  }
-  .round__lead {
-    grid-column: 2;
-    grid-row: 2;
-    padding-top: 8px;
-  }
-  .round__who strong {
-    font-size: min(3.5rem, 14vh);
-  }
-  .round__rule {
-    margin-top: 6px;
-    font-size: 0.875rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .round__audit {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: start;
-    padding: 6px 10px;
-    font-size: 0.8125rem;
-  }
-  .round__actions {
-    grid-column: 2;
-    grid-row: 4;
-    gap: 8px;
+  /* Round: timer, then the starter, then the audit, in the left column; the rule line goes. */
+  .round__body {
+    gap: 12px;
     padding-top: 0;
   }
-  .round__pair .btn:not(.btn--ghost),
-  .round__actions .btn--hold {
-    min-height: 48px;
-  }
-  .round--notimer .timer--none {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .round--notimer .round__lead {
-    grid-column: 1;
-    grid-row: 3 / -1;
-    border-top: 0;
-  }
-  .round--notimer .round__who strong {
-    font-size: min(6rem, 22vh);
-  }
-  .round.is-over .timer {
-    grid-row: 2 / -1;
-  }
-
-  /* Reveal: place and spy side by side. */
-  .reveal {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto auto auto 1fr auto;
-    column-gap: 32px;
-    row-gap: 4px;
-  }
-  .reveal > * {
-    grid-column: 1;
-  }
-  .reveal .classified {
-    margin: 0 0 6px;
-    justify-self: start;
-  }
-  .reveal__spies {
-    grid-column: 2;
-    grid-row: 1 / 6;
-    margin-top: 0;
-    border-top: 0;
-    padding-top: 0;
-  }
-  .reveal__spies li {
-    font-size: min(5rem, 18vh);
-  }
-  .reveal__location {
-    height: 30vh;
-  }
-  .reveal .stage__actions {
-    grid-column: 1 / -1;
-    grid-row: 6;
-    flex-direction: row;
-    padding-top: 10px;
-  }
-  .reveal .stage__actions > * {
-    flex: 1;
-  }
-}
-
-/* A long word split across two slab lines: the hyphen is drawn, not part of the text. */
-.slab__word--cut::after {
-  content: '-';
-}
-
-/* Reveal: «Налаштувати гру» keeps its whole label next to the quiet «На головну». */
-.reveal .round__pair {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.reveal .round__pair .btn:not(.btn--ghost) {
-  font-size: 1.25rem;
-  padding: 0 12px;
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .ready .btn--lg {
-    font-size: 1.375rem;
-  }
-}
-
-/* Short portrait screens (small phones with on-screen keys, split-screen): the hold pad must stay in view. */
-@media (orientation: portrait) and (max-height: 600px) {
-  .redacted {
+  .round__lead .note {
     display: none;
   }
-  .handover__lead {
-    font-size: 2.25rem;
+  .round__audit {
+    padding-bottom: 12px;
   }
-  .handover__hint {
+  .timer__digits {
+    font-size: min(24vh, 6rem);
+  }
+  .timer__bar,
+  .timer__controls {
+    margin-top: 8px;
+  }
+  .round__name {
+    margin: 2px 0 0;
+    font-size: min(2rem, 9vh);
+  }
+  .round--notimer .round__name {
+    font-size: min(3.5rem, 15vh);
+  }
+  .reveal .stage__body {
+    justify-content: flex-start;
+  }
+  .reveal__spies {
     margin-top: 10px;
-  }
-  .deal__stage {
-    padding: 0 0 8px;
-  }
-}
-
-/* Round on portrait phones: everything, actions included, fits without scrolling.
-   The timer and the starter shrink with the height; the reminder line goes first. */
-@media (orientation: portrait) and (max-height: 960px) {
-  .round {
-    gap: 10px;
-  }
-  .timer {
-    padding-top: 4px;
-  }
-  .timer__digits {
-    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.17));
-  }
-  .ruler {
-    margin-top: 8px;
-  }
-  .timer__controls {
-    margin-top: 4px;
-  }
-  .round__lead {
-    padding-top: 8px;
-  }
-  .round__who strong {
-    font-size: min(clamp(3.25rem, 17vw, 5.5rem), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.09));
-  }
-  .round__rule {
-    margin-top: 6px;
-    font-size: 0.9375rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .round__actions {
-    gap: 8px;
-    padding-top: 0;
-  }
-  .round__pair .btn:not(.btn--ghost) {
-    min-height: 52px;
-  }
-  .round__actions .btn--hold {
-    min-height: 58px;
-  }
-}
-@media (orientation: portrait) and (max-height: 720px) {
-  .round {
-    gap: 8px;
-  }
-  .timer__digits {
-    font-size: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.76), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.14));
-  }
-  .round__who {
-    gap: 2px;
-  }
-  .round__who strong {
-    font-size: min(clamp(3.25rem, 17vw, 5.5rem), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.08));
-  }
-  .round__rule {
-    display: none;
-  }
-  .round__audit {
-    padding: 6px 10px;
-    font-size: 0.8125rem;
-  }
-  .round__pair .btn:not(.btn--ghost) {
-    min-height: var(--tap);
-    font-size: 1.25rem;
-  }
-  .round__actions .btn--hold {
-    min-height: 54px;
-    padding-top: 4px;
-    padding-bottom: 4px;
-  }
-}
-@media (orientation: portrait) and (max-height: 620px) {
-  /* The digits speak for themselves; the ruler keeps its bar without the numbers. */
-  .timer__label,
-  .ruler__nums {
-    display: none;
-  }
-}
-
-/* 320-wide phones: «Налаштувати гру» gets the full row, «На головну» goes under it. */
-@media (max-width: 359px) {
-  .reveal .round__pair {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-  .reveal .round__pair .btn:not(.btn--ghost) {
-    font-size: 1.375rem;
-  }
-}
-/* Short portrait screens: the reveal keeps its proportions but fits, buttons in view. */
-@media (orientation: portrait) and (max-height: 700px) {
-  .reveal .classified {
-    margin: 4px 0 8px;
-  }
-  .reveal__spies {
-    margin-top: 12px;
     padding-top: 8px;
   }
   .reveal__spies li {
-    font-size: min(clamp(3.75rem, 22vw, 7rem), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.11));
+    font-size: min(2.25rem, 10vh);
   }
-}
-/* Very short screens: the card's playing tip is the one thing that can go. */
-@media (orientation: portrait) and (max-height: 560px) {
-  .deal .role-card__hint {
-    display: none;
-  }
-}
-@media (orientation: portrait) and (max-height: 620px) {
-  .reveal {
-    gap: 6px;
-  }
-  .reveal .classified {
-    margin: 0 0 4px;
-  }
-  .reveal__module {
-    font-size: 0.9375rem;
-  }
-  .reveal__spies {
-    margin-top: 8px;
-    padding-top: 6px;
-  }
-  .reveal__spies li {
-    font-size: min(clamp(3.75rem, 22vw, 7rem), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.09));
-  }
-  .reveal .stage__actions .btn--lg {
-    min-height: 54px;
-  }
-}
-/* A long location wraps into lines at the largest size; capping the box height makes FitText
-   shrink it instead of pushing the spies and the buttons off a short screen. */
-@media (orientation: portrait) and (max-height: 760px) {
   .reveal__location {
-    max-height: calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.3);
-  }
-}
-@media (orientation: portrait) and (max-height: 560px) {
-  .reveal__location {
-    max-height: calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.22);
-  }
-}
-@media (orientation: portrait) and (max-height: 700px) {
-  .reveal .stage__actions {
-    padding-top: 8px;
-  }
-  .stage.reveal {
-    padding-bottom: calc(12px + var(--safe-b));
-  }
-}
-@media (orientation: portrait) and (max-height: 620px) and (min-height: 561px) {
-  .reveal__location {
-    max-height: calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.25);
-  }
-}
-
-
-/* ═════════════ Deal v2: the role stays until «Передати» (docs/concepts/05-deal-flow-v2.md) ═════════════ */
-
-/* One fixed-height zone in the thumb area for all three states, so nothing moves when the card
-   opens: cover — the hold pad fills it; open — the pass button at its foot; seen — strip + pass. */
-.deal {
-  --deal-zone: clamp(120px, 20vh, 168px);
-}
-.deal__top {
-  min-height: 48px;
-}
-.deal__controls {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 8px;
-  height: var(--deal-zone);
-  box-sizing: content-box;
-  padding-bottom: calc(20px + var(--safe-b));
-}
-.deal--cover .reveal-pad {
-  height: 100%;
-}
-
-/* «Тримай — глянути ще раз»: a quiet outlined strip; the pass button below is the expected action. */
-.reveal-pad--strip {
-  flex: none;
-  flex-direction: row;
-  align-items: center;
-  height: 48px;
-  padding: 0 16px;
-  border-color: var(--ink-half);
-}
-.reveal-pad--strip .reveal-pad__word {
-  font: 850 1.25rem/1 var(--face-poster);
-  letter-spacing: 0.01em;
-}
-
-/* «ПЕРЕДАТИ · далі: Тарас». Disarmed: an ink outline that does nothing. Armed: the fluoro act-here. */
-.pass {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 4px;
-  width: 100%;
-  min-height: 60px;
-  max-height: 80px;
-  padding: 6px 18px;
-  border: var(--rule-bold) solid var(--ink-half);
-  border-radius: var(--cut);
-  background: transparent;
-  color: var(--ink-half);
-  text-align: left;
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
-}
-.pass.is-armed {
-  background: var(--fluoro);
-  border-color: var(--fluoro);
-  color: var(--on-fluoro);
-}
-.pass.is-armed:active {
-  background: var(--fluoro-press);
-  border-color: var(--fluoro-press);
-}
-.pass__word {
-  font: 1000 2.125rem/0.86 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-}
-.pass__sub {
-  max-width: 100%;
-  overflow: hidden;
-  font: 600 0.9375rem/1.2 var(--face-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* One-off «what's new» note on the first cover after the update. */
-.deal__news {
-  margin-top: 12px;
-  padding: 8px 12px;
-  border: var(--rule-bold) dashed var(--fluoro);
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-
-/* Motion: the card fades in; hiding is instant (no transition on the way out). The next
-   player's cover slides in, so the change of player is visible. Reduced motion: base.css. */
-.deal--open .deal__stage > .role-card {
-  animation: card-in 120ms var(--ease);
-}
-.deal--cover .deal__stage {
-  animation: handover-in 180ms var(--ease);
-}
-@keyframes card-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes handover-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-
-/* Short screens: the zone and the pass button tighten; the card keeps its room. */
-@media (orientation: portrait) and (max-height: 600px) {
-  .deal__top {
-    min-height: 44px;
-  }
-  .deal__controls {
-    padding-bottom: calc(10px + var(--safe-b));
-  }
-  .pass {
-    min-height: 56px;
-  }
-  .pass__word {
-    font-size: 1.875rem;
-  }
-}
-
-/* Landscape phones: the controls are the right column, actions at its foot. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .deal__controls {
-    height: auto;
-    align-self: stretch;
-    padding-bottom: 0;
-  }
-  .pass {
-    flex: none;
-    height: 76px;
-  }
-}
-
-
-/* Landscape phones (side cutouts eat width): action labels shrink before they would cut. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .round__pair .btn:not(.btn--ghost) {
-    font-size: 1.125rem;
-    padding: 0 10px;
-  }
-  .round__pair .btn .icon {
-    display: none;
-  }
-  .reveal .round__pair {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-}
-
-/* Very short portrait screens: the operation code line is decoration; the round keeps the rest. */
-@media (orientation: portrait) and (max-height: 620px) {
-  .round > .codeline {
-    display: none;
+    max-height: 22vh;
   }
 }

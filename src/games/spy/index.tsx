@@ -22,11 +22,10 @@ export const spyGame: GameDefinition = {
   players: [3, 99],
   tile: () => (
     <span class="spy-tile">
-      <span class="spy-tile__logo">
-        <span>{t('spy.home.logoLine1')}</span>
-        <span>{t('spy.home.logoLine2')}</span>
+      <span class="spy-tile__folder">
+        <span class="spy-tile__tab">{t('spy.game.card.secret')}</span>
+        <span class="spy-tile__logo">{t('spy.home.logoLabel')}</span>
       </span>
-      <span class="spy-tile__snipe">{t('spy.home.snipe')}</span>
     </span>
   ),
   hasUnfinished: () => {

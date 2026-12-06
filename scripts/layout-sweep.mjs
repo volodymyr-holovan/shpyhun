@@ -86,7 +86,8 @@ const STATES = [
   },
   { id: 'sheet-modules', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Модулі'); } },
   { id: 'sheet-timer', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Таймер'); } },
-  { id: 'sheet-rules', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Додаткові правила'); } },
+  { id: 'sheet-rules', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Режим'); } },
+  { id: 'sheet-spies', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Шпигуни'); } },
   { id: 'rules', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/rules'})})()`) },
   { id: 'settings', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'settings'})})()`) },
   { id: 'library', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'})})()`) },
@@ -96,7 +97,7 @@ const STATES = [
     go: async (p) =>
       p.evaluate(`(async()=>{const s=${store};const id=s.createModule({name:'Дуже довга назва модуля для перевірки переносу',description:'Опис',locations:['Перша локація','Друга дуже-дуже довга локація з переносом','Третя']});const n=${nav};n.resetTo({name:'spy/library'});n.navigate({name:'spy/module',id})})()`),
   },
-  { id: 'sheet-import', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'})})()`); await clickText(p, 'Імпорт'); } },
+  { id: 'sheet-import', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'})})()`); await p.getByRole('button', { name: 'Імпорт' }).first().click({ timeout: 3000 }); } },
   {
     id: 'deal',
     go: async (p) => p.evaluate(`(async()=>{const s=${store};s.endGame();s.patchSetup({useNames:false,count:5});s.startGame();const n=${nav};n.resetTo({name:'spy/game'})})()`),
@@ -110,6 +111,11 @@ const STATES = [
   {
     id: 'round',
     go: async (p) => p.evaluate(`(async()=>{const s=${store};const e=${engine};s.endGame();s.patchSetup({timerWords:300});s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}g=e.startRound(g,Date.now());g=e.recordCheck(g,0);s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`),
+    after: async (p) => p.evaluate(`(async()=>{const s=${store};s.patchSetup({timerWords:0})})()`),
+  },
+  {
+    id: 'round-over',
+    go: async (p) => p.evaluate(`(async()=>{const s=${store};const e=${engine};s.endGame();s.patchSetup({timerWords:300});s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}g=e.startRound(g,Date.now()-301000);s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`),
     after: async (p) => p.evaluate(`(async()=>{const s=${store};s.patchSetup({timerWords:0})})()`),
   },
   {
@@ -129,8 +135,11 @@ async function holdPad(p) {
   const pad = p.locator('.reveal-pad').first();
   const b = await pad.boundingBox();
   await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  // A tap opens the card on release (1.4: no press-and-hold).
   await p.mouse.down();
-  await p.waitForTimeout(450);
+  await p.waitForTimeout(60);
+  await p.mouse.up();
+  await p.waitForTimeout(300);
 }
 
 /** In-page layout audit. */

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
- * Tap the reveal pad and read the card. Returns {title, note, box}.
+ * Tap «Відкрити роль» and read the card. Returns {title, note, box}.
  * `persist` (the deal): the card stays until «Передати»; otherwise (the round's «Моя роль»)
  * a second tap hides it.
  */
@@ -68,7 +68,7 @@ export async function setPlayers(page: Page, n: number): Promise<void> {
 export async function dealAll(page: Page, n: number) {
   const cards = [];
   for (let i = 0; i < n; i++) {
-    await expect(page.locator('.deal__count')).toContainText(`${i + 1}/${n}`);
+    await expect(page.locator('.deal__count')).toContainText(`${i + 1} з ${n}`);
     cards.push(await tapAndRead(page));
     await passOn(page);
   }

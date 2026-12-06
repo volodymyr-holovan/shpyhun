@@ -1,5 +1,5 @@
 /**
- * Module difficulty as three short bars (the redaction-bar motif): one filled = easy,
+ * Module difficulty as three short rising bars: one filled = easy,
  * three = hard. Optionally followed by the word. Unrated modules show nothing.
  *
  * Class names: diff, diff__bars, diff__bar (is-on), diff__word

@@ -52,14 +52,16 @@ export function IconButton({ icon, label, class: cls, ...rest }: Omit<JSX.Button
 /* ─────────────────────────── Screen frame ─────────────────────────── */
 
 /** Night stock, used for the browser UI colour while a game screen is up (both themes). */
-const STAGE_COLOR = '#17130F';
+const STAGE_COLOR = '#101113';
 
 /**
- * One screen. `dark`: a game screen on night stock in both themes. `game`: the game whose look
- * the screen wears (its CSS scopes tokens under [data-game='<id>'] and :root.game-<id>, so the
- * wall around the column and the browser bar follow).
+ * One screen. `dark`: a game screen on night stock in both themes (no text selection, no
+ * callout). `night`: night stock in both themes too, but an ordinary screen (forms, reading).
+ * `game`: the game whose look the screen wears (its CSS scopes tokens under [data-game='<id>']
+ * and :root.game-<id>, so the wall around the column and the browser bar follow).
  */
-export function Screen({ name, children, dark, game }: { name: string; children: ComponentChildren; dark?: boolean; game?: string }) {
+export function Screen({ name, children, dark, night, game }: { name: string; children: ComponentChildren; dark?: boolean; night?: boolean; game?: string }) {
+  const stage = !!(dark || night);
   useLayoutEffect(() => {
     if (!game) return;
     const root = document.documentElement;
@@ -78,7 +80,7 @@ export function Screen({ name, children, dark, game }: { name: string; children:
   // Game screens are always night stock: mark <html> so the wall around the column and the
   // browser bar go dark too (no :has() on the target browsers), and drop the grain layer.
   useLayoutEffect(() => {
-    if (!dark) return;
+    if (!stage) return;
     const root = document.documentElement;
     const meta = document.querySelector('meta[name="theme-color"]');
     const prev = meta?.getAttribute('content') ?? null;
@@ -90,7 +92,7 @@ export function Screen({ name, children, dark, game }: { name: string; children:
       const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
       if (meta) meta.setAttribute('content', bg || prev || STAGE_COLOR);
     };
-  }, [dark]);
+  }, [stage]);
   return (
     <main class={`screen screen--${name}`} data-stage={dark ? 'dark' : undefined} data-game={game} tabIndex={-1}>
       {children}
@@ -127,6 +129,7 @@ export function Stepper({
   onChange,
   label,
   format,
+  size,
 }: {
   value: number;
   min: number;
@@ -134,6 +137,8 @@ export function Stepper({
   onChange: (v: number) => void;
   label: string;
   format?: (v: number) => string;
+  /** 'lg': the screen's one big number (the player count). */
+  size?: 'lg';
 }) {
   const set = (v: number) => {
     const c = Math.min(max, Math.max(min, v));
@@ -167,7 +172,7 @@ export function Stepper({
     rep.current.t = setTimeout(tick, delay);
   };
   return (
-    <div class="stepper" role="group" aria-label={label}>
+    <div class={size === 'lg' ? 'stepper stepper--lg' : 'stepper'} role="group" aria-label={label}>
       <button
         type="button"
         class="stepper__btn"
@@ -247,7 +252,7 @@ export function Segmented<T extends string | number>({
   label: string;
 }) {
   return (
-    <div class="segmented" role="radiogroup" aria-label={label}>
+    <div class={options.length >= 4 ? 'segmented segmented--wrap' : 'segmented'} role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button
           key={String(o.value)}

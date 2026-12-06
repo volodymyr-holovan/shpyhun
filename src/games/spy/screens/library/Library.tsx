@@ -29,9 +29,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createModule, hiddenBuiltins, library, unhideBuiltin, userModules, type LibModule } from '../../state/store';
 import { BUILTIN_MODULES, TAG_LABELS } from '../../data/builtin';
 import { t, tn } from '../../../../core/i18n';
-import { DifficultyMark } from './DifficultyMark';
 import { searchKey } from '../../logic/pool';
-import { BottomBar, Button, Empty, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
+import { BottomBar, Button, Empty, IconButton, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
 import { navigate } from '../../../../core/ui/nav';
 import { ImportSheet } from './ImportSheet';
 import { ExportSheet } from './ExportSheet';
@@ -125,7 +124,9 @@ export function LibraryScreen() {
 
   return (
     <Screen name="library">
-      <TopBar title={t('spy.library.list.title')} />
+      <TopBar title={t('spy.library.list.title')}>
+        <IconButton icon="download" label={t('spy.library.list.import')} onClick={() => setImportOpen(true)} />
+      </TopBar>
       <div class="lib-home">
         <div class="lib-home__search">
           <SearchField value={query} onInput={setQuery} placeholder={t('spy.library.list.searchPlaceholder')} />
@@ -159,11 +160,6 @@ export function LibraryScreen() {
                           <span class="lib-item__name" dir="auto">
                             {m.name}
                           </span>
-                          {m.description && (
-                            <span class="lib-item__desc" dir="auto">
-                              {m.description}
-                            </span>
-                          )}
                           {hits.length > 0 && (
                             <span class="lib-item__match">
                               {t('spy.library.list.matchPrefix')}{' '}
@@ -180,7 +176,6 @@ export function LibraryScreen() {
                       }
                       value={
                         <span class="lib-item__meta">
-                          <DifficultyMark level={m.difficulty} />
                           <span class={m.activeCount < m.locations.length ? 'lib-item__count lib-item__count--partial' : 'lib-item__count'}>
                             {countText(m)}
                           </span>
@@ -202,10 +197,7 @@ export function LibraryScreen() {
       </div>
 
       <BottomBar>
-        <Button kind="secondary" icon="download" onClick={() => setImportOpen(true)}>
-          {t('spy.library.list.import')}
-        </Button>
-        <Button kind="primary" icon="plus" onClick={create}>
+        <Button kind="primary" size="lg" icon="plus" onClick={create}>
           {t('spy.library.list.create')}
         </Button>
       </BottomBar>

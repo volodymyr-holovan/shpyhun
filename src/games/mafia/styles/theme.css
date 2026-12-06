@@ -35,7 +35,9 @@
   --ink: #e9dfca;
   --ink-half: #9aa3ad;     /* 7.4:1 on stock */
   --hairline: #27313c;
-  --redact: #1b232c;
+  --folder: #121821;
+  --edge: #66707b;       /* control borders, 3.6:1 */
+  --ink-3: #8f98a2;
   --fluoro: #c8202f;       /* the act colour: blood red, 3.4:1 on the stock */
   --fluoro-press: #a51826;
   --on-fluoro: #f6eedf;    /* 4.6:1 on the red */

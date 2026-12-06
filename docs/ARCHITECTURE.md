@@ -71,7 +71,7 @@ Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) h
 ## Secrecy model
 
 - The role card exists in the DOM only while `<html>` has the class `role-open`; hiding removes the class synchronously before any re-render, so an OS snapshot taken at that moment shows nothing.
-- The deal (`docs/concepts/05-deal-flow-v2.md`): a deliberate press (200 ms) opens the role and it stays until «Передати», which hides it and advances in one action. The pass button arms only after the opening finger/key lifted (and 600 ms of viewing); it then needs a clean tap that started after arming. A hand-over guard (450 ms) ignores input right after the phone is passed on or a dialog closes. Leaving the app, losing focus, screen capture (iOS) or a minute untouched hides the role into a "seen, hidden" state whose main action is still «Передати»; a second look there is counted publicly.
+- The deal (`docs/concepts/05-deal-flow-v2.md`): a deliberate tap on «Відкрити роль» (no swipe, no long rest) opens the role and it stays until «Передати», which hides it and advances in one action. The pass button arms only after the opening finger/key lifted (and 600 ms of viewing); it then needs a clean tap that started after arming. A hand-over guard (450 ms) ignores input right after the phone is passed on or a dialog closes. Leaving the app, losing focus, screen capture (iOS) or a minute untouched hides the role into a "seen, hidden" state whose main action is still «Передати»; a second look there is counted publicly.
 - Secret routes are declared by each game (`isSecret`); the native shell blocks screenshots there (Android `FLAG_SECURE`, iOS app-switcher cover and capture detection).
 
 ## Safe areas

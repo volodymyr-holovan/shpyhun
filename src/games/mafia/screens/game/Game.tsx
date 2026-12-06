@@ -264,7 +264,7 @@ function Deal({ g }: { g: MafiaGame }) {
             {passButton}
           </>
         ) : (
-          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('mafia.game.deal.hold')} label={t('mafia.game.deal.holdLabel')} />
+          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('mafia.game.deal.hold')} />
         )}
       </div>
     </div>

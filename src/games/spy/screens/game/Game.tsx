@@ -18,7 +18,8 @@ import {
 } from '../../logic/engine';
 import { buildPool, sortUk, searchKey } from '../../logic/pool';
 import { Button, Dialog, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
-import { RoleCard, RoleCardCover, RevealPad, Redacted, useReveal, useSlab } from './RoleCard';
+import { Folder, RoleCard, RoleCardCover, RevealPad, useReveal, useSlab } from './RoleCard';
+import { Icon } from '../../../../core/ui/icons';
 import { resetTo, route } from '../../../../core/ui/nav';
 import { HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS, PassButton, keyboardUser } from '../../../../core/ui/deal';
 import { signal } from '@preact/signals';
@@ -119,6 +120,8 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const name = g.players[i]!;
   const nextName = g.players[i + 1];
   const last = i === n - 1;
+  // The folders still to deal peek out behind this one (the same for spy and civilian).
+  const stack = Math.min(3, n - 1 - i);
   const stageRef = useRef<HTMLDivElement>(null);
   const texts = useRoundList(g);
   const { spec, measure } = useSlab(texts, stageRef, g.id);
@@ -137,8 +140,8 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   });
   // Seen: opened at least once (also across a reload). Hidden again = state A′.
   const seen = (g.opens[i] ?? 0) > 0;
-  // Keyboard / screen-reader users: the pad unmounts when the card opens; put focus on the card,
-  // and on a new player's pad when the deal moves on.
+  // Keyboard / screen-reader users: the open button unmounts when the card opens; put focus on
+  // the card, and on the new player's open button when the deal moves on.
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!keyboardUser()) return;
@@ -178,26 +181,25 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const state = r.shown ? 'open' : seen ? 'seen' : 'cover';
   return (
     <div class={`deal deal--${state}`}>
-      <div class="deal__top">
-        <span class="deal__count" aria-label={t('spy.game.deal.countLabel', { index: i + 1, total: n })}>
-          <b>{i + 1}</b>/{n}
+      <div class="band deal__top">
+        <span class="band__meta deal__count" aria-label={t('spy.game.deal.countLabel', { index: i + 1, total: n })}>
+          {t('spy.game.deal.count', { index: i + 1, total: n })}
         </span>
-        <IconButton icon="more" label={t('spy.game.menu')} class="deal__menu icon-btn--menu" onClick={menu} />
+        <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={menu} />
       </div>
 
       <div class="deal__stage" ref={stageRef}>
         {r.shown ? (
           <div class="deal__card" ref={cardRef} tabIndex={-1}>
-            <RoleCard card={card} who={name} spec={spec} measure={measure} />
+            <RoleCard card={card} who={name} spec={spec} measure={measure} stack={stack} />
           </div>
         ) : (
-          <RoleCardCover spec={spec}>
-            <p class="handover__lead">{seen ? t('spy.game.deal.leadHidden') : i === 0 ? t('spy.game.deal.leadFirst') : t('spy.game.deal.leadNext')}</p>
-            <div class="handover__name">
-              <FitText text={name} max={150} min={36} />
+          <RoleCardCover stack={stack}>
+            <p class="cover__lead">{seen ? t('spy.game.deal.leadHidden') : i === 0 ? t('spy.game.deal.leadFirst') : t('spy.game.deal.leadNext')}</p>
+            <div class="cover__name">
+              <FitText text={name} max={104} min={36} />
             </div>
-            <Redacted lines={spec.lines} />
-            <p class="handover__hint">{seen ? t('spy.game.deal.hintHidden') : t('spy.game.deal.hintOthers')}</p>
+            <p class="cover__hint">{seen ? t('spy.game.deal.hintHidden') : t('spy.game.deal.hintOthers')}</p>
             {news && !seen && <p class="deal__news">{t('spy.game.deal.news')}</p>}
           </RoleCardCover>
         )}
@@ -213,7 +215,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
             {passButton}
           </>
         ) : (
-          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} label={t('spy.game.card.padSee')} />
+          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} />
         )}
       </div>
     </div>
@@ -236,16 +238,13 @@ function Ready({ g }: { g: GameState }) {
     if (cur) setGame(startRound(cur, Date.now()));
   };
   return (
-    <div class="stage stage--center ready">
-      <p class="codeline">{t('spy.game.ready.codeline', { time: opTime(g) })}</p>
-      <h2 class="stage__title">{t('spy.game.ready.title')}</h2>
-      <p class="stage__lead">
-        {g.mode === 'words'
-          ? t('spy.game.ready.leadWords')
-          : t('spy.game.ready.leadQuestions')}
-      </p>
-      <div class="stage__actions">
-        <Button kind="primary" size="lg" block icon="play" onClick={begin}>
+    <div class="stage ready">
+      <div class="stage__body">
+        <h2 class="stage__title">{t('spy.game.ready.title')}</h2>
+        <p class="stage__lead">{g.mode === 'words' ? t('spy.game.ready.leadWords') : t('spy.game.ready.leadQuestions')}</p>
+      </div>
+      <div class="dock">
+        <Button kind="primary" size="lg" block onClick={begin}>
           {g.timerTotal > 0 ? t('spy.game.ready.startWithTimer') : t('spy.game.ready.start')}
         </Button>
       </div>
@@ -275,12 +274,6 @@ function formatClock(ms: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-/** "23:47": when the game was dealt, used as the operation's code name. */
-function opTime(g: GameState): string {
-  const d = new Date(g.createdAt);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 /** Spy count in words up to four, so «Один шпигун» and «Два шпигуни» read alike. */
@@ -323,80 +316,100 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
     const cur = game.value;
     if (cur) setGame(fn(cur, Date.now()));
   };
+  const frac = hasTimer ? Math.max(0, Math.min(1, left / Math.max(g.timerTotal, 1))) : 0;
+  const words = g.mode === 'words';
 
   return (
     <div class={['round', over && 'is-over', !hasTimer && 'round--notimer'].filter(Boolean).join(' ')}>
-      <p class="codeline">{t('spy.game.round.codeline', { time: opTime(g) })}</p>
-      <div class="round__top">
-        <span class="round__mode">{g.mode === 'words' ? t('spy.game.round.modeWords') : t('spy.game.round.modeQuestions')}</span>
-        <span class="round__spies">{SPY_WORDS[g.spies.length] ? t(SPY_WORDS[g.spies.length]!) : tn('core.units.spy', g.spies.length)}</span>
-        <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu" onClick={onMenu} />
+      <div class="band">
+        <span class="band__meta">
+          {words ? t('spy.game.round.modeWords') : t('spy.game.round.modeQuestions')}
+          {t('spy.home.summarySeparator')}
+          {SPY_WORDS[g.spies.length] ? t(SPY_WORDS[g.spies.length]!) : tn('core.units.spy', g.spies.length)}
+        </span>
+        <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={onMenu} />
       </div>
 
-      <div class="round__lead">
-        <p class="round__who">
-          {g.mode === 'words' ? t('spy.game.round.starterWords') : t('spy.game.round.starterQuestions')}
-          <strong dir="auto">{starter}</strong>
-        </p>
-        <p class="round__rule">
-          {g.mode === 'words'
-            ? t('spy.game.round.ruleWords')
-            : t('spy.game.round.ruleQuestions')}
-        </p>
-      </div>
+      <div class="round__body">
+        {hasTimer ? (
+          <section class={['timer', !running && !over && 'is-paused'].filter(Boolean).join(' ')} role="timer" aria-live="off">
+            <p class="field-label">{over ? t('spy.game.round.timeUpLabel') : running ? t('spy.game.round.timerLabel') : t('spy.game.round.paused')}</p>
+            <p class="timer__digits">{formatClock(left)}</p>
+            <div class="timer__bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${frac})` }} />
+            </div>
+            <div class="timer__controls">
+              {!over &&
+                (running ? (
+                  <button type="button" class="chip" onClick={() => update(pauseTimer)}>
+                    <Icon name="pause" />
+                    {t('spy.game.round.pause')}
+                  </button>
+                ) : (
+                  <button type="button" class="chip" onClick={() => update(resumeTimer)}>
+                    <Icon name="play" />
+                    {t('spy.game.round.resume')}
+                  </button>
+                ))}
+              <button type="button" class="chip" aria-label={t('spy.game.round.addMinuteAria')} onClick={() => update(addMinute)}>
+                <Icon name="plus" />
+                {t('spy.game.round.addMinute')}
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section class="timer timer--none">
+            <p class="field-label">{t('spy.game.round.noTimerLabel')}</p>
+            <p class="note">{t('spy.game.round.noTimer')}</p>
+          </section>
+        )}
 
-      {hasTimer ? (
-        <div class={['timer', !running && !over && 'is-paused', !over && left < 60_000 && 'is-low'].filter(Boolean).join(' ')} role="timer" aria-live="off">
-          {over ? (
-            <p class="timer__over">{t('spy.game.round.timeUp')}</p>
-          ) : (
-            <>
-              <p class="timer__label">{running ? t('spy.game.round.timerLabel') : t('spy.game.round.paused')}</p>
-              <p class={['timer__digits', !running && 'is-paused', left < 60_000 && 'is-low'].filter(Boolean).join(' ')}>{formatClock(left)}</p>
-              <Ruler total={g.timerTotal} left={left} />
-            </>
-          )}
-          <div class="timer__controls">
-            {!over &&
-              (running ? (
-                <Button kind="ghost" icon="pause" onClick={() => update(pauseTimer)}>
-                  {t('spy.game.round.pause')}
-                </Button>
-              ) : (
-                <Button kind="ghost" icon="play" onClick={() => update(resumeTimer)}>
-                  {t('spy.game.round.resume')}
-                </Button>
-              ))}
-            <Button kind="ghost" icon="plus" onClick={() => update(addMinute)}>
-              {t('spy.game.round.addMinute')}
-            </Button>
+        {over ? (
+          <section class="round__lead">
+            <p class="round__name">{t('spy.game.round.timeUpTitle')}</p>
+            <p class="note">{t('spy.game.round.timeUpNote')}</p>
+          </section>
+        ) : (
+          <section class="round__lead">
+            <p class="field-label">{words ? t('spy.game.round.starterWords') : t('spy.game.round.starterQuestions')}</p>
+            <p class="round__name" dir="auto">
+              {starter}
+            </p>
+            <p class="note">{words ? t('spy.game.round.ruleWords') : t('spy.game.round.ruleQuestions')}</p>
+          </section>
+        )}
+
+        {(opens.length > 0 || checks.length > 0) && (
+          <div class="round__audit">
+            {opens.length > 0 && (
+              <p>
+                <Icon name="eye" size={20} />
+                <span>{t('spy.game.round.auditOpens', { list: auditList(opens) })}</span>
+              </p>
+            )}
+            {checks.length > 0 && (
+              <p>
+                <Icon name="eye" size={20} />
+                <span>{t('spy.game.round.auditChecks', { list: auditList(checks) })}</span>
+              </p>
+            )}
           </div>
-        </div>
-      ) : (
-        <div class="timer timer--none">
-          <p class="timer__none">{t('spy.game.round.noTimer')}</p>
-        </div>
-      )}
+        )}
+      </div>
 
-      {(opens.length > 0 || checks.length > 0) && (
-        <div class="round__audit">
-          {opens.length > 0 && <p>{t('spy.game.round.auditOpens', { list: auditList(opens) })}</p>}
-          {checks.length > 0 && <p>{t('spy.game.round.auditChecks', { list: auditList(checks) })}</p>}
-        </div>
-      )}
-
-      <div class="round__actions">
-        <div class="round__pair">
-          <Button icon="list" onClick={() => setListOpen(true)}>
+      <div class="dock">
+        <div class="dock__pair">
+          <Button kind="ghost" icon="list" onClick={() => setListOpen(true)}>
             {t('spy.game.round.locations')}
           </Button>
           {g.allowRecheck && (
-            <Button icon="eye" onClick={() => setCheckOpen(true)}>
+            <Button kind="ghost" icon="eye" onClick={() => setCheckOpen(true)}>
               {t('spy.game.round.myRole')}
             </Button>
           )}
         </div>
-        <Button kind="secondary" block onClick={() => setFinishAsk(true)}>
+        {/* Quiet while the round runs; the signal only when time is up. */}
+        <Button kind={over ? 'primary' : 'secondary'} size="lg" block onClick={() => setFinishAsk(true)}>
           {t('spy.game.round.finish')}
         </Button>
       </div>
@@ -406,7 +419,6 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
         title={t('spy.game.round.finishAsk')}
         onClose={() => setFinishAsk(false)}
         actions={[
-          { label: t('spy.game.round.finishCancel'), kind: 'secondary', onClick: () => setFinishAsk(false) },
           {
             label: t('spy.game.round.finishConfirm'),
             kind: 'primary',
@@ -415,30 +427,11 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
               update(reveal);
             },
           },
+          { label: t('spy.game.round.finishCancel'), kind: 'secondary', onClick: () => setFinishAsk(false) },
         ]}
       />
       <LocationsSheet g={g} open={listOpen} onClose={() => setListOpen(false)} />
       {g.allowRecheck && <RecheckSheet g={g} open={checkOpen} onClose={() => setCheckOpen(false)} />}
-    </div>
-  );
-}
-
-/** Minute ruler under the timer: the remaining time drains towards zero on the left. */
-function Ruler({ total, left }: { total: number; left: number }) {
-  const mins = Math.max(1, Math.round(total / 60_000));
-  const frac = Math.max(0, Math.min(1, left / Math.max(total, 1)));
-  const labels = mins <= 10 ? Array.from({ length: mins + 1 }, (_, k) => k) : [0, Math.round(mins / 2), mins];
-  return (
-    <div class="ruler" aria-hidden="true" style={{ '--mins': String(mins) } as never}>
-      <div class="ruler__track">
-        <div class="ruler__left" style={{ transform: `scaleX(${frac})` }} />
-      </div>
-      <div class="ruler__ticks" />
-      <div class="ruler__nums">
-        {labels.map((k) => (
-          <span key={k}>{k}</span>
-        ))}
-      </div>
     </div>
   );
 }
@@ -519,30 +512,28 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
       if (cur) setGame(recordCheck(cur, idx));
     },
     // Fixed at mount: the round re-renders every 250 ms while the timer runs, and a deadline
-    // recomputed on each render would keep the pad locked forever.
+    // recomputed on each render would keep the button locked forever.
     disabledUntil: guardUntil,
   });
+  const who = g.players[idx]!;
   return (
     <div class="recheck" data-stage="dark">
-      <div class="recheck__stage" ref={stageRef}>
+      <div class="recheck__stage deal__stage" ref={stageRef}>
         {r.shown ? (
-          <RoleCard card={card} who={g.players[idx]!} spec={spec} measure={measure} />
+          <RoleCard card={card} who={who} spec={spec} measure={measure} />
         ) : (
-          <RoleCardCover spec={spec}>
-            <Redacted lines={spec.lines} />
-            <p class="handover__hint" dir="auto">
-              {t('spy.game.round.recheckHint', { name: g.players[idx]! })}
+          <RoleCardCover>
+            <p class="cover__lead">{t('spy.game.round.recheckLead')}</p>
+            <div class="cover__name">
+              <FitText text={who} max={96} min={32} />
+            </div>
+            <p class="cover__hint" dir="auto">
+              {t('spy.game.round.recheckHint', { name: who })}
             </p>
           </RoleCardCover>
         )}
       </div>
-      <RevealPad
-        pad={r.padProps}
-        shown={r.shown}
-        pressing={r.pressing}
-        word={r.shown ? t('spy.game.card.recheckRelease') : t('spy.game.card.padHold')}
-        label={r.shown ? t('spy.game.card.recheckHides') : t('spy.game.card.padSee')}
-      />
+      <RevealPad pad={r.padProps} shown={r.shown} pressing={r.pressing} word={r.shown ? t('spy.game.card.hide') : t('spy.game.card.open')} />
       <Button kind="ghost" block onClick={onDone}>
         {t('spy.game.done')}
       </Button>
@@ -564,45 +555,51 @@ function Reveal({ g }: { g: GameState }) {
   const spies = g.spies.map((i) => g.players[i]!);
   return (
     <div class="stage reveal">
-      <p class="classified">{t('spy.game.reveal.classified')}</p>
-      <p class="stage__eyebrow">{t('spy.game.reveal.location')}</p>
-      <div class="reveal__location">
-        <FitText text={g.location} max={120} min={32} />
+      <div class="band">
+        <IconButton
+          icon="back"
+          label={t('spy.game.toHome')}
+          class="band__start"
+          onClick={() => {
+            endGame();
+            resetTo({ name: 'spy/home' });
+          }}
+        />
+        <span class="band__meta">{t('spy.game.reveal.classified')}</span>
       </div>
-      {g.moduleName && <p class="reveal__module">{g.moduleName}</p>}
-      <div class="reveal__spies">
-        <p class="stage__eyebrow">{spies.length > 1 ? t('spy.game.reveal.spies') : t('spy.game.reveal.spy')}</p>
-        <ul>
-          {spies.map((s) => (
-            <li key={s} dir="auto">
-              {s}
-            </li>
-          ))}
-        </ul>
+      <div class="stage__body">
+        <Folder tab={t('spy.game.reveal.closed')} class="reveal__folder">
+          <p class="folder__label">{t('spy.game.reveal.location')}</p>
+          <div class="reveal__location">
+            <FitText text={g.location} max={72} min={28} />
+          </div>
+          {g.moduleName && <p class="reveal__module">{g.moduleName}</p>}
+          <div class="reveal__spies">
+            <p class="folder__label">{spies.length > 1 ? t('spy.game.reveal.spies') : t('spy.game.reveal.spy')}</p>
+            <ul>
+              {spies.map((s) => (
+                <li key={s} dir="auto">
+                  {s}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Folder>
       </div>
-      <div class="stage__actions">
-        <Button kind="primary" size="lg" block icon="refresh" onClick={again}>
+      <div class="dock">
+        <Button
+          kind="ghost"
+          block
+          onClick={() => {
+            endGame();
+            resetTo({ name: 'spy/setup' });
+          }}
+        >
+          {t('spy.game.reveal.setup')}
+        </Button>
+        <Button kind="primary" size="lg" block onClick={again}>
           {t('spy.game.reveal.again')}
         </Button>
-        <div class="round__pair">
-          <Button
-            onClick={() => {
-              endGame();
-              resetTo({ name: 'spy/setup' });
-            }}
-          >
-            {t('spy.game.reveal.setup')}
-          </Button>
-          <Button
-            kind="ghost"
-            onClick={() => {
-              endGame();
-              resetTo({ name: 'spy/home' });
-            }}
-          >
-            {t('spy.game.toHome')}
-          </Button>
-        </div>
       </div>
     </div>
   );

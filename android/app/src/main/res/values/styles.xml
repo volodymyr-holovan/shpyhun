@@ -2,8 +2,8 @@
 <resources>
 
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="colorPrimary">#17130F</item>
-        <item name="colorPrimaryDark">#17130F</item>
+        <item name="colorPrimary">#101113</item>
+        <item name="colorPrimaryDark">#101113</item>
         <item name="colorAccent">#FF5B14</item>
     </style>
 

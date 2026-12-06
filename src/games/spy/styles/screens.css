@@ -1,282 +1,130 @@
-/* ═════════════ Home: the poster ═════════════ */
+/* ═════════════ Spy home, setup, rules, settings (concept 08: «Нічний архів») ═════════════ */
+
+/* ───────────── Home: one folder, two quiet rows, one action ───────────── */
 
 .home {
-  position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  gap: 14px;
-  padding: calc(8px + var(--safe-t)) var(--pad) calc(14px + var(--safe-b));
-  overflow: hidden; /* the snipe bleeds off the column edge */
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--safe-t) var(--pad) 0;
 }
-
-.home__brand {
-  position: relative;
+.band__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  margin-left: -12px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--cut);
+  color: var(--ink-half);
+  font-size: 0.9375rem;
+}
+.band__back:active {
+  background: var(--lift);
+}
+/* The folder sits in the middle of the free space, so a tall phone shows a balanced page
+   instead of a hole under the logo. */
+.home__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 8px 0 24px;
 }
 .home__logo {
-  --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.27));
-  position: relative;
-  margin-top: 12px;
-  font: 1000 var(--logo) / 0.745 var(--face-poster);
-  letter-spacing: -0.012em;
+  font: 900 clamp(4rem, min(23vw, 12vh), 8rem) / 0.86 var(--face-poster);
   text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
-.home__logo-line {
-  display: block;
-}
-
-/* The snipe: a torn fluoro strip pasted across the foot of «ГУН», running off the edge.
-   The one deliberate break of the grid. */
-.snipe {
-  position: absolute;
-  right: calc(-1 * var(--pad) - 64px);
-  bottom: calc(var(--logo) * 0.08);
+.home__line {
   display: flex;
-  align-items: center;
-  width: 316px;
-  height: 54px;
-  padding: 0 0 0 24px;
-  background: var(--fluoro);
-  color: var(--on-fluoro);
-  font: 900 2.125rem/1 var(--face-poster);
-  letter-spacing: 0.005em;
-  white-space: nowrap;
-  transform: rotate(-6deg);
-  transform-origin: 100% 50%;
-  clip-path: polygon(7px 0, 100% 0, 100% 100%, 3px 100%, 0 88%, 6px 76%, 1px 63%, 8px 50%, 2px 37%, 7px 24%, 1px 11%);
-  pointer-events: none;
-}
-@media (max-width: 359px) {
-  .snipe {
-    height: 46px;
-    width: 272px;
-    font-size: 1.75rem;
-  }
-}
-
-/* Section links: a poster listing, not a row of icon tiles. */
-.home__links {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  border-top: var(--rule-bold) solid var(--ink);
-}
-.home-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  border-bottom: var(--rule) solid var(--hairline);
-  font: 850 1.75rem/1 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: 0.005em;
-}
-.home-link .icon {
-  display: none;
-}
-.home-link span {
-  flex: 1;
-  padding-top: 2px;
-}
-.home-link::after {
-  content: '';
-  width: 22px;
-  height: 22px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12h18M14 5.5l6.5 6.5-6.5 6.5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12h18M14 5.5l6.5 6.5-6.5 6.5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.home-link:active {
-  background: var(--lift);
-}
-@media (hover: hover) {
-  .home-link:hover span {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-}
-
-/* The two dominant actions, in the thumb zone. */
-.home__main {
-  display: flex;
-  flex-direction: column-reverse; /* «Як минулого разу» above, «Нова гра» at the very bottom */
-  gap: 10px;
-  padding-top: 4px;
-}
-
-/* «Як минулого разу»: one tap to deal; an outline slab that grows with its summary. */
-.quick {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 4px 12px;
-  width: 100%;
-  min-height: 92px;
-  padding: 12px 16px 12px 18px;
-  border: 3px solid var(--ink);
-  border-radius: var(--cut);
-  text-align: left;
-}
-.quick__label {
-  grid-column: 1;
-  font: 900 1.875rem/1 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: 0.005em;
-  padding-top: 2px;
-}
-.quick__summary {
-  grid-column: 1;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 14px;
   font-size: 0.9375rem;
-  line-height: 1.35;
-  color: var(--ink-half);
-  overflow-wrap: anywhere;
-}
-.quick__summary--mods {
-  color: var(--ink);
-}
-.quick__icon {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-  width: 30px;
-  height: 30px;
-  fill: currentColor;
-  stroke-width: 1.6;
-}
-.quick:active:not(:disabled) {
-  background: var(--lift);
-  transform: translateY(2px);
-}
-.quick:disabled {
-  border-style: dashed;
-  border-color: var(--ink-half);
-  border-width: 2px;
+  line-height: 1.4;
   color: var(--ink-half);
 }
-.quick:disabled .quick__summary--mods {
+.home__line b {
+  font-weight: 650;
   color: var(--ink);
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
 }
-@media (hover: hover) {
-  .quick:hover:not(:disabled) {
-    background: var(--lift);
-  }
+.home__rows,
+.setup__rows {
+  border-top: var(--rule) solid var(--hairline);
+}
+.home__rows .row {
+  padding-left: 0;
+  padding-right: 0;
 }
 
-/* Unfinished game: «Продовжити» becomes the one fluoro thing; «Нова гра» steps back to ink. */
-.resume {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px 16px;
-  border: 3px solid var(--ink);
-  border-radius: var(--cut);
-}
-.resume__title {
-  font: 900 1.75rem/1 var(--face-poster);
-  text-transform: uppercase;
-}
-.resume__state {
-  font-size: 0.9375rem;
-  color: var(--ink-half);
-  font-variant-numeric: tabular-nums;
-}
-.resume__actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
-}
-.resume__actions .btn--primary {
-  flex: 1;
-}
-@media (max-width: 359px) {
-  /* 320-wide phones: «Продовжити» must fit whole beside «Скинути». */
-  .resume {
-    padding: 12px 12px 14px;
-  }
-  .resume__actions {
-    flex-direction: column;
-    gap: 2px;
-  }
-}
-.resume ~ .home__main .btn--primary {
-  background: transparent;
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
-/* ═════════════ Setup: the count and «Роздати ролі» dominate ═════════════ */
+/* ───────────── Setup: the count, then value rows ───────────── */
 
 .setup {
   display: flex;
   flex-direction: column;
-  padding-bottom: 8px;
+  padding: 4px var(--pad) 16px;
+}
+.setup__count {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 20px;
+}
+.setup__count-n {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.setup__count-n .stepper__value {
+  font-size: clamp(4.5rem, 24vw, 7rem);
+  line-height: 0.9;
+}
+.setup__rows .row {
+  padding-left: 0;
+  padding-right: 0;
+}
+/* A warning under a label wraps instead of squeezing the value away. */
+.setup__rows .row__main {
+  max-width: 55%;
 }
 
-.block--players {
-  gap: 14px;
-  padding-top: 20px;
+/* Mode sheet: radio rows with one line of meaning each. */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.block--players .block__head {
-  align-items: flex-end;
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border-radius: var(--cut);
+  background: var(--lift);
+  text-align: left;
 }
-.block--players .block__title {
-  font: 950 2.25rem/0.9 var(--face-poster);
-  text-transform: uppercase;
-  font-variation-settings: normal;
+.choice.is-on {
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
-.block--players .block__count {
-  color: var(--ink);
-  font-weight: 600;
+.choice__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.block__row--count {
-  display: block;
+.choice__title {
+  font-size: 1.0625rem;
+  font-weight: 650;
 }
-.block__row--count .stepper {
-  grid-template-columns: 88px 1fr 88px;
-  height: 96px;
-  border-width: 3px;
-}
-.block__row--count .stepper__value {
-  font-size: 5rem;
-  font-weight: 700;
-  padding-top: 6px;
-}
-.block__row--count .stepper__btn .icon {
-  width: 30px;
-  height: 30px;
-  stroke-width: 2.8;
-}
-.block__hint--range {
-  margin-top: -4px;
-}
-
-/* Presets: six big digits in one row (two rows on the narrowest phones). */
-.block--players .chips {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
-@media (max-width: 359px) {
-  .block--players .chips {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.block--players .chip {
-  min-height: 52px;
-  padding: 3px 0 0;
-  font: 700 1.75rem/1 var(--face-dots);
-  border-color: var(--ink-half);
-}
-.block--players .chip.is-on {
-  border-color: var(--ink);
-}
-.block--players .toggle {
-  border-top: var(--rule) solid var(--hairline);
-  margin-top: 2px;
-  padding-top: 10px;
+.choice__hint {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-half);
 }
 
 /* Roster (names on) */
@@ -292,7 +140,8 @@
 .roster__add .icon-btn {
   width: 52px;
   height: 52px;
-  border: var(--rule-bold) solid var(--ink);
+  border: var(--line) solid var(--edge);
+  color: var(--ink);
 }
 .roster__list {
   list-style: none;
@@ -313,7 +162,7 @@
   flex: none;
   font: 500 0.9375rem/1 var(--face-text);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-half);
+  color: var(--ink-3);
 }
 .person__check {
   position: relative;
@@ -335,9 +184,9 @@
 .mod-pick__box {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: var(--rule-bold) solid var(--ink-half);
+  width: 24px;
+  height: 24px;
+  border: var(--line) solid var(--edge);
   border-radius: var(--cut);
   color: transparent;
 }
@@ -349,17 +198,18 @@
 }
 .person__check input:focus-visible + .person__box,
 .mod-pick input:focus-visible + .mod-pick__box {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .person__name {
   flex: 1;
   min-width: 0;
   min-height: var(--tap);
+  padding: 6px 0;
   font-size: 1.0625rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .person__input {
   flex: 1;
@@ -369,14 +219,14 @@
   display: flex;
   flex: none;
 }
-.person__tools .icon-btn {
-  width: 44px;
-  color: var(--ink-half);
-}
 .person.is-off .person__name {
   color: var(--ink-half);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
+}
+.roster__order {
+  align-self: flex-start;
+  margin-top: -4px;
 }
 
 /* Modules sheet: the pick list */
@@ -388,15 +238,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 0 4px;
-  border-bottom: var(--rule-bold) solid var(--ink);
+  padding: 12px 0 4px;
+  border-bottom: var(--rule) solid var(--hairline);
 }
 .mod-pick {
   position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 60px;
+  min-height: 56px;
   padding: 8px 0;
   border-bottom: var(--rule) solid var(--hairline);
   cursor: pointer;
@@ -429,11 +279,8 @@
 .mod-pick.is-on .mod-pick__name {
   font-weight: 650;
 }
-.chips--wrap .chip {
-  flex: 1 1 auto;
-}
 
-/* ═════════════ Settings & rules: quiet print ═════════════ */
+/* ───────────── Settings & rules: quiet print ───────────── */
 
 .settings {
   display: flex;
@@ -442,9 +289,6 @@
 }
 .settings .block > .toggle + .toggle {
   border-top: var(--rule) solid var(--hairline);
-}
-.block--danger {
-  border-top: var(--rule-bold) solid var(--ink);
 }
 .about {
   padding: 24px var(--pad) 8px;
@@ -459,11 +303,13 @@
 .rules {
   display: flex;
   flex-direction: column;
-  padding: 8px var(--pad) calc(32px + var(--safe-b));
+  padding: 4px var(--pad) calc(32px + var(--safe-b));
   font-size: 1.0625rem;
   line-height: 1.55;
+  counter-reset: sec;
 }
 .rules section {
+  counter-increment: sec;
   padding: 18px 0 20px;
   border-bottom: var(--rule) solid var(--hairline);
 }
@@ -471,9 +317,19 @@
   border-bottom: 0;
 }
 .rules h2 {
-  margin-bottom: 8px;
-  font: 750 1.1875rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+  font: 850 1.75rem/1 var(--face-poster);
+  text-transform: uppercase;
+}
+.rules h2::before {
+  content: counter(sec, decimal-leading-zero);
+  flex: none;
+  font: 600 0.8125rem/1 var(--face-text);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
 }
 .rules p + p,
 .rules ol + p,
@@ -488,374 +344,126 @@
   padding-left: 1.4em;
 }
 .rules li::marker {
-  color: var(--ink-half);
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
-/* ═════════════ Review 1 fixes ═════════════ */
+/* ───────────── Short and landscape phones ───────────── */
 
-/* M1: on short phones the poster shrinks by height, and the two big buttons stay pinned
-   to the bottom, so «Нова гра» is always on the first screen. */
-.home__main {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  margin: 0 calc(-1 * var(--pad));
-  padding: 8px var(--pad) calc(12px + var(--safe-b));
-  background-color: var(--stock);
-  background-image: var(--grain);
-  background-size: 128px 128px;
-}
-.home {
-  padding-bottom: 0;
-}
-@media (max-height: 720px) {
-  .home {
-    gap: 10px;
+@media (orientation: portrait) and (max-height: 640px) {
+  .home__body {
+    padding-bottom: 16px;
   }
-  .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.19));
-    margin-top: 8px;
+  .setup__count {
+    gap: 6px;
+    padding-bottom: 12px;
   }
-  .home-link {
-    min-height: 46px;
-    font-size: 1.5rem;
+  .setup__rows .row,
+  .home__rows .row {
+    min-height: 48px;
   }
-  .quick {
-    min-height: 0;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-  .quick__summary--mods {
-    display: none;
+  .stepper--lg .stepper__value,
+  .setup__count-n .stepper__value {
+    font-size: 4.25rem;
   }
 }
-/* Tall tablets: the poster sits in the middle instead of leaving a hole under the logo. */
-@media (min-height: 900px) and (max-width: 899px) {
-  .home {
-    justify-content: center;
-  }
-  .home__links {
-    margin-top: 32px;
-  }
-}
-
-/* M2: a poster spread on wide screens and on landscape phones: the logo on the left,
-   the listing and the two actions on the right. */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
-  .screen--home {
-    max-width: 1040px;
-  }
-  .home {
-    --pad: 40px;
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr);
-    grid-template-rows: auto auto auto 1fr auto;
-    column-gap: 56px;
-    align-content: center;
-    padding-top: calc(24px + var(--safe-t));
-  }
-  .home > * {
-    grid-column: 2;
-  }
-  .home__brand {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    align-self: center;
-  }
-  .home__logo {
-    --logo: min(calc((min(100vw, 1040px) * 0.5 - 60px) / 1.635), 30vh);
-  }
-  .home__links {
-    margin-top: 0;
-    align-self: end;
-  }
-  .home__main {
-    position: static;
-    margin: 0;
-    padding: 4px 0 calc(16px + var(--safe-b));
-    background: none;
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .screen--home {
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen--home,
+  .screen--setup {
     max-width: none;
   }
   .home {
-    --pad: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 40%);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     column-gap: 32px;
-    gap: 8px;
-    padding-top: calc(10px + var(--safe-t));
-  }
-  .home__logo {
-    --logo: min(calc((100vw * 0.5 - 60px) / 1.635), 30vh);
-  }
-  .home-link {
-    min-height: 44px;
-    font-size: 1.375rem;
-  }
-  .quick {
+    max-width: 920px;
+    height: 100vh;
+    height: 100dvh;
     min-height: 0;
-    padding: 8px 14px;
+    margin: 0 auto;
   }
-  .quick__summary--mods {
-    display: none;
+  .home > .band {
+    grid-column: 1 / -1;
   }
-}
-
-/* M3: names are what players read; they wrap instead of being cut. Reorder arrows appear only
-   in «Змінити порядок» mode, so a normal row is name + delete. */
-.person__name {
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  line-height: 1.25;
-  padding: 6px 0;
-  text-align: left;
-}
-.person__tools .icon-btn {
-  width: var(--tap);
-}
-.roster__order {
-  align-self: flex-start;
-  margin-top: -4px;
-}
-
-/* m13: rules get numbered heads in the poster face, halftone numerals. */
-.rules {
-  counter-reset: sec;
-}
-.rules section {
-  counter-increment: sec;
-}
-.rules h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  font: 950 1.875rem/1 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: 0.005em;
-  margin-bottom: 12px;
-}
-.rules h2::before {
-  content: counter(sec, decimal-leading-zero);
-  flex: none;
-  font: 700 1.75rem/1 var(--face-dots);
-  color: var(--ink-half);
-}
-
-/* Spread: the right column is centred against the logo; the snipe stays on the left half. */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
-  .home {
-    grid-template-rows: 1fr auto auto auto auto 1fr;
+  .home__body {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    padding-bottom: 16px;
   }
-  .home > .notice {
+  .home__rows {
+    grid-column: 2;
     grid-row: 2;
+    align-self: end;
   }
-  .home > .resume {
+  .home .dock {
+    grid-column: 2;
     grid-row: 3;
   }
-  .home > .home__links {
-    grid-row: 4;
-  }
-  .home > .home__main {
-    grid-row: 5;
-  }
-  .snipe {
-    right: -28px;
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .snipe {
-    width: 230px;
-    height: 42px;
-    right: auto;
-    left: calc(var(--logo) * 0.95);
-    transform-origin: 0 50%;
-    font-size: 1.5rem;
-  }
-}
-
-/* Very short portrait screens (≈320×515): the poster gives up a little height. */
-@media (orientation: portrait) and (max-height: 560px) {
   .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.16));
+    font-size: min(5rem, 22vh);
   }
-  .home-link {
-    min-height: 42px;
+  .setup {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    column-gap: 32px;
   }
-  .home {
-    gap: 8px;
-  }
-}
-/* Small landscape phones (≈640×360): one more notch so the actions stay in view. */
-@media (orientation: landscape) and (max-height: 400px) {
-  .home {
-    gap: 6px;
-  }
-  .home-link {
-    min-height: 40px;
-    font-size: 1.25rem;
-  }
-  .home__main {
-    padding-bottom: calc(8px + var(--safe-b));
-  }
-}
-
-
-/* Landscape phones (an unfinished round adds the resume card): the section links become one row
-   and the resume card shrinks, so «Як минулого разу» and «Нова гра» stay in view. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .home__links {
-    flex-direction: row;
-    gap: 16px;
-  }
-  .home-link {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    gap: 6px;
-    border-bottom: 0;
-    font-size: 1.25rem;
-  }
-  /* In a row, arrows would read as a sequence («Модулі → Правила»): hairline separators instead. */
-  .home-link::after {
-    display: none;
-  }
-  .home-link + .home-link {
-    padding-left: 16px;
-    border-left: var(--rule) solid var(--hairline);
-  }
-  .resume {
-    gap: 2px;
-    padding: 8px 12px 10px;
-  }
-  .resume__title {
-    font-size: 1.375rem;
-  }
-  .resume__state {
-    font-size: 0.875rem;
-  }
-  .resume__actions {
-    margin-top: 4px;
-  }
-  .resume__actions .btn {
+  .setup__rows .row {
     min-height: 44px;
   }
 }
-
-/* An unfinished round: «Продовжити» leads; the poster steps back so everything fits. */
-.home--resume .home__logo {
-  --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.17));
-}
-.home--resume .resume__title {
-  font-size: 1.5rem;
-}
-@media (max-height: 720px) {
-  .home--resume .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.13));
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .home--resume .home__logo {
-    --logo: min(calc((100vw * 0.5 - 60px) / 1.635), 30vh);
+@media (min-width: 700px) and (min-height: 700px) {
+  .home,
+  .setup {
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
   }
 }
 
-/* Resume card: title with a quiet «Скинути» on its right, the state, then «Продовжити» full width
-   (no two buttons sharing a narrow row, nothing truncated). */
-.resume {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 4px;
-}
-.resume__title {
-  grid-column: 1;
-  grid-row: 1;
-}
-.resume__state {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-.resume__actions {
-  display: contents;
-}
-.resume__actions .btn--primary {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  margin-top: 6px;
-}
-.resume__actions .btn--ghost {
-  grid-column: 2;
-  grid-row: 1;
-  min-height: 40px;
-  padding: 0 4px;
-  font-size: 1rem;
-}
-@media (orientation: portrait) and (max-height: 600px) {
-  .home--resume .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.11));
-  }
-  .home--resume .home-link {
-    min-height: 40px;
-  }
-}
-@media (orientation: portrait) and (max-height: 560px) {
-  .home--resume .home__logo {
-    --logo: min(calc((min(100vw, var(--col)) - 2 * var(--pad)) / 1.635), calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.09));
-  }
-  .home--resume .resume {
-    padding: 8px 12px 10px;
-  }
-}
-
-/* Small landscape phones: three links in one row must fit 640 px with side cutouts. */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
-  .home__links {
-    gap: 10px;
-  }
-  .home-link {
-    font-size: 1.0625rem;
-  }
-  .home-link + .home-link {
-    padding-left: 10px;
-  }
-}
-
-/* ───────── The poster on the game menu ───────── */
+/* ───────── The folder on the game menu ───────── */
 .game-tile--spy {
   background: var(--stock);
   color: var(--ink);
-  box-shadow: inset 0 0 0 var(--rule) var(--hairline);
+}
+:root[data-theme='light'] .game-tile--spy {
+  background: #101113;
+  color: #ebe6da;
+  --folder: #18191c;
+  --ink-half: #aaa69e;
 }
 .spy-tile {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px 16px 44px;
+}
+.spy-tile__folder {
+  position: relative;
   display: block;
+  margin-top: 26px;
+  padding: 14px 18px 16px;
+  border-radius: 0 var(--cut) var(--cut) var(--cut);
+  background: var(--folder);
+}
+.spy-tile__tab {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  height: 26px;
+  padding: 8px 14px 0;
+  border-radius: var(--cut) var(--cut) 0 0;
+  background: var(--folder);
+  font: 600 0.6875rem/1 var(--face-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-half);
 }
 .spy-tile__logo {
-  position: absolute;
-  left: 14px;
-  top: 10px;
   display: block;
-  font: 1000 clamp(64px, 17vh, 150px) / 0.745 var(--face-poster);
-  letter-spacing: -0.012em;
+  font: 900 clamp(48px, 11vh, 104px) / 0.88 var(--face-poster);
+  letter-spacing: -0.01em;
   text-transform: uppercase;
-}
-.spy-tile__logo span {
-  display: block;
-}
-.spy-tile__snipe {
-  position: absolute;
-  right: -30px;
-  top: calc(10px + clamp(64px, 17vh, 150px) * 1.05);
-  padding: 8px 46px 8px 18px;
-  background: var(--fluoro);
-  color: var(--on-fluoro);
-  font: 900 1.25rem/1 var(--face-poster);
-  text-transform: uppercase;
-  transform: rotate(-3deg);
 }

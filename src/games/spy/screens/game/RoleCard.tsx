@@ -1,20 +1,27 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import type { RefObject } from 'preact';
-import { spyTitle, type Card } from '../../logic/engine';
+import type { ComponentChildren, RefObject } from 'preact';
+import { type Card } from '../../logic/engine';
 import { t } from '../../../../core/i18n';
 import { useReveal, RevealPad as CoreRevealPad } from '../../../../core/ui/deal';
 export { useReveal };
 
-import { fontReady, loadFont, slabLines, slabSpec, unitWidth, type SlabSpec } from '../../../../core/ui/slab';
+import { fontReady, loadFont, slabLines, slabSpec, type SlabSpec } from '../../../../core/ui/slab';
 
+/** Height the folder needs besides the role word: tab, padding, label, the theme line and a two-line hint. */
+const CARD_CHROME_PX = 236;
+
+/** The role word on the card: the location, or «Шпигун» for every spy. */
+export function heroText(card: Card): string {
+  return card.spy ? t('spy.logic.card.spyRole') : card.title;
+}
 
 /**
- * One size and line count for every card of a deal, measured against the stage width.
- * `texts` is the public location list (plus the spy title), so the size says nothing
+ * One size and line count for every card of a deal, measured against the folder's text width.
+ * `texts` is the public location list (plus the spy's role word), so the size says nothing
  * about which location was dealt.
  */
 export function useSlab(texts: readonly string[], ref: RefObject<HTMLElement>, key: string): { spec: SlabSpec; measure: number } {
-  const [state, setState] = useState<{ spec: SlabSpec; measure: number }>({ spec: { size: 64, lines: 2 }, measure: 320 });
+  const [state, setState] = useState<{ spec: SlabSpec; measure: number }>({ spec: { size: 64, lines: 2 }, measure: 280 });
   const [fontOk, setFontOk] = useState(fontReady);
   useEffect(() => {
     if (fontOk) return;
@@ -30,18 +37,21 @@ export function useSlab(texts: readonly string[], ref: RefObject<HTMLElement>, k
     let last = -1;
     let lastH = -1;
     const run = () => {
-      const measure = Math.floor(el.clientWidth);
+      // The folder's padding (both sides) and the stacked edges behind it come off the width.
+      const inset = parseFloat(getComputedStyle(el).getPropertyValue('--folder-inset')) || 64;
+      const measure = Math.floor(el.clientWidth - inset);
       const height = Math.floor(el.clientHeight);
       if (measure <= 0 || (measure === last && height === lastH)) return;
       last = measure;
       lastH = height;
-      const spec = slabSpec(texts, measure, [spyTitle()]);
-      // The card also carries a label row, the theme line and a two-line hint (about 190px);
-      // the slab gets the rest of the stage height, so it never pushes the card off screen.
+      const spec = slabSpec(texts, measure, [t('spy.logic.card.spyRole')]);
+      // The word gets what is left of the stage height, so the card never runs off screen.
       if (height > 0) {
-        const byHeight = Math.floor((height - 190) / (spec.lines * 0.98));
+        const byHeight = Math.floor((height - CARD_CHROME_PX) / (spec.lines * 0.94));
         if (byHeight < spec.size) spec.size = Math.max(28, byHeight);
       }
+      // A role word never needs to be bigger than this, even on a tablet.
+      spec.size = Math.min(spec.size, 120);
       setState({ spec, measure });
     };
     run();
@@ -54,73 +64,68 @@ export function useSlab(texts: readonly string[], ref: RefObject<HTMLElement>, k
 }
 
 /**
- * The one card template for every role. Spy and civilian cards share size, colours,
- * layout and line count: each line is a word followed by an ink bar to the edge, and a
- * line with no word is a full-width bar, so a glance from across the table shows the
- * same redacted slab either way.
+ * The file folder: the one shape that means "classified" (concept 08). `stack`: how many folders
+ * (players still to come, at most 3) peek out behind it; the same for spy and civilian.
  */
-export function RoleCard({ card, who, spec, measure }: { card: Card; who: string; spec: SlabSpec; measure: number }) {
-  const lines = slabLines(card.title, spec, measure);
-  const spy = card.spy;
+export function Folder({ tab, stack = 0, children, class: cls }: { tab: ComponentChildren; stack?: number; children: ComponentChildren; class?: string }) {
   return (
-    <div class="role-card" aria-live="off" style={{ '--slab': `${spec.size}px` } as never}>
-      <p class="role-card__label">
-        <span class="role-card__secret">{t('spy.game.card.secret')}</span>
-        <span class="role-card__who" dir="auto">
-          {t('spy.game.card.forYou', { name: who })}
-        </span>
+    <article class={['folder', stack > 0 && `folder--stack${Math.min(3, stack)}`, cls].filter(Boolean).join(' ')}>
+      <p class="folder__tab" dir="auto">
+        {tab}
       </p>
-      <div class="role-card__title">
-        {lines.map((l, i) => {
-          const prev = lines[i - 1];
-          const glue = i > 0 && l.text && prev && !prev.cut && !prev.text.endsWith('-') ? ' ' : '';
-          const width = unitWidth(l.cut ? `${l.text}-` : l.text) * spec.size;
-          const cls = !l.text ? 'slab__line slab__line--empty' : measure - width < 0.64 * spec.size ? 'slab__line slab__line--full' : 'slab__line';
-          return (
-            <span class={cls} key={i}>
-              {glue}
-              {l.text && (
-                <span class={l.cut ? 'slab__word slab__word--cut' : 'slab__word'} dir="auto">
-                  {l.text}
-                </span>
-              )}
-              <span class="slab__bar" aria-hidden="true" />
-            </span>
-          );
-        })}
+      {children}
+    </article>
+  );
+}
+
+/**
+ * The one card template for every role. Spy and civilian cards share the folder, the fields,
+ * the type size and the number of lines the role word may take, so a glance from across the
+ * table shows the same card either way.
+ */
+export function RoleCard({ card, who, spec, measure, stack = 0 }: { card: Card; who: string; spec: SlabSpec; measure: number; stack?: number }) {
+  const word = heroText(card);
+  // Only the lines with text; the block keeps the deal's full height (CSS), so every card has one shape.
+  const lines = slabLines(word, spec, measure).filter((l) => l.text);
+  return (
+    <Folder tab={t('spy.game.card.forYou', { name: who })} stack={stack} class="role-card">
+      <div aria-live="off">
+        <p class="folder__label">{card.spy ? t('spy.game.card.labelRole') : t('spy.game.card.labelLocation')}</p>
+        <div class="role-card__title" style={{ '--slab': `${spec.size}px`, '--lines': String(spec.lines) } as never}>
+          {lines.map((l, i) => {
+            const prev = lines[i - 1];
+            const glue = i > 0 && l.text && prev && !prev.cut && !prev.text.endsWith('-') ? ' ' : '';
+            return (
+              <span class="slab__line" key={i}>
+                {glue}
+                {l.text && (
+                  <span class={l.cut ? 'slab__word slab__word--cut' : 'slab__word'} dir="auto">
+                    {l.text}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
       </div>
       <p class="role-card__note" dir="auto">
         {card.note}
       </p>
-      <p class="role-card__hint">
-        {spy ? t('spy.game.card.hintSpy') : t('spy.game.card.hintCivilian')}
-      </p>
-    </div>
+      <p class="role-card__hint">{card.spy ? t('spy.game.card.hintSpy') : t('spy.game.card.hintCivilian')}</p>
+    </Folder>
   );
 }
 
-/** The hidden state with the card's footprint: the slab is shown as blank redaction bars. */
-export function RoleCardCover({ children, spec }: { children?: preact.ComponentChildren; spec?: SlabSpec }) {
+/** The closed folder of a cover (hand-over, hidden, re-check). */
+export function RoleCardCover({ children, stack = 0 }: { children?: ComponentChildren; stack?: number }) {
   return (
-    <div class="role-card role-card--cover" style={spec ? ({ '--slab': `${spec.size}px` } as never) : undefined}>
+    <Folder tab={t('spy.game.card.secret')} stack={stack} class="role-card role-card--cover">
       {children}
-    </div>
+    </Folder>
   );
 }
 
-/** Redaction bars: the card's lines, blacked out. Decorative. */
-export function Redacted({ lines = 3 }: { lines?: number }) {
-  const widths = ['86%', '62%', '74%', '48%'];
-  return (
-    <div class="redacted" aria-hidden="true">
-      {Array.from({ length: lines }, (_, i) => (
-        <i key={i} style={{ width: widths[i % widths.length] }} />
-      ))}
-    </div>
-  );
-}
-
-/** Spy's hold pad: the shared one with Spy's default wording. */
+/** «Відкрити роль»: the shared tap control with Spy's wording. */
 export function RevealPad(props: Omit<Parameters<typeof CoreRevealPad>[0], 'word'> & { word?: string }) {
-  return <CoreRevealPad {...props} word={props.word ?? t('spy.game.card.padHold')} />;
+  return <CoreRevealPad {...props} word={props.word ?? t('spy.game.card.open')} />;
 }

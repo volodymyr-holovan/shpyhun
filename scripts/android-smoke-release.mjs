@@ -84,10 +84,10 @@ check('back returns home (App plugin kept by R8)', !!find('Нова гра'));
 await tapText('Нова гра');
 await tapText('Роздати ролі');
 await sleep(500);
-const pad = find('Тримай');
-check('deal screen with hold pad', !!pad);
+const pad = find('Відкрити роль');
+check('deal screen with the open button', !!pad);
 if (pad) {
-  adb('shell', 'input', 'swipe', String(pad.x), String(pad.y), String(pad.x), String(pad.y), '1200');
+  adb('shell', 'input', 'tap', String(pad.x), String(pad.y));
   await sleep(400);
 }
 const sec = adb('shell', 'dumpsys', 'window', 'windows');

@@ -3,7 +3,7 @@ import { t } from '../../../core/i18n';
 
 export function RulesScreen() {
   return (
-    <Screen name="rules">
+    <Screen name="rules" night>
       <TopBar title={t('spy.rules.title')} />
       <article class="rules">
         <section>

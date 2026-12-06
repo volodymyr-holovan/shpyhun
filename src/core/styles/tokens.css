@@ -1,23 +1,27 @@
 /*
- * «Нічний плакат» tokens. The app is a poster screen-printed in two inks on one stock:
- * night = cream ink on black stock, day = black ink on cream stock. Fluoro orange is the
- * one spot ink and only ever means "act here".
+ * «Нічний архів» tokens (docs/concepts/08-spy-redesign.md). Night: off-white paper type on a
+ * graphite desk; raised surfaces (folders, sheets) are a step lighter, never shadowed. Day:
+ * black ink on cream stock, for the menu, settings and the module library when the phone is
+ * light. ONE accent, the signal orange, and it only ever marks the primary action.
  *
- * Game screens (data-stage="dark", and <html class="stage-dark"> while one is up) are
- * always night stock, in both themes: a white card in a dark room lights up a face.
+ * Game screens (data-stage="dark", and <html class="stage-dark"> while one is up) are always
+ * night, in both themes: a white card in a dark room lights up a face.
+ *
+ * Token names predate the redesign: --stock = ground, --ink = paper text, --fluoro = signal.
  */
 
 :root {
   --face-poster: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', 'Roboto Condensed', sans-serif;
   --face-text: 'Geologica Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --face-dots: 'Handjet Digits', 'Sofia Sans Extra Condensed Variable', monospace;
 
-  --col: 480px;          /* the app column, centred on the wall */
-  --pad: 20px;           /* the poster margin */
+  --col: 480px;          /* the app column, centred on wide screens */
+  --pad: 20px;           /* screen margin */
   --rule: 1px;           /* hairline */
-  --rule-bold: 2px;      /* structural ink rule */
-  --cut: 2px;            /* corner radius: paper is cut, not rounded */
-  --bar-h: 64px;         /* primary action height */
+  --rule-bold: 2px;      /* selected outline */
+  --line: 1.5px;         /* control border */
+  --cut: 3px;            /* corner radius: paper is cut, not rounded */
+  --bar-h: 56px;         /* primary action height */
+  --bar-tall: 64px;      /* the deal's primary action */
   --tap: 48px;           /* smallest target */
   /* Safe area (camera island / notch, status bar, home indicator, landscape cutouts).
      Always use these tokens, never env() directly: scripts/layout-sweep.mjs overrides them
@@ -27,9 +31,8 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --topbar-h: 60px;
+  --topbar-h: 56px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --halftone-cell: 6px;
 }
 
 @media (max-width: 359px) {
@@ -37,49 +40,52 @@
     --pad: 16px;
   }
 }
+@media (min-width: 700px) and (min-height: 700px) {
+  :root {
+    --pad: 28px;
+  }
+}
 
-/* NIGHT: cream ink on black stock. Also the forced stage for game screens. */
+/* NIGHT: the archive. Also the forced stage for game screens. */
 :root,
 :root[data-theme='dark'],
 :root.stage-dark,
 [data-stage='dark'] {
-  --stock: #17130f;       /* poster stock / the ground (grain keeps the mean here) */
-  --wall: #0f0c0a;        /* the wall around the column on wide screens */
-  --lift: #221d18;        /* pressed rows, the toast scrim */
-  --ink: #eae2cf;         /* cream printing ink, 14.3:1 on stock */
-  --ink-half: #a89e8c;    /* half-tone ink: secondary text and control borders, 7:1 */
-  --hairline: #3e372e;    /* decorative rules only (1.6:1) — never a control border */
-  --redact: #3a332b;      /* redaction bars on the hand-over screen */
-  --fluoro: #ff5b14;      /* the spot ink: act here */
-  --fluoro-press: #e24a08;
-  --on-fluoro: #17130f;   /* type overprinted on fluoro, 5.9:1 */
-  --focus: #ff5b14;       /* focus ring: fluoro at night */
-  --scrim: rgba(8, 6, 4, 0.74);
-  --text-wght: 450;       /* text is a touch heavier at night */
-  --bg: #17130f;          /* read by theme.ts for the browser bar colour */
-  --grain: url('../assets/grain/night.png');
+  --stock: #101113;       /* the ground: graphite, not black, not navy */
+  --wall: #0b0c0d;        /* around the column on wide screens */
+  --folder: #18191c;      /* the one raised surface: folders, sheets, selectable rows */
+  --lift: #212226;        /* pressed rows, sheet on sheet */
+  --ink: #ebe6da;         /* paper: primary text, 15.2:1 on stock */
+  --ink-half: #aaa69e;    /* secondary text, 7.8:1 */
+  --ink-3: #8c8983;       /* metadata and field labels, 5.4:1 — never a control label */
+  --edge: #6c6d72;        /* control borders, 3.7:1 */
+  --hairline: #2d2e32;    /* decorative rules only (1.5:1) — never a control border */
+  --fluoro: #f2641f;      /* the signal: act here */
+  --fluoro-press: #d6530f;
+  --on-fluoro: #101113;   /* 6.0:1 on the signal */
+  --focus: #ebe6da;       /* focus ring: paper, so it never reads as "act here" */
+  --scrim: rgba(6, 7, 8, 0.74);
+  --text-wght: 450;
+  --bg: #101113;          /* read by theme.ts for the browser bar colour */
+  --grain: none;
   color-scheme: dark;
 }
 
-/* Game screens: flat night stock, no grain (the stock must measure what the token says). */
-:root.stage-dark,
-[data-stage='dark'] {
-  --grain: none;
-}
-
-/* DAY: black ink on cream stock. */
+/* DAY: black ink on cream stock (menu, settings, library; never a game screen). */
 :root[data-theme='light']:not(.stage-dark) {
   --stock: #ece5d3;
   --wall: #ddd4bf;
-  --lift: #e1d8c3;
+  --folder: #e4dcc8;
+  --lift: #dcd3bd;
   --ink: #1a1611;
   --ink-half: #5b5247;    /* 6:1 on stock */
-  --hairline: #c3b9a4;
-  --redact: #c9bfa9;
+  --ink-3: #6a6155;       /* 4.9:1 */
+  --edge: #8a8070;        /* 3.1:1 */
+  --hairline: #c9bfaa;
   --fluoro: #ff5b14;      /* fills only: fluoro on cream is 2.5:1, never text */
   --fluoro-press: #e24a08;
   --on-fluoro: #1a1611;
-  --focus: #1a1611;       /* ink ring by day: fluoro fails 3:1 on cream */
+  --focus: #1a1611;
   --scrim: rgba(26, 22, 17, 0.5);
   --text-wght: 400;
   --bg: #ece5d3;

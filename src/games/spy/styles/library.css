@@ -25,7 +25,7 @@
   gap: 8px;
   min-height: 44px;
   margin: 0 var(--pad);
-  border-bottom: var(--rule-bold) solid var(--ink);
+  border-bottom: var(--rule) solid var(--hairline);
 }
 .lib-home__head .btn {
   margin-right: -12px;
@@ -145,9 +145,9 @@
 }
 .lib-builtin__name {
   margin-top: 8px;
-  font: 1000 clamp(2.75rem, 13vw, 3.5rem) / 0.88 var(--face-poster);
+  font: 900 clamp(2.5rem, 12vw, 3.25rem) / 0.9 var(--face-poster);
   text-transform: uppercase;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
   overflow-wrap: anywhere;
 }
 .lib-builtin__desc {
@@ -161,7 +161,7 @@
   gap: 12px;
   margin-top: 18px;
   padding: 14px 16px;
-  border: var(--rule-bold) dashed var(--ink-half);
+  border: var(--line) dashed var(--edge);
 }
 .lib-builtin__bar {
   position: sticky;
@@ -174,7 +174,7 @@
   min-height: 56px;
   margin-top: 18px;
   background-color: var(--stock);
-  border-bottom: var(--rule-bold) solid var(--ink);
+  border-bottom: var(--rule) solid var(--hairline);
 }
 .lib-builtin__bar .btn {
   margin-right: -12px;
@@ -186,10 +186,6 @@
 .lib-builtin__warn {
   margin-top: 10px;
   font-size: 0.9375rem;
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
 }
 .lib-builtin__list {
   list-style: none;
@@ -204,9 +200,6 @@
   flex-direction: column;
   gap: 10px;
   margin-top: 28px;
-}
-.lib-builtin__actions .btn {
-  font-size: 1.375rem;
 }
 .lib-builtin__hint {
   margin: -2px 0 10px;
@@ -243,17 +236,11 @@
 }
 .ed-field__count--full {
   color: var(--ink);
-  text-decoration: underline wavy var(--fluoro);
-  text-underline-offset: 4px;
 }
 .ed-field__hint {
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink);
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
 }
 textarea.ed-field__input {
   min-height: 84px;
@@ -280,9 +267,11 @@ textarea.ed-field__input {
   margin: 6px calc(-1 * var(--pad)) 0;
   padding: 0 var(--pad);
   background-color: var(--stock);
-  border-bottom: var(--rule-bold) solid var(--ink);
-  font: 900 1.625rem/1 var(--face-poster);
+  border-bottom: var(--rule) solid var(--hairline);
+  font: 600 0.75rem/1.25 var(--face-text);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 .ed-note {
@@ -293,10 +282,6 @@ textarea.ed-field__input {
 }
 .ed-note--warn {
   color: var(--ink);
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
 }
 
 .ed-locs {
@@ -349,10 +334,6 @@ textarea.ed-field__input {
 }
 .ed-add__msg--error {
   color: var(--ink);
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
 }
 
 .ed-list {
@@ -386,7 +367,7 @@ textarea.ed-field__input {
   background: var(--lift);
 }
 .ed-row--flash .ed-row__text {
-  text-decoration: underline wavy var(--fluoro);
+  text-decoration: underline wavy currentColor;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
   text-decoration-skip-ink: none;
@@ -408,10 +389,6 @@ textarea.ed-field__input {
   flex-basis: 100%;
   padding: 4px 0 6px;
   font-size: 0.875rem;
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
 }
 .ed-empty {
   padding: 18px 0;
@@ -467,7 +444,7 @@ textarea.ed-field__input {
 .paste__stats,
 .imp__summary {
   padding: 10px 0;
-  border-top: var(--rule-bold) solid var(--ink);
+  border-top: var(--rule) solid var(--hairline);
   border-bottom: var(--rule) solid var(--hairline);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -481,10 +458,6 @@ textarea.ed-field__input {
 .imp__limit,
 .imp__error {
   color: var(--ink);
-  text-decoration: underline wavy var(--fluoro);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  text-decoration-skip-ink: none;
   font-size: 0.9375rem;
 }
 .paste__preview {
@@ -555,7 +528,7 @@ textarea.ed-field__input {
   height: 26px;
   flex: none;
   margin: 0;
-  border: var(--rule-bold) solid var(--ink-half);
+  border: var(--line) solid var(--edge);
   border-radius: var(--cut);
   background: transparent;
 }
@@ -642,26 +615,13 @@ textarea.ed-field__input {
 .lib-builtin__name {
   display: none;
 }
-/* m6: a light column of switches: "on" is a plain outline, "off" is the one that stands out. */
-.lib-builtin__list .toggle__input:checked + .toggle__track {
-  background: transparent;
-  border-color: var(--ink-half);
+/* Locations of a built-in module: checkmarks, not a column of switches. */
+.lib-builtin__check {
+  min-height: 52px;
+  border-bottom: 0;
 }
-.lib-builtin__list .toggle__input:checked + .toggle__track::before {
+.lib-builtin__check:not(.is-on) .mod-pick__name {
   color: var(--ink-half);
-}
-.lib-builtin__list .toggle__input:checked + .toggle__track .toggle__thumb {
-  background: var(--ink-half);
-}
-.lib-builtin__list .toggle__input:not(:checked) + .toggle__track {
-  border-color: var(--ink);
-  border-style: dashed;
-}
-.lib-builtin__list .toggle__input:not(:checked) + .toggle__track::before {
-  color: var(--ink);
-}
-.lib-builtin__list .toggle__input:not(:checked) + .toggle__track .toggle__thumb {
-  background: var(--ink);
 }
 
 /* m7: one tidy tool line; «Поділитися» already lives in the top bar. */
@@ -672,7 +632,7 @@ textarea.ed-field__input {
   display: none;
 }
 
-/* ───────────── Module difficulty: three short bars (the redaction-bar motif) ───────────── */
+/* ───────────── Module difficulty: a small rising meter, shown inside a module ───────────── */
 .diff {
   display: inline-flex;
   align-items: center;
@@ -729,4 +689,12 @@ textarea.ed-field__input {
   margin-top: 6px;
   color: var(--ink-half);
   text-decoration: none;
+}
+
+/* Library rows (concept 08): the name and its count; the description lives inside the module. */
+.lib-item .row__main {
+  flex: 1 1 auto;
+}
+.lib-item .row__value {
+  flex: none;
 }

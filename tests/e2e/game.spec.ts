@@ -11,11 +11,12 @@ test('full round: one spy, everyone else sees the same location, reveal matches'
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
   const cards = await dealAll(page, 5);
 
-  const spies = cards.filter((c) => c.title === 'Ти шпигун');
-  const civ = cards.filter((c) => c.title !== 'Ти шпигун');
+  const spies = cards.filter((c) => c.title === 'Шпигун');
+  const civ = cards.filter((c) => c.title !== 'Шпигун');
   expect(spies).toHaveLength(1);
   expect(new Set(civ.map((c) => c.title)).size).toBe(1);
-  // Same template: every card has a "Тема: …" note line and the same footprint.
+  // Same template: every card has a "Тема: …" note line and the same footprint (the role word
+  // is «Шпигун» for every spy, set at the deal's one size).
   for (const c of cards) expect(c.note.startsWith('Тема: ')).toBe(true);
   expect(new Set(cards.map((c) => `${c.box.width}x${c.box.height}`)).size).toBe(1);
 
@@ -35,16 +36,37 @@ test('the role stays until passed; the opening tap cannot pass; a swipe opens no
   await page.waitForTimeout(500);
   await swipeOver(page);
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
-  await tapAndRead(page);
-  // Right after the opening tap the button is not armed: a tap now does nothing.
-  await expect(page.locator('.pass')).not.toHaveClass(/is-armed/);
-  await page.locator('.pass').click({ force: true });
-  await expect(page.locator('.deal__count')).toContainText('1/3');
+  // Open the card and tap «Передати» right away, in one step in the page, so a slow runner
+  // cannot reach the button only after it armed: the tap must do nothing.
+  await page.waitForTimeout(500); // the hand-over guard
+  const armedAtClick = await page.evaluate(async () => {
+    const pad = document.querySelector<HTMLElement>('.reveal-pad')!;
+    const r = pad.getBoundingClientRect();
+    const at = { bubbles: true, isPrimary: true, button: 0, pointerId: 7, pointerType: 'touch', clientX: r.x + 20, clientY: r.y + 20 };
+    pad.dispatchEvent(new PointerEvent('pointerdown', at));
+    pad.dispatchEvent(new PointerEvent('pointerup', at));
+    await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+    const b = document.querySelector<HTMLButtonElement>('.pass')!;
+    const armed = b.classList.contains('is-armed');
+    b.click();
+    return armed;
+  });
+  expect(armedAtClick).toBe(false);
+  await expect(page.locator('.deal__count')).toContainText('1 з 3');
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(1);
-  await passOn(page);
-  await expect(page.locator('.deal__count')).toContainText('2/3');
-  // Immediately tap the pad again: inside the hand-over guard nothing opens.
-  await page.locator('.reveal-pad').first().click();
+  // Pass, then tap the next pad at once, in one step in the page (a double tap): inside the
+  // hand-over guard nothing opens, however slow the runner is.
+  await expect(page.locator('.pass')).toHaveClass(/is-armed/);
+  await page.evaluate(async () => {
+    document.querySelector<HTMLButtonElement>('.pass')!.click();
+    await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+    const pad = document.querySelector<HTMLElement>('.reveal-pad')!;
+    const r = pad.getBoundingClientRect();
+    const at = { bubbles: true, isPrimary: true, button: 0, pointerId: 8, pointerType: 'touch', clientX: r.x + 20, clientY: r.y + 20 };
+    pad.dispatchEvent(new PointerEvent('pointerdown', at));
+    pad.dispatchEvent(new PointerEvent('pointerup', at));
+  });
+  await expect(page.locator('.deal__count')).toContainText('2 з 3');
   await page.waitForTimeout(250);
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
 });
@@ -59,7 +81,7 @@ test('leaving the app hides an open role; the player can still pass, a second lo
   await expect(page.getByText('Роль сховано')).toBeVisible();
   await expect(page.getByText('Ще один погляд побачать усі.')).toBeVisible();
   await passOn(page);
-  await expect(page.locator('.deal__count')).toContainText('2/3');
+  await expect(page.locator('.deal__count')).toContainText('2 з 3');
 });
 
 test('reload in the middle of the deal resumes on the hand-over screen, never on an open card', async ({ page }) => {
@@ -76,7 +98,7 @@ test('reload in the middle of the deal resumes on the hand-over screen, never on
   await expect(page.getByText('Раунд не завершено')).toBeVisible();
   await expect(page.getByText('Роздача: 2/4')).toBeVisible();
   await page.getByRole('button', { name: 'Продовжити' }).click();
-  await expect(page.locator('.deal__count')).toContainText('2/4');
+  await expect(page.locator('.deal__count')).toContainText('2 з 4');
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
   await expect(page.getByText('Роль сховано')).toBeVisible();
 });
@@ -96,12 +118,11 @@ test('back during the deal asks before leaving', async ({ page }) => {
 test('large group: 30 players deal through without errors', async ({ page }) => {
   test.setTimeout(180_000);
   await page.getByRole('button', { name: 'Нова гра' }).click();
-  await page.getByRole('button', { name: '20', exact: true }).click();
   await setPlayers(page, 30);
-  await expect(page.locator('.block__count').nth(1)).toContainText('4');
+  await expect(page.locator('.row', { hasText: 'Шпигуни' })).toContainText('4 · авто');
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
   const cards = await dealAll(page, 30);
-  expect(cards.filter((c) => c.title === 'Ти шпигун')).toHaveLength(4);
+  expect(cards.filter((c) => c.title === 'Шпигун')).toHaveLength(4);
 });
 
 test('re-check is public: the round screen shows who looked', async ({ page }) => {
@@ -123,7 +144,7 @@ test('the public location list contains the answer', async ({ page }) => {
   await setPlayers(page, 3);
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
   const cards = await dealAll(page, 3);
-  const answer = cards.find((c) => c.title !== 'Ти шпигун')!.title;
+  const answer = cards.find((c) => c.title !== 'Шпигун')!.title;
   await page.waitForTimeout(500); // the ready button ignores taps for 450 ms after the last card
   await page.getByRole('button', { name: /Почати раунд/ }).click();
   await page.getByRole('button', { name: 'Локації' }).click();

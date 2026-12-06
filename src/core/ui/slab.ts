@@ -80,8 +80,8 @@ export function tokens(text: string): string[] {
 /** Internal marker on a piece of a word that continues on the next line (shown with a CSS hyphen). */
 const CUT = String.fromCharCode(1);
 const join = (a: string, b: string) => (a.endsWith('-') || a.endsWith(CUT) ? a + b : `${a} ${b}`);
-/** Words longer than this may be split across lines (with a hyphen) instead of shrinking every card. */
-const LONG_WORD = 12;
+/** Words longer than this may be split across lines (with a hyphen) instead of shrinking every card (10: the role word stays large on a phone). */
+const LONG_WORD = 10;
 
 const VOWELS = 'аеєиіїоуюяАЕЄИІЇОУЮЯaeiouyAEIOUY';
 const NO_START = "ьЬйЙ’'ʼ-";

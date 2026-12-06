@@ -122,9 +122,6 @@
   box-sizing: content-box;
   padding-bottom: calc(18px + var(--safe-b));
 }
-.mg-deal--cover .reveal-pad {
-  height: 100%;
-}
 
 /* The card: 2:3, as large as the stage allows, art full-bleed, text over its dark foot. */
 .mcard {
@@ -235,12 +232,9 @@
   font-weight: 900;
   letter-spacing: 0.04em;
 }
-:root.game-mafia .pass__word {
-  font-size: 1.75rem;
-}
+:root.game-mafia .pass__word,
 :root.game-mafia .reveal-pad__word {
-  font-size: clamp(1.75rem, 9vw, 2.5rem);
-  text-transform: uppercase;
+  font-size: 1.25rem;
 }
 :root.game-mafia .reveal-pad--strip .reveal-pad__word {
   font: 700 1rem/1 var(--face-display);

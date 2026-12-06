@@ -34,11 +34,13 @@ for (const [w, h] of SIZES) {
     for (const [loc] of locs) {
       s.setGame({ ...g0, location: loc, dealIdx: civs[flip++ % 2] });
       await wait(520); // hand-over guard
+      // A tap (1.4): the card opens when the finger lifts.
       document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerdown', pointer));
-      await wait(320);
+      await wait(40);
+      document.dispatchEvent(new PointerEvent('pointerup', pointer));
+      await wait(280);
       const over = document.documentElement.scrollHeight - innerHeight;
       const shown = !!document.querySelector('.role-card:not(.role-card--cover)');
-      document.dispatchEvent(new PointerEvent('pointerup', pointer)); // the pad is gone once the card shows
       if (!shown) out.push(`card not shown: ${loc}`);
       else if (over > 1) out.push(`card +${over}px: ${loc}`);
     }

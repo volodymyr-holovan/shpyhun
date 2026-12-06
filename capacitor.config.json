@@ -7,7 +7,7 @@
     "minWebViewVersion": 87,
     "allowMixedContent": false,
     "captureInput": false,
-    "backgroundColor": "#17130f"
+    "backgroundColor": "#101113"
   },
   "plugins": {
     "SystemBars": {
