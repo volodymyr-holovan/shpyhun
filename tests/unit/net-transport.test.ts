@@ -118,7 +118,9 @@ describe('net transport over local relays', () => {
     const c = await start(code, urls, false);
     await until(() => b.node.joined && c.node.joined, 10_000, 'joins');
     expect(host.status().isHost).toBe(true);
-    expect(b.node.room!.members).toEqual([host.pid, b.pid, c.pid].filter((p) => b.node.room!.members.includes(p)));
+    // Join order is arrival order; the creator is always first.
+    expect(b.node.room!.members[0]).toBe(host.pid);
+    expect([...b.node.room!.members].sort()).toEqual([host.pid, b.pid, c.pid].sort());
 
     b.act('g:vote', null);
     await until(() => (c.node.room?.game.log.length ?? 0) === 1, 5_000, 'intent');

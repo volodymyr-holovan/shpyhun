@@ -1,0 +1,444 @@
+/**
+ * The UI-facing state of online play, game-agnostic (contract: docs/concepts/07-online-ui-contract.md).
+ * It wires one OnlineSession to storage (`net:device`, `net:profile`, `net:session`, validated when
+ * read) and exposes signals for the screens. Load it only with a dynamic import: nothing in the
+ * offline path may import src/core/net.
+ */
+import { batch, signal, type Signal } from '@preact/signals';
+import { keepCorrupt, readStored, schedule } from '../state/storage';
+import { cleanLine } from '../logic/text';
+import { isObj, own } from '../state/data';
+import { chainHead } from './admin';
+import { formatCode, normaliseCode } from './code';
+import { fromB64, toB64 } from './crypto';
+import { newDeviceSecret } from './identity';
+import { isRoomState } from './protocol';
+import { OnlineSession, type SavedSession, type SessionOptions } from './session';
+import { NET_TIMING } from './timing';
+import type { GameRules, Pid, RoomState, View } from './types';
+
+/* ───────────── Types the screens use ───────────── */
+
+/** Where the connection stands. */
+export type NetPhase =
+  /** No room. */
+  | 'idle'
+  /** Joining: looking for the room (up to 30 s). */
+  | 'searching'
+  /** In the room (lobby or game). */
+  | 'joined'
+  /** Stopped with an error (see `error`). */
+  | 'failed';
+
+export type NetError =
+  /** No relay could be reached within 10 s. */
+  | 'no-relay'
+  /** Relays answered but no host welcomed us within 30 s (wrong code, or the room is gone). */
+  | 'not-found'
+  /** The admin removed this device from the room. */
+  | 'kicked';
+
+export type Presence = 'online' | 'unstable' | 'offline';
+
+export interface Member {
+  pid: Pid;
+  presence: Presence;
+  host: boolean;
+  /** Holds admin rights (the chain head). */
+  admin: boolean;
+  /** Acts for an absent admin. */
+  acting: boolean;
+  me: boolean;
+}
+
+export type NetNotice =
+  | { kind: 'host-changed'; host: Pid }
+  | { kind: 'became-host' }
+  | { kind: 'acting-admin'; pid: Pid }
+  | { kind: 'admin-back'; pid: Pid }
+  | { kind: 'clock' };
+
+export interface ConnStatus {
+  /** Relays connected / in use. */
+  open: number;
+  total: number;
+  /** This device has heard nothing from any relay for 15 s («Немає зв’язку»). */
+  lost: boolean;
+  /** Host silent: 'ok' < 35 s ≤ 'waiting' (watch mode, «Чекаємо на хоста…»). */
+  host: 'ok' | 'waiting';
+  /** A relay rejected our timestamps («Перевір час на телефоні»). */
+  clockIssue: boolean;
+}
+
+/** A room that can be resumed after an app restart. */
+export interface Resumable {
+  game: string;
+  code: string;
+  savedAt: number;
+}
+
+/* ───────────── Storage ───────────── */
+
+const K_DEVICE = 'net:device';
+const K_PROFILE = 'net:profile';
+const K_SESSION = 'net:session';
+const SESSION_MAX_AGE = 6 * 60 * 60_000;
+const NAME_MAX = 24;
+
+interface StoredSession<G> {
+  v: 1;
+  game: string;
+  code: string;
+  savedAt: number;
+  saved: SavedSession<G>;
+}
+
+function parseDevice(raw: unknown): Uint8Array<ArrayBuffer> | null {
+  const b = typeof raw === 'string' ? fromB64(raw) : null;
+  return b && b.length === 32 ? b : null;
+}
+
+export function parseProfile(raw: unknown): { name: string } | null {
+  if (!isObj(raw)) return null;
+  return { name: cleanLine(own(raw, 'name'), NAME_MAX) };
+}
+
+function isView(x: unknown): x is View {
+  return isObj(x) && Array.isArray(x.succ) && isObj(x.ages) && typeof x.stable === 'number';
+}
+
+/** A saved session, validated; the game state through the game's own parser. */
+export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G | null, now = Date.now()): StoredSession<G> | null {
+  if (!isObj(raw) || own(raw, 'v') !== 1) return null;
+  const game = own(raw, 'game');
+  const code = normaliseCode(String(own(raw, 'code') ?? ''));
+  const savedAt = own(raw, 'savedAt');
+  const saved = own(raw, 'saved');
+  if (typeof game !== 'string' || !code || typeof savedAt !== 'number' || !isObj(saved)) return null;
+  if (now - savedAt > SESSION_MAX_AGE || savedAt - now > 5 * 60_000) return null;
+  const node = own(saved, 'node');
+  if (!isObj(node)) return null;
+  const room = own(node, 'room');
+  let parsedRoom: RoomState<G> | null = null;
+  if (room !== null) {
+    if (!isRoomState(room)) return null;
+    const g = parseGame(room.game);
+    if (g === null) return null;
+    parsedRoom = { ...room, game: g };
+  }
+  const pending = own(node, 'pending');
+  const view = own(node, 'view');
+  const key = own(saved, 'key');
+  const kg = own(saved, 'kg');
+  const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  return {
+    v: 1,
+    game,
+    code,
+    savedAt,
+    saved: {
+      node: {
+        room: parsedRoom,
+        nextSeq: Math.max(1, Math.floor(num(own(node, 'nextSeq')) ?? 1)),
+        pending: Array.isArray(pending)
+          ? pending.filter((i): i is { pid: Pid; seq: number; kind: string; data: unknown } => isObj(i) && typeof i.pid === 'string' && Number.isSafeInteger(i.seq) && typeof i.kind === 'string').slice(-500)
+          : [],
+        view: isView(view) ? view : null,
+        viewAt: num(own(node, 'viewAt')) ?? 0,
+        admitted: own(node, 'admitted') === true,
+        offset: num(own(node, 'offset')),
+        offsetSamples: Array.isArray(own(node, 'offsetSamples')) ? (own(node, 'offsetSamples') as unknown[]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)).slice(-5) : [],
+      },
+      key: typeof key === 'string' && key.length <= 64 ? key : null,
+      kg: Number.isSafeInteger(kg) && (kg as number) >= 0 ? (kg as number) : 0,
+    },
+  };
+}
+
+/* ───────────── The store ───────────── */
+
+export interface NetStore<G> {
+  phase: Signal<NetPhase>;
+  error: Signal<NetError | null>;
+  /** The room code, formatted «4821-0937-5512». */
+  code: Signal<string | null>;
+  me: Signal<Pid | null>;
+  room: Signal<RoomState<G> | null>;
+  members: Signal<Member[]>;
+  amHost: Signal<boolean>;
+  /** Admin rights now (the chain head, or acting for an absent admin). */
+  amAdmin: Signal<boolean>;
+  status: Signal<ConnStatus>;
+  /** Shown once each; the screen removes what it showed with `dismiss`. */
+  notices: Signal<NetNotice[]>;
+  /** Optional display name of this device («Твоє ім’я»). */
+  profileName: Signal<string>;
+  resumable: Signal<Resumable | null>;
+  /** Room time now (ms): timers. */
+  roomNow(): number;
+  create(code: string, game: G): Promise<void>;
+  join(input: string): Promise<boolean>;
+  resume(): Promise<void>;
+  leave(): Promise<void>;
+  act(kind: string, data: unknown): void;
+  kick(pid: Pid): void;
+  transferAdmin(pid: Pid): void;
+  setProfileName(name: string): void;
+  dismiss(n: NetNotice): void;
+  /** App lifecycle (native pause/resume, visibility). */
+  appPaused(): void;
+  appResumed(): void;
+}
+
+export interface NetStoreOptions<G> {
+  gameId: string;
+  rules: GameRules<G>;
+  parseGame: (g: unknown) => G | null;
+  maxMembers: number;
+  /** For tests: relays, sockets, timing, PBKDF2 cost. */
+  session?: Partial<Pick<SessionOptions<G>, 'relays' | 'socket' | 'timing' | 'tickMs' | 'iterations'>>;
+  /** For tests: skip storage. */
+  memory?: boolean;
+  /** For tests: how long joining searches (no relay / give up), ms. */
+  search?: { noRelay: number; giveUp: number };
+}
+
+const SEARCH_NO_RELAY_MS = 10_000;
+const SEARCH_GIVE_UP_MS = 30_000;
+const REFRESH_MS = 1_000;
+
+export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore<G>> {
+  const stored = o.memory ? new Map<string, string>() : await readStored('net:');
+  const read = <T>(key: string, parse: (v: unknown) => T | null): T | null => {
+    const s = stored.get(key);
+    if (s === undefined) return null;
+    try {
+      const v = parse(JSON.parse(s));
+      if (v === null) keepCorrupt(key, s);
+      return v;
+    } catch {
+      keepCorrupt(key, s);
+      return null;
+    }
+  };
+  const save = (key: string, get: () => unknown, delay = 0) => {
+    if (!o.memory) schedule(key, get, delay);
+  };
+
+  let device = read(K_DEVICE, parseDevice);
+  if (!device) {
+    device = newDeviceSecret();
+    const d = device;
+    save(K_DEVICE, () => toB64(d));
+  }
+  const deviceSecret = device;
+  const profile = read(K_PROFILE, parseProfile) ?? { name: '' };
+  let storedSession = read(K_SESSION, (v) => parseStoredSession(v, o.parseGame));
+  if (storedSession && storedSession.game !== o.gameId) storedSession = null;
+
+  const s: NetStore<G> = {
+    phase: signal('idle'),
+    error: signal(null),
+    code: signal(null),
+    me: signal(null),
+    room: signal(null),
+    members: signal([]),
+    amHost: signal(false),
+    amAdmin: signal(false),
+    status: signal({ open: 0, total: 0, lost: false, host: 'ok', clockIssue: false }),
+    notices: signal([]),
+    profileName: signal(profile.name),
+    resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
+    roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
+    create: async (code, game) => start(code, { create: { game } }),
+    join: async (input) => {
+      const code = normaliseCode(input);
+      if (!code) return false;
+      await start(code, {});
+      return true;
+    },
+    resume: async () => {
+      if (!storedSession) return;
+      await start(storedSession.code, { restore: storedSession.saved });
+    },
+    leave: async () => {
+      const cur = session;
+      stopTimers();
+      session = null;
+      forget();
+      if (cur) await cur.leave();
+      resetSignals();
+    },
+    act: (kind, data) => session?.act(kind, data),
+    kick: (pid) => session?.act('room:kick', { pid }),
+    transferAdmin: (pid) => session?.transferAdmin(pid),
+    setProfileName: (name) => {
+      const n = cleanLine(name, NAME_MAX);
+      s.profileName.value = n;
+      save(K_PROFILE, () => ({ name: n }), 300);
+    },
+    dismiss: (n) => {
+      s.notices.value = s.notices.value.filter((x) => x !== n);
+    },
+    appPaused: () => session?.pause(),
+    appResumed: () => session?.resume(),
+  };
+
+  let session: OnlineSession<G> | null = null;
+  let refreshTimer: ReturnType<typeof setInterval> | null = null;
+  let searchTimer: ReturnType<typeof setTimeout> | null = null;
+  let noRelayTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastActing: Pid | null = null;
+  let clockShown = false;
+  let code: string | null = null;
+
+  function stopTimers(): void {
+    if (refreshTimer) clearInterval(refreshTimer);
+    if (searchTimer) clearTimeout(searchTimer);
+    if (noRelayTimer) clearTimeout(noRelayTimer);
+    refreshTimer = searchTimer = noRelayTimer = null;
+  }
+
+  /** Delete the saved room, including its key (review M5): on leave, kick or failure. */
+  function forget(): void {
+    storedSession = null;
+    s.resumable.value = null;
+    save(K_SESSION, () => undefined);
+  }
+
+  function resetSignals(): void {
+    batch(() => {
+      s.phase.value = 'idle';
+      s.code.value = null;
+      s.me.value = null;
+      s.room.value = null;
+      s.members.value = [];
+      s.amHost.value = false;
+      s.amAdmin.value = false;
+      s.notices.value = [];
+    });
+  }
+
+  function fail(e: NetError): void {
+    const cur = session;
+    stopTimers();
+    session = null;
+    cur?.stop();
+    forget();
+    batch(() => {
+      resetSignals();
+      s.phase.value = 'failed';
+      s.error.value = e;
+    });
+  }
+
+  async function start(c: string, extra: Partial<SessionOptions<G>>): Promise<void> {
+    if (session) await s.leave();
+    code = c;
+    batch(() => {
+      s.error.value = null;
+      s.phase.value = extra.create || extra.restore ? 'joined' : 'searching';
+      s.code.value = formatCode(c);
+    });
+    session = await OnlineSession.start<G>({
+      code: c,
+      deviceSecret,
+      rules: o.rules,
+      maxMembers: o.maxMembers,
+      ...o.session,
+      ...extra,
+      onChange: () => refresh(),
+      onPersist: (saved) => {
+        if (!code) return;
+        const entry: StoredSession<G> = { v: 1, game: o.gameId, code, savedAt: Date.now(), saved };
+        storedSession = entry;
+        // Write-ahead: immediately (the node calls this before anything leaves the device).
+        save(K_SESSION, () => entry, 0);
+      },
+    });
+    s.me.value = session.pid;
+    refreshTimer = setInterval(refresh, REFRESH_MS);
+    if (!extra.create && !extra.restore) {
+      noRelayTimer = setTimeout(() => {
+        if (session && session.status().relaysOpen === 0 && !session.node.joined) fail('no-relay');
+      }, o.search?.noRelay ?? SEARCH_NO_RELAY_MS);
+      searchTimer = setTimeout(() => {
+        if (session && !session.node.joined) fail(session.status().relaysOpen === 0 ? 'no-relay' : 'not-found');
+      }, o.search?.giveUp ?? SEARCH_GIVE_UP_MS);
+    }
+    refresh();
+  }
+
+  /** §7.1: the host is amber after 35 s of silence and offline after 50 s. */
+  function hostPresence(silence: number): Presence {
+    return silence < 35_000 ? 'online' : silence < 50_000 ? 'unstable' : 'offline';
+  }
+
+  /** §7.1: a player is amber after 55 s unheard by the host and offline after 80 s. */
+  function presence(age: number | undefined): Presence {
+
+    if (age === undefined) return 'online';
+    return age < 55_000 ? 'online' : age < 80_000 ? 'unstable' : 'offline';
+  }
+
+  function refresh(): void {
+    const cur = session;
+    if (!cur) return;
+    const node = cur.node;
+    const st = cur.status();
+    const now = cur.clock();
+    const room = node.room;
+    const notices: NetNotice[] = [];
+    for (const n of node.takeNotices()) {
+      if (n.kind === 'kicked') {
+        fail('kicked');
+        return;
+      }
+      if (n.kind === 'demoted' || n.kind === 'host-changed') notices.push({ kind: 'host-changed', host: n.host });
+      else if (n.kind === 'became-host') notices.push({ kind: 'became-host' });
+    }
+    const acting = node.actingAdmin();
+    if (acting && acting !== lastActing) notices.push({ kind: 'acting-admin', pid: acting });
+    if (!acting && lastActing && room) notices.push({ kind: 'admin-back', pid: chainHead(room.admin) });
+    lastActing = acting;
+    if (st.clockIssue && !clockShown) {
+      clockShown = true;
+      notices.push({ kind: 'clock' });
+    }
+    const view = node.view;
+    const head = room ? chainHead(room.admin) : null;
+    const members: Member[] = room
+      ? room.members
+          .filter((p) => !room.kicked.includes(p))
+          .map((p) => ({
+            pid: p,
+            presence: p === cur.pid ? 'online' : p === room.host ? hostPresence(node.hostSilence(now)) : presence(view?.ages[p]),
+            host: p === room.host,
+            admin: p === head,
+            acting: p === acting,
+            me: p === cur.pid,
+          }))
+      : [];
+    batch(() => {
+      if (s.phase.value === 'searching' && node.joined) {
+        s.phase.value = 'joined';
+        if (searchTimer) clearTimeout(searchTimer);
+        if (noRelayTimer) clearTimeout(noRelayTimer);
+      }
+      s.room.value = room;
+      s.members.value = members;
+      s.amHost.value = node.isHost;
+      s.amAdmin.value = !!room && (head === cur.pid || acting === cur.pid);
+      s.status.value = {
+        open: st.relaysOpen,
+        total: st.relays,
+        lost: st.lastMessageAt === 0 ? false : Date.now() - st.lastMessageAt > 15_000 && st.relaysOpen === 0,
+        host: node.isHost || node.hostSilence(now) < NET_TIMING.watchAfter ? 'ok' : 'waiting',
+        clockIssue: st.clockIssue,
+      };
+      if (notices.length) s.notices.value = [...s.notices.value, ...notices].slice(-10);
+    });
+  }
+
+  return s;
+}

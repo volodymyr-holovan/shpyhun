@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { cspConnectSrc } from './src/core/net/relays';
 
 /**
  * Emits sw.js with a precache list of every built asset and a content hash as
@@ -36,7 +37,9 @@ function csp(): Plugin {
     "style-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    // Online play: the app and exactly the listed relays (src/core/net/relays.ts; extra ones from
+    // VITE_NET_EXTRA_RELAYS at build time). Checked by tests/unit/net-csp.test.ts.
+    `connect-src ${cspConnectSrc(process.env.VITE_NET_EXTRA_RELAYS)}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

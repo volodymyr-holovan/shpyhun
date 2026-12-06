@@ -44,6 +44,8 @@ export class RelayPool implements Transport {
   private topics: string[] = [];
   private seen = new Set<string>();
   private seenOrder: string[] = [];
+  /** Ids that failed verification (a relay replaying junk costs one lookup, not a signature check). */
+  private rejected = new Set<string>();
   private rot = 0;
   private swapTimer: ReturnType<typeof setInterval>;
 
@@ -71,7 +73,7 @@ export class RelayPool implements Transport {
 
   private swapFailing(): void {
     for (const c of [...this.conns]) {
-      if (c.failures >= SWAP_AFTER && this.spare.length > 0) {
+      if ((c.failures >= SWAP_AFTER || c.flooding) && this.spare.length > 0) {
         c.close();
         this.conns = this.conns.filter((x) => x !== c);
         this.spare.push(c.url);
@@ -83,10 +85,15 @@ export class RelayPool implements Transport {
   private receive(e: unknown): void {
     if (!e || typeof e !== 'object') return;
     const id = (e as { id?: unknown }).id;
-    if (typeof id !== 'string' || this.seen.has(id)) return;
-    if (!verifyEvent(e)) return;
+    if (typeof id !== 'string' || this.seen.has(id) || this.rejected.has(id)) return;
+    // Cheap checks first: a hostile relay must not make us verify signatures of foreign events.
     const topic = topicOf(e);
     if (!topic || !this.topics.includes(topic)) return;
+    if (!verifyEvent(e)) {
+      this.rejected.add(id);
+      if (this.rejected.size > DEDUPE) this.rejected.delete(this.rejected.values().next().value!);
+      return;
+    }
     this.seen.add(id);
     this.seenOrder.push(id);
     if (this.seenOrder.length > DEDUPE) this.seen.delete(this.seenOrder.shift()!);

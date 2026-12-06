@@ -2,6 +2,7 @@ import { game } from './game';
 import { home } from './home';
 import { library } from './library';
 import { logic } from './logic';
+import { online } from './online';
 import { rules } from './rules';
 import { setup } from './setup';
 
@@ -15,4 +16,5 @@ export const spy = {
   library,
   rules,
   logic,
+  online,
 };

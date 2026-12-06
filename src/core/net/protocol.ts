@@ -20,7 +20,14 @@ export interface Welcome {
   key: string;
 }
 
-export type WireMsg = Msg<unknown> | Welcome;
+/** The host tells a removed device that it was removed (it can no longer read the room). */
+export interface Gone {
+  t: 'gone';
+  from: Pid;
+  to: Pid;
+}
+
+export type WireMsg = Msg<unknown> | Welcome | Gone;
 
 const isPid = (x: unknown): x is Pid => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
 const isInt = (x: unknown): x is number => Number.isSafeInteger(x);
@@ -86,6 +93,9 @@ export function parseMsg(raw: unknown): WireMsg | null {
       break;
     case 'handover':
       ok = ep && isPid(m.to);
+      break;
+    case 'gone':
+      ok = isPid(m.to);
       break;
     case 'welcome':
       ok = isPid(m.to) && isInt(m.kg) && m.kg >= 0 && typeof m.key === 'string' && m.key.length <= 200;

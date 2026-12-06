@@ -1,7 +1,7 @@
 /** Crypto, identity, events, codes, relay ranking and the envelope caps of src/core/net (no network). */
 import { describe, expect, it } from 'vitest';
 import { hkdfSync, pbkdf2Sync } from 'node:crypto';
-import { derive, fromB64, joinKeys, open, randomBytes, roomKeys, seal, toB64, toHex, utf8, wrapKey } from '../../src/core/net/crypto';
+import { dayKeys, derive, fromB64, open, randomBytes, roomIdOf, roomKeys, seal, toB64, toHex, utcDay, utf8, wrapKey } from '../../src/core/net/crypto';
 import { roomIdentity, verifier } from '../../src/core/net/identity';
 import { MAX_EVENT_BYTES, signEvent, verifyEvent } from '../../src/core/net/event';
 import { formatCode, newCode, normaliseCode } from '../../src/core/net/code';
@@ -11,19 +11,25 @@ import { MAX_BODY_BYTES, encodeMsg, parseMsg } from '../../src/core/net/protocol
 const PID_A = 'a'.repeat(64);
 
 describe('key derivation', () => {
-  it('matches an independent PBKDF2 + HKDF computation (node:crypto)', async () => {
+  it('matches an independent PBKDF2 + HKDF computation (node:crypto), with the UTC day in the salt', async () => {
     const code = '482109375512';
-    const k = await joinKeys(code, 1000);
-    const base = pbkdf2Sync(code, 'shpyhun/join/v1', 1000, 32, 'sha256');
-    const h = (label: string, n: number) => Buffer.from(hkdfSync('sha256', base, Buffer.alloc(0), `shpyhun/${label}`, n)).toString('hex');
-    expect(k.roomId).toBe(h('room-id', 16));
-    expect(k.topicJoin).toBe(h('topic-join', 16));
-    expect(toHex(k.kJoin)).toBe(h('k-join', 32));
+    const k = await dayKeys(code, '2026-12-06', 1000);
+    const base = pbkdf2Sync(code, 'shpyhun/join/v2/2026-12-06', 1000, 32, 'sha256');
+    const h = (ikm: Buffer, label: string, n: number) => Buffer.from(hkdfSync('sha256', ikm, Buffer.alloc(0), `shpyhun/${label}`, n)).toString('hex');
+    expect(k.topicJoin).toBe(h(base, 'topic-join', 16));
+    expect(toHex(k.kJoin)).toBe(h(base, 'k-join', 32));
+    expect(roomIdOf(code)).toBe(h(Buffer.from(code), 'room-id/v2', 16));
   });
 
-  it('gives different topics per code and per key generation', async () => {
-    const [a, b] = await Promise.all([joinKeys('000000000000', 1000), joinKeys('000000000001', 1000)]);
+  it('changes the join topic every UTC day but keeps the room id', async () => {
+    const [a, b] = await Promise.all([dayKeys('000000000000', '2026-12-06', 1000), dayKeys('000000000000', '2026-12-07', 1000)]);
     expect(a.topicJoin).not.toBe(b.topicJoin);
+    expect(roomIdOf('000000000000')).toBe(roomIdOf('000000000000'));
+    expect(roomIdOf('000000000000')).not.toBe(roomIdOf('000000000001'));
+    expect(utcDay(Date.UTC(2026, 11, 6, 23, 59))).toBe('2026-12-06');
+  });
+
+  it('gives different topics per key generation', () => {
     const key = randomBytes(32);
     expect(roomKeys(key, 0).topicRoom).not.toBe(roomKeys(key, 1).topicRoom);
     expect(roomKeys(key, 0).topicRoom).not.toBe(roomKeys(key, 0).topicInbox);

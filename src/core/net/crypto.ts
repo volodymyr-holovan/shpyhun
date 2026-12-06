@@ -18,7 +18,12 @@ export { sha256, hmac, secp };
 
 /** PBKDF2 cost for the join code (§4.1): it only slows scanning relays for join topics. */
 export const JOIN_ITERATIONS = 100_000;
-const JOIN_SALT = 'shpyhun/join/v1';
+/**
+ * The join salt carries the UTC day (the security review's I5): a precomputed table of all 10^12
+ * codes is then good for one day only, and a join topic seen on a relay stops pointing at the room
+ * the next day. Devices listen on yesterday's, today's and tomorrow's topics (clock skew, midnight).
+ */
+const JOIN_SALT = 'shpyhun/join/v2/';
 
 const enc = new TextEncoder();
 
@@ -72,19 +77,31 @@ export function derive(ikm: Uint8Array, label: string, length = 32): Uint8Array<
   return bytes(hkdf(sha256, ikm, undefined, enc.encode(`shpyhun/${label}`), length));
 }
 
-export interface JoinKeys {
-  /** Fixed for the room's life; binds the admin chain and per-room identities. */
-  roomId: string;
+export interface DayKeys {
+  day: string;
   topicJoin: string;
   kJoin: Uint8Array<ArrayBuffer>;
 }
 
-/** The code (12 digits, normalised) → what finds the room and protects `hello`/`welcome`. */
-export async function joinKeys(code: string, iterations = JOIN_ITERATIONS): Promise<JoinKeys> {
+/**
+ * The room id: fixed for the room's life, binds the admin chain and per-room identities. It never
+ * leaves the devices in clear (relays see only pids and topics), so a fast derivation is enough.
+ */
+export function roomIdOf(code: string): string {
+  return toHex(derive(utf8(code), 'room-id/v2', 16));
+}
+
+/** The UTC day of a time, as in the join salt. */
+export function utcDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** The code (12 digits, normalised) and a UTC day → the day's join topic and the key protecting `hello`/`welcome`. */
+export async function dayKeys(code: string, day: string, iterations = JOIN_ITERATIONS): Promise<DayKeys> {
   const base = await crypto.subtle.importKey('raw', utf8(code), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf8(JOIN_SALT), iterations }, base, 256);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf8(JOIN_SALT + day), iterations }, base, 256);
   const s = new Uint8Array(bits);
-  return { roomId: toHex(derive(s, 'room-id', 16)), topicJoin: toHex(derive(s, 'topic-join', 16)), kJoin: derive(s, 'k-join') };
+  return { day, topicJoin: toHex(derive(s, 'topic-join', 16)), kJoin: derive(s, 'k-join') };
 }
 
 export interface RoomKeys {

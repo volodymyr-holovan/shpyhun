@@ -6,8 +6,14 @@
 import type { AdminEntry, Pid, RoomState, Signer, Verifier, View } from './types';
 import type { Timing } from './timing';
 
+/**
+ * The signed text of one chain entry. The fixed domain tag keeps these signatures from ever being
+ * valid for anything else signed with the same key (Nostr event ids hash a JSON array, not text).
+ */
+export const ADMIN_DOMAIN = 'shpyhun/admin/v1';
+
 export function adminMessage(roomId: string, n: number, to: Pid): string {
-  return `shpyhun/admin/v1|${roomId}|${n}|${to}`;
+  return `${ADMIN_DOMAIN}|${roomId}|${n}|${to}`;
 }
 
 export function genesis(roomId: string, creator: Pid, signer: Signer): AdminEntry {

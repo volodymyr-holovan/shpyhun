@@ -22,15 +22,23 @@ export const RELAYS: readonly string[] = [
 /** Relays per room. */
 export const ROOM_RELAYS = 3;
 
-function extraRelays(): string[] {
+const RELAY_URL = /^wss:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i;
+
+/** Relays added at build time (`VITE_NET_EXTRA_RELAYS`); `raw` overrides the environment (vite.config.ts). */
+export function extraRelays(raw?: string): string[] {
   const env = (import.meta as { env?: Record<string, string | undefined> }).env;
-  const raw = env?.VITE_NET_EXTRA_RELAYS ?? '';
-  return raw.split(',').map((s) => s.trim()).filter((s) => /^wss:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i.test(s));
+  const list = raw ?? env?.VITE_NET_EXTRA_RELAYS ?? '';
+  return list.split(',').map((s) => s.trim()).filter((s) => RELAY_URL.test(s));
 }
 
 /** Every relay the app may connect to (for the CSP and the probe). */
-export function allRelays(): string[] {
-  return [...extraRelays(), ...RELAYS];
+export function allRelays(extraRaw?: string): string[] {
+  return [...new Set([...extraRelays(extraRaw), ...RELAYS])];
+}
+
+/** The CSP `connect-src` value: the app itself and exactly these relays (security review I1). */
+export function cspConnectSrc(extraRaw?: string): string {
+  return ["'self'", ...allRelays(extraRaw)].join(' ');
 }
 
 /** The ranking for a room topic: extra relays first, then by SHA-256(topic ‖ url). */

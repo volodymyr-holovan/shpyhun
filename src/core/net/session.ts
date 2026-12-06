@@ -2,13 +2,20 @@
  * One device in one online room, end to end (docs/concepts/07-online.md §4–§7): the room logic
  * (RoomNode) over the relay transport, with the envelope encryption, admission by `welcome`, rekey
  * on kick and the clock check. No UI and no storage here: the caller keeps the device secret and
- * shows `status()`.
+ * the saved session, and shows `status()`.
+ *
+ * Security rules (security review, December 2026):
+ * - a welcome (a room key) is accepted only from the current host once this device has a key, only
+ *   for a newer key generation, never by a host, never from a kicked member;
+ * - on the first join, the device remembers who welcomed it and drops that key again if the first
+ *   snapshot names another host;
+ * - events with a timestamp more than 10 minutes off are dropped; pending work is bounded.
  */
-import { fromB64, joinKeys, open, randomBytes, roomKeys, seal, toB64, utf8, wrapKey, type JoinKeys, type RoomKeys } from './crypto';
+import { dayKeys, fromB64, open, randomBytes, roomIdOf, roomKeys, seal, toB64, utcDay, utf8, wrapKey, type DayKeys, type RoomKeys } from './crypto';
 import { signEvent, type NostrEvent } from './event';
 import { roomIdentity, verifier, type Identity } from './identity';
 import { RoomNode, type Persisted } from './node';
-import { encodeMsg, parseMsg, type Welcome, type WireMsg } from './protocol';
+import { encodeMsg, parseMsg, type Gone, type Welcome, type WireMsg } from './protocol';
 import { rankRelays } from './relays';
 import type { Timing } from './timing';
 import { RelayPool, type Transport } from './transport';
@@ -22,6 +29,8 @@ export interface SessionOptions<G> {
   rules: GameRules<G>;
   /** Present when this device creates the room. */
   create?: { game: G };
+  /** Members a host admits at most (the game's online limit). */
+  maxMembers?: number;
   /** Relay URLs to rank (default: relays.ts). */
   relays?: readonly string[];
   /** For tests: socket factory, clock, timing, tick period, PBKDF2 cost. */
@@ -34,7 +43,7 @@ export interface SessionOptions<G> {
   onChange?: () => void;
   /**
    * Write-ahead persistence (`net:session`): called before a snapshot or an intent leaves the device.
-   * Contains the room key: store it only on this device.
+   * Contains the room key: keep it on this device only, delete it when the room ends.
    */
   onPersist?: (s: SavedSession<G>) => void;
   /** Resume after an app restart. */
@@ -59,30 +68,52 @@ export interface SessionStatus {
   clockIssue: boolean;
   /** No room key yet (waiting for the host's welcome). */
   waitingForKey: boolean;
+  /** Last time any relay sent anything (ms, local clock); 0 = never. */
+  lastMessageAt: number;
 }
 
 const WELCOME_GAP = 3_000;
+const WELCOMED_MAX = 64;
 const KEY_REQUEST_GAP = 3_000;
 /** Clock corrections below this are not worth applying (relays allow 60 s for ephemeral events). */
 const CLOCK_TOLERANCE = 30_000;
+/** Events stamped further than this from our (corrected) clock are dropped (review M1). */
+const EVENT_WINDOW = 10 * 60_000;
+/** Pending jobs at most; beyond that the oldest received events are dropped (review I2). */
+const QUEUE_MAX = 200;
+const DAY = 86_400_000;
+
+type Job = { kind: 'receive' | 'local'; run: () => Promise<void> };
 
 export class OnlineSession<G> {
   readonly node: RoomNode<G>;
   private keys: RoomKeys | null = null;
   private transport: Transport;
   private timer: ReturnType<typeof setInterval>;
-  private queue: Promise<void> = Promise.resolve();
+  private jobs: Job[] = [];
+  private running = false;
   private welcomedAt = new Map<Pid, number>();
   private keyRequestedAt = -Infinity;
   private clockFix = 0;
   private clockIssue = false;
   private stopped = false;
+  /** Join topics by topic (yesterday, today, tomorrow) and the day they were derived for. */
+  private days = new Map<string, DayKeys>();
+  private today: DayKeys;
+  private daysFor = '';
+  /** Who gave us our first key (checked against the first snapshot's host). */
+  private welcomer: Pid | null = null;
+  /** Monotonic milliseconds (the node requires it): wall clock at start plus `performance.now()`. */
+  private readonly base = Date.now() - performance.now();
 
   private constructor(
     private readonly o: SessionOptions<G>,
-    private readonly join: JoinKeys,
+    private readonly roomId: string,
+    today: DayKeys,
     private readonly id: Identity,
   ) {
+    this.today = today;
+    this.days.set(today.topicJoin, today);
     const now = this.now();
     const cfg = {
       me: id.pid,
@@ -90,40 +121,58 @@ export class OnlineSession<G> {
       signer: id.signer,
       verifier,
       timing: o.timing,
+      maxMembers: o.maxMembers,
       onPersist: (p: Persisted<G>) => o.onPersist?.({ node: p, key: this.keys ? toB64(this.keys.key) : null, kg: this.keys?.kg ?? 0 }),
     };
-    const savedKey = o.restore?.key ? fromB64(o.restore.key) : null;
     if (o.restore) {
       this.node = new RoomNode<G>(cfg, now, o.restore.node);
-      if (savedKey && savedKey.length === 32) this.keys = roomKeys(savedKey, o.restore.kg);
+      const key = o.restore.key ? fromB64(o.restore.key) : null;
+      const kg = o.restore.kg;
+      const roomKg = o.restore.node.room?.kg ?? 0;
+      // A saved key must be a 32-byte key of a plausible generation (review M4); otherwise ask again.
+      if (key && key.length === 32 && Number.isSafeInteger(kg) && kg >= 0 && kg <= roomKg + 1) this.keys = roomKeys(key, kg);
     } else if (o.create) {
-      this.node = RoomNode.create(cfg, join.roomId, o.create.game, now);
+      this.node = RoomNode.create(cfg, roomId, o.create.game, now);
       this.keys = roomKeys(randomBytes(32), 0);
     } else this.node = new RoomNode<G>(cfg, now);
     this.transport = new RelayPool({
-      ranked: rankRelays(join.topicJoin, o.relays),
-      onEvent: (e, topic) => this.enqueue(() => this.receive(e, topic)),
+      // Ranked by the room id: stable across days (relays never see it).
+      ranked: rankRelays(roomId, o.relays),
+      onEvent: (e, topic) => this.enqueue('receive', () => this.receive(e, topic)),
       onClockError: () => this.onClockError(),
       socket: o.socket,
       now: o.now,
     });
+    this.daysFor = today.day;
     this.updateTopics();
-    this.timer = setInterval(() => this.enqueue(async () => this.send(this.node.tick(this.now()))), o.tickMs ?? 250);
+    void this.refreshDays();
+    this.timer = setInterval(() => {
+      if (utcDay(this.wallNow()) !== this.daysFor) void this.refreshDays();
+      this.enqueue('local', async () => this.send(this.node.tick(this.now())));
+    }, o.tickMs ?? 250);
   }
 
   static async start<G>(o: SessionOptions<G>): Promise<OnlineSession<G>> {
-    const join = await joinKeys(o.code, o.iterations);
-    return new OnlineSession(o, join, roomIdentity(o.deviceSecret, join.roomId));
+    const roomId = roomIdOf(o.code);
+    const today = await dayKeys(o.code, utcDay(Date.now()), o.iterations);
+    return new OnlineSession(o, roomId, today, roomIdentity(o.deviceSecret, roomId));
   }
 
   get pid(): Pid {
     return this.id.pid;
   }
 
-  /** Monotonic milliseconds (the node requires it): wall clock at start plus `performance.now()`. */
-  private readonly base = Date.now() - performance.now();
+  /** Monotonic milliseconds of this session (what the node's times are measured in). */
+  clock(): number {
+    return this.now();
+  }
+
   private now(): number {
     return this.o.now ? this.o.now() : this.base + performance.now();
+  }
+
+  private wallNow(): number {
+    return this.now() + this.clockFix;
   }
 
   status(): SessionStatus {
@@ -136,18 +185,24 @@ export class OnlineSession<G> {
       relays: t.relays.length,
       clockIssue: this.clockIssue,
       waitingForKey: this.keys === null,
+      lastMessageAt: t.lastMessageAt,
     };
   }
 
   /** A player action (see node.ts and the game's rules). */
-  act(kind: string, data: unknown): void {
-    this.enqueue(async () => this.send(this.node.act(kind, data, this.now())));
+  act(kind: string, data: unknown = null): void {
+    this.enqueue('local', async () => this.send(this.node.act(kind, data, this.now())));
+  }
+
+  /** Transfer admin rights (signed with this device's key; only the admin's own device can). */
+  transferAdmin(to: Pid): void {
+    this.enqueue('local', async () => this.send(this.node.transferAdmin(to, this.now())));
   }
 
   /** The app came back to the foreground or the network returned. */
   resume(): void {
     this.transport.resume();
-    this.enqueue(async () => this.send(this.node.resume(this.now())));
+    this.enqueue('local', async () => this.send(this.node.resume(this.now())));
   }
 
   /** The app went to the background (the node then listens first on resume). */
@@ -155,29 +210,81 @@ export class OnlineSession<G> {
     this.node.suspend();
   }
 
+  /** Leave the room: a host hands it to the next member first. Resolves when sent (or after 1.5 s). */
+  async leave(): Promise<void> {
+    if (this.node.isHost) {
+      await new Promise<void>((resolve) => {
+        this.enqueue('local', async () => {
+          await this.send(this.node.handOver(this.now()));
+          resolve();
+        });
+        setTimeout(resolve, 1500);
+      });
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    this.stop();
+  }
+
   stop(): void {
     this.stopped = true;
+    this.jobs = [];
     clearInterval(this.timer);
     this.transport.close();
   }
 
-  /** Serialise everything that touches the node: decryption is async, the node is not. */
-  private enqueue(f: () => Promise<void>): void {
-    this.queue = this.queue.then(f).catch(() => undefined);
+  /** Serialise everything that touches the node (decryption is async, the node is not); bounded. */
+  private enqueue(kind: Job['kind'], run: () => Promise<void>): void {
+    if (this.stopped) return;
+    this.jobs.push({ kind, run });
+    if (this.jobs.length > QUEUE_MAX) {
+      const i = this.jobs.findIndex((j) => j.kind === 'receive');
+      this.jobs.splice(i >= 0 ? i : 0, 1);
+    }
+    if (!this.running) void this.drain();
+  }
+
+  private async drain(): Promise<void> {
+    this.running = true;
+    while (this.jobs.length && !this.stopped) {
+      const j = this.jobs.shift()!;
+      try {
+        await j.run();
+      } catch {
+        /* one bad job never stops the session */
+      }
+    }
+    this.running = false;
   }
 
   private changed(): void {
     this.o.onChange?.();
   }
 
+  private async refreshDays(): Promise<void> {
+    const now = this.wallNow();
+    const want = [utcDay(now - DAY), utcDay(now), utcDay(now + DAY)];
+    this.daysFor = want[1]!;
+    const keep = new Map<string, DayKeys>();
+    for (const d of this.days.values()) if (want.includes(d.day)) keep.set(d.topicJoin, d);
+    for (const day of want) {
+      if ([...keep.values()].some((d) => d.day === day)) continue;
+      const k = await dayKeys(this.o.code, day, this.o.iterations);
+      keep.set(k.topicJoin, k);
+    }
+    if (this.stopped) return;
+    this.days = keep;
+    this.today = [...keep.values()].find((d) => d.day === want[1])!;
+    this.updateTopics();
+  }
+
   private updateTopics(): void {
-    const t = [this.join.topicJoin];
+    const t = [...this.days.keys()];
     if (this.keys) t.push(this.keys.topicRoom, this.keys.topicInbox);
     this.transport.setTopics(t);
   }
 
   private createdAt(): number {
-    return Math.floor((this.now() + this.clockFix) / 1000);
+    return Math.floor(this.wallNow() / 1000);
   }
 
   private onClockError(): void {
@@ -198,7 +305,7 @@ export class OnlineSession<G> {
       if (o.msg.t === 'hello') {
         // A device that holds the room key proves earlier admission by saying hello under it.
         if (o.msg.known && this.keys) await this.sendRoom('inbox', 'all', o.msg);
-        else await this.sendJoin({ ...o.msg, known: false });
+        else await this.sendJoin({ ...o.msg, known: false }, this.today);
       } else await this.sendRoom(o.topic, o.fanout, o.msg);
     }
     if (outs.length) this.changed();
@@ -212,8 +319,8 @@ export class OnlineSession<G> {
     return signEvent(this.id, topic, toB64(content), this.createdAt());
   }
 
-  private async sendJoin(msg: WireMsg): Promise<void> {
-    const e = await this.envelope(this.join.topicJoin, this.join.kJoin, msg, null);
+  private async sendJoin(msg: WireMsg, day: DayKeys): Promise<void> {
+    const e = await this.envelope(day.topicJoin, day.kJoin, msg, null);
     if (e) this.transport.publish(e, 'all');
   }
 
@@ -235,21 +342,25 @@ export class OnlineSession<G> {
       this.keys = roomKeys(randomBytes(32), room.kg);
       this.updateTopics();
       this.welcomedAt.clear();
-      for (const p of room.members) if (p !== this.id.pid && !room.kicked.includes(p)) void this.welcome(p);
+      for (const p of room.members) if (p !== this.id.pid && !room.kicked.includes(p)) void this.welcome(p, this.today);
+      // The removed device can no longer read the room: tell it directly (signed by the host).
+      for (const p of room.kicked) void this.sendJoin({ t: 'gone', from: this.id.pid, to: p }, this.today);
     }
   }
 
-  private async welcome(to: Pid): Promise<void> {
+  private async welcome(to: Pid, day: DayKeys): Promise<void> {
     const room = this.node.room;
     const k = this.keys;
     if (!room || !k || room.kicked.includes(to) || !room.members.includes(to)) return;
     const last = this.welcomedAt.get(to) ?? -Infinity;
     if (this.now() - last < WELCOME_GAP) return;
+    this.welcomedAt.delete(to);
     this.welcomedAt.set(to, this.now());
-    const wk = wrapKey(this.id.secret, to, this.join.roomId, this.id.pid, to);
-    const key = toB64(await seal(wk, k.key, utf8(`${this.join.roomId}|${to}|${k.kg}`)));
+    while (this.welcomedAt.size > WELCOMED_MAX) this.welcomedAt.delete(this.welcomedAt.keys().next().value!);
+    const wk = wrapKey(this.id.secret, to, this.roomId, this.id.pid, to);
+    const key = toB64(await seal(wk, k.key, utf8(`${this.roomId}|${to}|${k.kg}`)));
     const msg: Welcome = { t: 'welcome', from: this.id.pid, to, kg: k.kg, key };
-    await this.sendJoin(msg);
+    await this.sendJoin(msg, day);
   }
 
   /** Ask the host for the current key (after a rekey we missed). */
@@ -257,24 +368,37 @@ export class OnlineSession<G> {
     if (this.now() - this.keyRequestedAt < KEY_REQUEST_GAP) return;
     this.keyRequestedAt = this.now();
     const r = this.node.room;
-    await this.sendJoin({ t: 'hello', from: this.id.pid, ep: r?.epoch ?? -1, rev: r?.rev ?? -1 });
+    await this.sendJoin({ t: 'hello', from: this.id.pid, ep: r?.epoch ?? -1, rev: r?.rev ?? -1, known: false }, this.today);
   }
 
   /* ───────────── Receiving ───────────── */
 
   private async receive(e: NostrEvent, topic: string): Promise<void> {
     if (this.stopped) return;
+    if (Math.abs(e.created_at * 1000 - this.wallNow()) > EVENT_WINDOW) return;
     const raw = fromB64(e.content);
     if (!raw) return;
-    if (topic === this.join.topicJoin) {
-      const plain = await open(this.join.kJoin, raw, utf8(topic + e.pubkey));
+    const day = this.days.get(topic);
+    if (day) {
+      const plain = await open(day.kJoin, raw, utf8(topic + e.pubkey));
       const msg = plain && this.parse(plain, e.pubkey);
       if (!msg) return;
       if (msg.t === 'welcome') await this.onWelcome(msg, e.pubkey);
-      else if (msg.t === 'hello') {
+      else if (msg.t === 'gone') {
+        // Only our current host can tell us we were removed.
+        const room = this.node.room;
+        if (msg.to === this.id.pid && room && e.pubkey === room.host && !this.node.isHost) this.node.markKicked();
+        this.changed();
+      } else if (msg.t === 'hello') {
+        const room = this.node.room;
+        if (this.node.isHost && room?.kicked.includes(msg.from)) {
+          const gone: Gone = { t: 'gone', from: this.id.pid, to: msg.from };
+          await this.sendJoin(gone, day);
+          return;
+        }
         // The join topic proves only the code, not admission.
         const outs = this.node.receive({ ...(msg as Extract<Msg<G>, { t: 'hello' }>), known: false }, this.now());
-        if (this.node.isHost) await this.welcome(msg.from);
+        if (this.node.isHost) await this.welcome(msg.from, day);
         await this.send(outs);
       }
       return;
@@ -288,10 +412,21 @@ export class OnlineSession<G> {
     }
     const plain = await open(k.kEnc, raw.subarray(1), utf8(topic + e.pubkey));
     const msg = plain && this.parse(plain, e.pubkey);
-    if (!msg || msg.t === 'welcome') return;
+    if (!msg || msg.t === 'welcome' || msg.t === 'gone') return;
     // The inbox is the host's: other members ignore it (the simulator's model).
     if (topic === k.topicInbox && !this.node.isHost) return;
+    if (msg.t === 'snap' && this.welcomer && !this.node.room) {
+      // Our first state must come from whoever gave us the key; otherwise the key was not the room's.
+      if (msg.from !== this.welcomer) {
+        this.keys = null;
+        this.welcomer = null;
+        this.updateTopics();
+        await this.requestKey();
+        return;
+      }
+    }
     await this.send(this.node.receive(msg as Msg<G>, this.now()));
+    if (this.node.room) this.welcomer = null;
   }
 
   private parse(plain: Uint8Array, sender: string): WireMsg | null {
@@ -306,13 +441,27 @@ export class OnlineSession<G> {
     return msg && msg.from === sender ? msg : null;
   }
 
+  /**
+   * Accept a room key only from someone entitled to give it (security review C1):
+   * - a host never takes a key from anyone;
+   * - with a key: only the current host, not kicked, and only a newer generation;
+   * - known room but no key (restored): only a member that is not kicked;
+   * - first join: whoever answers, checked against the first snapshot's host.
+   */
   private async onWelcome(msg: Welcome, sender: Pid): Promise<void> {
-    if (msg.to !== this.id.pid || (this.keys && msg.kg <= this.keys.kg)) return;
+    if (msg.to !== this.id.pid || this.node.isHost) return;
+    const room = this.node.room;
+    if (this.keys) {
+      if (!room || sender !== room.host || room.kicked.includes(sender) || msg.kg <= this.keys.kg) return;
+    } else if (room) {
+      if (!room.members.includes(sender) || room.kicked.includes(sender)) return;
+    }
     const wrapped = fromB64(msg.key);
     if (!wrapped) return;
-    const wk = wrapKey(this.id.secret, sender, this.join.roomId, this.id.pid, sender);
-    const key = await open(wk, wrapped, utf8(`${this.join.roomId}|${this.id.pid}|${msg.kg}`));
+    const wk = wrapKey(this.id.secret, sender, this.roomId, this.id.pid, sender);
+    const key = await open(wk, wrapped, utf8(`${this.roomId}|${this.id.pid}|${msg.kg}`));
     if (!key || key.length !== 32) return;
+    if (!room) this.welcomer = sender;
     this.keys = roomKeys(key, msg.kg);
     this.updateTopics();
     this.changed();

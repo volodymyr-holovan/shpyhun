@@ -151,9 +151,10 @@ coturn is not needed while there is no WebRTC lane.
 
 **The code only finds the room and protects joining.**
 
-- `PBKDF2-SHA256(code, salt "shpyhun/join/v1", 100 000 iterations)` → HKDF → `topicJoin` and `kJoin`.
+- `PBKDF2-SHA256(code, salt "shpyhun/join/v2/" + UTC day, 100 000 iterations)` → HKDF → that day's `topicJoin` and `kJoin`. Devices listen on yesterday's, today's and tomorrow's join topics (clock skew, midnight); a joiner says hello on today's. With the day in the salt, a precomputed table of all codes is good for one day only, and a join topic seen on a relay stops pointing at the room the next day (security review I5).
+- The room id (identities, the admin chain) is `HKDF(code)`: it never leaves the devices in clear, so it needs no slow derivation.
 - `hello` messages travel on `topicJoin`, encrypted with `kJoin`.
-- A fixed salt allows one precomputation against all rooms. That is acceptable because the code no longer protects the game itself. The work factor only slows scanning relays for join topics.
+- The code no longer protects the game itself; the work factor only slows scanning relays for join topics.
 
 **The room key carries the game.**
 
@@ -228,6 +229,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 
 - **When.** The admin has not been heard for ≥ 120 s according to the host's presence table.
 - **Who.** The first `pid` in the host's `succ` (§7.2): online members, admin first, then join order; the host itself is not in it. A member whose age is missing counts as unknown, not away.
+- **Honest limit (security review I4).** A current member that holds the room key could send a snapshot of a higher epoch and so become host while the host is alive, and then change the room state (kicks, the lobby lock, the game). Requiring evidence first (a seen claim, another member's report) left a lone stale host and the real one each holding their side forever in the chaos simulation, so the newer epoch wins, as in Raft. Kicked players cannot do this: the room is rekeyed and they no longer hold the key. Members already see every role under the friendly trust model.
 - **Honest limit.** Presence comes from the host's view. A dishonest host could report the admin as away and so pick who acts; it still cannot extend the signed chain. The friendly trust model accepts this.
 - **Limits.** An acting admin cannot append to the chain (cannot transfer admin rights).
 - **Ends** as soon as the admin is heard again.
@@ -779,3 +781,27 @@ Run on two Ukrainian operators and with 8+ phones on one home Wi-Fi:
   - demotion only on a verified snapshot;
   - acting admin from `succ`;
   - no transfers to kicked members.
+
+## 17. Security review of the transport (December 2026)
+
+- **C1, room keys:**
+  - a welcome is accepted only from the current host once a device has a key, and only for a newer generation;
+  - never by a host, never from a kicked member;
+  - on the first join, the key is dropped again if the first snapshot comes from someone other than the welcomer;
+  - a removed device is told by a host-signed `gone` on the join topic.
+- **I1, CSP:** `connect-src` is generated from `allRelays()` and tested.
+- **I2, hostile relays:**
+  - the topic is checked before the signature;
+  - ids that failed verification are remembered;
+  - a relay that sends more than 50 events/s (burst 100) is dropped and replaced;
+  - session work is bounded at 200 jobs.
+- **I3, floods:** a host admits at most 16 members, and the welcome bookkeeping is bounded.
+- **I4:** documented limit (§5.3).
+- **I5, join salt:** the join salt carries the UTC day.
+- **Minor:**
+  - M1: events more than 10 minutes off are dropped;
+  - M2: reconnect backoff resets only after 10 s open or a message;
+  - M3: one resubscribe timer per subscription;
+  - M4: a restored key is checked against the room's generation;
+  - M5: the room key is deleted on leave, kick or a failed join, and never backed up;
+  - M6: admin signatures carry a fixed domain tag.

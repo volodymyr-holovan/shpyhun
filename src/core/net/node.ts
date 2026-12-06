@@ -30,6 +30,8 @@ export interface NodeConfig<G> {
    * the device, and after adopting a snapshot. Store it synchronously (or at least before sending).
    */
   onPersist?: (p: Persisted<G>) => void;
+  /** Members a host admits at most (the game's online limit; §4.3). */
+  maxMembers?: number;
 }
 
 /** What survives an app restart (`net:session`). */
@@ -75,6 +77,7 @@ export class RoomNode<G> {
   private readonly signer: Signer;
   private readonly verifier: Verifier;
   private readonly onPersist: ((p: Persisted<G>) => void) | undefined;
+  private readonly maxMembers: number;
 
   room: RoomState<G> | null = null;
   /** The freshest view (snapshots and heartbeats): presence and succession. */
@@ -124,6 +127,8 @@ export class RoomNode<G> {
   private lastPhbAt = -Infinity;
   /** Report in on all relays after a gap, a resume or a demotion. */
   private announce = false;
+  /** That report goes to the room topic (after a demotion: it endorses the newer epoch for everyone). */
+  private announceRoom = false;
   /** A snapshot request that came up while listening. */
   private needLater = false;
   private lastHelloAt = -Infinity;
@@ -141,6 +146,7 @@ export class RoomNode<G> {
     this.signer = cfg.signer;
     this.verifier = cfg.verifier;
     this.onPersist = cfg.onPersist;
+    this.maxMembers = cfg.maxMembers ?? 16;
     this.t = { ...NET_TIMING, ...cfg.timing };
     this.hostHeardAt = now;
     this.lastRecvAt = now;
@@ -411,6 +417,13 @@ export class RoomNode<G> {
       }
     }
     this.applyOwn(now);
+    if (this.rules.tick) {
+      const g = this.rules.tick(room.game, { now: this.roomNow(now), members: this.activeMembers() });
+      if (g !== room.game) {
+        this.room = { ...this.room!, game: g, rev: this.room!.rev + 1 };
+        this.markDirty(now);
+      }
+    }
     if (this.pendingHandoverTo && this.dirtyAt === null) {
       const to = this.pendingHandoverTo;
       this.pendingHandoverTo = null;
@@ -423,7 +436,7 @@ export class RoomNode<G> {
       this.lastHbAt = now;
       this.view = this.computeView(now);
       this.succAt = now;
-      out.push({ topic: 'room', fanout: 'one', msg: { t: 'hb', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), view: this.view } });
+      out.push({ topic: 'room', fanout: 'one', msg: { t: 'hb', from: this.me, ep: this.room!.epoch, rev: this.room!.rev, hostNow: this.roomNow(now), view: this.view } });
     }
     this.prune();
   }
@@ -451,7 +464,7 @@ export class RoomNode<G> {
     const view = this.snapView ?? this.computeView(now);
     let next: RoomState<G> = room;
     if (i.kind.startsWith('room:')) next = this.applyRoom(room, i, view);
-    else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t) }) };
+    else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t), now: this.roomNow(now), members: this.activeMembers() }) };
     this.room = { ...next, acks: { ...next.acks, [i.pid]: i.seq }, rev: room.rev + 1 };
     this.markDirty(now);
   }
@@ -493,6 +506,8 @@ export class RoomNode<G> {
       // Closed rooms re-admit only devices that were admitted before (the session proves it by the
       // room key); `seq` acks start at 0 again and the device re-sends what this state lacks.
       if (!room.open && !msg.known) return;
+      const active = room.members.filter((p) => !room.kicked.includes(p)).length;
+      if (active >= this.maxMembers) return;
       this.room = { ...room, members: [...room.members, msg.from], acks: { ...room.acks, [msg.from]: 0 }, rev: room.rev + 1 };
       this.markDirty(now);
       return;
@@ -514,8 +529,10 @@ export class RoomNode<G> {
     if (this.announce || now - this.lastPhbAt >= (watch ? this.t.watchPhb : this.t.phb)) {
       this.lastPhbAt = now;
       const fanout = this.announce ? 'all' : 'one';
+      const topic = watch || this.announceRoom ? 'room' : 'inbox';
       this.announce = false;
-      out.push({ topic: watch ? 'room' : 'inbox', fanout, msg: { t: 'phb', from: this.me, ep: room.epoch, rev: room.rev, watch, seen: Math.min(silence, NEVER) } });
+      this.announceRoom = false;
+      out.push({ topic, fanout, msg: { t: 'phb', from: this.me, ep: room.epoch, rev: room.rev, watch, seen: Math.min(silence, NEVER) } });
     }
     if (this.seenClaim && now - this.seenClaim.at >= this.t.claimForget) this.seenClaim = null;
     // Two missed heartbeats: ask for a snapshot (all relays), so one lost beat never adds up to a takeover.
@@ -545,6 +562,11 @@ export class RoomNode<G> {
     if (groupSilence < this.t.takeover + rank * this.t.stagger) return;
     this.claim = { from: this.me, ep: room.epoch + 1, rev: room.rev, rank, at: now };
     out.push({ topic: 'room', fanout: 'all', msg: { t: 'claim', from: this.me, ep: this.claim.ep, rev: room.rev, rank } });
+  }
+
+  private activeMembers(): Pid[] {
+    const room = this.room!;
+    return room.members.filter((p) => !room.kicked.includes(p));
   }
 
   /** Succession without a view (never received one): admin first, then join order, without the host. */
@@ -640,9 +662,13 @@ export class RoomNode<G> {
     // with a shorter (or forked) chain: a transfer made on the losing side of a partition is still
     // a pending intent of its admin and is applied again by the new host.
     if (f === 'same' && !chainExtends(this.room.admin, s.admin)) return;
+    // Limit (§5.3, the security review's I4): a current member could send a higher-epoch snapshot
+    // and become host while the host is alive. Requiring evidence (a seen claim, another member's
+    // report) let a lone stale host and the real one each hold their side forever in the chaos
+    // test, so the newer epoch wins as in Raft. Kicked players cannot do this (the room is rekeyed);
+    // members already hold every role under the friendly trust model.
     if (f === 'reject') {
-      // A stale host: tell it there is a newer epoch.
-      if (this.isHost && msg.ep < this.room.epoch && !this.listening(now)) out.push(this.snapOut(now));
+      this.answerStale(msg.ep, now, out);
       return;
     }
     if (f === 'same') {
@@ -667,6 +693,8 @@ export class RoomNode<G> {
       this.isHost = false;
       this.handover = null;
       this.announce = true;
+      // Our former members still trust us: tell them on the room topic which epoch we now follow.
+      this.announceRoom = true;
       this.notice({ kind: 'demoted', host: msg.from });
     } else if (prevHost !== undefined && prevHost !== msg.from) this.notice({ kind: 'host-changed', host: msg.from });
     this.room = msg.state;
@@ -696,7 +724,7 @@ export class RoomNode<G> {
     if (!this.room || msg.from === this.me) return;
     const f = this.fence(msg.from, msg.ep);
     if (f === 'reject') {
-      if (this.isHost && msg.ep < this.room.epoch && !this.listening(now)) out.push(this.snapOut(now));
+      this.answerStale(msg.ep, now, out);
       return;
     }
     if (f === 'newer') {
@@ -714,7 +742,21 @@ export class RoomNode<G> {
     this.prune();
   }
 
+  /**
+   * A stale host is still talking (after a partition heals). The host answers with its snapshot; a
+   * member reports its epoch on the room topic, which is the evidence the stale side needs (§7.3).
+   */
+  private answerStale(ep: number, now: number, out: Out<G>[]): void {
+    if (!this.room || ep >= this.room.epoch || this.listening(now)) return;
+    if (this.isHost) out.push(this.snapOut(now));
+    else {
+      this.announce = true;
+      this.announceRoom = true;
+    }
+  }
+
   private needOut(now: number, out: Out<G>[]): void {
+
     if (this.listening(now)) {
       this.needLater = true;
       return;
@@ -777,7 +819,25 @@ export class RoomNode<G> {
   }
 
   /** For tests and the UI: the acting admin as this device computes it. */
-  actingAdmin(): Pid | null {
+  /** Milliseconds since this device last heard its host (0 on the host itself). */
+  hostSilence(now: number): number {
+    return this.isHost ? 0 : Math.max(0, now - this.hostHeardAt);
+  }
+
+  /** The host said this device was removed (the session checked the sender). */
+  markKicked(): void {
+    if (this.room && !this.room.kicked.includes(this.me)) this.room = { ...this.room, kicked: [...this.room.kicked, this.me] };
+    this.notice({ kind: 'kicked' });
+  }
+
+  /** Drain the notices for the UI. */
+  takeNotices(): Notice[] {
+    const n = this.notices;
+    this.notices = [];
+    return n;
+  }
+
+    actingAdmin(): Pid | null {
     return this.room ? actingAdmin(this.room, this.snapView, this.t) : null;
   }
 }

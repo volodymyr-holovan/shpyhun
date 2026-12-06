@@ -144,6 +144,30 @@ export function schedule(key: string, get: () => unknown, delay = 300): void {
   timer = setTimeout(flush, delay);
 }
 
+/**
+ * Read the keys with a prefix after boot (for modules loaded later, such as online play, whose keys
+ * the boot-time readers do not handle). Values pending a debounced write are returned as pending.
+ */
+export async function readStored(prefix: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  try {
+    for (const [k, v] of await backend.readAll()) if (k.startsWith(prefix)) out.set(k, v);
+  } catch {
+    /* unreadable storage: nothing saved */
+  }
+  for (const [k, get] of pending) {
+    if (!k.startsWith(prefix)) continue;
+    try {
+      const v = get();
+      if (v === undefined) out.delete(k);
+      else out.set(k, JSON.stringify(v));
+    } catch {
+      /* ignore */
+    }
+  }
+  return out;
+}
+
 /** Keep a copy of an unreadable value so nothing is silently lost. */
 export function keepCorrupt(key: string, raw: string): void {
   backend.write(`corrupt:${key}:${Date.now()}`, raw.slice(0, 200_000)).catch(() => {});

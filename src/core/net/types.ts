@@ -87,9 +87,21 @@ export interface Verifier {
   verify(pid: Pid, message: string, sig: string): boolean;
 }
 
-/** What a game provides to the room: its pure transition. Misfitting intents return the state unchanged. */
+/** What the room tells a game's pure transition. */
+export interface GameCtx {
+  /** The sender may use admin rights (chain head or acting admin). */
+  admin: boolean;
+  /** Room time (the creator's clock, continuous across hosts), ms. */
+  now: number;
+  /** Members that are not kicked, in join order. */
+  members: Pid[];
+}
+
+/** What a game provides to the room: pure transitions. Misfitting intents return the state unchanged (same object). */
 export interface GameRules<G> {
-  apply(game: G, intent: Intent, ctx: { admin: boolean }): G;
+  apply(game: G, intent: Intent, ctx: GameCtx): G;
+  /** Time-driven changes, run by the host (for example a timer that ran out). Return the same object when nothing changes. */
+  tick?(game: G, ctx: Omit<GameCtx, 'admin'>): G;
 }
 
 /** Things the UI should tell the player (§5, §7). */

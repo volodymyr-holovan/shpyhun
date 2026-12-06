@@ -20,6 +20,11 @@ export interface RelayHandlers {
 
 export type SocketFactory = (url: string) => WebSocket;
 
+/** A relay that sends more than this many events per second (sustained) is dropped (review I2). */
+const EVENT_RATE = 50;
+const EVENT_BURST = 100;
+/** A connection counts as healthy after this long open (or after a message), review M2. */
+const STABLE_AFTER = 10_000;
 const BACKOFF_MIN = 500;
 const BACKOFF_MAX = 15_000;
 const RATE_MIN = 1_000;
@@ -40,6 +45,12 @@ export class RelayConn {
   rateLimitedUntil = 0;
   failures = 0;
   lastMessageAt = 0;
+  /** Exceeded the event rate: the pool replaces this relay. */
+  flooding = false;
+  private tokens = EVENT_BURST;
+  private tokensAt = 0;
+  private stableTimer: ReturnType<typeof setTimeout> | null = null;
+  private resubTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
     readonly url: string,
@@ -69,8 +80,10 @@ export class RelayConn {
     let opened = false;
     ws.onopen = () => {
       opened = true;
-      this.attempts = 0;
-      this.failures = 0;
+      // Backoff resets only once the connection proved stable (a relay that accepts and drops at once
+      // must not get a reconnect storm).
+      if (this.stableTimer) clearTimeout(this.stableTimer);
+      this.stableTimer = setTimeout(() => this.healthy(), STABLE_AFTER);
       for (const [id, f] of this.subs) this.send(['REQ', id, f]);
       const q = this.queue;
       this.queue = [];
@@ -82,11 +95,18 @@ export class RelayConn {
       /* onclose follows */
     };
     ws.onclose = () => {
+      if (this.stableTimer) clearTimeout(this.stableTimer);
+      this.stableTimer = null;
       if (this.ws === ws) this.ws = null;
       if (opened) this.h.onStatus?.(this.url, false);
       this.failures++;
       this.retry();
     };
+  }
+
+  private healthy(): void {
+    this.attempts = 0;
+    this.failures = 0;
   }
 
   private retry(): void {
@@ -134,6 +154,9 @@ export class RelayConn {
   close(): void {
     this.closed = true;
     if (this.timer) clearTimeout(this.timer);
+    if (this.stableTimer) clearTimeout(this.stableTimer);
+    for (const t of this.resubTimers.values()) clearTimeout(t);
+    this.resubTimers.clear();
     this.timer = null;
     try {
       this.ws?.close();
@@ -159,7 +182,23 @@ export class RelayConn {
 
   private handle(data: unknown): void {
     if (typeof data !== 'string' || data.length > 200_000) return;
-    this.lastMessageAt = this.now();
+    const now = this.now();
+    this.lastMessageAt = now;
+    if (this.attempts > 0 || this.failures > 0) this.healthy();
+    // Token bucket against a flooding relay.
+    this.tokens = Math.min(EVENT_BURST, this.tokens + ((now - this.tokensAt) / 1000) * EVENT_RATE);
+    this.tokensAt = now;
+    if (this.tokens < 1) {
+      this.flooding = true;
+      this.failures = Math.max(this.failures, 3);
+      try {
+        this.ws?.close();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    this.tokens -= 1;
     let msg: unknown;
     try {
       msg = JSON.parse(data);
@@ -182,10 +221,16 @@ export class RelayConn {
       const f = this.subs.get(a);
       if (!f) return;
       if (typeof b === 'string' && RATE_RE.test(b)) this.rateLimit();
-      // Resubscribe after a pause.
-      setTimeout(() => {
-        if (this.subs.get(a) === f && this.open) this.send(['REQ', a, f]);
-      }, Math.max(RATE_MIN, this.rateLimitedUntil - this.now()));
+      // Resubscribe after a pause; one pending timer per subscription (review M3).
+      if (this.resubTimers.has(a)) return;
+      this.resubTimers.set(
+        a,
+        setTimeout(() => {
+          this.resubTimers.delete(a);
+          const cur = this.subs.get(a);
+          if (cur && this.open) this.send(['REQ', a, cur]);
+        }, Math.max(RATE_MIN, this.rateLimitedUntil - this.now())),
+      );
     }
   }
 }
