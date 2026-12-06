@@ -1,0 +1,52 @@
+/**
+ * Every timeout of the room protocol in one place (docs/concepts/07-online.md §7.1).
+ * Milliseconds on the device's own clock; tests may pass smaller values.
+ */
+export const NET_TIMING = {
+  /** Host heartbeat when no snapshot went out for this long. */
+  hostHb: 15_000,
+  /** A full snapshot at least this often. */
+  snapEvery: 60_000,
+  /** Changes are coalesced into one snapshot. */
+  coalesce: 150,
+  /** Player heartbeat. */
+  phb: 25_000,
+  /** Player heartbeat on the room topic while the host is silent. */
+  watchPhb: 8_000,
+  /** Host silence before watch mode. */
+  watchAfter: 35_000,
+  /** Host silence before the first-ranked member claims. */
+  takeover: 90_000,
+  /** Extra wait per rank in the succession. */
+  stagger: 10_000,
+  /** A claim becomes a host after this long without a veto or a better claim. */
+  claimWindow: 5_000,
+  /** A member who heard the host this recently vetoes claims (PreVote stickiness). */
+  stickiness: 60_000,
+  /** A member is healthy if it heard another member this recently. */
+  healthy: 20_000,
+  /** Heard this recently = online (succession, acting admin). */
+  online: 60_000,
+  /** The admin unheard this long gets an acting admin. */
+  actingAdmin: 120_000,
+  /** No message from any relay for this long is a gap… */
+  gap: 20_000,
+  /** …after which (and after resume) a device only listens for this long. */
+  listen: 5_000,
+  /** Intent resend delays (the last repeats). */
+  resend: [3_000, 5_000, 10_000] as readonly number[],
+  /** At most one snapshot per member request in this window. */
+  needMinGap: 2_000,
+  /** A member that missed two host heartbeats asks for a snapshot this often. */
+  needRetry: 10_000,
+  /** A joiner repeats hello this often. */
+  helloEvery: 3_000,
+  /** A seen claim that produced no host is forgotten after this long. */
+  claimForget: 15_000,
+  /** A vetoed claimant waits this long before claiming again. */
+  vetoBlock: 30_000,
+  /** A planned handover falls back to the next member after this long. */
+  handoverTimeout: 10_000,
+};
+
+export type Timing = typeof NET_TIMING;

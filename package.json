@@ -39,6 +39,7 @@
     "@fontsource/arsenal": "5.3.0",
     "@fontsource/dela-gothic-one": "5.3.0",
     "@fontsource/rubik-dirt": "5.3.0",
+    "@noble/secp256k1": "3.2.0",
     "@playwright/test": "1.65.0",
     "typescript": "5.9.3",
     "vite": "7.3.8",

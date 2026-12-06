@@ -1,0 +1,699 @@
+/**
+ * One device in an online room (docs/concepts/07-online.md §5–§7), as a deterministic state machine.
+ * No I/O, no clock, no randomness: the caller passes `now` (this device's clock) and delivers
+ * messages; every method returns the messages to publish. The same class plays the host and the
+ * player role and switches between them on takeover, handover and fencing.
+ *
+ * Guarantees (tested in tests/unit/net-*.test.ts with the simulator in ./sim.ts):
+ * - every intent is applied at most once, and none is lost: a device keeps its intents until an ack
+ *   is durable (every online member reported a revision that contains it) and re-sends them when a
+ *   newer host shows a lower ack;
+ * - one host per epoch is accepted; a host that sees a higher epoch demotes itself at once;
+ * - short host silences never move the host (PreVote stickiness, vetoes, a 90 s threshold);
+ * - admin rights follow a signed chain that no host can forge.
+ */
+import { actingAdmin, chainExtends, chainHead, genesis, isAdmin, transferEntry, verifyChain } from './admin';
+import { NET_TIMING, type Timing } from './timing';
+import type { GameRules, Intent, Msg, Notice, Out, Pid, RoomState, Signer, Verifier, View } from './types';
+
+export interface NodeConfig<G> {
+  me: Pid;
+  rules: GameRules<G>;
+  signer: Signer;
+  verifier: Verifier;
+  timing?: Partial<Timing>;
+}
+
+/** What survives an app restart (`net:session`): the room, the outbox and the next seq. */
+export interface Persisted<G> {
+  room: RoomState<G> | null;
+  nextSeq: number;
+  pending: Intent[];
+}
+
+interface Claim {
+  from: Pid;
+  ep: number;
+  rev: number;
+  rank: number;
+  at: number;
+}
+
+const MAX_ACK_HISTORY = 64;
+/** Intents kept for re-sending after a host change (acked ones are dropped oldest-first beyond this). */
+const MAX_PENDING = 500;
+/** Ages are capped so views serialise to JSON. */
+const NEVER = 1e9;
+
+/** Is claim a better than claim b (same epoch)? Higher rev, then lower rank, then lower pid. */
+function better(a: Claim, b: Claim): boolean {
+  if (a.rev !== b.rev) return a.rev > b.rev;
+  if (a.rank !== b.rank) return a.rank < b.rank;
+  return a.from < b.from;
+}
+
+export class RoomNode<G> {
+  readonly me: Pid;
+  readonly t: Timing;
+  private readonly rules: GameRules<G>;
+  private readonly signer: Signer;
+  private readonly verifier: Verifier;
+
+  room: RoomState<G> | null = null;
+  view: View | null = null;
+  isHost = false;
+  /** Room time = local clock + offset (the creator's clock, carried on across hosts). */
+  offset: number | null = null;
+  private offsetSamples: number[] = [];
+
+  private hostHeardAt: number;
+  /** The freshest host contact reported by other members in watch mode (this epoch). */
+  private peerHostAt = -Infinity;
+  /** Last time each other device was heard (local clock). */
+  private heard: Record<Pid, number> = {};
+  private lastRecvAt: number;
+  private inGap = false;
+  private listenUntil = -Infinity;
+  private suspended = false;
+
+  /* Outbox. */
+  private nextSeq = 1;
+  pending: Intent[] = [];
+  private sentSeq = 0;
+  private sentAt = -Infinity;
+  private tries = 0;
+  /** Own ack per snapshot at the current epoch, for durability. */
+  private ackHist: { ep: number; host: Pid; rev: number; ack: number }[] = [];
+
+  /* Host. */
+  private dirtyAt: number | null = null;
+  private lastSnapAt = -Infinity;
+  private lastHbAt = -Infinity;
+  private lastNeedAt = -Infinity;
+  private memberRev: Record<Pid, number> = {};
+  private handover: { to: Pid; ep: number; at: number } | null = null;
+  private handoverEp = 0;
+  private pendingHandoverTo: Pid | null = null;
+  private restoredHost = false;
+
+  /* Player. */
+  private lastPhbAt = -Infinity;
+  /** Report in on all relays after a gap, a resume or a demotion. */
+  private announce = false;
+  /** A snapshot request that came up while listening. */
+  private needLater = false;
+  private lastHelloAt = -Infinity;
+  private lastNeedSentAt = -Infinity;
+  private claim: Claim | null = null;
+  private seenClaim: Claim | null = null;
+  private claimBlockedUntil = -Infinity;
+  private succAt = -Infinity;
+
+  notices: Notice[] = [];
+
+  constructor(cfg: NodeConfig<G>, now: number, restore?: Persisted<G>) {
+    this.me = cfg.me;
+    this.rules = cfg.rules;
+    this.signer = cfg.signer;
+    this.verifier = cfg.verifier;
+    this.t = { ...NET_TIMING, ...cfg.timing };
+    this.hostHeardAt = now;
+    this.lastRecvAt = now;
+    if (restore) {
+      this.room = restore.room;
+      this.pending = restore.pending.slice();
+      const ack = restore.room?.acks[this.me] ?? 0;
+      this.nextSeq = Math.max(restore.nextSeq, ack + 1);
+      // A restarted device listens first; a restarted host resumes only if no newer epoch appeared.
+      this.listenUntil = now + this.t.listen;
+      this.restoredHost = restore.room?.host === this.me;
+    }
+  }
+
+  /** The creator's device: host, admin and member 1 of a new room. */
+  static create<G>(cfg: NodeConfig<G>, roomId: string, game: G, now: number): RoomNode<G> {
+    const n = new RoomNode(cfg, now);
+    n.room = {
+      roomId,
+      creator: cfg.me,
+      epoch: 0,
+      rev: 0,
+      host: cfg.me,
+      members: [cfg.me],
+      kicked: [],
+      open: true,
+      kg: 0,
+      admin: [genesis(roomId, cfg.me, cfg.signer)],
+      acks: { [cfg.me]: 0 },
+      lostHost: null,
+      game,
+    };
+    n.isHost = true;
+    n.offset = 0;
+    n.dirtyAt = now;
+    return n;
+  }
+
+  /* ───────────── Queries ───────────── */
+
+  get joined(): boolean {
+    return !!this.room && this.room.members.includes(this.me) && !this.room.kicked.includes(this.me);
+  }
+
+  roomNow(now: number): number {
+    return now + (this.offset ?? 0);
+  }
+
+  persist(): Persisted<G> {
+    return { room: this.room, nextSeq: this.nextSeq, pending: this.pending.slice() };
+  }
+
+  private listening(now: number): boolean {
+    return now < this.listenUntil;
+  }
+
+  /* ───────────── Inputs ───────────── */
+
+  /** A local player action. */
+  act(kind: string, data: unknown, now: number): Out<G>[] {
+    const intent: Intent = { pid: this.me, seq: this.nextSeq++, kind, data };
+    this.pending.push(intent);
+    return this.tick(now);
+  }
+
+  /** The admin hands the rights to `to`: an entry signed with this device's key, sent as an intent. */
+  transferAdmin(to: Pid, now: number): Out<G>[] {
+    if (!this.room) return [];
+    const entry = transferEntry(this.room.roomId, this.room.admin, to, this.signer);
+    return this.act('room:transfer', { entry }, now);
+  }
+
+  /** The host leaves (or the admin moved the host): hand the room to `to`, or the first in succession. */
+  handOver(now: number, to?: Pid): Out<G>[] {
+    if (!this.isHost || !this.room) return [];
+    const target = to ?? this.view?.succ[0];
+    if (!target || target === this.me) return [];
+    const ep = Math.max(this.room.epoch, this.handoverEp) + 1;
+    this.handoverEp = ep;
+    this.handover = { to: target, ep, at: now };
+    return [this.snapOut(now), { topic: 'room', fanout: 'all', msg: { t: 'handover', from: this.me, ep, to: target } }];
+  }
+
+  suspend(): void {
+    this.suspended = true;
+  }
+
+  resume(now: number): Out<G>[] {
+    this.suspended = false;
+    this.listenUntil = now + this.t.listen;
+    this.inGap = false;
+    // After listening, a host announces itself and a player reports in (all relays), so silences end early.
+    if (this.isHost) this.markDirty(now);
+    else this.announce = true;
+    return [];
+  }
+
+  receive(msg: Msg<G>, now: number): Out<G>[] {
+    if (this.suspended) return [];
+    this.lastRecvAt = now;
+    if (this.inGap) {
+      this.inGap = false;
+      this.listenUntil = Math.max(this.listenUntil, now + this.t.listen);
+      if (this.isHost) this.markDirty(now);
+      else this.announce = true;
+    }
+    if (msg.from !== this.me) this.heard[msg.from] = now;
+    const out: Out<G>[] = [];
+    switch (msg.t) {
+      case 'snap':
+        this.onSnap(msg, now, out);
+        break;
+      case 'hb':
+        this.onHb(msg, now, out);
+        break;
+      case 'phb':
+        if (this.isHost && this.room && msg.ep === this.room.epoch) this.memberRev[msg.from] = msg.rev;
+        // A member who heard the host more recently than we did keeps us from claiming.
+        if (!this.isHost && this.room && msg.ep === this.room.epoch && msg.seen >= 0) {
+          this.peerHostAt = Math.max(this.peerHostAt, now - Math.min(msg.seen, NEVER));
+        }
+        break;
+      case 'hello':
+        this.onHello(msg, now, out);
+        break;
+      case 'need':
+        if (this.isHost && this.room) {
+          if (msg.ep === this.room.epoch) this.memberRev[msg.from] = msg.rev;
+          if (!this.listening(now) && now - this.lastNeedAt >= this.t.needMinGap) {
+            this.lastNeedAt = now;
+            out.push(this.snapOut(now));
+          }
+        }
+        break;
+      case 'intent':
+        if (this.isHost && !this.listening(now) && msg.intent.pid === msg.from) this.apply(msg.intent, now);
+        break;
+      case 'claim':
+        this.onClaim(msg, now, out);
+        break;
+      case 'veto':
+        if (this.claim && msg.ep < this.claim.ep) {
+          this.claim = null;
+          this.claimBlockedUntil = now + this.t.vetoBlock;
+        }
+        if (this.seenClaim && msg.ep < this.seenClaim.ep) this.seenClaim = null;
+        break;
+      case 'handover':
+        if (this.room && msg.from === this.room.host && msg.ep > this.room.epoch && msg.to === this.me && this.joined) {
+          this.becomeHost(msg.ep, now, false);
+          out.push(this.snapOut(now));
+        }
+        break;
+    }
+    if (this.isHost && this.room?.lostHost && msg.from === this.room.lostHost) {
+      this.room = { ...this.room, lostHost: null, rev: this.room.rev + 1 };
+      this.markDirty(now);
+    }
+    if (!this.listening(now)) out.push(...this.flush(now));
+    return out;
+  }
+
+  /** Timers. Call often (the app: every 250 ms and on resume). */
+  tick(now: number): Out<G>[] {
+    if (this.suspended) return [];
+    if (now - this.lastRecvAt >= this.t.gap) this.inGap = true;
+    if (this.listening(now)) return [];
+    const out: Out<G>[] = [];
+    if (this.restoredHost) {
+      this.restoredHost = false;
+      if (this.room?.host === this.me) {
+        this.isHost = true;
+        if (this.offset === null) this.offset = 0;
+        this.markDirty(now);
+      }
+    }
+    if (!this.joined) {
+      if (now - this.lastHelloAt >= this.t.helloEvery) {
+        this.lastHelloAt = now;
+        out.push({ topic: 'inbox', fanout: 'all', msg: { t: 'hello', from: this.me, ep: this.room?.epoch ?? -1, rev: this.room?.rev ?? -1 } });
+      }
+      return out;
+    }
+    if (this.isHost) this.hostTick(now, out);
+    else {
+      if (this.needLater) this.needOut(now, out);
+      this.playerTick(now, out);
+    }
+    out.push(...this.flush(now));
+    return out;
+  }
+
+  /* ───────────── Host ───────────── */
+
+  private markDirty(now: number): void {
+    if (this.dirtyAt === null) this.dirtyAt = now;
+  }
+
+  private computeView(now: number): View {
+    const room = this.room!;
+    const head = chainHead(room.admin);
+    const ages: Record<Pid, number> = {};
+    for (const p of room.members) ages[p] = p === this.me ? 0 : Math.min(NEVER, now - (this.heard[p] ?? -NEVER));
+    const others = room.members.filter((p) => p !== this.me && !room.kicked.includes(p));
+    const online = others.filter((p) => ages[p]! < this.t.online);
+    const succ = [...online.filter((p) => p === head), ...online.filter((p) => p !== head)];
+    // Durable = every member (online or not) reported a revision at least this high, so any future
+    // host starts from a state that contains the ack.
+    let stable = room.rev;
+    for (const p of others) stable = Math.min(stable, this.memberRev[p] ?? -1);
+    return { succ, ages, stable };
+  }
+
+  private snapOut(now: number): Out<G> {
+    const room = this.room!;
+    this.view = this.computeView(now);
+    this.lastSnapAt = now;
+    this.dirtyAt = null;
+    this.recordAck(room.epoch, room.host, room.rev, room.acks[this.me] ?? 0);
+    return {
+      topic: 'room',
+      fanout: 'all',
+      msg: { t: 'snap', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), state: room, view: this.view },
+    };
+  }
+
+  private hostTick(now: number, out: Out<G>[]): void {
+    const room = this.room!;
+    if (this.handover) {
+      if (now - this.handover.at < this.t.handoverTimeout) return;
+      // The target never took over: try the next member in succession.
+      const view = this.computeView(now);
+      const next = view.succ.find((p) => p !== this.handover!.to);
+      this.handover = null;
+      if (next) {
+        out.push(...this.handOver(now, next));
+        return;
+      }
+    }
+    this.applyOwn(now);
+    if (this.pendingHandoverTo && this.dirtyAt === null) {
+      const to = this.pendingHandoverTo;
+      this.pendingHandoverTo = null;
+      out.push(...this.handOver(now, to));
+      return;
+    }
+    if (this.dirtyAt !== null && now - this.dirtyAt >= this.t.coalesce) out.push(this.snapOut(now));
+    else if (now - this.lastSnapAt >= this.t.snapEvery) out.push(this.snapOut(now));
+    else if (now - Math.max(this.lastSnapAt, this.lastHbAt) >= this.t.hostHb) {
+      this.lastHbAt = now;
+      this.view = this.computeView(now);
+      out.push({ topic: 'room', fanout: 'one', msg: { t: 'hb', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), view: this.view } });
+    }
+    this.prune();
+  }
+
+  /** The host's own intents go through the same queue and are applied locally. */
+  private applyOwn(now: number): void {
+    for (const i of this.pending) {
+      const ack = this.room!.acks[this.me] ?? 0;
+      if (i.seq === ack + 1) this.apply(i, now);
+    }
+  }
+
+  private apply(i: Intent, now: number): void {
+    const room = this.room!;
+    if (this.handover || !room.members.includes(i.pid) || room.kicked.includes(i.pid)) return;
+    if (!Number.isSafeInteger(i.seq) || i.seq < 1) return;
+    const ack = room.acks[i.pid] ?? 0;
+    if (i.seq <= ack) {
+      // A resend: the sender has not seen its ack yet.
+      this.markDirty(now);
+      return;
+    }
+    if (i.seq !== ack + 1) return;
+    const view = this.view ?? this.computeView(now);
+    let next: RoomState<G> = room;
+    if (i.kind.startsWith('room:')) next = this.applyRoom(room, i, view);
+    else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t) }) };
+    this.room = { ...next, acks: { ...next.acks, [i.pid]: i.seq }, rev: room.rev + 1 };
+    this.markDirty(now);
+  }
+
+  private applyRoom(room: RoomState<G>, i: Intent, view: View): RoomState<G> {
+    const admin = isAdmin(room, view, i.pid, this.t);
+    const d = (i.data ?? {}) as Record<string, unknown>;
+    switch (i.kind) {
+      case 'room:transfer': {
+        // Only the chain head itself, with an entry it signed.
+        if (chainHead(room.admin) !== i.pid) return room;
+        const e = d.entry as { n: number; to: Pid; sig: string } | undefined;
+        if (!e || e.n !== room.admin.length || !room.members.includes(e.to)) return room;
+        const chain = [...room.admin, { n: e.n, to: e.to, sig: e.sig }];
+        return verifyChain(chain, room.roomId, room.creator, this.verifier) ? { ...room, admin: chain } : room;
+      }
+      case 'room:kick': {
+        const p = d.pid as Pid;
+        if (!admin || typeof p !== 'string' || p === room.host || p === chainHead(room.admin) || room.kicked.includes(p)) return room;
+        return { ...room, kicked: [...room.kicked, p], kg: room.kg + 1 };
+      }
+      case 'room:lock':
+        return admin ? { ...room, open: false } : room;
+      case 'room:host': {
+        const to = d.to as Pid;
+        if (admin && typeof to === 'string' && to !== this.me && room.members.includes(to) && !room.kicked.includes(to)) this.pendingHandoverTo = to;
+        return room;
+      }
+      default:
+        return room;
+    }
+  }
+
+  private onHello(msg: Extract<Msg<G>, { t: 'hello' }>, now: number, out: Out<G>[]): void {
+    if (!this.isHost || !this.room || this.listening(now)) return;
+    const room = this.room;
+    if (room.kicked.includes(msg.from)) return;
+    if (!room.members.includes(msg.from)) {
+      if (!room.open) return;
+      this.room = { ...room, members: [...room.members, msg.from], acks: { ...room.acks, [msg.from]: 0 }, rev: room.rev + 1 };
+      this.markDirty(now);
+      return;
+    }
+    if (now - this.lastNeedAt >= this.t.needMinGap) {
+      this.lastNeedAt = now;
+      out.push(this.snapOut(now));
+    }
+  }
+
+  /* ───────────── Player ───────────── */
+
+  private playerTick(now: number, out: Out<G>[]): void {
+    const room = this.room!;
+    const silence = now - this.hostHeardAt;
+    // Takeover waits for the group's freshest contact with the host, not just ours.
+    const groupSilence = now - Math.max(this.hostHeardAt, this.peerHostAt);
+    const watch = silence >= this.t.watchAfter;
+    if (this.announce || now - this.lastPhbAt >= (watch ? this.t.watchPhb : this.t.phb)) {
+      this.lastPhbAt = now;
+      const fanout = this.announce ? 'all' : 'one';
+      this.announce = false;
+      out.push({ topic: watch ? 'room' : 'inbox', fanout, msg: { t: 'phb', from: this.me, ep: room.epoch, rev: room.rev, watch, seen: Math.min(silence, NEVER) } });
+    }
+    if (this.seenClaim && now - this.seenClaim.at >= this.t.claimForget) this.seenClaim = null;
+    // Two missed heartbeats: ask for a snapshot (all relays), so one lost beat never adds up to a takeover.
+    if (silence >= 2 * this.t.hostHb && !watch && now - this.lastNeedSentAt >= this.t.needRetry) this.needOut(now, out);
+
+    if (this.claim) {
+      if (now - this.claim.at >= this.t.claimWindow) {
+        const ep = this.claim.ep;
+        this.claim = null;
+        this.becomeHost(ep, now, true);
+        out.push(this.snapOut(now));
+      }
+      return;
+    }
+    if (groupSilence < this.t.takeover || now < this.claimBlockedUntil) return;
+    if (this.seenClaim && this.seenClaim.ep > room.epoch) return;
+    const succ = this.view?.succ ?? [];
+    if (!succ.includes(this.me)) return;
+    const alive = (p: Pid) => p === this.me || now - (this.heard[p] ?? -Infinity) < this.t.healthy;
+    const healthy = Object.entries(this.heard).some(([p, at]) => p !== this.me && p !== room.host && now - at < this.t.healthy);
+    if (!healthy) return;
+    const rank = succ.filter(alive).indexOf(this.me);
+    if (groupSilence < this.t.takeover + rank * this.t.stagger) return;
+    this.claim = { from: this.me, ep: room.epoch + 1, rev: room.rev, rank, at: now };
+    out.push({ topic: 'room', fanout: 'all', msg: { t: 'claim', from: this.me, ep: this.claim.ep, rev: room.rev, rank } });
+  }
+
+  private becomeHost(ep: number, now: number, takeover: boolean): void {
+    const room = this.room!;
+    const old = room.host;
+    this.room = { ...room, epoch: ep, rev: room.rev + 1, host: this.me, lostHost: takeover ? old : room.lostHost };
+    this.isHost = true;
+    this.memberRev = {};
+    this.ackHist = [];
+    this.seenClaim = null;
+    this.handover = null;
+    this.lastHbAt = now;
+    if (this.offset === null) this.offset = 0;
+    this.notices.push({ kind: 'became-host' });
+    this.markDirty(now);
+  }
+
+  private onClaim(msg: Extract<Msg<G>, { t: 'claim' }>, now: number, out: Out<G>[]): void {
+    const room = this.room;
+    if (!room || msg.from === this.me) return;
+    if (msg.ep <= room.epoch) {
+      // The claimant missed a takeover: the host shows it the current epoch.
+      if (this.isHost && !this.listening(now)) out.push(this.snapOut(now));
+      return;
+    }
+    if (this.isHost) {
+      // Alive: answer at once so the claimant aborts, even while listening after a gap (a claim is not
+      // a newer epoch yet; vetoing it publishes nothing stale).
+      {
+        this.lastHbAt = now;
+        this.view = this.computeView(now);
+        out.push({ topic: 'room', fanout: 'all', msg: { t: 'veto', from: this.me, ep: room.epoch } });
+        out.push({ topic: 'room', fanout: 'all', msg: { t: 'hb', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), view: this.view } });
+      }
+      return;
+    }
+    const succFresh = now - this.succAt < this.t.actingAdmin;
+    const inSucc = (this.view?.succ ?? []).includes(msg.from);
+    if (now - this.hostHeardAt < this.t.stickiness || (succFresh && !inSucc)) {
+      if (!this.listening(now)) out.push({ topic: 'room', fanout: 'all', msg: { t: 'veto', from: this.me, ep: room.epoch } });
+      return;
+    }
+    const c: Claim = { from: msg.from, ep: msg.ep, rev: msg.rev, rank: msg.rank, at: now };
+    if (!this.seenClaim || c.ep > this.seenClaim.ep || (c.ep === this.seenClaim.ep && better(c, this.seenClaim))) this.seenClaim = c;
+    if (this.claim && c.ep >= this.claim.ep && (c.ep > this.claim.ep || better(c, this.claim))) this.claim = null;
+  }
+
+  /* ───────────── Snapshots and heartbeats ───────────── */
+
+  /** Accept snapshots and heartbeats only from the host of the highest epoch (fencing). */
+  private fence(from: Pid, ep: number): 'same' | 'newer' | 'reject' {
+    const room = this.room!;
+    if (ep < room.epoch) return 'reject';
+    if (ep === room.epoch) {
+      if (from === room.host) return 'same';
+      // Two hosts at one epoch (rare double claim): the lower pid wins, deterministically.
+      return from < room.host ? 'newer' : 'reject';
+    }
+    return room.members.includes(from) && !room.kicked.includes(from) ? 'newer' : 'reject';
+  }
+
+  private onSnap(msg: Extract<Msg<G>, { t: 'snap' }>, now: number, out: Out<G>[]): void {
+    const s = msg.state;
+    if (s.host !== msg.from || s.epoch !== msg.ep || s.rev !== msg.rev) return;
+    if (msg.from === this.me) return;
+    if (!this.room) {
+      if (!verifyChain(s.admin, s.roomId, s.creator, this.verifier)) return;
+      this.adopt(msg, now);
+      return;
+    }
+    if (s.roomId !== this.room.roomId || s.creator !== this.room.creator) return;
+    if (!chainExtends(this.room.admin, s.admin) || !verifyChain(s.admin, s.roomId, s.creator, this.verifier)) return;
+    const f = this.fence(msg.from, msg.ep);
+    if (f === 'reject') {
+      // A stale host: tell it there is a newer epoch.
+      if (this.isHost && msg.ep < this.room.epoch && !this.listening(now)) out.push(this.snapOut(now));
+      return;
+    }
+    if (f === 'same') {
+      this.hostHeardAt = now;
+      this.sampleOffset(msg.hostNow, now);
+      this.view = msg.view;
+      this.succAt = now;
+      if (msg.rev <= this.room.rev) {
+        this.prune();
+        return;
+      }
+    }
+    this.adopt(msg, now);
+  }
+
+  private adopt(msg: Extract<Msg<G>, { t: 'snap' }>, now: number): void {
+    const wasJoined = this.joined;
+    const prevHost = this.room?.host;
+    const prevEpoch = this.room?.epoch ?? -1;
+    if (this.isHost && msg.from !== this.me) {
+      this.isHost = false;
+      this.handover = null;
+      this.announce = true;
+      this.notices.push({ kind: 'demoted', host: msg.from });
+    } else if (prevHost !== undefined && prevHost !== msg.from) this.notices.push({ kind: 'host-changed', host: msg.from });
+    this.room = msg.state;
+    this.view = msg.view;
+    this.succAt = now;
+    this.hostHeardAt = now;
+    this.sampleOffset(msg.hostNow, now);
+    this.claim = null;
+    this.seenClaim = null;
+    if (msg.ep !== prevEpoch || msg.from !== prevHost) {
+      // Revisions of different hosts are not comparable, even within one epoch.
+      this.ackHist = [];
+      // A new host may have started from an older state: re-send whatever it does not ack.
+      this.sentSeq = 0;
+    }
+    this.recordAck(msg.ep, msg.from, msg.rev, msg.state.acks[this.me] ?? 0);
+    this.nextSeq = Math.max(this.nextSeq, (msg.state.acks[this.me] ?? 0) + 1);
+    if (!wasJoined && this.joined) this.notices.push({ kind: 'joined' });
+    if (this.room.kicked.includes(this.me)) this.notices.push({ kind: 'kicked' });
+    this.prune();
+  }
+
+  private onHb(msg: Extract<Msg<G>, { t: 'hb' }>, now: number, out: Out<G>[]): void {
+    if (!this.room || msg.from === this.me) return;
+    const f = this.fence(msg.from, msg.ep);
+    if (f === 'reject') {
+      if (this.isHost && msg.ep < this.room.epoch && !this.listening(now)) out.push(this.snapOut(now));
+      return;
+    }
+    if (f === 'newer') {
+      // Fencing: a host that hears a newer epoch stops at once and waits for the snapshot.
+      this.hostHeardAt = now;
+      this.claim = null;
+      if (this.isHost) {
+        this.isHost = false;
+        this.handover = null;
+        this.announce = true;
+        this.notices.push({ kind: 'demoted', host: msg.from });
+      }
+      this.needOut(now, out);
+      return;
+    }
+    this.hostHeardAt = now;
+    this.sampleOffset(msg.hostNow, now);
+    this.view = msg.view;
+    this.succAt = now;
+    if (msg.rev > this.room.rev) this.needOut(now, out);
+    this.prune();
+  }
+
+  private needOut(now: number, out: Out<G>[]): void {
+    if (this.listening(now)) {
+      this.needLater = true;
+      return;
+    }
+    this.needLater = false;
+    if (now - this.lastNeedSentAt < this.t.needMinGap) return;
+    this.lastNeedSentAt = now;
+    const r = this.room!;
+    out.push({ topic: 'inbox', fanout: 'all', msg: { t: 'need', from: this.me, ep: r.epoch, rev: r.rev } });
+  }
+
+  private sampleOffset(hostNow: number, now: number): void {
+    if (this.isHost) return;
+    this.offsetSamples = [...this.offsetSamples.slice(-4), hostNow - now];
+    // The least-delayed sample is the largest one.
+    this.offset = Math.max(...this.offsetSamples);
+  }
+
+  /* ───────────── Outbox and durability ───────────── */
+
+  private recordAck(ep: number, host: Pid, rev: number, ack: number): void {
+    this.ackHist.push({ ep, host, rev, ack });
+    if (this.ackHist.length > MAX_ACK_HISTORY) this.ackHist.shift();
+  }
+
+  /** Drop intents whose ack is durable: in a snapshot at this epoch at or below `view.stable`. */
+  private prune(): void {
+    if (!this.room || !this.view) return;
+    const { epoch, host } = this.room;
+    const stable = this.view.stable;
+    let durable = 0;
+    for (const h of this.ackHist) if (h.ep === epoch && h.host === host && h.rev <= stable) durable = Math.max(durable, h.ack);
+    if (durable > 0) this.pending = this.pending.filter((i) => i.seq > durable);
+    if (this.pending.length > MAX_PENDING) {
+      const ack = this.room.acks[this.me] ?? 0;
+      const drop = this.pending.length - MAX_PENDING;
+      let dropped = 0;
+      this.pending = this.pending.filter((i) => !(i.seq <= ack && dropped++ < drop));
+    }
+  }
+
+  /** Send the lowest intent the current host has not acked; resend on a backoff. */
+  private flush(now: number): Out<G>[] {
+    if (!this.room || !this.joined || this.isHost || this.listening(now)) return [];
+    const ack = this.room.acks[this.me] ?? 0;
+    const next = this.pending.find((i) => i.seq > ack);
+    if (!next) return [];
+    if (next.seq !== this.sentSeq) {
+      this.sentSeq = next.seq;
+      this.tries = 0;
+    } else {
+      const wait = this.t.resend[Math.min(this.tries - 1, this.t.resend.length - 1)] ?? 0;
+      if (now - this.sentAt < wait) return [];
+    }
+    this.sentAt = now;
+    this.tries++;
+    this.lastPhbAt = now;
+    return [{ topic: 'inbox', fanout: 'all', msg: { t: 'intent', from: this.me, intent: next } }];
+  }
+
+  /** For tests and the UI: the acting admin as this device computes it. */
+  actingAdmin(): Pid | null {
+    return this.room ? actingAdmin(this.room, this.view, this.t) : null;
+  }
+}

@@ -1,0 +1,100 @@
+/**
+ * Online play: the replicated room state and the messages of the room protocol
+ * (docs/concepts/07-online.md §5–§7). Transport-agnostic: the transport authenticates `from`
+ * (every Nostr event is signed by the sender's per-room key) and encrypts the body.
+ */
+
+/** A player id: the x-only public key of the device's per-room key pair (hex). */
+export type Pid = string;
+
+/** One link of the admin chain. Entry 0 names the creator; entry n is signed by the admin of entry n−1. */
+export interface AdminEntry {
+  n: number;
+  to: Pid;
+  sig: string;
+}
+
+/** An action a player asks the host to apply. `seq` counts 1, 2, 3… per player and room. */
+export interface Intent {
+  pid: Pid;
+  seq: number;
+  kind: string;
+  data: unknown;
+}
+
+/** The authoritative state: the host owns it, every member holds a full copy (owner's rule 4). */
+export interface RoomState<G> {
+  /** Fixed for the room's life; a snapshot with another id or creator is rejected. */
+  roomId: string;
+  creator: Pid;
+  /** Fencing token: one host per epoch. */
+  epoch: number;
+  /** Increases on every applied change within the room. */
+  rev: number;
+  host: Pid;
+  /** Admitted players in join order (the host included). */
+  members: Pid[];
+  kicked: Pid[];
+  /** New members are admitted automatically while open (the lobby). */
+  open: boolean;
+  /** Room-key generation: increases on every kick (rekey, §4.1). */
+  kg: number;
+  admin: AdminEntry[];
+  /** The last applied intent per player. Replicated, so a new host inherits it. */
+  acks: Record<Pid, number>;
+  /** The host that was lost at the last takeover, until it is heard again (acting admin, §5.4). */
+  lostHost: Pid | null;
+  game: G;
+}
+
+/** The host's view of presence, carried with every snapshot and heartbeat. */
+export interface View {
+  /** Online members other than the host: the admin first, then join order (§7.2). */
+  succ: Pid[];
+  /** Milliseconds since the host last heard each member (the host itself: 0). */
+  ages: Record<Pid, number>;
+  /** The lowest `rev` every member in `succ` reported at this epoch (−1: none yet). Intents acked at or below it are durable. */
+  stable: number;
+}
+
+export type Msg<G> =
+  | { t: 'hello'; from: Pid; ep: number; rev: number }
+  | { t: 'snap'; from: Pid; ep: number; rev: number; hostNow: number; state: RoomState<G>; view: View }
+  | { t: 'hb'; from: Pid; ep: number; rev: number; hostNow: number; view: View }
+  /** `seen`: ms since the sender last heard the host (watch mode shares it, so one device's lost beats never trigger a takeover). */
+  | { t: 'phb'; from: Pid; ep: number; rev: number; watch: boolean; seen: number }
+  | { t: 'intent'; from: Pid; intent: Intent }
+  | { t: 'need'; from: Pid; ep: number; rev: number }
+  | { t: 'claim'; from: Pid; ep: number; rev: number; rank: number }
+  | { t: 'veto'; from: Pid; ep: number }
+  | { t: 'handover'; from: Pid; ep: number; to: Pid };
+
+/** Where a message goes: the room topic (everyone) or the inbox (the host); all room relays or one in rotation. */
+export interface Out<G> {
+  topic: 'room' | 'inbox';
+  fanout: 'all' | 'one';
+  msg: Msg<G>;
+}
+
+/** Signs with this device's per-room key. */
+export interface Signer {
+  sign(message: string): string;
+}
+
+/** Checks a signature by a player's key. */
+export interface Verifier {
+  verify(pid: Pid, message: string, sig: string): boolean;
+}
+
+/** What a game provides to the room: its pure transition. Misfitting intents return the state unchanged. */
+export interface GameRules<G> {
+  apply(game: G, intent: Intent, ctx: { admin: boolean }): G;
+}
+
+/** Things the UI should tell the player (§5, §7). */
+export type Notice =
+  | { kind: 'became-host' }
+  | { kind: 'demoted'; host: Pid }
+  | { kind: 'host-changed'; host: Pid }
+  | { kind: 'joined' }
+  | { kind: 'kicked' };
