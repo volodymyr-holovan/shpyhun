@@ -38,19 +38,29 @@ describe('acting admin', () => {
     roomId: 'r', creator: 'a', epoch: 0, rev: 0, host: 'h', members: ['a', 'h', 'b', 'c'], kicked: [], open: false,
     kg: 0, admin: [genesis('r', 'a', sign.a)], acks: {}, lostHost: null, game: null,
   };
-  const view = (ages: Record<string, number>): View => ({ succ: [], ages, stable: 0 });
+  /** The host's view: succession = online members except the host, admin first, then join order. */
+  const view = (ages: Record<string, number>): View => ({
+    succ: ['a', 'b', 'c'].filter((p) => ages[p]! < NET_TIMING.online),
+    ages,
+    stable: 0,
+  });
 
   it('is nobody while the admin is heard', () => {
     expect(actingAdmin(base, view({ a: 1000, h: 0, b: 0, c: 0 }), NET_TIMING)).toBeNull();
   });
 
-  it('is the first online member in join order once the admin is away for 2 minutes', () => {
-    expect(actingAdmin(base, view({ a: 130_000, h: 0, b: 0, c: 0 }), NET_TIMING)).toBe('h');
-    expect(actingAdmin({ ...base, members: ['a', 'b', 'h', 'c'] }, view({ a: 130_000, h: 0, b: 90_000, c: 0 }), NET_TIMING)).toBe('h');
+  it('is the first member of the succession once the admin is away for 2 minutes', () => {
+    expect(actingAdmin(base, view({ a: 130_000, h: 0, b: 0, c: 0 }), NET_TIMING)).toBe('b');
+    expect(actingAdmin(base, view({ a: 130_000, h: 0, b: 90_000, c: 0 }), NET_TIMING)).toBe('c');
+    expect(actingAdmin(base, view({ a: 130_000, h: 0, b: 90_000, c: 90_000 }), NET_TIMING)).toBeNull();
   });
 
   it('starts at once when the admin was the lost host', () => {
-    expect(actingAdmin({ ...base, lostHost: 'a' }, view({ a: 95_000, h: 0, b: 0, c: 0 }), NET_TIMING)).toBe('h');
+    expect(actingAdmin({ ...base, lostHost: 'a' }, view({ a: 95_000, h: 0, b: 0, c: 0 }), NET_TIMING)).toBe('b');
+  });
+
+  it('treats a missing age as unknown, not away', () => {
+    expect(actingAdmin(base, { succ: ['b', 'c'], ages: { h: 0, b: 0, c: 0 }, stable: 0 }, NET_TIMING)).toBeNull();
   });
 
   it('never applies when the admin is the host', () => {

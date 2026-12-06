@@ -68,6 +68,8 @@ function mac(secret: string, m: string): string {
 interface Device<G> {
   node: RoomNode<G>;
   cfg: NodeConfig<G>;
+  /** The last write-ahead copy (NodeConfig.onPersist): what a restart starts from. */
+  saved: Persisted<G> | null;
   /** Added to the virtual time to give the device's own clock. */
   skew: number;
   online: boolean;
@@ -151,15 +153,30 @@ export class Sim<G> {
     this.rand = rng(this.o.seed);
   }
 
+  /** One-way cuts: "from>to" pairs whose messages are dropped. */
+  private cuts = new Set<string>();
+  /** Called after every delivery and every tick round (property checks on every event). */
+  observer: (() => void) | null = null;
+
   private config(pid: Pid): NodeConfig<G> {
-    return { me: pid, rules: this.rules, signer: this.keys.signer(pid), verifier: this.keys, timing: this.timing };
+    return {
+      me: pid,
+      rules: this.rules,
+      signer: this.keys.signer(pid),
+      verifier: this.keys,
+      timing: this.timing,
+      onPersist: (p) => {
+        const d = this.devices.get(pid);
+        if (d) d.saved = structuredClone(p);
+      },
+    };
   }
 
   /** The creator's device. */
   create(pid: Pid, game: G, skew = 0): RoomNode<G> {
     const cfg = this.config(pid);
     const node = RoomNode.create(cfg, 'room-1', game, this.time + skew);
-    this.devices.set(pid, { node, cfg, skew, online: true, suspended: false, group: 0 });
+    this.devices.set(pid, { node, cfg, saved: null, skew, online: true, suspended: false, group: 0 });
     return node;
   }
 
@@ -167,7 +184,7 @@ export class Sim<G> {
   join(pid: Pid, skew = 0): RoomNode<G> {
     const cfg = this.config(pid);
     const node = new RoomNode(cfg, this.time + skew);
-    this.devices.set(pid, { node, cfg, skew, online: true, suspended: false, group: 0 });
+    this.devices.set(pid, { node, cfg, saved: null, skew, online: true, suspended: false, group: 0 });
     return node;
   }
 
@@ -180,12 +197,30 @@ export class Sim<G> {
     return this.time + d.skew;
   }
 
-  /** Kill the app and start it again from what it persisted (same key: same pid). */
-  restart(pid: Pid): RoomNode<G> {
+  /**
+   * Kill the app and start it again from its last write-ahead copy (same key: same pid). In-memory
+   * changes made after that copy are lost, as on a real phone. `from` forces an older copy.
+   */
+  restart(pid: Pid, from?: Persisted<G>): RoomNode<G> {
     const d = this.devices.get(pid)!;
-    const saved: Persisted<G> = structuredClone(d.node.persist());
+    const saved = structuredClone(from ?? d.saved ?? d.node.persist());
     d.node = new RoomNode(d.cfg, this.clock(pid), saved);
+    d.suspended = false;
     return d.node;
+  }
+
+  /** Change a device's clock (a jump; nodes require monotonic time, so this is a fault). */
+  setSkew(pid: Pid, skew: number): void {
+    this.devices.get(pid)!.skew = skew;
+  }
+
+  /** Drop messages from `from` to `to` (one direction). */
+  cut(from: Pid, to: Pid): void {
+    this.cuts.add(`${from}>${to}`);
+  }
+
+  uncut(): void {
+    this.cuts.clear();
   }
 
   setOnline(pid: Pid, online: boolean): void {
@@ -251,9 +286,12 @@ export class Sim<G> {
   private deliver(p: Pending<G>): void {
     const d = this.devices.get(p.to);
     const s = this.devices.get(p.from);
-    if (!d || !s || !d.online || d.suspended || d.group !== s.group) return;
+    if (!d || !s || !d.online || d.suspended || d.group !== s.group || this.cuts.has(`${p.from}>${p.to}`)) return;
     if (p.topic === 'inbox' && !d.node.isHost) return;
+    // The transport authenticates the sender (signed events): a body claiming another sender is dropped.
+    if (p.msg.from !== p.from) return;
     this.publish(p.to, d.node.receive(p.msg, this.clock(p.to)));
+    this.observer?.();
   }
 
   /** Advance virtual time by `ms`, delivering messages and ticking every device. */
@@ -267,6 +305,7 @@ export class Sim<G> {
       if (this.time >= this.nextTick) {
         this.nextTick = this.time + this.o.tick;
         for (const [pid, d] of this.devices) if (!d.suspended) this.publish(pid, d.node.tick(this.clock(pid)));
+        this.observer?.();
       }
       if (t === end && this.time >= end) break;
     }

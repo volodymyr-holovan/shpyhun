@@ -21,6 +21,8 @@
     "@capacitor/core": "8.6.3",
     "@capacitor/ios": "8.6.3",
     "@capacitor/share": "8.0.3",
+    "@noble/hashes": "2.4.0",
+    "@noble/secp256k1": "3.2.0",
     "@preact/signals": "2.11.4",
     "preact": "10.29.8"
   },
@@ -29,7 +31,6 @@
     "@fontsource-variable/climate-crisis": "5.3.0",
     "@fontsource-variable/commissioner": "5.3.0",
     "@fontsource-variable/geologica": "5.3.0",
-    "@fontsource-variable/handjet": "5.3.1",
     "@fontsource-variable/martian-mono": "5.3.0",
     "@fontsource-variable/playfair-display": "5.3.0",
     "@fontsource-variable/science-gothic": "5.3.0",
@@ -39,11 +40,12 @@
     "@fontsource/arsenal": "5.3.0",
     "@fontsource/dela-gothic-one": "5.3.0",
     "@fontsource/rubik-dirt": "5.3.0",
-    "@noble/secp256k1": "3.2.0",
     "@playwright/test": "1.65.0",
+    "@types/ws": "8.18.2",
     "typescript": "5.9.3",
     "vite": "7.3.8",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "ws": "8.23.1"
   },
   "repository": {
     "type": "git",

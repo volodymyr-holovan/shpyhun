@@ -1,15 +1,18 @@
 /**
  * One device in an online room (docs/concepts/07-online.md §5–§7), as a deterministic state machine.
- * No I/O, no clock, no randomness: the caller passes `now` (this device's clock) and delivers
- * messages; every method returns the messages to publish. The same class plays the host and the
+ * No I/O, no clock, no randomness: the caller passes `now` and delivers messages; every method
+ * returns the messages to publish. `now` must be MONOTONIC milliseconds (for example a wall-clock
+ * base fixed at start plus `performance.now()`): a clock that jumps would look like a long silence. The same class plays the host and the
  * player role and switches between them on takeover, handover and fencing.
  *
  * Guarantees (tested in tests/unit/net-*.test.ts with the simulator in ./sim.ts):
  * - every intent is applied at most once, and none is lost: a device keeps its intents until an ack
  *   is durable (every online member reported a revision that contains it) and re-sends them when a
  *   newer host shows a lower ack;
- * - one host per epoch is accepted; a host that sees a higher epoch demotes itself at once;
- * - short host silences never move the host (PreVote stickiness, vetoes, a 90 s threshold);
+ * - one host per epoch is accepted; a host demotes itself on a verified snapshot of a higher epoch;
+ * - host outages up to about 65 s never move the host (members count silence from the last
+ *   heartbeat they heard: 90 s threshold − one 15 s beat − the 5 s listen; plus PreVote vetoes);
+ * - a restarted host resumes at epoch + 1 from its write-ahead copy (`onPersist`);
  * - admin rights follow a signed chain that no host can forge.
  */
 import { actingAdmin, chainExtends, chainHead, genesis, isAdmin, transferEntry, verifyChain } from './admin';
@@ -22,13 +25,25 @@ export interface NodeConfig<G> {
   signer: Signer;
   verifier: Verifier;
   timing?: Partial<Timing>;
+  /**
+   * Write-ahead persistence: called with the state to save BEFORE a snapshot or an intent leaves
+   * the device, and after adopting a snapshot. Store it synchronously (or at least before sending).
+   */
+  onPersist?: (p: Persisted<G>) => void;
 }
 
-/** What survives an app restart (`net:session`): the room, the outbox and the next seq. */
+/** What survives an app restart (`net:session`). */
 export interface Persisted<G> {
   room: RoomState<G> | null;
   nextSeq: number;
   pending: Intent[];
+  /** The last view and when it arrived (local clock): succession and presence after a restart. */
+  view: View | null;
+  /** This device was admitted to the room at some point. */
+  admitted: boolean;
+  viewAt: number;
+  offset: number | null;
+  offsetSamples: number[];
 }
 
 interface Claim {
@@ -44,6 +59,7 @@ const MAX_ACK_HISTORY = 64;
 const MAX_PENDING = 500;
 /** Ages are capped so views serialise to JSON. */
 const NEVER = 1e9;
+const MAX_NOTICES = 50;
 
 /** Is claim a better than claim b (same epoch)? Higher rev, then lower rank, then lower pid. */
 function better(a: Claim, b: Claim): boolean {
@@ -58,15 +74,23 @@ export class RoomNode<G> {
   private readonly rules: GameRules<G>;
   private readonly signer: Signer;
   private readonly verifier: Verifier;
+  private readonly onPersist: ((p: Persisted<G>) => void) | undefined;
 
   room: RoomState<G> | null = null;
+  /** The freshest view (snapshots and heartbeats): presence and succession. */
   view: View | null = null;
+  /** The view of the last accepted snapshot: what the acting admin is computed from, the same on every device. */
+  snapView: View | null = null;
+  /** Admitted once: a later state that lost us (a takeover from an older copy) re-admits us on hello. */
+  admitted = false;
   isHost = false;
   /** Room time = local clock + offset (the creator's clock, carried on across hosts). */
   offset: number | null = null;
   private offsetSamples: number[] = [];
 
   private hostHeardAt: number;
+  /** The (epoch, rev) each member reported in its heartbeats: the freshest state claims first. */
+  private peerState: Record<Pid, [number, number]> = {};
   /** The freshest host contact reported by other members in watch mode (this epoch). */
   private peerHostAt = -Infinity;
   /** Last time each other device was heard (local clock). */
@@ -116,6 +140,7 @@ export class RoomNode<G> {
     this.rules = cfg.rules;
     this.signer = cfg.signer;
     this.verifier = cfg.verifier;
+    this.onPersist = cfg.onPersist;
     this.t = { ...NET_TIMING, ...cfg.timing };
     this.hostHeardAt = now;
     this.lastRecvAt = now;
@@ -124,7 +149,14 @@ export class RoomNode<G> {
       this.pending = restore.pending.slice();
       const ack = restore.room?.acks[this.me] ?? 0;
       this.nextSeq = Math.max(restore.nextSeq, ack + 1);
-      // A restarted device listens first; a restarted host resumes only if no newer epoch appeared.
+      this.view = restore.view;
+      this.snapView = restore.view;
+      this.admitted = restore.admitted;
+      this.succAt = restore.viewAt;
+      this.offset = restore.offset;
+      this.offsetSamples = restore.offsetSamples.slice(-5);
+      if (restore.view) for (const [p, age] of Object.entries(restore.view.ages)) if (p !== this.me) this.heard[p] = restore.viewAt - age;
+      // A restarted device listens first; a restarted host then resumes at epoch + 1.
       this.listenUntil = now + this.t.listen;
       this.restoredHost = restore.room?.host === this.me;
     }
@@ -165,7 +197,25 @@ export class RoomNode<G> {
   }
 
   persist(): Persisted<G> {
-    return { room: this.room, nextSeq: this.nextSeq, pending: this.pending.slice() };
+    return {
+      room: this.room,
+      nextSeq: this.nextSeq,
+      pending: this.pending.slice(),
+      view: this.view,
+      admitted: this.admitted,
+      viewAt: this.succAt,
+      offset: this.offset,
+      offsetSamples: this.offsetSamples.slice(),
+    };
+  }
+
+  private save(): void {
+    this.onPersist?.(this.persist());
+  }
+
+  private notice(n: Notice): void {
+    this.notices.push(n);
+    if (this.notices.length > MAX_NOTICES) this.notices.shift();
   }
 
   private listening(now: number): boolean {
@@ -178,6 +228,7 @@ export class RoomNode<G> {
   act(kind: string, data: unknown, now: number): Out<G>[] {
     const intent: Intent = { pid: this.me, seq: this.nextSeq++, kind, data };
     this.pending.push(intent);
+    this.save();
     return this.tick(now);
   }
 
@@ -222,7 +273,7 @@ export class RoomNode<G> {
       if (this.isHost) this.markDirty(now);
       else this.announce = true;
     }
-    if (msg.from !== this.me) this.heard[msg.from] = now;
+    if (msg.from !== this.me && (!this.room || this.room.members.includes(msg.from))) this.heard[msg.from] = now;
     const out: Out<G>[] = [];
     switch (msg.t) {
       case 'snap':
@@ -233,6 +284,7 @@ export class RoomNode<G> {
         break;
       case 'phb':
         if (this.isHost && this.room && msg.ep === this.room.epoch) this.memberRev[msg.from] = msg.rev;
+        this.peerState[msg.from] = [msg.ep, msg.rev];
         // A member who heard the host more recently than we did keeps us from claiming.
         if (!this.isHost && this.room && msg.ep === this.room.epoch && msg.seen >= 0) {
           this.peerHostAt = Math.max(this.peerHostAt, now - Math.min(msg.seen, NEVER));
@@ -286,16 +338,14 @@ export class RoomNode<G> {
     const out: Out<G>[] = [];
     if (this.restoredHost) {
       this.restoredHost = false;
-      if (this.room?.host === this.me) {
-        this.isHost = true;
-        if (this.offset === null) this.offset = 0;
-        this.markDirty(now);
-      }
+      // Nobody took over while we were gone: continue as host, but at a new epoch, so members accept
+      // our (possibly older) state and re-send whatever it does not ack.
+      if (this.room?.host === this.me && this.joined) this.becomeHost(this.room.epoch + 1, now, false);
     }
     if (!this.joined) {
       if (now - this.lastHelloAt >= this.t.helloEvery) {
         this.lastHelloAt = now;
-        out.push({ topic: 'inbox', fanout: 'all', msg: { t: 'hello', from: this.me, ep: this.room?.epoch ?? -1, rev: this.room?.rev ?? -1 } });
+        out.push({ topic: 'inbox', fanout: 'all', msg: { t: 'hello', from: this.me, ep: this.room?.epoch ?? -1, rev: this.room?.rev ?? -1, known: this.admitted } });
       }
       return out;
     }
@@ -322,8 +372,10 @@ export class RoomNode<G> {
     const others = room.members.filter((p) => p !== this.me && !room.kicked.includes(p));
     const online = others.filter((p) => ages[p]! < this.t.online);
     const succ = [...online.filter((p) => p === head), ...online.filter((p) => p !== head)];
-    // Durable = every member (online or not) reported a revision at least this high, so any future
-    // host starts from a state that contains the ack.
+    // Durable = every member reported a revision at least this high, so any future host starts from
+    // a state that contains the ack. Members who seem to have left count too: one may come back and
+    // be elected with its old state (the chaos test found exactly that). Memory stays bounded by
+    // MAX_PENDING instead.
     let stable = room.rev;
     for (const p of others) stable = Math.min(stable, this.memberRev[p] ?? -1);
     return { succ, ages, stable };
@@ -332,9 +384,12 @@ export class RoomNode<G> {
   private snapOut(now: number): Out<G> {
     const room = this.room!;
     this.view = this.computeView(now);
+    this.snapView = this.view;
+    this.succAt = now;
     this.lastSnapAt = now;
     this.dirtyAt = null;
     this.recordAck(room.epoch, room.host, room.rev, room.acks[this.me] ?? 0);
+    this.save();
     return {
       topic: 'room',
       fanout: 'all',
@@ -367,6 +422,7 @@ export class RoomNode<G> {
     else if (now - Math.max(this.lastSnapAt, this.lastHbAt) >= this.t.hostHb) {
       this.lastHbAt = now;
       this.view = this.computeView(now);
+      this.succAt = now;
       out.push({ topic: 'room', fanout: 'one', msg: { t: 'hb', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), view: this.view } });
     }
     this.prune();
@@ -391,7 +447,8 @@ export class RoomNode<G> {
       return;
     }
     if (i.seq !== ack + 1) return;
-    const view = this.view ?? this.computeView(now);
+    // Admin rights from the last published snapshot's view: what every member can recompute.
+    const view = this.snapView ?? this.computeView(now);
     let next: RoomState<G> = room;
     if (i.kind.startsWith('room:')) next = this.applyRoom(room, i, view);
     else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t) }) };
@@ -407,7 +464,7 @@ export class RoomNode<G> {
         // Only the chain head itself, with an entry it signed.
         if (chainHead(room.admin) !== i.pid) return room;
         const e = d.entry as { n: number; to: Pid; sig: string } | undefined;
-        if (!e || e.n !== room.admin.length || !room.members.includes(e.to)) return room;
+        if (!e || e.n !== room.admin.length || !room.members.includes(e.to) || room.kicked.includes(e.to)) return room;
         const chain = [...room.admin, { n: e.n, to: e.to, sig: e.sig }];
         return verifyChain(chain, room.roomId, room.creator, this.verifier) ? { ...room, admin: chain } : room;
       }
@@ -433,7 +490,9 @@ export class RoomNode<G> {
     const room = this.room;
     if (room.kicked.includes(msg.from)) return;
     if (!room.members.includes(msg.from)) {
-      if (!room.open) return;
+      // Closed rooms re-admit only devices that were admitted before (the session proves it by the
+      // room key); `seq` acks start at 0 again and the device re-sends what this state lacks.
+      if (!room.open && !msg.known) return;
       this.room = { ...room, members: [...room.members, msg.from], acks: { ...room.acks, [msg.from]: 0 }, rev: room.rev + 1 };
       this.markDirty(now);
       return;
@@ -473,15 +532,27 @@ export class RoomNode<G> {
     }
     if (groupSilence < this.t.takeover || now < this.claimBlockedUntil) return;
     if (this.seenClaim && this.seenClaim.ep > room.epoch) return;
-    const succ = this.view?.succ ?? [];
+    const succ = this.view?.succ.length ? this.view.succ : this.fallbackSucc();
     if (!succ.includes(this.me)) return;
     const alive = (p: Pid) => p === this.me || now - (this.heard[p] ?? -Infinity) < this.t.healthy;
     const healthy = Object.entries(this.heard).some(([p, at]) => p !== this.me && p !== room.host && now - at < this.t.healthy);
     if (!healthy) return;
-    const rank = succ.filter(alive).indexOf(this.me);
+    // Fresher state first (a takeover from an older copy loses less), then succession order.
+    const state = (p: Pid): [number, number] => (p === this.me ? [room.epoch, room.rev] : this.peerState[p] ?? [-1, -1]);
+    const order = succ.filter(alive).map((p, i) => ({ p, i, s: state(p) }));
+    order.sort((a, b) => b.s[0] - a.s[0] || b.s[1] - a.s[1] || a.i - b.i);
+    const rank = order.findIndex((x) => x.p === this.me);
     if (groupSilence < this.t.takeover + rank * this.t.stagger) return;
     this.claim = { from: this.me, ep: room.epoch + 1, rev: room.rev, rank, at: now };
     out.push({ topic: 'room', fanout: 'all', msg: { t: 'claim', from: this.me, ep: this.claim.ep, rev: room.rev, rank } });
+  }
+
+  /** Succession without a view (never received one): admin first, then join order, without the host. */
+  private fallbackSucc(): Pid[] {
+    const room = this.room!;
+    const head = chainHead(room.admin);
+    const m = room.members.filter((p) => p !== room.host && !room.kicked.includes(p));
+    return [...m.filter((p) => p === head), ...m.filter((p) => p !== head)];
   }
 
   private becomeHost(ep: number, now: number, takeover: boolean): void {
@@ -489,13 +560,23 @@ export class RoomNode<G> {
     const old = room.host;
     this.room = { ...room, epoch: ep, rev: room.rev + 1, host: this.me, lostHost: takeover ? old : room.lostHost };
     this.isHost = true;
+    // A new host has not heard most members directly (their heartbeats went to the old host's
+    // inbox): start from the last view, and assume members it knows nothing about are online until
+    // one heartbeat period has passed.
+    for (const p of room.members) {
+      if (p === this.me) continue;
+      const fromView = this.view?.ages[p] !== undefined ? this.succAt - this.view.ages[p]! : now;
+      if (p === old && takeover) this.heard[p] = Math.min(this.heard[p] ?? fromView, fromView);
+      else this.heard[p] = Math.max(this.heard[p] ?? -Infinity, fromView);
+    }
     this.memberRev = {};
     this.ackHist = [];
     this.seenClaim = null;
     this.handover = null;
     this.lastHbAt = now;
+    // Room time is the creator's clock; any member that got a snapshot has samples of it.
     if (this.offset === null) this.offset = 0;
-    this.notices.push({ kind: 'became-host' });
+    this.notice({ kind: 'became-host' });
     this.markDirty(now);
   }
 
@@ -553,8 +634,12 @@ export class RoomNode<G> {
       return;
     }
     if (s.roomId !== this.room.roomId || s.creator !== this.room.creator) return;
-    if (!chainExtends(this.room.admin, s.admin) || !verifyChain(s.admin, s.roomId, s.creator, this.verifier)) return;
+    if (!verifyChain(s.admin, s.roomId, s.creator, this.verifier)) return;
     const f = this.fence(msg.from, msg.ep);
+    // Within one epoch the host may only add to the chain. Across epochs the newer state wins even
+    // with a shorter (or forked) chain: a transfer made on the losing side of a partition is still
+    // a pending intent of its admin and is applied again by the new host.
+    if (f === 'same' && !chainExtends(this.room.admin, s.admin)) return;
     if (f === 'reject') {
       // A stale host: tell it there is a newer epoch.
       if (this.isHost && msg.ep < this.room.epoch && !this.listening(now)) out.push(this.snapOut(now));
@@ -564,6 +649,7 @@ export class RoomNode<G> {
       this.hostHeardAt = now;
       this.sampleOffset(msg.hostNow, now);
       this.view = msg.view;
+      this.snapView = msg.view;
       this.succAt = now;
       if (msg.rev <= this.room.rev) {
         this.prune();
@@ -581,10 +667,11 @@ export class RoomNode<G> {
       this.isHost = false;
       this.handover = null;
       this.announce = true;
-      this.notices.push({ kind: 'demoted', host: msg.from });
-    } else if (prevHost !== undefined && prevHost !== msg.from) this.notices.push({ kind: 'host-changed', host: msg.from });
+      this.notice({ kind: 'demoted', host: msg.from });
+    } else if (prevHost !== undefined && prevHost !== msg.from) this.notice({ kind: 'host-changed', host: msg.from });
     this.room = msg.state;
     this.view = msg.view;
+    this.snapView = msg.view;
     this.succAt = now;
     this.hostHeardAt = now;
     this.sampleOffset(msg.hostNow, now);
@@ -598,9 +685,11 @@ export class RoomNode<G> {
     }
     this.recordAck(msg.ep, msg.from, msg.rev, msg.state.acks[this.me] ?? 0);
     this.nextSeq = Math.max(this.nextSeq, (msg.state.acks[this.me] ?? 0) + 1);
-    if (!wasJoined && this.joined) this.notices.push({ kind: 'joined' });
-    if (this.room.kicked.includes(this.me)) this.notices.push({ kind: 'kicked' });
+    if (!wasJoined && this.joined) this.notice({ kind: 'joined' });
+    if (this.joined) this.admitted = true;
+    if (this.room.kicked.includes(this.me)) this.notice({ kind: 'kicked' });
     this.prune();
+    this.save();
   }
 
   private onHb(msg: Extract<Msg<G>, { t: 'hb' }>, now: number, out: Out<G>[]): void {
@@ -611,15 +700,9 @@ export class RoomNode<G> {
       return;
     }
     if (f === 'newer') {
-      // Fencing: a host that hears a newer epoch stops at once and waits for the snapshot.
-      this.hostHeardAt = now;
+      // A heartbeat proves nothing (no state, no chain): ask for the snapshot, which is verified
+      // before anyone (a host included) follows it.
       this.claim = null;
-      if (this.isHost) {
-        this.isHost = false;
-        this.handover = null;
-        this.announce = true;
-        this.notices.push({ kind: 'demoted', host: msg.from });
-      }
       this.needOut(now, out);
       return;
     }
@@ -666,10 +749,11 @@ export class RoomNode<G> {
     for (const h of this.ackHist) if (h.ep === epoch && h.host === host && h.rev <= stable) durable = Math.max(durable, h.ack);
     if (durable > 0) this.pending = this.pending.filter((i) => i.seq > durable);
     if (this.pending.length > MAX_PENDING) {
+      // Acked ones go first; beyond that the oldest unacked (a device that never reaches a host).
       const ack = this.room.acks[this.me] ?? 0;
-      const drop = this.pending.length - MAX_PENDING;
-      let dropped = 0;
-      this.pending = this.pending.filter((i) => !(i.seq <= ack && dropped++ < drop));
+      let drop = this.pending.length - MAX_PENDING;
+      this.pending = this.pending.filter((i) => !(i.seq <= ack && drop-- > 0));
+      if (this.pending.length > MAX_PENDING) this.pending = this.pending.slice(-MAX_PENDING);
     }
   }
 
@@ -694,6 +778,6 @@ export class RoomNode<G> {
 
   /** For tests and the UI: the acting admin as this device computes it. */
   actingAdmin(): Pid | null {
-    return this.room ? actingAdmin(this.room, this.view, this.t) : null;
+    return this.room ? actingAdmin(this.room, this.snapView, this.t) : null;
   }
 }

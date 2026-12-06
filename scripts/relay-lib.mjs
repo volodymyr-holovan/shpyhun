@@ -107,6 +107,7 @@ export class RelayConn {
         ws = new WebSocket(this.url);
       } catch (e) {
         finish(false, String(e?.message ?? e));
+        if (this.wantOpen && this.autoReconnect) setTimeout(() => { if (this.wantOpen) void this.connect(); }, 1000 + Math.random() * 2000);
         return;
       }
       this.ws = ws;

@@ -1,0 +1,143 @@
+/**
+ * Cryptography for online play (docs/concepts/07-online.md §3–§4, §6.2):
+ * - the 12-digit code → PBKDF2 (WebCrypto) → HKDF → room id, join topic, join key;
+ * - the random 256-bit room key → HKDF → room and inbox topics, the envelope key;
+ * - AES-256-GCM envelopes (WebCrypto) with the topic and sender key as associated data;
+ * - the room key wrapped for one player with secp256k1 ECDH → HKDF → AES-GCM (NIP-44 style).
+ * SHA-256, HMAC and HKDF are synchronous (@noble/hashes) because signing must be synchronous.
+ */
+import { sha256 } from '@noble/hashes/sha2.js';
+import { hmac } from '@noble/hashes/hmac.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import * as secp from '@noble/secp256k1';
+
+secp.hashes.sha256 = sha256;
+secp.hashes.hmacSha256 = (key, msg) => hmac(sha256, key, msg);
+
+export { sha256, hmac, secp };
+
+/** PBKDF2 cost for the join code (§4.1): it only slows scanning relays for join topics. */
+export const JOIN_ITERATIONS = 100_000;
+const JOIN_SALT = 'shpyhun/join/v1';
+
+const enc = new TextEncoder();
+
+/** A copy backed by a plain ArrayBuffer (what WebCrypto's types accept). */
+export function bytes(x: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(x.length);
+  out.set(x);
+  return out;
+}
+
+export const utf8 = (s: string): Uint8Array<ArrayBuffer> => bytes(enc.encode(s));
+
+export function toHex(b: Uint8Array): string {
+  let s = '';
+  for (const x of b) s += x.toString(16).padStart(2, '0');
+  return s;
+}
+
+export function fromHex(h: string): Uint8Array<ArrayBuffer> {
+  if (h.length % 2 !== 0 || !/^[0-9a-f]*$/.test(h)) throw new Error('bad hex');
+  const out = new Uint8Array(h.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(h.slice(2 * i, 2 * i + 2), 16);
+  return out;
+}
+
+export function toB64(b: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+export function fromB64(s: string): Uint8Array<ArrayBuffer> | null {
+  try {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function randomBytes(n: number): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(n);
+  crypto.getRandomValues(out);
+  return out;
+}
+
+/** HKDF-SHA256 with a text label. */
+export function derive(ikm: Uint8Array, label: string, length = 32): Uint8Array<ArrayBuffer> {
+  return bytes(hkdf(sha256, ikm, undefined, enc.encode(`shpyhun/${label}`), length));
+}
+
+export interface JoinKeys {
+  /** Fixed for the room's life; binds the admin chain and per-room identities. */
+  roomId: string;
+  topicJoin: string;
+  kJoin: Uint8Array<ArrayBuffer>;
+}
+
+/** The code (12 digits, normalised) → what finds the room and protects `hello`/`welcome`. */
+export async function joinKeys(code: string, iterations = JOIN_ITERATIONS): Promise<JoinKeys> {
+  const base = await crypto.subtle.importKey('raw', utf8(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf8(JOIN_SALT), iterations }, base, 256);
+  const s = new Uint8Array(bits);
+  return { roomId: toHex(derive(s, 'room-id', 16)), topicJoin: toHex(derive(s, 'topic-join', 16)), kJoin: derive(s, 'k-join') };
+}
+
+export interface RoomKeys {
+  /** Key generation: increases on every kick (rekey). */
+  kg: number;
+  key: Uint8Array<ArrayBuffer>;
+  topicRoom: string;
+  topicInbox: string;
+  kEnc: Uint8Array<ArrayBuffer>;
+}
+
+export function roomKeys(key: Uint8Array, kg: number): RoomKeys {
+  return {
+    kg,
+    key: bytes(key),
+    topicRoom: toHex(derive(key, `topic-room/${kg}`, 16)),
+    topicInbox: toHex(derive(key, `topic-inbox/${kg}`, 16)),
+    kEnc: derive(key, `k-enc/${kg}`),
+  };
+}
+
+async function aesKey(raw: Uint8Array<ArrayBuffer>, use: KeyUsage): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
+}
+
+/** AES-256-GCM: iv(12) ‖ ciphertext+tag. */
+export async function seal(key: Uint8Array<ArrayBuffer>, plain: Uint8Array<ArrayBuffer>, aad: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  const iv = randomBytes(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, await aesKey(key, 'encrypt'), plain));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv);
+  out.set(ct, 12);
+  return out;
+}
+
+/** Null when the data was tampered with, the key is wrong or the associated data differs. */
+export async function open(key: Uint8Array<ArrayBuffer>, data: Uint8Array, aad: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (data.length < 12 + 16) return null;
+  try {
+    const iv = bytes(data.subarray(0, 12));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aad }, await aesKey(key, 'decrypt'), bytes(data.subarray(12)));
+    return new Uint8Array(pt);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The key that wraps the room key for one player: ECDH between my secret key and the peer's
+ * x-only public key (even y, as in NIP-04/44), HKDF with the room and both parties.
+ */
+export function wrapKey(mySecret: Uint8Array, peerPid: string, roomId: string, a: string, b: string): Uint8Array<ArrayBuffer> {
+  const shared = secp.getSharedSecret(mySecret, fromHex(`02${peerPid}`), true).subarray(1, 33);
+  const [x, y] = a < b ? [a, b] : [b, a];
+  return derive(shared, `welcome/${roomId}/${x}/${y}`);
+}

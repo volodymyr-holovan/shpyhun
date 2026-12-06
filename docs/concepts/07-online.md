@@ -81,7 +81,16 @@ A WebRTC **direct lane** remains possible later under the same `Transport` inter
 
 **Choosing the room's relays**
 
-- The app ships a curated list of about 8 relays (`src/core/net/relays.ts`).
+- The app ships the 9 relays that passed the stage-0 probe and spike (`src/core/net/relays.ts`, `docs/research/relay-spike.md`), best p95 first:
+  1. `wss://relay.nostr.com`
+  2. `wss://nostr.sathoarder.com`
+  3. `wss://soloco.nl`
+  4. `wss://relay.ditto.pub`
+  5. `wss://bucket.coracle.social`
+  6. `wss://relay.fundstr.me`
+  7. `wss://relay.angor.io`
+  8. `wss://nostr.liberty.fans`
+  9. `wss://nostr.data.haus`
 - A room uses the **top 3 by rendezvous hashing** (rank = `SHA-256(roomTopic ‖ url)`) among relays this device can reach. Every device computes the same ranking, so two app versions with slightly different lists still overlap.
 - The host's heartbeat names its relays, and members adopt that set.
 
@@ -98,7 +107,7 @@ A WebRTC **direct lane** remains possible later under the same `Transport` inter
 
 It runs before every release and weekly in CI. It **fails the job and reports**; it never commits list changes. A human edits the list. For each relay it checks:
 
-1. **NIP-11 limits** ([NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md)): it reads the `limitation` object and rejects relays with `auth_required`, `payment_required`, `restricted_writes` or `min_pow_difficulty > 0`, or with `max_message_length` / `max_content_length` below our maximum event. Our largest event is a 32 KB plaintext, which is ≈ 43 KB after base64 and JSON.
+1. **NIP-11 limits** ([NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md)): it reads the `limitation` object and rejects relays with `auth_required`, `payment_required`, `restricted_writes` or `min_pow_difficulty > 0`, or with `max_message_length` / `max_content_length` below our maximum event. The protocol caps a whole event at **30 KB** (relay.primal.net rejects ephemeral events over 32,768 bytes); the probe still sends 44 KB to keep headroom visible.
 2. **Forwarding.** It publishes our kind (§6.2) at the maximum size on one socket and receives it on another.
 3. **Sustained load from one IP.** For 10 minutes it writes about 100 events/min over 3+ sockets and checks that every one is forwarded, with no `rate-limited` replies.
 4. **Latency** p50 and p95, and a 10-minute idle hold.
@@ -218,7 +227,8 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 ### 5.3 Acting admin
 
 - **When.** The admin has not been heard for ≥ 120 s according to the host's presence table.
-- **Who.** A pure function of replicated state: the first online `pid` in `succ` (§7.2). The host cannot name someone else.
+- **Who.** The first `pid` in the host's `succ` (§7.2): online members, admin first, then join order; the host itself is not in it. A member whose age is missing counts as unknown, not away.
+- **Honest limit.** Presence comes from the host's view. A dishonest host could report the admin as away and so pick who acts; it still cannot extend the signed chain. The friendly trust model accepts this.
 - **Limits.** An acting admin cannot append to the chain (cannot transfer admin rights).
 - **Ends** as soon as the admin is heard again.
 
@@ -237,7 +247,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 
 - **One authoritative state** `RoomState = { room, game }`, versioned by `(epoch, rev)`.
 - **The host publishes the full state** (`snap`) after each change (coalesced over 150 ms). It never sends diffs.
-  - Typically ≤ 8 KB; hard cap 32 KB of plaintext.
+  - Typically ≤ 8 KB; hard cap **21 KB of plaintext**, so the sealed, base64-encoded, signed event stays under **30 KB**.
   - Any later snapshot replaces every earlier one.
 - **The full secret state goes to every member** (owner's rule 4), so any member can take over. The UI renders only the viewer's own secrets, and other players' roles never enter the DOM.
 - **Intents** (`ready`, `vote`, `pick`, `deal`, `kick`, …):
@@ -249,9 +259,10 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
   - `acks` is replicated, so a new host inherits it.
   - Out-of-phase intents are acked and change nothing.
 - **Durability across host changes.**
-  - A device **keeps every intent until a snapshot at the highest epoch it knows acks it**. An ack from an older epoch does not release it.
+  - A device **keeps every intent until its ack is durable**: the ack is in a snapshot of the current host at a revision that **every member** (online or not, kicked ones excepted) has reported in its heartbeats (`view.stable`). Only then can no future host start from a state without it. A member that seems to have left still counts, because it may come back and be elected with its old state; memory is bounded instead (500 intents, acked ones dropped first).
   - If a newer-epoch snapshot shows `acks[pid]` lower than the old one did (the new host started from an older state), the device re-sends the intents above it, in order.
   - `seq` and the unconfirmed intents are persisted in `net:session`. After a restart, the next `seq` is `max(local, snap.acks[pid]) + 1`.
+  - **Write-ahead:** the state is persisted before each snapshot or intent leaves the device (`onPersist`). A restarted host continues at **epoch + 1** from that copy, so members accept it even if its revision is behind what they saw.
 - **The host's own intents** go through the same queue.
   - They are confirmed only when some **member's** heartbeat reports `rev ≥ n`, where `n` is the snapshot that applied them.
   - A relay's `OK true` proves nothing for an ephemeral event: it may have been forwarded to nobody.
@@ -265,7 +276,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 - **`created_at`:** the local clock plus the room-time offset once known (§6.3). strfry rejects ephemeral events more than 60 s old.
 - **Subscriptions:** `{kinds:[K], "#x":[topics]}` **without `since`**. Ephemeral events are not stored, so there is nothing old to filter, and a `since` would drop live events from phones whose clocks are behind.
 - **Clock errors:** an `OK false` whose reason mentions `created_at` (too old or too new) shows «Перевір час на телефоні» once, and the device retries with the corrected offset.
-- **Body:** JSON, ≤ 32 KB after decryption. It is parsed defensively: unknown fields dropped, sizes capped, invalid bodies discarded.
+- **Body:** JSON, ≤ 21 KB after decryption (whole event ≤ 30 KB). It is parsed defensively: unknown fields dropped, sizes capped, invalid bodies discarded.
 
 ```
 { p: 1, t: <type>, from: <pid>, ep: <epoch>, … }
@@ -275,7 +286,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 |---|---|---|---|
 | `hello` | anyone → join | name, app version, `p`, last `(ep, rev)` | join, resume, reconnect, missing key |
 | `welcome` | host → join | ECDH-encrypted `K`, `kg` for one `pid` | admission, rekey, re-admission |
-| `phb` | player → inbox (+ room in watch mode), **one relay in rotation** | `(ep, rev)`, foreground flag | §7.1 |
+| `phb` | player → inbox (+ room in watch mode), **one relay in rotation**; all relays when reporting in | `(ep, rev)`, foreground flag, `seen` (ms since it last heard the host) | §7.1; at once after a gap, a resume or a demotion |
 | `intent` | player → inbox, all relays | `seq`, kind, data, signature | on action; resend 3/5/10 s |
 | `need` | player → inbox | own `(ep, rev)` | a heartbeat shows a newer `rev`; after resume |
 | `snap` | host → room, all relays | `ep, rev, hostNow, relays, state` | after changes; on `need` (≤ 1 per 2 s); every 60 s |
@@ -307,7 +318,8 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 | «Офлайн» | host 50 s; player 80 s | Rides out app switches and short tunnels. |
 | Own chip «Немає зв’язку» | after 15 s with no event from any relay | Reconnects are silent before that. |
 | Watch mode | host silent 35 s | Players start room-topic heartbeats so candidates can see who is alive. Screen: «Чекаємо на хоста…». |
-| Host takeover | **90 s** silent + 10 s × rank | Survives an iPhone host reading Discord for a minute, a metro stop or a Wi-Fi switch. A real loss costs about 1.5–2 min. |
+| Host takeover | **90 s** silent + 10 s × rank | Silence counts from the last heartbeat a member heard, so the **safe outage bound is about 65 s** (90 s − one 15 s beat − the 5 s listen − slack); tested at 62 s. That covers an iPhone host reading Discord for a minute, a metro stop or a Wi-Fi switch. A real loss costs about 1.5–2 min. |
+| Snapshot request | host silent 30 s (two missed beats), before watch mode, every 10 s | One lost heartbeat must not add up to a takeover: `need` goes to all relays. |
 | Claim window | 5 s | Time for vetoes and better claims. |
 | Early takeover by the admin | host silent ≥ 50 s | A non-host admin sees «Хост не на зв’язку · Призначити новий». Same claim rules, rank 0. |
 | Acting admin | admin silent ≥ 120 s (at once if the admin was the lost host) | §5.3–5.4. |
@@ -338,7 +350,7 @@ That is below the probe's 100/min requirement. Relays with stricter limits (such
 
 This borrows Raft terms and PreVote/leader stickiness ([raft.github.io](https://raft.github.io/)) and fencing tokens ([Kleppmann](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)). There is no majority quorum, because most phones may be offline and the trust model is friendly.
 
-1. **Watch mode.** After 35 s of host silence, members send room-topic heartbeats every 8 s.
+1. **Watch mode.** After 35 s of host silence, members send room-topic heartbeats every 8 s. Each carries `seen`, how long ago the sender last heard the host; a candidate counts silence from the **freshest** contact any member reports, so one device's lost heartbeats never trigger a takeover.
 2. **Eligibility.** A device may claim only if:
    - it is in the last `succ`;
    - it is **healthy**: it heard **another member** (not its own echo) within the last 20 s, which is more than two watch-mode intervals. A phone in a tunnel never elects itself.
@@ -352,7 +364,9 @@ This borrows Raft terms and PreVote/leader stickiness ([raft.github.io](https://
 6. **Conflicting claims at the same epoch.** Highest `rev` wins, then the lowest rank, then the lowest `pid`. The loser yields.
 7. **Epoch fencing.**
    - Devices accept snapshots and heartbeats only from the host of the highest known `ep`.
-   - A device that thinks it is host and sees a higher `ep` **demotes itself at once**. It shows «Тепер гру тримає Іра» and re-sends its unconfirmed intents (§6.1).
+   - A device that thinks it is host demotes itself on a **verified snapshot** of a higher `ep` (a heartbeat alone carries no state or chain, so it only triggers a `need`). It shows «Тепер гру тримає Іра», reports in on all relays and re-sends its unconfirmed intents (§6.1).
+   - Within one epoch a snapshot may only extend the admin chain. Across epochs the newer state wins even with a shorter or forked chain; a transfer made on the losing side of a partition is still a pending intent of its admin and is applied again by the new host.
+   - A live host answers a claim for an epoch it already holds with its snapshot, so a claimant that missed a takeover catches up instead of creating a second host.
    - Intents are not fenced; `acks` make that safe.
 8. **A returning host probes.**
    - A **gap** means no event received from any relay for ≥ 20 s.
@@ -583,7 +597,7 @@ The settings screen and the online entry each need one line about this.
 
   Properties over 10,000 seeds:
   1. At most one accepted host per epoch, and convergence within 20 s after healing.
-  2. No host change for any host outage < 90 s.
+  2. No host change for any host outage up to the safe bound (about 65 s; tested at 62 s).
   3. No takeover while any member hears the host (stickiness).
   4. A claim from a `pid` not in `succ` is ignored.
   5. A takeover after a long outage; the returning host demotes itself and never comes back by itself.
@@ -745,3 +759,23 @@ Run on two Ukrainian operators and with 8+ phones on one home Wi-Fi:
   - Spy history is room state, and the offline history is never written.
   - e2e partitions use the test relay or `routeWebSocket`.
   - Reconnects are silent until 15 s.
+
+## 16. Changes after stage 0 and the logic review (v2 → v2.1)
+
+- **Relays:** the 9 relays that passed the probe and the 60-minute spike are listed in §2.4.
+- **Event size:** whole events ≤ 30 KB, plaintext ≤ 21 KB (relay.primal.net rejects ephemeral events over 32,768 bytes).
+- **Takeover bound:** host outages up to about 65 s are safe, not 90 s, because members count silence from the last heartbeat they heard.
+- **New behaviours found by 10,000-seed simulation:**
+  - a member that missed two host heartbeats asks for a snapshot on all relays;
+  - watch-mode heartbeats carry `seen`, and takeover waits for the group's freshest host contact;
+  - after a gap, a resume or a demotion a device reports in on all relays;
+  - a host answers a stale claim with its snapshot.
+- **Intent retention:** an intent is dropped only when every member reported a revision that contains its ack; memory is bounded at 500.
+- **Logic review fixes:**
+  - write-ahead persistence, and a restarted host resumes at epoch + 1;
+  - the last view and the clock offset are persisted, and a fresh host seeds presence from the last view;
+  - succession falls back to the member list;
+  - newer epochs win over shorter admin chains;
+  - demotion only on a verified snapshot;
+  - acting admin from `succ`;
+  - no transfers to kicked members.

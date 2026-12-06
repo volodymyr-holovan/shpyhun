@@ -1,0 +1,42 @@
+/**
+ * The relays online play uses (docs/research/relay-spike.md) and how a room picks its three:
+ * rendezvous hashing, so every device ranks the same way and a list change moves only one slot.
+ * An owner-run relay can be added at build time (`VITE_NET_EXTRA_RELAYS`, comma separated); it is
+ * always ranked first. The CSP `connect-src` must list every URL here.
+ */
+import { sha256, toHex, utf8 } from './crypto';
+
+/** Passed the 10-minute probe (100 events/min from one IP, 44 KB events, idle hold), best p95 first. */
+export const RELAYS: readonly string[] = [
+  'wss://relay.nostr.com',
+  'wss://nostr.sathoarder.com',
+  'wss://soloco.nl',
+  'wss://relay.ditto.pub',
+  'wss://bucket.coracle.social',
+  'wss://relay.fundstr.me',
+  'wss://relay.angor.io',
+  'wss://nostr.liberty.fans',
+  'wss://nostr.data.haus',
+];
+
+/** Relays per room. */
+export const ROOM_RELAYS = 3;
+
+function extraRelays(): string[] {
+  const env = (import.meta as { env?: Record<string, string | undefined> }).env;
+  const raw = env?.VITE_NET_EXTRA_RELAYS ?? '';
+  return raw.split(',').map((s) => s.trim()).filter((s) => /^wss:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i.test(s));
+}
+
+/** Every relay the app may connect to (for the CSP and the probe). */
+export function allRelays(): string[] {
+  return [...extraRelays(), ...RELAYS];
+}
+
+/** The ranking for a room topic: extra relays first, then by SHA-256(topic ‖ url). */
+export function rankRelays(topic: string, urls: readonly string[] = RELAYS, extra: readonly string[] = extraRelays()): string[] {
+  const score = (u: string) => toHex(sha256(utf8(`${topic}|${u}`)));
+  const ranked = urls.filter((u) => !extra.includes(u)).map((u) => [score(u), u] as const);
+  ranked.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return [...extra, ...ranked.map(([, u]) => u)];
+}

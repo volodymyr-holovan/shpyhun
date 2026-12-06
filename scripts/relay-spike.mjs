@@ -13,7 +13,7 @@
  *   node scripts/relay-spike.mjs --relays=wss://a,wss://b,wss://c [--minutes=60] [--clients=16] [--out=file.json]
  */
 import { writeFileSync } from 'node:fs';
-import { RelayConn, keypair, makeEvent, randB64, randHex, sleep, percentile, isRateLimit } from './relay-lib.mjs';
+import { KIND, RelayConn, keypair, makeEvent, randB64, randHex, sleep, percentile, isRateLimit } from './relay-lib.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, v] = a.replace(/^--/, '').split('=');
@@ -68,8 +68,8 @@ console.log(`connecting ${N} clients × ${RELAYS.length} relays …`);
 await Promise.all(clients.flatMap((cl) => cl.conns.map((k) => k.connect(10_000))));
 for (const cl of clients) {
   for (const k of cl.conns) {
-    k.subscribe('room', { kinds: [25913], '#x': [roomTopic] });
-    if (cl.c === 0) k.subscribe('inbox', { kinds: [25913], '#x': [inboxTopic] });
+    k.subscribe('room', { kinds: [KIND], '#x': [roomTopic] });
+    if (cl.c === 0) k.subscribe('inbox', { kinds: [KIND], '#x': [inboxTopic] });
   }
 }
 await sleep(2000);
@@ -83,10 +83,18 @@ async function send(cl, type, topic, plainBytes, fanout, expected) {
   for (const i of targets) rec.via[i] = new Set();
   records.set(ev.id, rec);
   for (const i of targets) {
+    // Only events that actually left on an open socket count as sent (a closed socket is a disconnect).
+    if (!cl.conns[i].open) {
+      relayStats[i].notSent = (relayStats[i].notSent ?? 0) + 1;
+      rec.via[i]?.clear();
+      delete rec.via[i];
+      continue;
+    }
     relayStats[i].sent++;
     relayStats[i].expected += expected.length;
     void cl.conns[i].publish(ev).then((o) => { if (!o.ok) relayStats[i].okFalse.push(o.msg); });
   }
+  if (Object.keys(rec.via).length === 0) records.delete(ev.id);
 }
 
 const host = clients[0];
@@ -107,12 +115,16 @@ function scheduleSnap() {
 }
 
 const timers = [];
-const every = (ms, fn, jitter = 0) => {
+const loops = [];
+/** A repeating timer: one live handle per loop (no growing list of spent handles). */
+const every = (ms, fn) => {
+  const loop = { handle: null };
   const tick = () => {
     fn();
-    timers.push(setTimeout(tick, ms + Math.random() * jitter));
+    loop.handle = setTimeout(tick, ms);
   };
-  timers.push(setTimeout(tick, Math.random() * ms));
+  loop.handle = setTimeout(tick, Math.random() * ms);
+  loops.push(loop);
 };
 
 // Host heartbeat and periodic snapshot.
@@ -212,6 +224,7 @@ const progress = setInterval(() => {
 
 await sleep(DURATION);
 for (const t of timers) clearTimeout(t);
+for (const l of loops) clearTimeout(l.handle);
 clearInterval(progress);
 await sleep(10_000);
 const s = summary(true);

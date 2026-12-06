@@ -16,7 +16,10 @@ const rules: GameRules<G> = {
 };
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
-const SEEDS = Number(env.NET_SEEDS ?? 12);
+// 100 seeds per property run in about 19 s in CI; the stage-3 acceptance run uses NET_SEEDS=10000 (~30 min).
+const SEEDS = Number(env.NET_SEEDS ?? 100);
+/** NET_SEED_FROM=n replays from seed n (to reproduce a failure). */
+const FROM = Number(env.NET_SEED_FROM ?? 1);
 const S = 1000;
 /** Long seeded runs need more than Vitest's default 5 s. */
 const T = { timeout: 10_000 + SEEDS * 3_000 };
@@ -73,7 +76,7 @@ function expectConverged(sim: Sim<G>, pids: Pid[]): void {
 
 describe('net room: basics', () => {
   it('joins, locks and applies every intent exactly once under loss, duplication and reordering', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const { sim, players, all } = room(5, { seed, loss: 0.2, dup: 0.2, latency: [50, 2000] });
       const ledger = new Ledger();
       for (let k = 0; k < 6; k++) {
@@ -87,7 +90,7 @@ describe('net room: basics', () => {
   });
 
   it('keeps the host through drops shorter than the takeover threshold', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const { sim, all } = room(6, { seed, loss: 0.1, latency: [50, 1500] });
       // Silence seen by members = outage + the time since the last heartbeat they received (15 s, more
       // when one is lost) + the 5 s listen, so outages up to about 65 s never reach the 90 s threshold.
@@ -120,7 +123,7 @@ describe('net room: basics', () => {
 
 describe('net room: takeover', () => {
   it('elects exactly one new host after a long outage; the old host returns as a player', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const { sim, players, all } = room(6, { seed, loss: 0.1, latency: [50, 1000] });
       const ledger = new Ledger();
       for (const p of players) ledger.act(sim, p);
@@ -145,9 +148,10 @@ describe('net room: takeover', () => {
   });
 
   it('at most one host per epoch in runs without partitions', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const { sim, all } = room(6, { seed, loss: 0.15, latency: [50, 2000] });
       const seen = new Map<number, Set<Pid>>();
+      sim.observer = () => watch();
       const watch = () => {
         for (const p of all) {
           const n = sim.node(p);
@@ -162,10 +166,7 @@ describe('net room: takeover', () => {
       let host: Pid = 'h';
       for (let round = 0; round < 3; round++) {
         sim.setOnline(host, false);
-        for (let s = 0; s < 240; s++) {
-          sim.run(S);
-          watch();
-        }
+        sim.run(240 * S);
         host = sim.hosts().find((p) => sim.devices.get(p)!.online)!;
         expect(host, `seed ${seed} round ${round}`).toBeDefined();
       }
@@ -174,7 +175,7 @@ describe('net room: takeover', () => {
   });
 
   it('does not lose intents a partitioned old host acked (C4)', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const { sim, players, all } = room(5, { seed, loss: 0.05 });
       const ledger = new Ledger();
       sim.run(30 * S);
@@ -215,7 +216,7 @@ describe('net room: takeover', () => {
     expectConverged(sim, all);
   });
 
-  it('resumes a restarted player and a restarted host without loss or host change', () => {
+  it('resumes a restarted player, and a restarted host at a new epoch, without loss', () => {
     const { sim, players, all } = room(4, { seed: 11, loss: 0.1 });
     const ledger = new Ledger();
     ledger.act(sim, 'p01');
@@ -229,7 +230,8 @@ describe('net room: takeover', () => {
     for (const p of players) ledger.act(sim, p);
     sim.run(2 * MIN);
     expect(sim.node('h').isHost).toBe(true);
-    for (const p of all) expect(sim.node(p).room!.epoch).toBe(0);
+    // The restarted host continues at epoch + 1 so members accept its write-ahead state.
+    for (const p of all) expect(sim.node(p).room!.epoch).toBe(1);
     expectConverged(sim, all);
     expect(gameLog(sim, 'h')).toEqual(ledger.expected());
   });
@@ -292,12 +294,17 @@ describe('net room: admin', () => {
     sim.run(30 * S);
     sim.setOnline('p02', false);
     sim.run(3 * MIN);
+    // §5.3: the first member of the host's succession (online, join order; not the host).
+    const first = sim.node('h').view!.succ[0]!;
     const acting = all.filter((p) => p !== 'p02').map((p) => sim.node(p).actingAdmin());
-    expect(new Set(acting)).toEqual(new Set(['h']));
-    // The acting admin's admin-only game action counts as admin.
+    expect(new Set(acting)).toEqual(new Set([first]));
+    // The acting admin's admin-only game action counts as admin; the host's does not.
+    sim.act(first, 'g:admin', null);
     sim.act('h', 'g:admin', null);
     sim.run(20 * S);
-    expect(sim.node('p01').room!.game.log).toContain('h#3:A');
+    const log = sim.node('p01').room!.game.log;
+    expect(log.filter((x) => x.startsWith(`${first}#`) && x.endsWith(':A'))).toHaveLength(1);
+    expect(log).toContain('h#3:x');
     sim.setOnline('p02', true);
     sim.run(MIN);
     for (const p of all) expect(sim.node(p).actingAdmin()).toBeNull();
@@ -305,7 +312,7 @@ describe('net room: admin', () => {
   });
 
   it('the creator (host and admin) loses the phone: the new host and an acting admin at once; admin again on return', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const { sim, all } = room(5, { seed, loss: 0.05 });
       sim.setOnline('h', false);
       sim.run(3 * MIN);
@@ -328,7 +335,7 @@ describe('net room: admin', () => {
 
 describe('net room: chaos', () => {
   it('converges after random partitions, outages, suspends and loss; every intent applied once', T, () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = FROM; seed < FROM + SEEDS; seed++) {
       const sim0 = room(6, { seed, loss: 0.2, dup: 0.1, latency: [50, 2000] });
       const { sim, all } = sim0;
       const ledger = new Ledger();
@@ -345,6 +352,11 @@ describe('net room: chaos', () => {
         else if (x < 0.9) sim.partition([all.filter(() => rand() < 0.5)]);
         else if (x < 0.95) sim.heal();
         else if (x < 0.97) sim.restart(p);
+        else {
+          // The current admin hands the rights to someone (a room intent inside the chaos).
+          const head = chainHead(sim.node('h').room!.admin);
+          sim.do(head, (n, now) => n.transferAdmin(p === head ? 'h' : p, now));
+        }
         sim.run(Math.floor(rand() * 60 * S));
       }
       // Heal everything and let it settle.
@@ -356,6 +368,8 @@ describe('net room: chaos', () => {
       sim.run(6 * MIN);
       expectConverged(sim, all);
       expect(gameLog(sim, all[0]!), `seed ${seed}`).toEqual(ledger.expected());
+      const chains = all.map((p) => JSON.stringify(sim.node(p).room!.admin));
+      expect(new Set(chains).size).toBe(1);
     }
   });
 });

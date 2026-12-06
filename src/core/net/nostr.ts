@@ -1,0 +1,191 @@
+/**
+ * A minimal NIP-01 client for one relay (docs/concepts/07-online.md §2.4): subscribe with a filter,
+ * publish events, resubscribe after reconnects. Reconnects are silent, with jittered backoff
+ * (0.5 s → 15 s) and at once on `resume()`. Rate-limit replies pause publishing to this relay
+ * (1 s → 60 s); `created_at` rejections are reported as clock problems.
+ */
+import type { NostrEvent } from './event';
+
+export interface Filter {
+  kinds: number[];
+  '#x': string[];
+}
+
+export interface RelayHandlers {
+  onEvent(e: unknown, url: string): void;
+  /** The relay rejected an event because of its timestamp: this device's clock is probably wrong. */
+  onClockError?(url: string): void;
+  onStatus?(url: string, open: boolean): void;
+}
+
+export type SocketFactory = (url: string) => WebSocket;
+
+const BACKOFF_MIN = 500;
+const BACKOFF_MAX = 15_000;
+const RATE_MIN = 1_000;
+const RATE_MAX = 60_000;
+const QUEUE_MAX = 64;
+/** Linear patterns only (no nested quantifiers). */
+const RATE_RE = /rate-?limit|too many|too fast|slow down/i;
+const CLOCK_RE = /created_at|too old|too new|in the future|in the past|timestamp/i;
+
+export class RelayConn {
+  private ws: WebSocket | null = null;
+  private subs = new Map<string, Filter>();
+  private queue: NostrEvent[] = [];
+  private attempts = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private closed = false;
+  private rateDelay = RATE_MIN;
+  rateLimitedUntil = 0;
+  failures = 0;
+  lastMessageAt = 0;
+
+  constructor(
+    readonly url: string,
+    private readonly h: RelayHandlers,
+    private readonly socket: SocketFactory = (u) => new WebSocket(u),
+    private readonly now: () => number = () => Date.now(),
+  ) {}
+
+  get open(): boolean {
+    return this.ws?.readyState === 1;
+  }
+
+  get rateLimited(): boolean {
+    return this.now() < this.rateLimitedUntil;
+  }
+
+  connect(): void {
+    if (this.closed || this.ws) return;
+    let ws: WebSocket;
+    try {
+      ws = this.socket(this.url);
+    } catch {
+      this.retry();
+      return;
+    }
+    this.ws = ws;
+    let opened = false;
+    ws.onopen = () => {
+      opened = true;
+      this.attempts = 0;
+      this.failures = 0;
+      for (const [id, f] of this.subs) this.send(['REQ', id, f]);
+      const q = this.queue;
+      this.queue = [];
+      for (const e of q) this.publish(e);
+      this.h.onStatus?.(this.url, true);
+    };
+    ws.onmessage = (m) => this.handle(m.data);
+    ws.onerror = () => {
+      /* onclose follows */
+    };
+    ws.onclose = () => {
+      if (this.ws === ws) this.ws = null;
+      if (opened) this.h.onStatus?.(this.url, false);
+      this.failures++;
+      this.retry();
+    };
+  }
+
+  private retry(): void {
+    if (this.closed || this.timer) return;
+    const base = Math.min(BACKOFF_MAX, BACKOFF_MIN * 2 ** this.attempts++);
+    const delay = base * (0.7 + Math.random() * 0.6);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.connect();
+    }, delay);
+  }
+
+  /** App resumed or the network came back: reconnect now, without backoff. */
+  resume(): void {
+    if (this.closed) return;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.attempts = 0;
+    if (this.ws && this.ws.readyState > 1) this.ws = null;
+    this.connect();
+  }
+
+  subscribe(id: string, filter: Filter): void {
+    this.subs.set(id, filter);
+    if (this.open) this.send(['REQ', id, filter]);
+  }
+
+  unsubscribe(id: string): void {
+    if (this.subs.delete(id) && this.open) this.send(['CLOSE', id]);
+  }
+
+  /** Queued while disconnected (bounded); false when rate-limited (try another relay). */
+  publish(e: NostrEvent): boolean {
+    if (this.rateLimited) return false;
+    if (!this.open) {
+      this.queue.push(e);
+      if (this.queue.length > QUEUE_MAX) this.queue.shift();
+      return true;
+    }
+    return this.send(['EVENT', e]);
+  }
+
+  close(): void {
+    this.closed = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    try {
+      this.ws?.close();
+    } catch {
+      /* ignore */
+    }
+    this.ws = null;
+  }
+
+  private send(msg: unknown[]): boolean {
+    try {
+      this.ws!.send(JSON.stringify(msg));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private rateLimit(): void {
+    this.rateLimitedUntil = this.now() + this.rateDelay;
+    this.rateDelay = Math.min(RATE_MAX, this.rateDelay * 2);
+  }
+
+  private handle(data: unknown): void {
+    if (typeof data !== 'string' || data.length > 200_000) return;
+    this.lastMessageAt = this.now();
+    let msg: unknown;
+    try {
+      msg = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (!Array.isArray(msg)) return;
+    const [type, a, b, c] = msg as unknown[];
+    if (type === 'EVENT' && typeof a === 'string' && this.subs.has(a)) this.h.onEvent(b, this.url);
+    else if (type === 'OK') {
+      if (b === true) {
+        if (this.now() > this.rateLimitedUntil + 5 * 60_000) this.rateDelay = RATE_MIN;
+        return;
+      }
+      const reason = typeof c === 'string' ? c : '';
+      if (RATE_RE.test(reason)) this.rateLimit();
+      else if (CLOCK_RE.test(reason)) this.h.onClockError?.(this.url);
+    } else if (type === 'NOTICE' && typeof a === 'string' && RATE_RE.test(a)) this.rateLimit();
+    else if (type === 'CLOSED' && typeof a === 'string') {
+      const f = this.subs.get(a);
+      if (!f) return;
+      if (typeof b === 'string' && RATE_RE.test(b)) this.rateLimit();
+      // Resubscribe after a pause.
+      setTimeout(() => {
+        if (this.subs.get(a) === f && this.open) this.send(['REQ', a, f]);
+      }, Math.max(RATE_MIN, this.rateLimitedUntil - this.now()));
+    }
+  }
+}

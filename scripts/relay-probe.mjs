@@ -11,7 +11,7 @@
  *   node scripts/relay-probe.mjs [--sustain=600] [--rate=100] [--need=5] [--out=file.json] [--relays=wss://a,wss://b]
  */
 import { writeFileSync } from 'node:fs';
-import { CANDIDATES, RelayConn, keypair, makeEvent, nip11, randB64, randHex, sleep, percentile, isRateLimit } from './relay-lib.mjs';
+import { CANDIDATES, KIND, RelayConn, keypair, makeEvent, nip11, randB64, randHex, sleep, percentile, isRateLimit } from './relay-lib.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, v] = a.replace(/^--/, '').split('=');
@@ -60,8 +60,8 @@ async function probe(url) {
   }
   const others = await Promise.all([idle.connect(), ...pubs.map((p) => p.connect())]);
   if (others.some((o) => !o.ok)) r.reasons.push('could not open 5 sockets');
-  sub.subscribe('s', { kinds: [25913], '#x': [topic] });
-  idle.subscribe('i', { kinds: [25913], '#x': [idleTopic] });
+  sub.subscribe('s', { kinds: [KIND], '#x': [topic] });
+  idle.subscribe('i', { kinds: [KIND], '#x': [idleTopic] });
   await sleep(1000);
   const kp = keypair();
 

@@ -58,7 +58,8 @@ export interface View {
 }
 
 export type Msg<G> =
-  | { t: 'hello'; from: Pid; ep: number; rev: number }
+  /** `known`: the sender was admitted before (the session sends it only under the room key, which proves it). */
+  | { t: 'hello'; from: Pid; ep: number; rev: number; known?: boolean }
   | { t: 'snap'; from: Pid; ep: number; rev: number; hostNow: number; state: RoomState<G>; view: View }
   | { t: 'hb'; from: Pid; ep: number; rev: number; hostNow: number; view: View }
   /** `seen`: ms since the sender last heard the host (watch mode shares it, so one device's lost beats never trigger a takeover). */

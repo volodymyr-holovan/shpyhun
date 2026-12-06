@@ -43,23 +43,23 @@ export function chainHead(chain: readonly AdminEntry[]): Pid {
 }
 
 /**
- * The acting admin: a pure function of replicated state and the host's view, so every device
- * computes the same one. It exists while the admin is unheard for `actingAdmin` ms, or at once
- * when the admin was the host lost at the last takeover. It is the first online member in join
- * order other than the admin.
+ * The acting admin (§5.3–§5.4): while the admin is unheard for `actingAdmin` ms, or at once when the
+ * admin was the host lost at the last takeover, the first member in the host's succession (online
+ * members, admin first, then join order; the host itself is not in it).
+ *
+ * Honest limit: it is computed from the host's view, which the host reports. A dishonest host can
+ * claim the admin is away and so choose who acts for them; it still cannot extend the signed chain,
+ * and an acting admin cannot transfer admin rights. The friendly trust model (owner's rule 4) accepts
+ * this; every device computes the same result from the same snapshot.
  */
 export function actingAdmin<G>(room: RoomState<G>, view: View | null, t: Timing): Pid | null {
   const head = chainHead(room.admin);
-  const age = (p: Pid) => (p === room.host ? 0 : view?.ages[p]);
-  const headAge = age(head);
-  const lost = room.lostHost === head || headAge === undefined || headAge >= t.actingAdmin;
-  if (!lost || head === room.host) return null;
-  for (const p of room.members) {
-    if (p === head || room.kicked.includes(p)) continue;
-    const a = age(p);
-    if (a !== undefined && a < t.online) return p;
-  }
-  return null;
+  if (head === room.host || !view) return null;
+  const headAge = view.ages[head];
+  // A missing age means unknown, not away.
+  const lost = room.lostHost === head || (headAge !== undefined && headAge >= t.actingAdmin);
+  if (!lost) return null;
+  return view.succ.find((p) => p !== head && !room.kicked.includes(p)) ?? null;
 }
 
 /** May `pid` use admin rights now? Transfers need the chain head itself. */
