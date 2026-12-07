@@ -545,6 +545,13 @@
   .round .round__lead .note {
     display: none;
   }
+  /* With a camera island and a home indicator the round must still fit on a 515 px phone. */
+  .round__body {
+    gap: 12px;
+  }
+  .timer__digits {
+    font-size: min(34vw, 17vh, 11rem);
+  }
 }
 
 /* ═════════════ Landscape phones: band on top, content left, the dock as the right column ═════════════ */

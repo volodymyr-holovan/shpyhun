@@ -37,6 +37,8 @@ export interface PoolOptions {
 const DEDUPE = 2000;
 /** Failed connection attempts in a row before a relay is swapped for the next in the ranking. */
 const SWAP_AFTER = 3;
+/** How often a pool on a substitute relay tries a better-ranked one again (ms). */
+const PROBE_EVERY = 30_000;
 
 export class RelayPool implements Transport {
   private conns: RelayConn[] = [];
@@ -48,6 +50,9 @@ export class RelayPool implements Transport {
   private rejected = new Set<string>();
   private rot = 0;
   private swapTimer: ReturnType<typeof setInterval>;
+  /** A better-ranked relay being tried while the pool sits on a substitute. */
+  private probe: RelayConn | null = null;
+  private lastProbe = 0;
 
   constructor(private readonly o: PoolOptions) {
     const n = o.count ?? ROOM_RELAYS;
@@ -56,7 +61,7 @@ export class RelayPool implements Transport {
     this.swapTimer = setInterval(() => this.swapFailing(), 5_000);
   }
 
-  private add(url: string): void {
+  private add(url: string): RelayConn {
     const c = new RelayConn(
       url,
       {
@@ -69,17 +74,66 @@ export class RelayPool implements Transport {
     if (this.topics.length) c.subscribe('s', { kinds: [KIND], '#x': this.topics });
     this.conns.push(c);
     c.connect();
+    return c;
+  }
+
+  /** The ranking position of a relay (lower is better). */
+  private rank(url: string): number {
+    const i = this.o.ranked.indexOf(url);
+    return i < 0 ? Infinity : i;
   }
 
   private swapFailing(): void {
+    const n = this.o.count ?? ROOM_RELAYS;
+    // A relay is swapped only when another one works: when every relay fails at once, the device is
+    // offline and swapping would leave it on relays the rest of the room does not use (it would
+    // never hear the room again).
+    const anyOpen = this.conns.some((c) => c.open);
     for (const c of [...this.conns]) {
-      if ((c.failures >= SWAP_AFTER || c.flooding) && this.spare.length > 0) {
-        c.close();
-        this.conns = this.conns.filter((x) => x !== c);
-        this.spare.push(c.url);
-        this.add(this.spare.shift()!);
+      const bad = c.flooding || (c.failures >= SWAP_AFTER && anyOpen);
+      if (!bad) continue;
+      if (c === this.probe) {
+        this.drop(c);
+        this.probe = null;
+        continue;
+      }
+      if (this.spare.length > 0) {
+        // Pick the replacement before the failing relay goes back to the spares.
+        const next = this.takeBestSpare();
+        this.drop(c);
+        this.add(next);
       }
     }
+    // Back home: while a better-ranked relay is idle in the spares, try it alongside the current
+    // ones, and once it connects drop the worst-ranked current relay. So devices that moved away
+    // after an outage converge on the room's top relays again.
+    if (this.probe) {
+      if (this.probe.open && this.conns.length > n) {
+        const worst = this.conns.filter((c) => c !== this.probe).sort((a, b) => this.rank(b.url) - this.rank(a.url))[0];
+        if (worst) this.drop(worst);
+        this.probe = null;
+      }
+      return;
+    }
+    const now = (this.o.now ?? Date.now)();
+    if (now - this.lastProbe < PROBE_EVERY || !anyOpen) return;
+    const worstRank = Math.max(...this.conns.map((c) => this.rank(c.url)));
+    const better = this.spare.filter((u) => this.rank(u) < worstRank).sort((a, b) => this.rank(a) - this.rank(b))[0];
+    if (!better) return;
+    this.lastProbe = now;
+    this.spare = this.spare.filter((u) => u !== better);
+    this.probe = this.add(better);
+  }
+
+  private drop(c: RelayConn): void {
+    c.close();
+    this.conns = this.conns.filter((x) => x !== c);
+    if (!c.flooding) this.spare.push(c.url);
+  }
+
+  private takeBestSpare(): string {
+    this.spare.sort((a, b) => this.rank(a) - this.rank(b));
+    return this.spare.shift()!;
   }
 
   private receive(e: unknown): void {
@@ -129,9 +183,11 @@ export class RelayPool implements Transport {
   }
 
   status(): TransportStatus {
+    // A relay still on trial (the probe) is not part of the room's set yet.
+    const set = this.conns.filter((c) => c !== this.probe);
     return {
-      open: this.conns.filter((c) => c.open).length,
-      relays: this.conns.map((c) => c.url),
+      open: set.filter((c) => c.open).length,
+      relays: set.map((c) => c.url),
       lastMessageAt: Math.max(0, ...this.conns.map((c) => c.lastMessageAt)),
     };
   }

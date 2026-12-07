@@ -6,10 +6,13 @@ import { HomeScreen } from './screens/Home';
 import { SetupScreen } from './screens/Setup';
 import { GameScreen, gameBackGuard } from './screens/game/Game';
 import { RulesScreen } from './screens/Rules';
+import { OnlineLazy } from './screens/OnlineLazy';
+import { onlineBack, onlineSecret } from './screens/online-flag';
 import { LibraryScreen } from './screens/library/Library';
 import { ModuleScreen } from './screens/library/ModuleScreen';
 import { bootSpy, resetSpy, game } from './state/store';
 import { t } from '../../core/i18n';
+import { route } from '../../core/ui/nav';
 import './styles/screens.css';
 import './styles/game.css';
 import './styles/library.css';
@@ -46,12 +49,14 @@ export const spyGame: GameDefinition = {
         return <ModuleScreen id={r.id} key={r.id} />;
       case 'spy/rules':
         return <RulesScreen />;
+      case 'spy/online':
+        return <OnlineLazy />;
       default:
         return null;
     }
   },
-  isSecret: (r) => r.name === 'spy/game',
+  isSecret: (r) => r.name === 'spy/game' || (r.name === 'spy/online' && onlineSecret.value),
   boot: bootSpy,
-  backGuard: gameBackGuard,
+  backGuard: () => (route.value.name === 'spy/online' ? onlineBack.handle?.() ?? true : gameBackGuard()),
   reset: resetSpy,
 };

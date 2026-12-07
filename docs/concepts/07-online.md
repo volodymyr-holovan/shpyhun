@@ -101,7 +101,9 @@ A WebRTC **direct lane** remains possible later under the same `Transport` inter
 - Relay feedback:
   - on `OK false`, `NOTICE` or `CLOSED` with `rate-limited:`, back off that relay exponentially (1 s → 60 s) and use the next ranked one;
   - on an `invalid:` reason that mentions `created_at`, show «Перевір час на телефоні» (§6.2).
-- Reconnect silently with jittered backoff (0.5 s → 15 s). Reconnect at once on app resume or the `online` event.
+- Reconnect silently with jittered backoff (0.5 s → 15 s). Reconnect at once on app resume or the `online` event. A socket that has not opened within 10 s is given up and retried (dead mobile networks leave sockets hanging in CONNECTING).
+- A relay that fails 3 connection attempts in a row is swapped for the next ranked spare, **but only while another room relay is open**. When every relay fails at once the device itself is offline; swapping then would move it to relays the rest of the room does not use, and it would never hear the room again.
+- A device on a substitute tries the better-ranked relay again every 30 s, next to its current ones, and drops its worst-ranked relay once that connects. So devices converge back on the room's top 3 after an outage.
 
 **The probe: `scripts/relay-probe.mjs`**
 

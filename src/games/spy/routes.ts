@@ -5,4 +5,6 @@ export type SpyRoute =
   | { name: 'spy/game' }
   | { name: 'spy/library' }
   | { name: 'spy/module'; id: string }
-  | { name: 'spy/rules' };
+  | { name: 'spy/rules' }
+  /** Online play (loaded on demand: src/games/spy/online/screens). */
+  | { name: 'spy/online' };

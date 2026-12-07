@@ -23,6 +23,8 @@ npm run dev        # Vite dev server, http://localhost:5173
 | `node scripts/layout-sweep.mjs [outDir] [filter] insets` | the same with safe areas of real phones (camera island, home indicator, landscape cutouts): nothing readable or tappable may sit under them |
 | `node scripts/layout-sweep.mjs [outDir] [filter]` | every screen and sheet at 12 viewport sizes × 2 themes: horizontal overflow, scrolling on screens that must fit, clipped text, overlapping elements; saves screenshots (needs `npm run dev`; uses the `window.__shpyhun` hook that dev builds expose) |
 
+The online e2e spec (`tests/e2e/online.spec.ts`) plays rooms with several browser contexts against a local fake relay (`tests/e2e/relay.ts`). Only those test contexts redirect the sockets and bypass the CSP; the shipped CSP lists the public relays only.
+
 CI (`.github/workflows/ci.yml`) runs the typecheck, unit tests, content check and builds (web, Android debug, iOS simulator) on every push.
 
 ## Android

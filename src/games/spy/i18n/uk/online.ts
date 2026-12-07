@@ -6,7 +6,7 @@ export const online = {
     deal: 'Ролі',
     round: 'Раунд',
     vote: 'Голосування',
-    results: 'Підсумок голосування',
+    results: 'Підсумок',
     reveal: 'Розкриття',
   },
   deal: 'Роздати',
@@ -49,6 +49,19 @@ export const online = {
   revealButton: 'Відкрити ролі',
   revealLocation: 'Локація: {location}',
   revealSpies: 'Шпигун: {names}',
+  /** Who still has to look at the card; {names} is a list. */
+  waitingFor: 'Чекаємо: {names}',
+  /** Under the vote title. */
+  voteChange: 'Голос можна змінити, доки голосування відкрите.',
+  /** Settings summary in the lobby. */
+  spiesAuto: 'шпигуни — авто',
+  timerAuto: 'таймер — авто',
+  /** Value of a lobby row set to automatic. */
+  auto: 'авто',
+  /** The guess picker's button. */
+  guessName: 'Назвати',
+  /** Waiting for the admin after the vote or the reveal. */
+  waitingResults: 'Чекаємо, поки адмін вирішить, що далі.',
   /** Lobby setting. */
   allowGuess: 'Шпигун може вгадувати локацію',
 };

@@ -26,6 +26,8 @@ const EVENT_BURST = 100;
 /** A connection counts as healthy after this long open (or after a message), review M2. */
 const STABLE_AFTER = 10_000;
 const BACKOFF_MIN = 500;
+/** A socket that has not opened by then is given up and retried. */
+const CONNECT_TIMEOUT = 10_000;
 const BACKOFF_MAX = 15_000;
 const RATE_MIN = 1_000;
 const RATE_MAX = 60_000;
@@ -78,7 +80,22 @@ export class RelayConn {
     }
     this.ws = ws;
     let opened = false;
+    // A socket can hang in CONNECTING (a dead mobile network, a black-holed address): give up on it
+    // so the backoff tries again, instead of waiting for a close that never comes.
+    const connectTimer = setTimeout(() => {
+      if (opened || this.ws !== ws) return;
+      this.ws = null;
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try {
+        ws.close();
+      } catch {
+        /* already closing */
+      }
+      this.failures++;
+      this.retry();
+    }, CONNECT_TIMEOUT);
     ws.onopen = () => {
+      clearTimeout(connectTimer);
       opened = true;
       // Backoff resets only once the connection proved stable (a relay that accepts and drops at once
       // must not get a reconnect storm).
@@ -95,6 +112,7 @@ export class RelayConn {
       /* onclose follows */
     };
     ws.onclose = () => {
+      clearTimeout(connectTimer);
       if (this.stableTimer) clearTimeout(this.stableTimer);
       this.stableTimer = null;
       if (this.ws === ws) this.ws = null;

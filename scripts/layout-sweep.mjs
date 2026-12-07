@@ -39,7 +39,7 @@ const VIEWPORTS = [
 ];
 
 /** Screens that must fit without vertical scrolling (the rest may scroll). */
-const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card']);
+const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-vote', 'online-reveal', 'online-next']);
 
 // In-page helpers reach the app's own modules through the dev server (same instances).
 // The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
@@ -53,7 +53,31 @@ const mengine = 'window.__shpyhun.mengine';
 const mafiaAt = (steps, setup = "{useNames:false,count:9,mafia:0,roles:['doctor','commissar','don','courtesan','kamikaze'],host:'host',voiceHost:false}") =>
   `(async()=>{const s=${mstore};const e=${mengine};s.endGame();s.patchSetup(${setup});s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}${steps};s.setGame(g);const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/game'})})()`;
 
+/** An online room shown from a still preview (src/games/spy/online/screens/preview.ts), no relays. */
+const online = (state, then) => async (p) => {
+  await p.evaluate(`(async()=>{const m=await import('/src/games/spy/online/screens/preview.ts');m.showOnline(${JSON.stringify(state)})})()`);
+  await p.waitForTimeout(250);
+  if (then) await then(p);
+};
+
 const STATES = [
+  { id: 'online-entry', go: online({ net: 'idle' }) },
+  { id: 'online-entry-error', go: online({ net: 'failed', error: 'not-found' }, async (p) => p.locator('#online-code').fill('482109375512')) },
+  { id: 'online-searching', go: online({ net: 'searching' }) },
+  { id: 'online-lobby', go: online({ phase: 'lobby', admin: true }) },
+  { id: 'online-lobby-player', go: online({ phase: 'lobby', players: 8 }) },
+  { id: 'online-lobby-person', go: online({ phase: 'lobby', admin: true }, async (p) => p.locator('.people__btn').nth(1).click()) },
+  { id: 'online-deal', go: online({ phase: 'deal' }) },
+  { id: 'online-card', go: online({ phase: 'deal' }, async (p) => holdPad(p)), release: true },
+  { id: 'online-wait', go: online({ phase: 'deal', ready: true, admin: true }) },
+  { id: 'online-round', go: online({ phase: 'round', admin: true }) },
+  { id: 'online-round-player', go: online({ phase: 'round', timerLeft: 0 }) },
+  { id: 'online-vote', go: online({ phase: 'vote', admin: true, players: 8, voted: '1'.repeat(64) }) },
+  { id: 'online-results', go: online({ phase: 'results', admin: true }) },
+  { id: 'online-guess', go: online({ phase: 'round', spy: true }, async (p) => { await p.getByRole('button', { name: 'Моя роль' }).click(); await holdPad(p); await p.getByRole('button', { name: 'Я знаю локацію' }).click(); await p.locator('.online-guess__loc').nth(1).click(); }) },
+  { id: 'online-reveal', go: online({ phase: 'reveal', admin: true }) },
+  { id: 'online-next', go: online({ phase: 'round', seated: false }) },
+  { id: 'online-conn', go: online({ phase: 'round', lost: true }, async (p) => p.locator('.conn').click()) },
   { id: 'menu', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'menu'})})()`) },
   { id: 'mafia-home', go: async (p) => p.evaluate(`(async()=>{const s=${mstore};s.endGame();const n=${nav};n.resetTo({name:'mafia/home'})})()`) },
   {
@@ -183,7 +207,21 @@ function audit([mustFit, ins]) {
   const items = [...scope.querySelectorAll('button, a, input, textarea, select, [role="button"], h1, h2, h3, p, label')].filter(
     (e) => visible(e) && !e.closest('[aria-hidden="true"], .snipe, .reveal-pad__fill'),
   );
-  const rects = items.map((e) => e.getBoundingClientRect());
+  // The part each element's scroll containers actually show: content scrolled out of view
+  // (a long player list above the dock) is not an overlap.
+  const clip = (e) => {
+    const r = e.getBoundingClientRect();
+    let { top, bottom, left, right } = r;
+    for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) {
+      const o = getComputedStyle(n);
+      if (/(auto|scroll|hidden|clip)/.test(o.overflowY + o.overflowX)) {
+        const c = n.getBoundingClientRect();
+        top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); left = Math.max(left, c.left); right = Math.min(right, c.right);
+      }
+    }
+    return { top, bottom: Math.max(top, bottom), left, right: Math.max(left, right) };
+  };
+  const rects = items.map(clip);
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
       const a = items[i];

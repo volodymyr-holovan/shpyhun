@@ -251,7 +251,7 @@ function RosterEditor() {
 
 /* ─────────────────────────── Sheets ─────────────────────────── */
 
-function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('');
   const selected = new Set(setup.value.moduleIds);
   const key = searchKey(q);
@@ -348,7 +348,7 @@ function Choice({ on, title, hint, onPick }: { on: boolean; title: string; hint?
   );
 }
 
-function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   const r = s.rules;
   const multi = activeModules.value.length >= 2;
@@ -393,9 +393,10 @@ function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-function SpiesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `players`: the group size to size the choice for (online: the room; offline: the setup). */
+export function SpiesSheet({ open, onClose, players: count }: { open: boolean; onClose: () => void; players?: number }) {
   const s = setup.value;
-  const n = Math.max(MIN_PLAYERS, playerCount.value);
+  const n = Math.max(MIN_PLAYERS, count ?? playerCount.value);
   return (
     <Sheet open={open} onClose={onClose} title={t('spy.setup.spiesTitle')} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
       <Segmented
@@ -410,15 +411,15 @@ function SpiesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       {s.spies !== 0 && (
         <div class="block__row">
           <span class="block__label">{t('spy.setup.spiesHowMany')}</span>
-          <Stepper label={t('spy.setup.spiesStepperLabel')} value={effectiveSpies.value} min={1} max={maxSpies(n)} onChange={(spies) => patchSetup({ spies })} />
+          <Stepper label={t('spy.setup.spiesStepperLabel')} value={Math.min(maxSpies(n), s.spies || autoSpies(n))} min={1} max={maxSpies(n)} onChange={(spies) => patchSetup({ spies })} />
         </div>
       )}
-      <p class="block__hint">{maxSpies(n) === 1 && playerCount.value < 7 ? t('spy.setup.spiesTwoNeedPlayers', { n: 7 }) : t('spy.setup.spiesRatio')}</p>
+      <p class="block__hint">{maxSpies(n) === 1 && n < 7 ? t('spy.setup.spiesTwoNeedPlayers', { n: 7 }) : t('spy.setup.spiesRatio')}</p>
     </Sheet>
   );
 }
 
-function TimerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function TimerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   const n = Math.max(MIN_PLAYERS, playerCount.value);
   const raw = s.mode === 'words' ? s.timerWords : s.timerQuestions;

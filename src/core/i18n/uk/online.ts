@@ -53,6 +53,26 @@ export const online = {
     kick: 'Вилучити з кімнати',
     kickConfirm: 'Вилучити {name} з кімнати?',
   },
+  /** The online screens load on demand. */
+  loading: 'Завантаження…',
+  loadFailed: 'Не вдалося завантажити онлайн-гру. Перевір інтернет і спробуй ще раз.',
+  /** Back to a room after the app was closed; {code} is the room code. */
+  resume: 'Повернутися в кімнату {code}',
+  /** Lobby. */
+  players: 'Гравці',
+  game: 'Гра',
+  waitingAdmin: 'Чекаємо, поки адмін почне.',
+  /** Leaving a room. */
+  leaveConfirm: 'Вийти з кімнати?',
+  leaveBody: 'Повернутися можна з тим самим кодом.',
+  stay: 'Залишитися',
+  /** The connection sheet. */
+  connTitle: 'Зв’язок',
+  /** {open} of {total} relays connected. */
+  relays: 'Сервери кімнат: {open} з {total}',
+  /** Who holds the game now; {name}. */
+  hostIs: 'Гру тримає: {name}',
+  hostIsMe: 'Гру тримає твій телефон',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
   privacy: 'Онлайн-гра йде через публічні сервери Nostr. Усе, що передається, зашифровано ключем кімнати; сервери бачать лише адресу пристрою.',
 };

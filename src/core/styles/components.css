@@ -34,6 +34,7 @@
 }
 /* A side note inside a button: «Роздати ролі · 6 гравців». */
 .btn__count {
+  margin-left: 8px;
   font-weight: 500;
   font-size: 0.9375rem;
   opacity: 0.8;
@@ -711,6 +712,10 @@ textarea {
   gap: 14px;
   padding: 8px var(--pad) 20px;
 }
+/* A sheet without a footer keeps its last controls clear of the home indicator. */
+.sheet__body:last-child {
+  padding-bottom: max(20px, var(--safe-b));
+}
 .sheet__body > * {
   flex-shrink: 0;
 }
@@ -770,6 +775,18 @@ textarea {
   }
   .sheet--wide {
     max-width: 760px;
+  }
+}
+
+/* Short landscape phones: a sheet takes the full height from the bottom, so nothing in it is cut. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .layer--sheet {
+    align-items: flex-end;
+    padding: calc(8px + var(--safe-t)) calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l));
+  }
+  .layer--sheet .sheet {
+    max-height: calc(100dvh - 8px - var(--safe-t));
+    border-radius: 12px 12px 0 0;
   }
 }
 
