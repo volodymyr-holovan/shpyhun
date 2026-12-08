@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "check:content": "node scripts/check-content.mjs",
     "android:sync": "npm run build && cap sync android && node scripts/android-postsync.mjs",
-    "ios:sync": "npm run build && node scripts/sync-native-version.mjs && cap sync ios"
+    "ios:sync": "npm run build && node scripts/sync-native-version.mjs && cap sync ios",
+    "dev:phones": "node scripts/dev-phones.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

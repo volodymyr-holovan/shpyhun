@@ -9,6 +9,8 @@ npm ci
 npm run dev        # Vite dev server, http://localhost:5173
 ```
 
+To try the app on real phones in the same Wi-Fi, run `npm run dev:phones`. It serves HTTPS on port 5443 with a self-signed certificate made once with `openssl` into the git-ignored `.dev-cert/`, and prints the addresses to open. Accept the certificate warning on each phone. HTTPS is required because online play uses WebCrypto, which browsers allow only on HTTPS or localhost. On one computer, several "phones" can be simulated with `http://p1.localhost:5173/`, `http://p2.localhost:5173/` and so on: each origin has its own storage.
+
 `.npmrc` sets `legacy-peer-deps=true`. Node 22 is required (Capacitor 8).
 
 ## Checks
@@ -37,6 +39,7 @@ scripts/android-run.sh debug 8                # install on the running emulator,
 node scripts/android-e2e.mjs                  # device suite: real taps through adb, assertions through DevTools (debug build)
 node scripts/android-e2e.mjs tour <tag>       # screenshots of the main screens in the current display configuration
 node scripts/android-e2e.mjs keyboard         # on-screen keyboard over the names field
+node scripts/android-e2e.mjs online           # online Spy on the public relays: the app creates a room, join it from two browser origins (p2.localhost…) within 3 min
 node scripts/android-smoke-release.mjs        # smoke test of the signed release build (no DevTools there)
 node scripts/android-update-test.mjs <ver>    # an older signed build must update itself from GitHub
 ```

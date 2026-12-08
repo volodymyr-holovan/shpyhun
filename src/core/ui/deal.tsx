@@ -3,6 +3,7 @@
  * the tap-to-reveal hook and the pass button that can never be triggered by the opening tap.
  * Each game draws its own card and pad; the timing and the guards live here.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { capturePointer, toast } from './components';
 import { haptic } from './device';
@@ -205,11 +206,26 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * «ПЕРЕДАТИ»: hides the card and hands over. Disarmed (outline, aria-disabled) until `armAt`;
- * then a keyboard/screen-reader click or a clean tap that STARTED after arming passes. The tap
- * that opened the card can never trigger it, and neither can a resting thumb.
+ * A button that ignores taps until `armAt`, then accepts a keyboard/screen-reader click or a clean
+ * tap that STARTED after arming. The tap that opened a card can never trigger it (a touchscreen
+ * delivers that tap's click to whatever is under the finger once the card has opened), and
+ * neither can a resting thumb. `armedClass` is added once armed.
  */
-export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
+export function GuardedButton({
+  armAt,
+  class: cls,
+  armedClass = 'is-armed',
+  aria,
+  onTap,
+  children,
+}: {
+  armAt: number | null;
+  class: string;
+  armedClass?: string;
+  aria?: string;
+  onTap: () => void;
+  children: ComponentChildren;
+}) {
   const [armed, setArmed] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const down = useRef<{ id: number; t: number; x: number; y: number; moved: boolean } | null>(null);
@@ -227,7 +243,7 @@ export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number |
     <button
       ref={ref}
       type="button"
-      class={['pass', armed && 'is-armed'].filter(Boolean).join(' ')}
+      class={[cls, armed && armedClass].filter(Boolean).join(' ')}
       aria-disabled={!armed}
       aria-label={aria}
       onPointerDown={(e) => {
@@ -248,15 +264,24 @@ export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number |
         if (!ready()) return;
         // detail 0: keyboard or screen reader. Otherwise only a clean tap that began after arming.
         if (e.detail !== 0 && (!d || d.moved || performance.now() - d.t > TAP_MAX_MS)) return;
-        onPass();
+        onTap();
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {children}
+    </button>
+  );
+}
+
+/** «ПЕРЕДАТИ»: hides the card and hands over; disarmed (outline, aria-disabled) until `armAt`. */
+export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
+  return (
+    <GuardedButton armAt={armAt} class="pass" aria={aria} onTap={onPass}>
       <span class="pass__word">{word}</span>
       <span class="pass__sub" dir="auto">
         {sub}
       </span>
-    </button>
+    </GuardedButton>
   );
 }
 

@@ -12,7 +12,7 @@ import type { SpyView } from '../logic';
 import type { Member, NetNotice } from '../../../../core/net/store';
 import { Button, Dialog, FitText, IconButton, Row, Screen, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
-import { useReveal, RevealPad } from '../../../../core/ui/deal';
+import { useReveal, RevealPad, GuardedButton, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS } from '../../../../core/ui/deal';
 import { goBack } from '../../../../core/ui/nav';
 import { copyText, shareText } from '../../../../core/platform/platform';
 import { t, tn } from '../../../../core/i18n';
@@ -629,9 +629,14 @@ function OwnCard({
       </div>
       <div class="deal__controls online__controls">
         {r.shown ? (
-          <Button kind="primary" block class="online__hide" onClick={() => r.hide()}>
+          // Guarded like «Передати»: the tap that opened the card lands here on a touchscreen.
+          <GuardedButton
+            armAt={r.shownAt !== null && r.releasedAt !== null ? Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS) : null}
+            class="btn btn--primary btn--md btn--block online__hide"
+            onTap={() => r.hide()}
+          >
             {t('spy.online.hide')}
-          </Button>
+          </GuardedButton>
         ) : (
           <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('spy.online.show')} />
         )}

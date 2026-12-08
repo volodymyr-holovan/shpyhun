@@ -102,8 +102,9 @@ A WebRTC **direct lane** remains possible later under the same `Transport` inter
   - on `OK false`, `NOTICE` or `CLOSED` with `rate-limited:`, back off that relay exponentially (1 s → 60 s) and use the next ranked one;
   - on an `invalid:` reason that mentions `created_at`, show «Перевір час на телефоні» (§6.2).
 - Reconnect silently with jittered backoff (0.5 s → 15 s). Reconnect at once on app resume or the `online` event. A socket that has not opened within 10 s is given up and retried (dead mobile networks leave sockets hanging in CONNECTING).
-- A relay that fails 3 connection attempts in a row is swapped for the next ranked spare, **but only while another room relay is open**. When every relay fails at once the device itself is offline; swapping then would move it to relays the rest of the room does not use, and it would never hear the room again.
-- A device on a substitute tries the better-ranked relay again every 30 s, next to its current ones, and drops its worst-ranked relay once that connects. So devices converge back on the room's top 3 after an outage.
+- The pool keeps 3 relays **open**, not 3 connections, preferring the best-ranked ones that work from this network. While fewer are open it adds the next-ranked spares at once (up to 5 connections), and a relay that failed 3 attempts in a row makes room for another; once 3 are open the worst-ranked extras are dropped. Devices on different networks can see different relays fail (found on the emulator: the room's top 3 had two dead relays from one network and different ones from the other); adding spares within seconds gives them a shared relay before the 30 s search gives up.
+- When **no** relay is open the device itself is offline, and the set stays as it is. Swapping then would move it to relays the rest of the room does not use, and it would never hear the room again.
+- Every 30 s a better-ranked spare is tried; if it opens, the worst-ranked relay is dropped. So devices converge back on the room's top relays after an outage.
 
 **The probe: `scripts/relay-probe.mjs`**
 

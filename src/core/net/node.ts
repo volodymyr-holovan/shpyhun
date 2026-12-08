@@ -509,6 +509,9 @@ export class RoomNode<G> {
       const active = room.members.filter((p) => !room.kicked.includes(p)).length;
       if (active >= this.maxMembers) return;
       this.room = { ...room, members: [...room.members, msg.from], acks: { ...room.acks, [msg.from]: 0 }, rev: room.rev + 1 };
+      // Its hello is the first thing we heard from it: without this a newcomer showed as offline
+      // until its first heartbeat.
+      this.heard[msg.from] = now;
       this.markDirty(now);
       return;
     }

@@ -22,3 +22,6 @@ android/local.properties
 # Machine-specific tool paths and device screenshots.
 scripts/android-env.local.sh
 .device-shots/
+
+# Self-signed certificate for npm run dev:phones.
+.dev-cert/

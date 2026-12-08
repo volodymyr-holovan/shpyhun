@@ -102,4 +102,33 @@ describe('relay pool after outages', () => {
     expect(pool.status().relays.sort()).toEqual(['wss://a', 'wss://b', 'wss://c']);
     pool.close();
   });
+
+  it('with two of the top three relays down, three relays are open within seconds', async () => {
+    vi.useFakeTimers();
+    const { net, socket } = network();
+    net.down.add('wss://b');
+    net.down.add('wss://c');
+    const pool = new RelayPool({ ranked: RANKED, onEvent: () => {}, socket });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(pool.status().open).toBe(3);
+    expect(pool.status().relays.sort()).toEqual(['wss://a', 'wss://d', 'wss://e']);
+    pool.close();
+  });
+
+  it('two devices that see different relays fail still share one quickly', async () => {
+    vi.useFakeTimers();
+    const one = network();
+    one.net.down.add('wss://a');
+    one.net.down.add('wss://b');
+    const two = network();
+    two.net.down.add('wss://c');
+    two.net.down.add('wss://d');
+    const p1 = new RelayPool({ ranked: RANKED, onEvent: () => {}, socket: one.socket });
+    const p2 = new RelayPool({ ranked: RANKED, onEvent: () => {}, socket: two.socket });
+    await vi.advanceTimersByTimeAsync(15_000);
+    const shared = p1.status().relays.filter((u) => p2.status().relays.includes(u));
+    expect(shared.length).toBeGreaterThan(0);
+    p1.close();
+    p2.close();
+  });
 });

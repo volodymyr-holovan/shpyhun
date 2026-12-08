@@ -236,3 +236,16 @@ describe('stronger properties', () => {
     agree(sim, all);
   });
 });
+
+describe('presence of a newcomer', () => {
+  it('the host counts a hello as hearing the newcomer (it was shown offline until its first heartbeat)', () => {
+    const sim = new Sim<{ log: string[] }>({ apply: (g, i) => ({ log: [...g.log, i.kind] }) }, { seed: 7 });
+    const h = sim.create('h', { log: [] });
+    sim.run(2_000);
+    const now = sim.clock('h');
+    h.receive({ t: 'hello', from: 'p1', ep: -1, rev: -1, known: false } as never, now);
+    h.tick(now + 1_000);
+    expect(h.room!.members).toContain('p1');
+    expect(h.view!.ages['p1']!).toBeLessThan(5_000);
+  });
+});

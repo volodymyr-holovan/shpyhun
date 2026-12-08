@@ -36,10 +36,24 @@ async function setName(page: Page, name: string): Promise<void> {
 /** Look at the own card once: «Показати», read it, «Сховати». */
 async function look(page: Page): Promise<string> {
   await page.waitForTimeout(400); // the opening guard
-  await page.locator('.reveal-pad').first().click();
+  // A touchscreen tap, in one step in the page: the click arrives after the card has opened and goes
+  // to whatever is under the finger then («Сховати» sits where the pad was). It must not hide it.
+  await page.evaluate(async () => {
+    const pad = document.querySelector<HTMLElement>('.reveal-pad')!;
+    const r = pad.getBoundingClientRect();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    const at = { bubbles: true, isPrimary: true, button: 0, pointerId: 11, pointerType: 'touch', clientX: x, clientY: y };
+    pad.dispatchEvent(new PointerEvent('pointerdown', at));
+    pad.dispatchEvent(new PointerEvent('pointerup', at));
+    await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+    (document.elementFromPoint(x, y) as HTMLElement | null)?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x, clientY: y }));
+  });
+  await page.waitForTimeout(300);
   const title = page.locator('.role-card:not(.role-card--cover) .role-card__title');
   await expect(title).toBeVisible();
   const text = ((await title.textContent()) ?? '').trim();
+  await expect(page.locator('.online__hide')).toHaveClass(/is-armed/);
   await page.getByRole('button', { name: 'Сховати' }).click();
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
   return text;

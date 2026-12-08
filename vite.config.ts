@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cspConnectSrc } from './src/core/net/relays';
 
@@ -57,6 +57,17 @@ function csp(): Plugin {
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8')) as { version: string };
 
+/**
+ * `npm run dev:phones` (scripts/dev-phones.mjs): the dev server on the local network over HTTPS with a
+ * self-signed certificate, because online play needs WebCrypto, which browsers allow only on HTTPS
+ * or localhost. Never used by builds.
+ */
+const certDir = fileURLToPath(new URL('./.dev-cert/', import.meta.url));
+const phones = process.env.DEV_PHONES === '1' && existsSync(`${certDir}key.pem`);
+const devServer = phones
+  ? { port: 5443, strictPort: true, host: true, https: { key: readFileSync(`${certDir}key.pem`), cert: readFileSync(`${certDir}cert.pem`) } }
+  : { port: 5173, strictPort: true };
+
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
@@ -69,7 +80,7 @@ export default defineConfig({
     reportCompressedSize: true,
   },
   plugins: [serviceWorker(), csp()],
-  server: { port: 5173, strictPort: true },
+  server: devServer,
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['tests/unit/**/*.test.ts'],

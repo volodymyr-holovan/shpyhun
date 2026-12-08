@@ -379,6 +379,47 @@ async function run() {
 }
 
 /** «Мафія» on the device: the menu, a quick deal with a real finger, secrecy, the narrator's audio. */
+/**
+ * Online Spy on the device over the real public relays. The app creates a room and writes its code
+ * to `${SHOTS}/online-code.txt`; join it from two other devices or browser origins (for example
+ * http://p2.localhost:5173 and http://p3.localhost:5173) within three minutes. Then the app deals
+ * and the checks run: FLAG_SECURE only while a card can be shown, the own card opens and hides,
+ * the room survives the app going to the background, no crash.
+ */
+async function online() {
+  await launch(true);
+  await tap(btn('Грати онлайн'));
+  await tap(btn('Створити кімнату'));
+  check('room created on the public relays', await isVisible(L('.online-code-hero'), 30000));
+  const code = (await ev(() => document.querySelector('.online-code-hero')?.textContent ?? '')).trim();
+  writeFileSync(`${SHOTS}/online-code.txt`, code);
+  console.log(`ROOM CODE ${code}: join it from two other devices now`);
+  check('no FLAG_SECURE in the lobby', secureFlag() === false);
+  const end = Date.now() + 180_000;
+  while (Date.now() < end && (await count('.people__row')) < 3) await sleep(1000);
+  check('two other players joined', (await count('.people__row')) >= 3, String(await count('.people__row')));
+  await screenshot('online-lobby');
+  await tap(btn('Роздати'));
+  check('the deal shows the own cover', await isVisible(L('.reveal-pad'), 15000));
+  check('FLAG_SECURE while a card can be shown', secureFlag() === true);
+  check('no pass button online', (await count('.pass')) === 0);
+  await sleep(500);
+  await tap(L('.reveal-pad'));
+  check('the own card opens with a tap', await isVisible(L('.role-card:not(.role-card--cover)'), 3000));
+  await tap(btn('Сховати'));
+  check('the card hides', (await count('.role-card:not(.role-card--cover)')) === 0);
+  // The app goes to the background for 20 s and comes back to the same room.
+  await key('KEYCODE_HOME');
+  await sleep(20000);
+  launcher();
+  await sleep(3000);
+  await connect();
+  const back = (await ev(() => document.querySelector('.online-code-hero, .online')?.textContent ?? '')) ?? '';
+  check('back in the room after the background', await isVisible(text('Моя роль'), 20000), back.slice(0, 80));
+  check('connected again', await isVisible(text('на зв’язку'), 30000));
+  await screenshot('online-after-background');
+}
+
 async function mafia() {
   adb('shell', 'am', 'force-stop', PKG);
   launcher();
@@ -508,6 +549,7 @@ async function mafiaStress() {
 try {
   if (process.argv[2] === 'mafia-stress') await mafiaStress();
   else if (process.argv[2] === 'keyboard') await keyboard();
+  else if (process.argv[2] === 'online') await online();
   else if (process.argv[2] === 'tour') await tour(process.argv[3] ?? 'tour');
   else await run();
 } catch (e) {
