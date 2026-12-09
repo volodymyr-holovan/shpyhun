@@ -1,4 +1,5 @@
-// Validates the built-in modules (src/games/spy/content/uk/*.json). Run: npm run check:content
+// Validates the built-in content of every game: Spy (src/games/spy/content/uk/*.json) and Bunker
+// (src/games/bunker/content/uk/*.json, docs/concepts/09-bunker.md §7). Run: npm run check:content
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -57,5 +58,156 @@ for (const f of files) {
   }
   for (const t of [m.name, m.description]) if (typeof t === 'string' && BAD_APOS.test(t)) err(f, `apostrophe in text: «${t}»`);
 }
-console.log(`${files.length} modules checked, ${errors} error(s).`);
+
+/* ─────────────────────────── Bunker ─────────────────────────── */
+
+// The policy, the stop-lists and the bunker UI copy are TypeScript without imports; Node strips the types.
+const policy = await import('../src/games/bunker/content/policy.ts');
+const lint = await import('../src/games/bunker/content/lint.ts');
+const { bunker: bunkerCopy } = await import('../src/games/bunker/i18n/uk/index.ts');
+
+let warnings = 0;
+const warn = (f, m) => {
+  warnings++;
+  console.log(`  ! ${f}: ${m}`);
+};
+const bdir = new URL('../src/games/bunker/content/uk/', import.meta.url);
+const bpath = (f) => join(bdir.pathname.replace(/^\/([A-Za-z]:)/, '$1'), f);
+const BUNKER_FIELDS = new Set(['format', 'version', 'id', 'name', 'description', 'rating', ...lint.ALL_CATS]);
+const TRAIT_FIELDS = new Set(['t', 'm', 'f', 'common', 'v', 'sev']);
+const CAT_FIELDS = new Set(['title', 'text', 'years', 'tags']);
+const blocked = new Set(lint.FEMININE_BLOCKLIST.map((x) => x.toLocaleLowerCase('uk')));
+const bseen = new Map(); // category → key → module id (duplicates across modules)
+const bfiles = readdirSync(bdir).filter((f) => f.endsWith('.json'));
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+
+/** Every rule that applies to one text, with its location for messages. */
+function checkText(f, where, s, { cap, base, healthBase, catText }) {
+  if (typeof s !== 'string' || s.trim() === '') return err(f, `${where}: missing text`);
+  for (const p of lint.typographyProblems(s)) if (!(catText && p === 'trailing punctuation')) err(f, `${where}: ${p}: «${s}»`);
+  const len = [...s].length;
+  if (cap && len > cap) err(f, `${where}: over ${cap} characters (${len}): «${s}»`);
+  for (const h of lint.tabooHits(s)) err(f, `${where}: taboo «${h}» in «${s}»`);
+  for (const h of lint.pregnancyHits(s)) err(f, `${where}: pregnancy or fertility «${h}» in «${s}»`);
+  if (base) for (const h of lint.baseForbiddenHits(s)) err(f, `${where}: alcohol, drugs or crime in the base module «${h}» in «${s}»`);
+  if (healthBase) for (const h of lint.baseHealthHits(s)) err(f, `${where}: psychiatric, neurodevelopmental or disability term in base health «${h}» in «${s}»`);
+}
+
+for (const f of bfiles) {
+  const raw = readFileSync(bpath(f), 'utf8');
+  if (raw.charCodeAt(0) === 0xfeff) err(f, 'BOM');
+  let m;
+  try {
+    m = JSON.parse(raw);
+  } catch (e) {
+    err(f, 'invalid JSON ' + e.message);
+    continue;
+  }
+  for (const k of Object.keys(m)) if (!BUNKER_FIELDS.has(k)) err(f, `unknown field ${k}`);
+  if (m.format !== 'shpyhun-bunker') err(f, 'format must be shpyhun-bunker');
+  if (m.version !== 1) err(f, 'version must be 1');
+  if (m.id + '.json' !== f) err(f, 'id ≠ file name');
+  if (m.rating !== 'base' && m.rating !== '16') err(f, 'rating must be base or 16');
+  const base = m.rating === 'base';
+  const rating = base ? 'base' : '16';
+  checkText(f, 'name', m.name, { cap: lint.CAPS.name });
+  checkText(f, 'description', m.description, { cap: lint.CAPS.description, catText: true, base });
+  for (const t of [m.name, m.description]) for (const h of policy.warHits(t ?? '')) err(f, `war-adjacent «${h}» in «${t}»`);
+
+  for (const cat of lint.ALL_CATS) {
+    const items = m[cat];
+    if (!Array.isArray(items)) {
+      err(f, `${cat}: missing list`);
+      continue;
+    }
+    const local = new Set();
+    if (!bseen.has(cat)) bseen.set(cat, new Map());
+    const across = bseen.get(cat);
+    const values = { '-1': 0, 0: 0, 1: 0 };
+    const sev = [0, 0, 0, 0];
+    items.forEach((it, i) => {
+      const where = `${cat}[${i}]`;
+      if (typeof it !== 'object' || it === null || Array.isArray(it)) return err(f, `${where}: not an object`);
+      let texts;
+      if (cat === 'catastrophe') {
+        for (const k of Object.keys(it)) if (!CAT_FIELDS.has(k)) err(f, `${where}: unknown field ${k}`);
+        checkText(f, where + '.title', it.title, { cap: lint.CAPS.catTitle, base });
+        checkText(f, where + '.text', it.text, { cap: lint.CAPS.catText, base, catText: true });
+        if (it.years !== undefined && !(Number.isInteger(it.years) && it.years >= 1 && it.years <= 99)) err(f, `${where}: bad years`);
+        const tags = it.tags ?? ['інше'];
+        if (!Array.isArray(tags) || tags.length === 0) err(f, `${where}: tags must be a non-empty list`);
+        else for (const tg of tags) if (!policy.CATASTROPHE_TAGS.includes(tg)) err(f, `${where}: unknown tag ${tg}`);
+        if (!(Array.isArray(tags) && policy.isWarTagged(tags))) {
+          for (const h of [...policy.warHits(it.title ?? ''), ...policy.warHits(it.text ?? '')]) err(f, `${where}: war-adjacent «${h}» outside a війна-tagged catastrophe`);
+        }
+        texts = [it.title];
+      } else if (cat === 'feature' || cat === 'threat') {
+        for (const k of Object.keys(it)) if (k !== 't') err(f, `${where}: unknown field ${k}`);
+        checkText(f, where, it.t, { cap: cat === 'feature' ? lint.CAPS.feature : lint.CAPS.threat, base });
+        for (const h of policy.warHits(it.t ?? '')) err(f, `${where}: war-adjacent «${h}» in «${it.t}»`);
+        texts = [it.t];
+      } else {
+        for (const k of Object.keys(it)) if (!TRAIT_FIELDS.has(k)) err(f, `${where}: unknown field ${k}`);
+        const cap = cat === 'body' ? lint.CAPS.body : lint.CAPS.trait;
+        const paired = it.m !== undefined || it.f !== undefined;
+        if (paired && it.t !== undefined) err(f, `${where}: both t and m/f`);
+        if (paired && (typeof it.m !== 'string' || typeof it.f !== 'string')) err(f, `${where}: m and f go together`);
+        if (paired && it.m === it.f) err(f, `${where}: m === f (use t with common)`);
+        if (!paired && it.t === undefined) err(f, `${where}: missing text`);
+        if (cat === 'profession' && !paired && it.common !== true) err(f, `${where}: a profession needs m + f, or t with common: true`);
+        if (it.common !== undefined && (cat !== 'profession' || it.common !== true || paired)) err(f, `${where}: common is only for a profession's t`);
+        if (typeof it.f === 'string' && blocked.has(it.f.toLocaleLowerCase('uk'))) err(f, `${where}: «${it.f}» is on the feminine-form blocklist`);
+        if (it.v !== undefined && ![-1, 0, 1].includes(it.v)) err(f, `${where}: bad v`);
+        if (it.sev !== undefined && (cat !== 'health' || ![0, 1, 2, 3].includes(it.sev))) err(f, `${where}: bad sev`);
+        texts = paired ? [it.m, it.f] : [it.t];
+        for (const s of texts) {
+          checkText(f, where, s, { cap, base, healthBase: base && cat === 'health' });
+          for (const h of policy.warHits(s ?? '')) err(f, `${where}: war-adjacent «${h}» in «${s}»`);
+          if ([...(s ?? '')].length > cap - 4 && [...(s ?? '')].length <= cap) warn(f, `${where}: within 4 of the cap: «${s}»`);
+        }
+        if (!paired && (cat === 'profession' || cat === 'fact')) {
+          const g = lint.genderedWords(it.t ?? '');
+          if (g.length) warn(f, `${where}: neutral text looks gendered (${g.join(', ')}): «${it.t}»`);
+        }
+        values[String(it.v ?? 0)]++;
+        if (cat === 'health') sev[it.sev ?? 1]++;
+      }
+      for (const s of texts) {
+        if (typeof s !== 'string') continue;
+        const k = key(s);
+        if (local.has(k)) err(f, `${where}: duplicate «${s}»`);
+        local.add(k);
+        if (across.has(k) && across.get(k) !== m.id) err(f, `${where}: «${s}» is also in ${across.get(k)}`);
+        else across.set(k, m.id);
+      }
+    });
+    const min = lint.MINIMUMS[rating][cat];
+    const target = lint.TARGETS[rating][cat];
+    if (items.length < min) err(f, `${cat}: ${items.length} items, the minimum is ${min}`);
+    else if (items.length < target) warn(f, `${cat}: ${items.length} of ${target} target items`);
+    if (lint.TRAIT_CATS.includes(cat) && items.length >= 10) {
+      for (const v of ['1', '0', '-1']) {
+        const share = pct(values[v], items.length);
+        if (share < 20 || share > 45) warn(f, `${cat}: v=${v} share ${share} % (want 20–45 %)`);
+      }
+    }
+    if (cat === 'health' && items.length) {
+      if (pct(sev[0], items.length) < 30) warn(f, `health: sev 0 share ${pct(sev[0], items.length)} % (want ≥ 30 %)`);
+      if (pct(sev[3], items.length) > 10) warn(f, `health: sev 3 share ${pct(sev[3], items.length)} % (want ≤ 10 %)`);
+    }
+  }
+}
+
+// The bunker UI copy: the war lint and the taboo list over every message.
+const walk = (o, path) =>
+  typeof o === 'string'
+    ? [[path, o]]
+    : Object.entries(o).flatMap(([k, v]) => walk(v, path ? `${path}.${k}` : k));
+for (const [path, s] of walk(bunkerCopy, 'bunker')) {
+  for (const h of policy.warHits(s)) err('i18n', `${path}: war-adjacent «${h}» in «${s}»`);
+  for (const h of lint.tabooHits(s)) err('i18n', `${path}: taboo «${h}» in «${s}»`);
+  if (lint.BAD_APOSTROPHE.test(s)) err('i18n', `${path}: wrong apostrophe in «${s}»`);
+}
+
+console.log(`${files.length + bfiles.length} modules checked, ${errors} error(s), ${warnings} warning(s).`);
 process.exit(errors ? 1 : 0);
