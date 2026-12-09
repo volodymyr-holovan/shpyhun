@@ -1,6 +1,6 @@
 # Concept 10: online «Мафія»
 
-Status: v2, revised after two independent critiques (logic/security and game/UX), December 2026. Nothing here is built yet. §18 lists what the review changed.
+Status: v2, revised after two independent critiques (logic/security and game/UX), December 2026. Stages M0 and M1 are built (`src/games/mafia/online/`, plain slice adapter; the night is a placeholder until M2). §18 lists what the review changed.
 
 Builds on:
 

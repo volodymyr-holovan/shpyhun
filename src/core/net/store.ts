@@ -36,7 +36,11 @@ export type NetError =
   /** Relays answered but no host welcomed us within 30 s (wrong code, or the room is gone). */
   | 'not-found'
   /** The admin removed this device from the room. */
-  | 'kicked';
+  | 'kicked'
+  /** The room was closed (a game running) and the admin answered «Ні». */
+  | 'denied'
+  /** The code belongs to a room of another game. */
+  | 'wrong-game';
 
 export type Presence = 'online' | 'unstable' | 'offline';
 
@@ -56,7 +60,9 @@ export type NetNotice =
   | { kind: 'became-host' }
   | { kind: 'acting-admin'; pid: Pid }
   | { kind: 'admin-back'; pid: Pid }
-  | { kind: 'clock' };
+  | { kind: 'clock' }
+  /** A message did not fit on the wire (concept 10 §2.6): shown, logged, retried; never silent. */
+  | { kind: 'too-big' };
 
 export interface ConnStatus {
   /** Relays connected / in use. */
@@ -173,6 +179,13 @@ export interface NetStore<G> {
   notices: Signal<NetNotice[]>;
   /** Optional display name of this device («Твоє ім’я»). */
   profileName: Signal<string>;
+  /** Joining a closed room: waiting for the admin's «Пустити» («Чекаємо, поки адмін пустить»). */
+  asking: Signal<boolean>;
+  /**
+   * This phone's sealed part of the game (concept 10 §2.4, the vault): null until the vault exists
+   * (stage M3). A game then reads its slice from here instead of computing it from plain state.
+   */
+  slice: Signal<unknown | null>;
   resumable: Signal<Resumable | null>;
   /** Room time now (ms): timers. */
   roomNow(): number;
@@ -183,6 +196,11 @@ export interface NetStore<G> {
   act(kind: string, data: unknown): void;
   kick(pid: Pid): void;
   transferAdmin(pid: Pid): void;
+  /** Admin: let a waiting device in, or turn it away (closed rooms, concept 10 §7). */
+  admit(pid: Pid): void;
+  deny(pid: Pid): void;
+  /** Admin: close the room to new devices (they ask first), or open it again. */
+  setOpen(open: boolean): void;
   setProfileName(name: string): void;
   dismiss(n: NetNotice): void;
   /** App lifecycle (native pause/resume, visibility). */
@@ -194,6 +212,11 @@ export interface NetStoreOptions<G> {
   gameId: string;
   rules: GameRules<G>;
   parseGame: (g: unknown) => G | null;
+  /**
+   * A cheap check that a room's state belongs to this game (not a full parse): a code of another
+   * game's room ends the join with 'wrong-game' instead of misreading its state. Default: any.
+   */
+  isGame?: (g: unknown) => boolean;
   maxMembers: number;
   /** For tests: relays, sockets, timing, PBKDF2 cost. */
   session?: Partial<Pick<SessionOptions<G>, 'relays' | 'socket' | 'timing' | 'tickMs' | 'iterations'>>;
@@ -202,6 +225,9 @@ export interface NetStoreOptions<G> {
   /** For tests: how long joining searches (no relay / give up), ms. */
   search?: { noRelay: number; giveUp: number };
 }
+
+/** How long a device waiting for the admin's approval keeps asking before it gives up. */
+const ASK_GIVE_UP_MS = 10 * 60_000;
 
 const SEARCH_NO_RELAY_MS = 10_000;
 const SEARCH_GIVE_UP_MS = 30_000;
@@ -233,7 +259,18 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   }
   const deviceSecret = device;
   const profile = read(K_PROFILE, parseProfile) ?? { name: '' };
-  let storedSession = read(K_SESSION, (v) => parseStoredSession(v, o.parseGame));
+  // A room of another game is not ours to parse (nor to report as corrupt): skip it.
+  const otherGame = (() => {
+    const raw = stored.get(K_SESSION);
+    if (raw === undefined) return false;
+    try {
+      const v: unknown = JSON.parse(raw);
+      return isObj(v) && typeof own(v, 'game') === 'string' && own(v, 'game') !== o.gameId;
+    } catch {
+      return false;
+    }
+  })();
+  let storedSession = otherGame ? null : read(K_SESSION, (v) => parseStoredSession(v, o.parseGame));
   if (storedSession && storedSession.game !== o.gameId) storedSession = null;
 
   const s: NetStore<G> = {
@@ -248,6 +285,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     status: signal({ open: 0, total: 0, lost: false, host: 'ok', clockIssue: false }),
     notices: signal([]),
     profileName: signal(profile.name),
+    asking: signal(false),
+    slice: signal(null),
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
     roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
     create: async (code, game) => start(code, { create: { game } }),
@@ -272,6 +311,9 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     act: (kind, data) => session?.act(kind, data),
     kick: (pid) => session?.act('room:kick', { pid }),
     transferAdmin: (pid) => session?.transferAdmin(pid),
+    admit: (pid) => session?.act('room:admit', { pid }),
+    deny: (pid) => session?.act('room:deny', { pid }),
+    setOpen: (open) => session?.act(open ? 'room:open' : 'room:lock', null),
     setProfileName: (name) => {
       const n = cleanLine(name, NAME_MAX);
       s.profileName.value = n;
@@ -291,6 +333,10 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   let lastActing: Pid | null = null;
   let clockShown = false;
   let code: string | null = null;
+  /** The last game state checked against `parseGame`, and the answer (a room of another game fails). */
+  let checkedGame: unknown = undefined;
+  let gameOk = true;
+  let tooBigAt = -Infinity;
 
   function stopTimers(): void {
     if (refreshTimer) clearInterval(refreshTimer);
@@ -315,8 +361,12 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.members.value = [];
       s.amHost.value = false;
       s.amAdmin.value = false;
+      s.asking.value = false;
+      s.slice.value = null;
       s.notices.value = [];
     });
+    checkedGame = undefined;
+    gameOk = true;
   }
 
   function fail(e: NetError): void {
@@ -348,6 +398,13 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       ...o.session,
       ...extra,
       onChange: () => refresh(),
+      joinName: () => s.profileName.value,
+      onTooBig: () => {
+        // One notice per 30 s: a snapshot that does not fit is retried every few seconds.
+        if (Date.now() - tooBigAt < 30_000) return;
+        tooBigAt = Date.now();
+        s.notices.value = [...s.notices.value, { kind: 'too-big' as const }].slice(-10);
+      },
       onPersist: (saved) => {
         if (!code) return;
         const entry: StoredSession<G> = { v: 1, game: o.gameId, code, savedAt: Date.now(), saved };
@@ -362,9 +419,18 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       noRelayTimer = setTimeout(() => {
         if (session && session.status().relaysOpen === 0 && !session.node.joined) fail('no-relay');
       }, o.search?.noRelay ?? SEARCH_NO_RELAY_MS);
-      searchTimer = setTimeout(() => {
-        if (session && !session.node.joined) fail(session.status().relaysOpen === 0 ? 'no-relay' : 'not-found');
-      }, o.search?.giveUp ?? SEARCH_GIVE_UP_MS);
+      const giveUp = o.search?.giveUp ?? SEARCH_GIVE_UP_MS;
+      const startedAt = Date.now();
+      const check = () => {
+        if (!session || session.node.joined) return;
+        // Waiting for the admin's approval: keep asking (bounded), the admin may be busy.
+        if (session.status().asking && Date.now() - startedAt < ASK_GIVE_UP_MS) {
+          searchTimer = setTimeout(check, giveUp);
+          return;
+        }
+        fail(session.status().relaysOpen === 0 ? 'no-relay' : 'not-found');
+      };
+      searchTimer = setTimeout(check, giveUp);
     }
     refresh();
   }
@@ -394,6 +460,10 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         fail('kicked');
         return;
       }
+      if (n.kind === 'denied') {
+        fail('denied');
+        return;
+      }
       if (n.kind === 'demoted' || n.kind === 'host-changed') notices.push({ kind: 'host-changed', host: n.host });
       else if (n.kind === 'became-host') notices.push({ kind: 'became-host' });
     }
@@ -404,6 +474,15 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     if (st.clockIssue && !clockShown) {
       clockShown = true;
       notices.push({ kind: 'clock' });
+    }
+    // A room of another game (a Spy code typed into Mafia): leave instead of misreading its state.
+    if (room && room.game !== checkedGame) {
+      checkedGame = room.game;
+      gameOk = o.isGame ? o.isGame(room.game) : true;
+    }
+    if (room && !gameOk) {
+      fail('wrong-game');
+      return;
     }
     const view = node.view;
     const head = room ? chainHead(room.admin) : null;
@@ -428,6 +507,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.room.value = room;
       s.members.value = members;
       s.amHost.value = node.isHost;
+      s.asking.value = st.asking;
       s.amAdmin.value = !!room && (head === cur.pid || acting === cur.pid);
       s.status.value = {
         open: st.relaysOpen,

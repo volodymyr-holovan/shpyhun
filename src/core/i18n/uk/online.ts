@@ -18,6 +18,8 @@ export const online = {
   retry: 'Ще раз',
   /** States. */
   searching: 'Шукаємо кімнату…',
+  /** Joining a room with a game in progress: the admin has to let this phone in. */
+  asking: 'Гра вже йде. Чекаємо, поки адмін пустить.',
   waitingHost: 'Чекаємо на хоста…',
   lost: 'Немає зв’язку',
   /** Presence of a player. */
@@ -38,6 +40,8 @@ export const online = {
     kicked: 'Адмін вилучив тебе з кімнати.',
     badCode: 'Код — це 12 цифр.',
     clock: 'Перевір час на телефоні: він помітно відстає або поспішає.',
+    denied: 'Адмін не пустив тебе в кімнату.',
+    wrongGame: 'Це код кімнати іншої гри.',
   },
   /** Notices (net store `notices`); {name} is a player's name. */
   notices: {
@@ -45,7 +49,15 @@ export const online = {
     becameHost: 'Тепер гру тримає твій телефон',
     actingAdmin: '{name} діє замість адміна',
     adminBack: '{name} знову адмін',
+    /** A message did not fit on the wire; it is retried (never silently dropped). */
+    tooBig: 'Стан гри не вмістився в повідомлення. Пробуємо ще раз.',
   },
+  /** Late-join approval (the admin's prompt); {name} is the joiner's name. */
+  askTitle: '{name} хоче приєднатися',
+  askNoName: 'Новий гравець',
+  askBody: 'Гра вже йде: телефон зайде глядачем і сяде за стіл у наступній грі.',
+  admit: 'Пустити',
+  deny: 'Ні',
   /** Admin actions. */
   admin: {
     transfer: 'Передати права',

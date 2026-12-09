@@ -1,0 +1,318 @@
+/* ═════════════ Online screens of every game (concept 10 §10): one phone column ═════════════
+ * Builds on the game screens' .stage / .band / .dock (spy/styles/game.css, always loaded). Moved
+ * here from the Spy online screens unchanged; each game's online.css adds its own parts.
+ */
+
+.screen--online {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+/* The online screens are one phone column everywhere (wide screens give other screens a wide margin). */
+@media (min-width: 900px) {
+  .screen.screen--online {
+    max-width: 640px;
+    --pad: 28px;
+  }
+}
+
+.online__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 0 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.online__rows {
+  border-top: var(--rule) solid var(--hairline);
+}
+.online__rows .row {
+  padding-left: 0;
+  padding-right: 0;
+}
+.online__rows .toggle {
+  border-bottom: var(--rule) solid var(--hairline);
+}
+.online__rows + .field-label {
+  margin-top: 24px;
+}
+.online__head {
+  margin: 24px 0 8px;
+}
+.online__head--row {
+  display: flex;
+  justify-content: space-between;
+}
+.online__gap {
+  margin-top: 24px;
+}
+.online-entry .field-label {
+  display: block;
+  margin-bottom: 8px;
+}
+.online-code {
+  font: 800 clamp(1.25rem, 6.6vw, 1.75rem) / 1.1 var(--face-text);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.online__error {
+  margin-top: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-decoration: underline wavy currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+.online__privacy {
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 0.875rem;
+}
+.online__summary {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink-half);
+}
+.online__wait {
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
+/* The code: the lobby's hero. */
+.online-code-hero {
+  font: 900 clamp(2.5rem, 12.5vw, 3.75rem) / 1 var(--face-poster);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.online-codecard {
+  --folder-pad: 20px;
+}
+.online-codecard__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.online__searching {
+  margin-top: 14px;
+}
+
+/* Players: name and marks on the left, presence in words on the right. */
+.people {
+  list-style: none;
+  border-top: var(--rule) solid var(--hairline);
+}
+.people__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border-bottom: var(--rule) solid var(--hairline);
+  text-align: left;
+}
+.people__btn:disabled {
+  cursor: default;
+}
+.people__btn:active:not(:disabled) {
+  background: var(--lift);
+}
+.people__name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 1.0625rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.people__name small {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.people__presence {
+  flex: none;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+.people__row--unstable .people__presence,
+.people__row--offline .people__presence {
+  color: var(--ink);
+}
+.people__row--offline .people__presence::before {
+  content: '○ ';
+}
+.people__row--offline .people__name {
+  color: var(--ink-half);
+}
+
+/* Connection: a dot and a word in the band; the word carries the meaning, never the colour. */
+.conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  margin-left: auto;
+  margin-right: -8px;
+  padding: 0 8px;
+  border-radius: var(--cut);
+  font-size: 0.875rem;
+  color: var(--ink-half);
+  white-space: nowrap;
+}
+.conn:active {
+  background: var(--lift);
+}
+.conn i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8fb39a;
+}
+.conn--unstable i,
+.conn--waiting i {
+  background: #d9a441;
+}
+.conn--lost i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.conn--lost,
+.conn--waiting {
+  color: var(--ink);
+}
+.conn-list {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.conn-list__code {
+  color: var(--ink-half);
+  font-variant-numeric: tabular-nums;
+}
+.online__actions {
+  display: grid;
+  gap: 8px;
+}
+
+/* The own card: «Показати» / «Сховати» in the thumb zone, no pass button. */
+.deal--online .deal__controls,
+.online__controls {
+  height: var(--bar-tall);
+}
+.online__hide {
+  min-height: var(--bar-tall);
+}
+
+.online-count {
+  font: 850 clamp(1.75rem, 8vw, 2.25rem) / 1.05 var(--face-poster);
+  text-transform: uppercase;
+}
+.online-count--small {
+  margin-top: 14px;
+  font: 500 0.9375rem/1.4 var(--face-text);
+  text-transform: none;
+  color: var(--ink-half);
+  font-variant-numeric: tabular-nums;
+}
+.online__waiting {
+  margin-top: 12px;
+}
+.online__missing {
+  margin-top: 14px;
+}
+.online-title {
+  font: 850 clamp(2.25rem, 11vw, 3rem) / 0.95 var(--face-poster);
+  text-transform: uppercase;
+}
+
+/* Vote: two columns from 320 px, one tap = one ballot (it can change while open). */
+.online-vote .note {
+  margin: 8px 0 16px;
+}
+.online-vote__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.online-vote__pick {
+  min-height: 52px;
+  padding: 8px 12px;
+}
+.online-vote__pick .choice__title {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.votes {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.votes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 1.0625rem;
+  color: var(--ink-half);
+}
+.votes li:first-child {
+  color: var(--ink);
+  font-weight: 650;
+}
+.votes b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The round's content scrolls inside itself, so the dock never leaves the screen (16 players). */
+.screen--online > .stage,
+.screen--online > .deal,
+.screen--online > .round {
+  flex: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.round--online .round__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (orientation: portrait) and (max-height: 640px) {
+  .online-title {
+    font-size: 2rem;
+  }
+  .online-vote .note {
+    display: none;
+  }
+  .online-vote__grid {
+    margin-top: 12px;
+  }
+  .online-vote__pick {
+    min-height: var(--tap);
+    padding: 6px 10px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen--online {
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .online__body {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .online-code-hero {
+    font-size: min(3rem, 14vh);
+  }
+}

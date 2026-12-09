@@ -16,6 +16,8 @@
  * - admin rights follow a signed chain that no host can forge.
  */
 import { actingAdmin, chainExtends, chainHead, genesis, isAdmin, transferEntry, verifyChain } from './admin';
+import { cryptoU32 } from '../logic/random';
+import { cleanLine } from '../logic/text';
 import { NET_TIMING, type Timing } from './timing';
 import type { GameRules, Intent, Msg, Notice, Out, Pid, RoomState, Signer, Verifier, View } from './types';
 
@@ -32,6 +34,8 @@ export interface NodeConfig<G> {
   onPersist?: (p: Persisted<G>) => void;
   /** Members a host admits at most (the game's online limit; §4.3). */
   maxMembers?: number;
+  /** Uniform uint32 for `GameCtx.random` (default: crypto randomness; the simulator seeds it). */
+  random?: () => number;
 }
 
 /** What survives an app restart (`net:session`). */
@@ -62,6 +66,9 @@ const MAX_PENDING = 500;
 /** Ages are capped so views serialise to JSON. */
 const NEVER = 1e9;
 const MAX_NOTICES = 50;
+/** Devices that may wait for the admin's approval at once (a closed room; spam beyond this is ignored). */
+const MAX_ASKS = 8;
+const ASK_NAME_MAX = 24;
 
 /** Is claim a better than claim b (same epoch)? Higher rev, then lower rank, then lower pid. */
 function better(a: Claim, b: Claim): boolean {
@@ -78,6 +85,7 @@ export class RoomNode<G> {
   private readonly verifier: Verifier;
   private readonly onPersist: ((p: Persisted<G>) => void) | undefined;
   private readonly maxMembers: number;
+  private readonly random: () => number;
 
   room: RoomState<G> | null = null;
   /** The freshest view (snapshots and heartbeats): presence and succession. */
@@ -147,6 +155,7 @@ export class RoomNode<G> {
     this.verifier = cfg.verifier;
     this.onPersist = cfg.onPersist;
     this.maxMembers = cfg.maxMembers ?? 16;
+    this.random = cfg.random ?? cryptoU32;
     this.t = { ...NET_TIMING, ...cfg.timing };
     this.hostHeardAt = now;
     this.lastRecvAt = now;
@@ -418,7 +427,7 @@ export class RoomNode<G> {
     }
     this.applyOwn(now);
     if (this.rules.tick) {
-      const g = this.rules.tick(room.game, { now: this.roomNow(now), members: this.activeMembers() });
+      const g = this.rules.tick(room.game, this.gameCtx(now));
       if (g !== room.game) {
         this.room = { ...this.room!, game: g, rev: this.room!.rev + 1 };
         this.markDirty(now);
@@ -464,9 +473,32 @@ export class RoomNode<G> {
     const view = this.snapView ?? this.computeView(now);
     let next: RoomState<G> = room;
     if (i.kind.startsWith('room:')) next = this.applyRoom(room, i, view);
-    else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t), now: this.roomNow(now), members: this.activeMembers() }) };
+    else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t), ...this.gameCtx(now) }) };
     this.room = { ...next, acks: { ...next.acks, [i.pid]: i.seq }, rev: room.rev + 1 };
+    // An admitted joiner counts as heard now (its hello was), not as offline until its first beat.
+    for (const p of next.members) if (!room.members.includes(p)) this.heard[p] = now;
     this.markDirty(now);
+  }
+
+  /** What a game's transitions are told besides the sender's rights. */
+  private gameCtx(now: number) {
+    const room = this.room!;
+    const online = this.activeMembers().filter((p) => p === this.me || now - (this.heard[p] ?? -Infinity) < this.t.online);
+    return { now: this.roomNow(now), members: this.activeMembers(), roster: room.members.slice(), online, random: this.random };
+  }
+
+  /** The members the host counts as online now (the host itself included); [] on a player. */
+  onlineMembers(now: number): Pid[] {
+    return this.isHost && this.room ? this.gameCtx(now).online : [];
+  }
+
+  /**
+   * The last snapshot could not be sent (too big for the wire): try again after `ms` instead of
+   * dropping the change (the session raises a notice). A no-op on a player.
+   */
+  retryLater(now: number, ms: number): void {
+    if (!this.isHost || !this.room) return;
+    this.dirtyAt = Math.max(this.dirtyAt ?? -Infinity, now + ms - this.t.coalesce);
   }
 
   private applyRoom(room: RoomState<G>, i: Intent, view: View): RoomState<G> {
@@ -488,6 +520,24 @@ export class RoomNode<G> {
       }
       case 'room:lock':
         return admin ? { ...room, open: false } : room;
+      case 'room:open': {
+        // Open again (a new game in the lobby): whoever is waiting comes in.
+        if (!admin) return room;
+        let r: RoomState<G> = { ...room, open: true };
+        for (const a of room.asks ?? []) r = this.admit(r, a.pid);
+        return { ...r, asks: [] };
+      }
+      case 'room:admit': {
+        const p = d.pid as Pid;
+        if (!admin || typeof p !== 'string' || !(room.asks ?? []).some((a) => a.pid === p)) return room;
+        return { ...this.admit(room, p), asks: (room.asks ?? []).filter((a) => a.pid !== p) };
+      }
+      case 'room:deny': {
+        // «Ні»: the device is turned away for this room's life (it never had the key: no rekey).
+        const p = d.pid as Pid;
+        if (!admin || typeof p !== 'string' || !(room.asks ?? []).some((a) => a.pid === p)) return room;
+        return { ...room, asks: (room.asks ?? []).filter((a) => a.pid !== p), kicked: room.kicked.includes(p) ? room.kicked : [...room.kicked, p] };
+      }
       case 'room:host': {
         const to = d.to as Pid;
         if (admin && typeof to === 'string' && to !== this.me && room.members.includes(to) && !room.kicked.includes(to)) this.pendingHandoverTo = to;
@@ -498,6 +548,19 @@ export class RoomNode<G> {
     }
   }
 
+  /** Add a member (bounded by `maxMembers`); unchanged when full or already in. */
+  private admit(room: RoomState<G>, p: Pid): RoomState<G> {
+    if (room.members.includes(p) || room.kicked.includes(p)) return room;
+    const active = room.members.filter((x) => !room.kicked.includes(x)).length;
+    if (active >= this.maxMembers) return room;
+    return { ...room, members: [...room.members, p], acks: { ...room.acks, [p]: 0 } };
+  }
+
+  /** A device waits for the admin's approval to join this closed room (the session tells it so). */
+  isAsking(pid: Pid): boolean {
+    return !!this.room?.asks?.some((a) => a.pid === pid);
+  }
+
   private onHello(msg: Extract<Msg<G>, { t: 'hello' }>, now: number, out: Out<G>[]): void {
     if (!this.isHost || !this.room || this.listening(now)) return;
     const room = this.room;
@@ -505,7 +568,14 @@ export class RoomNode<G> {
     if (!room.members.includes(msg.from)) {
       // Closed rooms re-admit only devices that were admitted before (the session proves it by the
       // room key); `seq` acks start at 0 again and the device re-sends what this state lacks.
-      if (!room.open && !msg.known) return;
+      // A new device waits for the admin's «Пустити» instead (concept 10 §7).
+      if (!room.open && !msg.known) {
+        const asks = room.asks ?? [];
+        if (asks.some((a) => a.pid === msg.from) || asks.length >= MAX_ASKS) return;
+        this.room = { ...room, asks: [...asks, { pid: msg.from, name: cleanLine(msg.n, ASK_NAME_MAX) }], rev: room.rev + 1 };
+        this.markDirty(now);
+        return;
+      }
       const active = room.members.filter((p) => !room.kicked.includes(p)).length;
       if (active >= this.maxMembers) return;
       this.room = { ...room, members: [...room.members, msg.from], acks: { ...room.acks, [msg.from]: 0 }, rev: room.rev + 1 };
@@ -825,6 +895,11 @@ export class RoomNode<G> {
   /** Milliseconds since this device last heard its host (0 on the host itself). */
   hostSilence(now: number): number {
     return this.isHost ? 0 : Math.max(0, now - this.hostHeardAt);
+  }
+
+  /** The admin turned this joining device away (the session got the host's `gone` before any state). */
+  markDenied(): void {
+    if (!this.room) this.notice({ kind: 'denied' });
   }
 
   /** The host said this device was removed (the session checked the sender). */

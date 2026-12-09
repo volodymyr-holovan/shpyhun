@@ -1,5 +1,6 @@
 import { game } from './game';
 import { home } from './home';
+import { online } from './online';
 import { roles } from './roles';
 import { rules } from './rules';
 import { setup } from './setup';
@@ -14,6 +15,7 @@ export const mafia = {
   roles,
   rules,
   game,
+  online,
   voice,
   teams: {
     town: 'Місто',

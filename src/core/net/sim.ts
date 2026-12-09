@@ -138,6 +138,7 @@ export class Sim<G> {
   readonly devices = new Map<Pid, Device<G>>();
   time = 0;
   private rand: () => number;
+  private gameRand: () => number;
   private q = new Queue<Pending<G>>();
   private order = 0;
   private nextTick = 0;
@@ -151,6 +152,7 @@ export class Sim<G> {
   ) {
     this.o = { ...DEFAULTS, ...opts };
     this.rand = rng(this.o.seed);
+    this.gameRand = rng(this.o.seed ^ 0x5eed);
   }
 
   /** One-way cuts: "from>to" pairs whose messages are dropped. */
@@ -165,6 +167,8 @@ export class Sim<G> {
       signer: this.keys.signer(pid),
       verifier: this.keys,
       timing: this.timing,
+      // Seeded game randomness (a deal on the host), separate from the network's.
+      random: () => Math.floor(this.gameRand() * 0x1_0000_0000),
       onPersist: (p) => {
         const d = this.devices.get(pid);
         if (d) d.saved = structuredClone(p);

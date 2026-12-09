@@ -8,13 +8,25 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { openSpyOnline, settingsFromSetup, type SpyOnline } from '../store';
-import type { SpyView } from '../logic';
-import type { Member, NetNotice } from '../../../../core/net/store';
-import { Button, Dialog, FitText, IconButton, Row, Screen, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
+import type { SpyRoom, SpyView } from '../logic';
+import type { Member } from '../../../../core/net/store';
+import { Button, Dialog, FitText, Row, Screen, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
 import { useReveal, RevealPad, GuardedButton, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS } from '../../../../core/ui/deal';
-import { goBack } from '../../../../core/ui/nav';
 import { copyText, shareText } from '../../../../core/platform/platform';
+import {
+  Band as CoreBand,
+  ConnSheet as CoreConnSheet,
+  Entry as CoreEntry,
+  LeaveDialog,
+  NameSheet as CoreNameSheet,
+  PersonSheet as CorePersonSheet,
+  SEP,
+  Searching as CoreSearching,
+  formatClock,
+  useNotices,
+  type OnlineShell,
+} from '../../../../core/screens/online/Shared';
 import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
 import { setup, tips } from '../../state/store';
@@ -46,24 +58,19 @@ function installLifecycle(spy: SpyOnline): void {
 
 /* ─────────────────────────── Helpers ─────────────────────────── */
 
-const SEP = ' · ';
-
-function digitsOf(text: string): string {
-  return text.replace(/\D/g, '').slice(0, 12);
-}
-
-/** «482109375512» → «4821-0937-5512» (partial input too). */
-function formatDigits(d: string): string {
-  return [d.slice(0, 4), d.slice(4, 8), d.slice(8, 12)].filter(Boolean).join('-');
-}
-
-function formatClock(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
-
 function nameOfPid(view: SpyView | null, pid: string): string {
   return view?.players.find((p) => p.pid === pid)?.name ?? '';
+}
+
+/** The shared online screens' view of this game (names come from the Spy view). */
+const shells = new WeakMap<SpyOnline, OnlineShell<SpyRoom>>();
+function shellOf(spy: SpyOnline): OnlineShell<SpyRoom> {
+  let s = shells.get(spy);
+  if (!s) {
+    s = { net: spy.net, nameOf: (pid) => nameOfPid(spy.view.value, pid), setName: spy.setName, createRoom: spy.createRoom, joinRoom: spy.joinRoom };
+    shells.set(spy, s);
+  }
+  return s;
 }
 
 function modeName(mode: 'words' | 'questions'): string {
@@ -114,13 +121,7 @@ export function OnlineScreen({ spy }: { spy: SpyOnline }) {
   };
 
   // One-off notices: shown once as a toast, then dismissed.
-  const notices = net.notices.value;
-  useEffect(() => {
-    for (const n of notices) {
-      toast(noticeText(n, view));
-      net.dismiss(n);
-    }
-  }, [notices]);
+  useNotices(shellOf(spy));
 
   const leave = () => {
     setLeaveAsk(false);
@@ -140,235 +141,30 @@ export function OnlineScreen({ spy }: { spy: SpyOnline }) {
     <Screen name="online" dark={inGame} night={!inGame}>
       {body}
       <ConnSheet spy={spy} open={connOpen} onClose={() => setConnOpen(false)} onLeave={() => setLeaveAsk(true)} />
-      <Dialog
-        open={leaveAsk}
-        title={t('core.online.leaveConfirm')}
-        onClose={() => setLeaveAsk(false)}
-        actions={[
-          { label: t('core.online.stay'), kind: 'primary', onClick: () => setLeaveAsk(false) },
-          { label: t('core.online.leave'), kind: 'secondary', onClick: leave },
-        ]}
-      >
-        <p>{t('core.online.leaveBody')}</p>
-      </Dialog>
+      <LeaveDialog open={leaveAsk} onClose={() => setLeaveAsk(false)} onLeave={leave} />
     </Screen>
   );
-}
-
-function noticeText(n: NetNotice, view: SpyView | null): string {
-  switch (n.kind) {
-    case 'host-changed':
-      return t('core.online.notices.hostChanged', { name: nameOfPid(view, n.host) });
-    case 'became-host':
-      return t('core.online.notices.becameHost');
-    case 'acting-admin':
-      return t('core.online.notices.actingAdmin', { name: nameOfPid(view, n.pid) });
-    case 'admin-back':
-      return t('core.online.notices.adminBack', { name: nameOfPid(view, n.pid) });
-    case 'clock':
-      return t('core.online.errors.clock');
-  }
 }
 
 /* ─────────────────────────── Band and connection ─────────────────────────── */
 
 function Band({ meta, onConn, onBack, spy }: { meta: ComponentChildren; onConn?: () => void; onBack?: () => void; spy: SpyOnline }) {
-  return (
-    <div class="band">
-      {onBack && <IconButton icon="back" label={t('core.common.back')} class="band__start" onClick={onBack} />}
-      <span class="band__meta">{meta}</span>
-      {onConn && <ConnBadge spy={spy} onClick={onConn} />}
-    </div>
-  );
-}
-
-function ConnBadge({ spy, onClick }: { spy: SpyOnline; onClick: () => void }) {
-  const st = spy.net.status.value;
-  const state = st.lost ? 'lost' : st.host === 'waiting' ? 'waiting' : st.clockIssue ? 'unstable' : 'ok';
-  const word = st.lost ? t('core.online.lost') : st.host === 'waiting' ? t('core.online.waitingHost') : t('core.online.presence.online');
-  return (
-    <button type="button" class={`conn conn--${state}`} onClick={onClick} aria-label={`${t('core.online.connTitle')}: ${word}`}>
-      <i aria-hidden="true" />
-      <span>{word}</span>
-    </button>
-  );
+  return <CoreBand shell={shellOf(spy)} meta={meta} onConn={onConn} onBack={onBack} />;
 }
 
 function ConnSheet({ spy, open, onClose, onLeave }: { spy: SpyOnline; open: boolean; onClose: () => void; onLeave: () => void }) {
-  const net = spy.net;
-  const st = net.status.value;
-  const host = net.members.value.find((m) => m.host);
-  const view = spy.view.value;
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('core.online.connTitle')}
-      footer={
-        <Button
-          kind="secondary"
-          block
-          onClick={() => {
-            onClose();
-            onLeave();
-          }}
-        >
-          {t('core.online.leave')}
-        </Button>
-      }
-    >
-      <ul class="conn-list">
-        <li>{st.lost ? t('core.online.lost') : t('core.online.relays', { open: st.open, total: st.total })}</li>
-        {host && <li>{host.me ? t('core.online.hostIsMe') : t('core.online.hostIs', { name: nameOfPid(view, host.pid) })}</li>}
-        {st.host === 'waiting' && <li>{t('core.online.waitingHost')}</li>}
-        {st.clockIssue && <li>{t('core.online.errors.clock')}</li>}
-        {net.code.value && <li class="conn-list__code">{t('core.online.codeLabel')}: {net.code.value}</li>}
-      </ul>
-    </Sheet>
-  );
+  return <CoreConnSheet shell={shellOf(spy)} open={open} onClose={onClose} onLeave={onLeave} />;
 }
 
 /* ─────────────────────────── Entry: create or join ─────────────────────────── */
 
 function Entry({ spy }: { spy: SpyOnline }) {
-  const net = spy.net;
-  const [digits, setDigits] = useState(() => digitsOf(net.code.value ?? ''));
-  const [name, setName] = useState(net.profileName.value);
-  const [bad, setBad] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const err = net.phase.value === 'failed' ? net.error.value : null;
-  const resumable = net.resumable.value;
-  const complete = digits.length === 12;
   const privacy = !tips.value.includes('online-privacy');
-
-  const before = () => {
-    if (name !== net.profileName.value) spy.setName(name);
-    if (privacy) tips.value = [...tips.value, 'online-privacy'];
-  };
-  const create = async () => {
-    if (busy) return;
-    setBusy(true);
-    before();
-    try {
-      await spy.createRoom();
-    } finally {
-      setBusy(false);
-    }
-  };
-  const join = async () => {
-    if (busy) return;
-    if (!complete) {
-      setBad(true);
-      return;
-    }
-    setBusy(true);
-    before();
-    try {
-      const ok = await spy.joinRoom(digits);
-      setBad(!ok);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  let error = '';
-  if (bad) error = t('core.online.errors.badCode');
-  else if (err === 'no-relay') error = t('core.online.errors.noRelay');
-  else if (err === 'not-found') error = t('core.online.errors.notFound');
-  else if (err === 'kicked') error = t('core.online.errors.kicked');
-
-  return (
-    <div class="stage online-entry">
-      <Band spy={spy} meta={t('core.online.play')} onBack={goBack} />
-      <div class="online__body">
-        {resumable && (
-          <div class="online__rows">
-            <Row label={t('core.online.resume', { code: resumable.code })} onClick={() => void net.resume()} />
-          </div>
-        )}
-        <label class="field-label" for="online-code">
-          {t('core.online.codeLabel')}
-        </label>
-        <input
-          id="online-code"
-          class="field online-code"
-          inputMode="numeric"
-          autocomplete="off"
-          enterKeyHint="go"
-          spellcheck={false}
-          placeholder={t('core.online.codeHint')}
-          value={formatDigits(digits)}
-          onInput={(e) => {
-            const el = e.currentTarget as HTMLInputElement;
-            const d = digitsOf(el.value);
-            setDigits(d);
-            setBad(false);
-            el.value = formatDigits(d);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void join();
-          }}
-        />
-        {error && (
-          <p class="online__error" role="alert">
-            {error}
-          </p>
-        )}
-        <label class="field-label online__gap" for="online-name">
-          {t('core.online.nameLabel')}
-        </label>
-        <input
-          id="online-name"
-          class="field"
-          maxLength={24}
-          autocomplete="off"
-          autocapitalize="words"
-          enterKeyHint="done"
-          placeholder={t('core.online.nameHint')}
-          value={name}
-          onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-        />
-        {privacy && <p class="note online__privacy">{t('core.online.privacy')}</p>}
-      </div>
-      <div class="dock">
-        {complete ? (
-          <>
-            <Button kind="ghost" block disabled={busy} onClick={() => void create()}>
-              {t('core.online.create')}
-            </Button>
-            <Button kind="primary" size="lg" block disabled={busy} onClick={() => void join()}>
-              {err === 'no-relay' || err === 'not-found' ? t('core.online.retry') : t('core.online.join')}
-            </Button>
-          </>
-        ) : (
-          <Button kind="primary" size="lg" block disabled={busy} onClick={() => void create()}>
-            {t('core.online.create')}
-          </Button>
-        )}
-      </div>
-    </div>
-  );
+  return <CoreEntry shell={shellOf(spy)} privacy={privacy} onPrivacySeen={() => (tips.value = [...tips.value, 'online-privacy'])} />;
 }
 
 function Searching({ spy, onLeave }: { spy: SpyOnline; onLeave: () => void }) {
-  return (
-    <div class="stage">
-      <Band spy={spy} meta={t('core.online.join')} />
-      <div class="stage__body">
-        <Folder tab={t('core.online.codeLabel')}>
-          <p class="online-code-hero">{spy.net.code.value}</p>
-          <p class="note online__searching" role="status">
-            {t('core.online.searching')}
-          </p>
-        </Folder>
-      </div>
-      <div class="dock">
-        <Button kind="secondary" size="lg" block onClick={onLeave}>
-          {t('core.common.cancel')}
-        </Button>
-      </div>
-    </div>
-  );
+  return <CoreSearching shell={shellOf(spy)} onLeave={onLeave} frame={(c) => <Folder tab={t('core.online.codeLabel')}>{c}</Folder>} />;
 }
 
 /* ─────────────────────────── Lobby ─────────────────────────── */
@@ -496,76 +292,12 @@ function Lobby({ spy, view, onLeave, onConn }: { spy: SpyOnline; view: SpyView; 
 }
 
 function NameSheet({ spy, open, onClose }: { spy: SpyOnline; open: boolean; onClose: () => void }) {
-  const [name, setName] = useState(spy.net.profileName.value);
-  const save = () => {
-    spy.setName(name);
-    onClose();
-  };
-  return (
-    <Sheet open={open} onClose={onClose} title={t('core.online.nameLabel')} footer={<Button kind="primary" block onClick={save}>{t('spy.setup.done')}</Button>}>
-      <input
-        class="field"
-        maxLength={24}
-        autocomplete="off"
-        autocapitalize="words"
-        enterKeyHint="done"
-        placeholder={t('core.online.nameHint')}
-        value={name}
-        data-autofocus=""
-        onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-        onKeyDown={(e) => e.key === 'Enter' && save()}
-      />
-    </Sheet>
-  );
+  return <CoreNameSheet shell={shellOf(spy)} open={open} onClose={onClose} doneLabel={t('spy.setup.done')} />;
 }
 
 /** Admin actions on one player: transfer the rights, remove from the room (both confirmed). */
-function PersonSheet({ spy, view, member, onClose }: { spy: SpyOnline; view: SpyView; member: Member | null; onClose: () => void }) {
-  const [ask, setAsk] = useState<null | 'kick' | 'transfer'>(null);
-  const name = member ? nameOfPid(view, member.pid) : '';
-  // Only the admin itself (not an acting one) can hand the rights over; the host and the admin can't be kicked.
-  const meAdmin = spy.net.members.value.some((m) => m.me && m.admin);
-  const close = () => {
-    setAsk(null);
-    onClose();
-  };
-  return (
-    <>
-      <Sheet open={!!member && !ask} onClose={close} title={name}>
-        <div class="online__actions">
-          {meAdmin && (
-            <Button kind="secondary" block onClick={() => setAsk('transfer')}>
-              {t('core.online.admin.transfer')}
-            </Button>
-          )}
-          {member && !member.host && !member.admin && (
-            <Button kind="secondary" block onClick={() => setAsk('kick')}>
-              {t('core.online.admin.kick')}
-            </Button>
-          )}
-        </div>
-      </Sheet>
-      <Dialog
-        open={!!ask}
-        title={ask === 'kick' ? t('core.online.admin.kickConfirm', { name }) : t('core.online.admin.transferConfirm', { name })}
-        onClose={close}
-        actions={[
-          {
-            label: ask === 'kick' ? t('core.online.admin.kick') : t('core.online.admin.transfer'),
-            kind: 'primary',
-            onClick: () => {
-              if (member) {
-                if (ask === 'kick') spy.net.kick(member.pid);
-                else spy.net.transferAdmin(member.pid);
-              }
-              close();
-            },
-          },
-          { label: t('core.common.cancel'), kind: 'secondary', onClick: close },
-        ]}
-      />
-    </>
-  );
+function PersonSheet({ spy, member, onClose }: { spy: SpyOnline; view: SpyView; member: Member | null; onClose: () => void }) {
+  return <CorePersonSheet shell={shellOf(spy)} member={member} onClose={onClose} />;
 }
 
 /* ─────────────────────────── The own card ─────────────────────────── */

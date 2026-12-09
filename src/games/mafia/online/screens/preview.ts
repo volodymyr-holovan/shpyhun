@@ -1,0 +1,184 @@
+/**
+ * Dev tools only: a still online Mafia room for scripts/layout-sweep.mjs, so every online screen can
+ * be looked at without relays. Nothing in the app imports this file; the sweep loads it from the dev
+ * server and calls `showMafiaOnline(state)`. The room is built with the real rules (logic.ts).
+ */
+import { h } from 'preact';
+import { computed, signal } from '@preact/signals';
+import type { MafiaOnline } from '../store';
+import { EMPTY_ROOM, MAFIA_ONLINE_V, NOBODY, mafiaRules, nameAt, sliceFor, viewFor, type MafiaOnlineSettings, type MafiaRoom, type NightSec } from '../logic';
+import type { Member } from '../../../../core/net/store';
+import type { GameCtx } from '../../../../core/net/types';
+import { DEFAULT_RULES } from '../../logic/engine';
+import { isMafia } from '../../logic/roles';
+import { onlinePreview } from '../../screens/OnlineLazy';
+import { OnlineScreen } from './Online';
+import { navigate, resetTo } from '../../../../core/ui/nav';
+
+export interface MafiaPreviewState {
+  net?: 'idle' | 'searching' | 'failed' | 'joined';
+  asking?: boolean;
+  phase?: 'lobby' | 'deal' | 'wait' | 'night' | 'news' | 'verdict' | 'last' | 'day' | 'vote' | 'revote' | 'allout' | 'defence' | 'end' | 'spectator';
+  admin?: boolean;
+  players?: number;
+  /** This phone is a mafioso (the card shows the family). */
+  mafia?: boolean;
+  dead?: boolean;
+}
+
+const NAMES = ['Олена', 'Тарас', 'Марія-Анастасія Довгоіменна', 'Іван', 'Петро', 'Оксана', 'Богдан', 'Ярина', 'Олександра-Анастасія', 'Святослав', 'Христина', 'Мирослава', 'Ростислав', 'Любомира', 'Всеволод', 'Ганна'];
+
+export function showMafiaOnline(o: MafiaPreviewState): void {
+  const n = o.players ?? 8;
+  const pids = Array.from({ length: n + 1 }, (_, i) => (i + 1).toString(16).padStart(2, '0').repeat(32));
+  const all = pids.slice(0, n);
+  const phase = o.phase ?? 'lobby';
+  let now = Date.now();
+  let seq = 0;
+  let x = 99;
+  const random = () => (x = (Math.imul(x, 1103515245) + 12345) >>> 0);
+  const members = phase === 'spectator' ? pids : all;
+  const ctx = (pid: string): GameCtx => ({ admin: pid === all[0], now, members: phase === 'spectator' ? all : members, roster: pids, online: members, random });
+  let r: MafiaRoom = EMPTY_ROOM;
+  const act = (pid: string, kind: string, data: unknown = null) => (r = mafiaRules.apply(r, { pid, seq: ++seq, kind, data }, ctx(pid)));
+  const st = (extra: Record<string, unknown> = {}) => ({ gid: r.gid, step: r.pub?.step, ...extra });
+  const settings: MafiaOnlineSettings = {
+    mafia: 0,
+    roles: ['doctor', 'commissar', 'don', 'courtesan', 'kamikaze', 'sergeant', 'journalist'],
+    rules: { ...DEFAULT_RULES, daySeconds: phase === 'day' ? 300 : 0 },
+    nightSec: 60 as NightSec,
+    voice: 'off',
+  };
+  all.forEach((p, i) => act(p, 'mafia:name', { name: NAMES[i % NAMES.length]!, v: MAFIA_ONLINE_V }));
+  act(all[0]!, 'mafia:settings', { round: 0, settings });
+  // This phone: seat 0, or the first mafioso / civilian as asked.
+  let me = all[0]!;
+  if (phase !== 'lobby') {
+    act(all[0]!, 'mafia:deal', { round: 0 });
+    const roles = r.secret!.game.players.map((p) => p.role);
+    const seat = o.mafia ? roles.findIndex((x) => isMafia(x)) : roles.findIndex((x) => x === 'civilian');
+    me = o.admin ? all[0]! : all[Math.max(0, seat)]!;
+    if (phase === 'spectator') me = pids[n]!;
+    if (phase === 'wait') all.slice(0, 3).forEach((p) => act(p, 'mafia:seen', st()));
+    if (phase === 'wait' && !all.slice(0, 3).includes(me)) act(me, 'mafia:seen', st());
+    if (phase !== 'deal' && phase !== 'wait') {
+      for (const p of all) act(p, 'mafia:seen', st());
+      const victimSeat = r.secret!.game.players.findIndex((p, i) => p.role === 'civilian' && r.seats[i] !== pids.indexOf(me));
+      if (o.dead) {
+        const mySeat = r.seats.indexOf(pids.indexOf(me));
+        act(all[0]!, 'mafia:remove', { gid: r.gid, seat: mySeat === 0 ? 1 : mySeat });
+      }
+      if (phase === 'night') act(all[0]!, 'mafia:next', st());
+      if (phase === 'news') {
+        // A night with deaths, shown as the morning paper.
+        act(all[0]!, 'mafia:remove', { gid: r.gid, seat: victimSeat });
+        r = { ...r, pub: { ...r.pub!, phase: 'news', report: 'dawn', dead: [victimSeat], ends: now + 8000, dur: 8000 } };
+      }
+      if (phase === 'day') {
+        act(all[1]!, 'mafia:nominate', st({ seat: 2 }));
+        act(all[3]!, 'mafia:nominate', st({ seat: 4 }));
+        act(me, 'mafia:nominate', st({ seat: 5 }));
+      }
+      if (['vote', 'revote', 'allout', 'verdict', 'last', 'defence', 'end'].includes(phase)) {
+        const tie = phase === 'revote' || phase === 'allout' || phase === 'defence';
+        if (tie) settings.rules.raiseAll = true;
+        act(all[0]!, 'mafia:settings', { round: r.round, settings });
+        const noms = tie ? [2, 3] : phase === 'vote' ? all.map((_, i) => i).filter((i) => i % 2 === 1) : [victimSeat];
+        noms.forEach((s, i) => act(all[(s + 1) % n]!, 'mafia:nominate', st({ seat: s, i })));
+        act(all[0]!, 'mafia:next', st());
+        if (phase === 'vote') {
+          all.slice(0, 3).forEach((p) => act(p, 'mafia:ballot', st({ target: noms[0] })));
+          act(me, 'mafia:ballot', st({ target: noms[1] }));
+        } else {
+          all.forEach((p, i) => act(p, 'mafia:ballot', st({ target: tie ? noms[i % 2] : i === 2 ? NOBODY : noms[0] })));
+          now += 1;
+          act(all[0]!, 'mafia:vote-close', st());
+          if (phase === 'revote' || phase === 'allout') {
+            act(all[0]!, 'mafia:next', st());
+            act(all[0]!, 'mafia:next', st());
+            if (phase === 'allout') {
+              all.forEach((p, i) => act(p, 'mafia:ballot', st({ target: noms[i % 2] })));
+              act(all[0]!, 'mafia:vote-close', st());
+              act(me, 'mafia:ballot', st({ target: 1 }));
+            }
+          }
+          if (phase === 'last') act(all[0]!, 'mafia:next', st());
+          if (phase === 'end') act(all[0]!, 'mafia:end', { gid: r.gid });
+        }
+      }
+    }
+  }
+  const room = r;
+  const view = viewFor(room, me, members, pids, now);
+  const mySeat = view.mySeat;
+  const list: Member[] = members.map((pid, i) => ({
+    pid,
+    presence: i === 4 ? 'offline' : i === 3 ? 'unstable' : 'online',
+    host: i === 0,
+    admin: i === 0,
+    acting: false,
+    me: pid === me,
+  }));
+  const noop = () => {};
+  const net = {
+    phase: signal(o.net ?? 'joined'),
+    error: signal(o.net === 'failed' ? 'not-found' : null),
+    code: signal(o.net === 'idle' ? null : '4821-0937-5512'),
+    me: signal(me),
+    room: signal({ members: pids, asks: [] } as unknown),
+    members: signal(list),
+    amHost: signal(!!o.admin),
+    amAdmin: signal(!!o.admin),
+    status: signal({ open: 3, total: 3, lost: false, host: 'ok' as const, clockIssue: false }),
+    notices: signal([]),
+    profileName: signal('Олена'),
+    asking: signal(!!o.asking),
+    slice: signal(null),
+    resumable: signal(null),
+    roomNow: () => Date.now(),
+    create: async () => {},
+    join: async () => true,
+    resume: async () => {},
+    leave: async () => {},
+    act: noop,
+    kick: noop,
+    transferAdmin: noop,
+    admit: noop,
+    deny: noop,
+    setOpen: noop,
+    setProfileName: noop,
+    dismiss: noop,
+    appPaused: noop,
+    appResumed: noop,
+  };
+  const m = {
+    net,
+    shell: { net, nameOf: (pid: string) => nameAt(room, pids.indexOf(pid)), setName: noop, createRoom: async () => '', joinRoom: async () => true },
+    view: signal(o.net && o.net !== 'joined' ? null : view),
+    slice: signal(mySeat >= 0 ? sliceFor(room, mySeat) : null),
+    now: signal(now),
+    canDeal: computed(() => !!o.admin && n >= 5),
+    nightSec: signal(60),
+    createRoom: async () => '',
+    joinRoom: async () => true,
+    setName: noop,
+    pushSettings: noop,
+    deal: () => true,
+    seen: noop,
+    next: noop,
+    pause: noop,
+    resume: noop,
+    minute: noop,
+    nominate: noop,
+    withdraw: noop,
+    ballot: noop,
+    closeVote: noop,
+    kamikaze: noop,
+    remove: noop,
+    endGame: noop,
+    again: noop,
+  } as unknown as MafiaOnline;
+  onlinePreview.value = () => h(OnlineScreen, { m });
+  resetTo({ name: 'mafia/home' });
+  navigate({ name: 'mafia/online' });
+}

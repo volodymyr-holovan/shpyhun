@@ -39,7 +39,7 @@ const VIEWPORTS = [
 ];
 
 /** Screens that must fit without vertical scrolling (the rest may scroll). */
-const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-vote', 'online-reveal', 'online-next']);
+const MUST_FIT = new Set(['mo-deal', 'mo-card', 'mo-wait', 'mo-night', 'mo-last', 'mo-defence', 'mo-spectator', 'home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-vote', 'online-reveal', 'online-next']);
 
 // In-page helpers reach the app's own modules through the dev server (same instances).
 // The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
@@ -52,6 +52,13 @@ const mengine = 'window.__shpyhun.mengine';
 /** A Mafia game moved to a phase: deal all cards, then `steps` (JS over g, e = engine). */
 const mafiaAt = (steps, setup = "{useNames:false,count:9,mafia:0,roles:['doctor','commissar','don','courtesan','kamikaze'],host:'host',voiceHost:false}") =>
   `(async()=>{const s=${mstore};const e=${mengine};s.endGame();s.patchSetup(${setup});s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}${steps};s.setGame(g);const n=${nav};n.resetTo({name:'mafia/home'});n.navigate({name:'mafia/game'})})()`;
+
+/** An online Mafia room from a still preview (src/games/mafia/online/screens/preview.ts), built with the real rules. */
+const mo = (state, then) => async (p) => {
+  await p.evaluate(`(async()=>{const m=await import('/src/games/mafia/online/screens/preview.ts');m.showMafiaOnline(${JSON.stringify(state)})})()`);
+  await p.waitForTimeout(300);
+  if (then) await then(p);
+};
 
 /** An online room shown from a still preview (src/games/spy/online/screens/preview.ts), no relays. */
 const online = (state, then) => async (p) => {
@@ -78,6 +85,26 @@ const STATES = [
   { id: 'online-reveal', go: online({ phase: 'reveal', admin: true }) },
   { id: 'online-next', go: online({ phase: 'round', seated: false }) },
   { id: 'online-conn', go: online({ phase: 'round', lost: true }, async (p) => p.locator('.conn').click()) },
+  { id: 'mo-entry', go: mo({ net: 'idle' }) },
+  { id: 'mo-asking', go: mo({ net: 'searching', asking: true }) },
+  { id: 'mo-lobby', go: mo({ phase: 'lobby', admin: true }) },
+  { id: 'mo-lobby-16', go: mo({ phase: 'lobby', players: 16 }) },
+  { id: 'mo-deal', go: mo({ phase: 'deal', mafia: true }) },
+  { id: 'mo-card', go: mo({ phase: 'deal', mafia: true, players: 12 }, async (p) => holdPad(p)), release: true },
+  { id: 'mo-wait', go: mo({ phase: 'wait', admin: true }) },
+  { id: 'mo-night', go: mo({ phase: 'night' }) },
+  { id: 'mo-news', go: mo({ phase: 'news' }) },
+  { id: 'mo-day', go: mo({ phase: 'day', admin: true, players: 16 }) },
+  { id: 'mo-day-sheet', go: mo({ phase: 'day', players: 8 }, async (p) => p.locator('.online-vote__pick:not([disabled])').nth(1).click()) },
+  { id: 'mo-vote', go: mo({ phase: 'vote', admin: true, players: 16 }) },
+  { id: 'mo-allout', go: mo({ phase: 'allout' }) },
+  { id: 'mo-defence', go: mo({ phase: 'defence', admin: true }) },
+  { id: 'mo-verdict', go: mo({ phase: 'verdict', players: 12 }) },
+  { id: 'mo-last', go: mo({ phase: 'last', admin: true }) },
+  { id: 'mo-end', go: mo({ phase: 'end', admin: true, players: 12 }) },
+  { id: 'mo-spectator', go: mo({ phase: 'spectator' }) },
+  { id: 'mo-role', go: mo({ phase: 'day', mafia: true, players: 10 }, async (p) => { await p.getByRole('button', { name: 'Моя роль' }).click(); await holdPad(p); }), release: true },
+  { id: 'mo-admin', go: mo({ phase: 'day', admin: true }, async (p) => p.getByRole('button', { name: 'Керування' }).click()) },
   { id: 'menu', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'menu'})})()`) },
   { id: 'mafia-home', go: async (p) => p.evaluate(`(async()=>{const s=${mstore};s.endGame();const n=${nav};n.resetTo({name:'mafia/home'})})()`) },
   {

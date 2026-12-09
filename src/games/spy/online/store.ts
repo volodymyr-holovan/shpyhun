@@ -70,6 +70,8 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     gameId: 'spy',
     rules: spyRules,
     parseGame: (g) => parseSpyRoom(g, Date.now()),
+    // Rooms of other games carry a game tag (Mafia: `g: 'mafia'`); a Spy room never has one.
+    isGame: (g) => !!g && typeof g === 'object' && !('g' in g),
     maxMembers: ONLINE_MAX,
     ...opts,
   });

@@ -12,7 +12,8 @@ import { isMafia, ROLES, WAKE_ORDER, type RoleId } from './roles';
 export type HostMode = 'host' | 'phone';
 /** 'suicide': the Suicide was voted out and the variant «Самогубець завершує гру» is on. */
 export type Winner = 'town' | 'mafia' | 'maniac' | 'draw' | 'suicide';
-export type Cause = 'mafia' | 'maniac' | 'vote' | 'lover' | 'courtesan' | 'kamikaze';
+/** 'left': removed from the game (online: gone for good, or kicked from the room); never set offline. */
+export type Cause = 'mafia' | 'maniac' | 'vote' | 'lover' | 'courtesan' | 'kamikaze' | 'left';
 
 export interface Rules {
   /** The mafia (and everyone else) act on the first night too. */
@@ -74,6 +75,11 @@ export interface Vote {
   round: 1 | 2 | 3;
   /** The tied seats of the previous round. */
   tied: number[];
+  /**
+   * Online only: how many ballots form the base of this round (living players minus those offline
+   * when the vote closed). Unset offline: the base is every living player.
+   */
+  voters?: number;
 }
 
 export interface MafiaGame {
@@ -552,6 +558,33 @@ export function kamikazePick(g: MafiaGame, target: number): MafiaGame {
   return finishIfWon(promoteSergeant({ ...g, players, kamikaze: null, dead: [...g.dead, ...dead] }));
 }
 
+/**
+ * A player leaves the game for good (online: gone, or removed from the room), cause 'left'. The
+ * lovers' grief follows, the sergeant takes over if needed, a pending vote forgets them, and the
+ * win check runs. A leaving Kamikaze takes nobody (he did not die). Offline never calls this.
+ */
+export function removePlayer(g: MafiaGame, seat: number): MafiaGame {
+  if (g.phase === 'end' || !isAlive(g, seat)) return g;
+  const dead = [seat];
+  const causes: Record<number, Cause> = { [seat]: 'left' };
+  const kill = (s: number, why: Cause) => {
+    if (!isAlive(g, s) || dead.includes(s)) return;
+    dead.push(s);
+    causes[s] = why;
+  };
+  cascade(g, dead, causes, kill, null, null, false);
+  const day = g.phase !== 'night';
+  const players = g.players.map((p, i) => (dead.includes(i) ? { ...p, alive: false, out: { at: g.night, day, cause: causes[i]! } } : p));
+  let vote = g.vote;
+  if (vote) vote = { ...vote, nominees: vote.nominees.filter((s) => !dead.includes(s)), tied: vote.tied.filter((s) => !dead.includes(s)) };
+  const kamikaze = g.kamikaze !== null && dead.includes(g.kamikaze) ? null : g.kamikaze;
+  // A lover who dies of grief and was the Kamikaze still picks, as after any other death.
+  const kam = dead.find((s) => s !== seat && g.players[s]!.role === 'kamikaze');
+  const next = promoteSergeant({ ...g, players, vote, kamikaze: kamikaze ?? (kam !== undefined ? kam : null) });
+  if (next.kamikaze !== null && alive(next).length === 0) next.kamikaze = null;
+  return finishIfWon(next);
+}
+
 /** Players the town may vote out today: alive and without the Putana's alibi. */
 export function votable(g: MafiaGame): number[] {
   return alive(g).filter((s) => s !== g.alibi);
@@ -570,12 +603,19 @@ export function setCount(g: MafiaGame, seat: number, n: number): MafiaGame {
 
 export type VoteOutcome = { kind: 'out'; seats: number[] } | { kind: 'none' } | { kind: 'tie'; seats: number[] } | { kind: 'askAll'; seats: number[] };
 
+/** Who can vote in this round: `vote.voters` when set (online), else every living player. */
+export function voteBase(g: MafiaGame): number {
+  const n = alive(g).length;
+  const v = g.vote?.voters;
+  return v !== undefined && Number.isInteger(v) && v >= 0 ? Math.min(v, n) : n;
+}
+
 /** Hands nobody raised: the «Нікого» votes of the current round. */
 export function abstentions(g: MafiaGame): number {
   const v = g.vote;
   if (!v) return 0;
   const pool = v.round === 2 ? v.tied : v.nominees;
-  return Math.max(0, alive(g).length - pool.reduce((a, s) => a + (v.counts[s] ?? 0), 0));
+  return Math.max(0, voteBase(g) - pool.reduce((a, s) => a + (v.counts[s] ?? 0), 0));
 }
 
 /** What the counts say (research §1.5–1.6). */
@@ -584,7 +624,7 @@ export function voteOutcome(g: MafiaGame): VoteOutcome {
   if (!v || v.nominees.length === 0) return { kind: 'none' };
   if (v.round === 3) {
     const yes = v.counts[-1] ?? 0;
-    return yes * 2 > alive(g).length ? { kind: 'out', seats: v.tied } : { kind: 'none' };
+    return yes * 2 > voteBase(g) ? { kind: 'out', seats: v.tied } : { kind: 'none' };
   }
   // The Putana's client may be nominated, but his alibi keeps him in (research §4.3).
   const pool = (v.round === 2 ? v.tied : v.nominees).filter((s) => s !== g.alibi);
@@ -595,7 +635,7 @@ export function voteOutcome(g: MafiaGame): VoteOutcome {
     sum += v.counts[s] ?? 0;
   }
   // Everyone who did not raise a hand voted «Нікого»: a nominee must beat them too (critique M5).
-  const nobody = Math.max(0, alive(g).length - sum);
+  const nobody = Math.max(0, voteBase(g) - sum);
   if (best === 0 || best <= nobody) return { kind: 'none' };
   const top = pool.filter((s) => (v.counts[s] ?? 0) === best);
   if (top.length === 1) return { kind: 'out', seats: top };
@@ -611,8 +651,10 @@ export function advanceVote(g: MafiaGame): MafiaGame {
   const o = voteOutcome(g);
   const v = g.vote;
   if (!v) return g;
-  if (o.kind === 'tie') return { ...g, vote: { ...v, round: 2, tied: o.seats, counts: {} } };
-  if (o.kind === 'askAll') return { ...g, vote: { ...v, round: 3, tied: o.seats, counts: {} } };
+  // A new round has a new base: `voters` belongs to the round that just closed.
+  const { voters: _voters, ...rest } = v;
+  if (o.kind === 'tie') return { ...g, vote: { ...rest, round: 2, tied: o.seats, counts: {} } };
+  if (o.kind === 'askAll') return { ...g, vote: { ...rest, round: 3, tied: o.seats, counts: {} } };
   if (o.kind === 'none') return { ...g, phase: 'morning', report: 'vote', dead: [], vote: null };
   return eliminateByVote(g, o.seats);
 }

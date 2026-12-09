@@ -10,6 +10,9 @@ import { RulesScreen } from './screens/Rules';
 import { GameScreen, mafiaBackGuard } from './screens/game/Game';
 import { bootMafia, resetMafia, game } from './state/store';
 import { artUrl } from './art';
+import { OnlineLazy } from './screens/OnlineLazy';
+import { onlineBack, onlineSecret } from './screens/online-flag';
+import { route } from '../../core/ui/nav';
 import { t } from '../../core/i18n';
 import './styles/theme.css';
 import './styles/screens.css';
@@ -45,12 +48,14 @@ export const mafiaGame: GameDefinition = {
         return <RulesScreen />;
       case 'mafia/game':
         return <GameScreen />;
+      case 'mafia/online':
+        return <OnlineLazy />;
       default:
         return null;
     }
   },
-  isSecret: (r) => r.name === 'mafia/game',
+  isSecret: (r) => r.name === 'mafia/game' || (r.name === 'mafia/online' && onlineSecret.value),
   boot: bootMafia,
-  backGuard: mafiaBackGuard,
+  backGuard: () => (route.value.name === 'mafia/online' ? (onlineBack.handle?.() ?? true) : mafiaBackGuard()),
   reset: resetMafia,
 };

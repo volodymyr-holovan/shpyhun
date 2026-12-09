@@ -37,6 +37,11 @@ export interface RoomState<G> {
   kicked: Pid[];
   /** New members are admitted automatically while open (the lobby). */
   open: boolean;
+  /**
+   * Devices asking to join while the room is closed, waiting for the admin's «Пустити» / «Ні»
+   * (`room:admit` / `room:deny`). Optional: rooms of older apps have none.
+   */
+  asks?: { pid: Pid; name: string }[];
   /** Room-key generation: increases on every kick (rekey, §4.1). */
   kg: number;
   admin: AdminEntry[];
@@ -59,7 +64,8 @@ export interface View {
 
 export type Msg<G> =
   /** `known`: the sender was admitted before (the session sends it only under the room key, which proves it). */
-  | { t: 'hello'; from: Pid; ep: number; rev: number; known?: boolean }
+  /** `n`: the joiner's optional display name, shown in the admin's late-join prompt. */
+  | { t: 'hello'; from: Pid; ep: number; rev: number; known?: boolean; n?: string }
   | { t: 'snap'; from: Pid; ep: number; rev: number; hostNow: number; state: RoomState<G>; view: View }
   | { t: 'hb'; from: Pid; ep: number; rev: number; hostNow: number; view: View }
   /** `seen`: ms since the sender last heard the host (watch mode shares it, so one device's lost beats never trigger a takeover). */
@@ -95,6 +101,18 @@ export interface GameCtx {
   now: number;
   /** Members that are not kicked, in join order. */
   members: Pid[];
+  /**
+   * Every member ever admitted, kicked ones included, in join order (`RoomState.members`: append-only,
+   * so an index into it never changes). Always set by the node; optional for hand-made contexts.
+   */
+  roster?: Pid[];
+  /** Members the host's view counts as online (heard within `Timing.online`; the host itself included). Always set by the node. */
+  online?: Pid[];
+  /**
+   * Uniform unsigned 32-bit integers: crypto randomness on a real host, seeded in the simulator.
+   * A game draws its random choices (a deal) from here, so `apply` stays a pure function of its inputs.
+   */
+  random?: () => number;
 }
 
 /** What a game provides to the room: pure transitions. Misfitting intents return the state unchanged (same object). */
@@ -110,4 +128,6 @@ export type Notice =
   | { kind: 'demoted'; host: Pid }
   | { kind: 'host-changed'; host: Pid }
   | { kind: 'joined' }
-  | { kind: 'kicked' };
+  | { kind: 'kicked' }
+  /** The admin answered «Ні» to this device's request to join. */
+  | { kind: 'denied' };

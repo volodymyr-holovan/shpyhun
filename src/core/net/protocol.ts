@@ -27,7 +27,14 @@ export interface Gone {
   to: Pid;
 }
 
-export type WireMsg = Msg<unknown> | Welcome | Gone;
+/** The host tells a joining device that the room is closed and the admin has to let it in. */
+export interface Wait {
+  t: 'wait';
+  from: Pid;
+  to: Pid;
+}
+
+export type WireMsg = Msg<unknown> | Welcome | Gone | Wait;
 
 const isPid = (x: unknown): x is Pid => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
 const isInt = (x: unknown): x is number => Number.isSafeInteger(x);
@@ -68,7 +75,7 @@ export function parseMsg(raw: unknown): WireMsg | null {
   let ok = false;
   switch (m.t) {
     case 'hello':
-      ok = ep && rev && (m.known === undefined || typeof m.known === 'boolean');
+      ok = ep && rev && (m.known === undefined || typeof m.known === 'boolean') && (m.n === undefined || (typeof m.n === 'string' && m.n.length <= 64));
       break;
     case 'need':
       ok = ep && rev;
@@ -95,6 +102,7 @@ export function parseMsg(raw: unknown): WireMsg | null {
       ok = ep && isPid(m.to);
       break;
     case 'gone':
+    case 'wait':
       ok = isPid(m.to);
       break;
     case 'welcome':
@@ -106,7 +114,12 @@ export function parseMsg(raw: unknown): WireMsg | null {
   return msg as unknown as WireMsg;
 }
 
-/** Serialise with the protocol version; null when it exceeds the cap. */
+/** The size of a message on the wire before encryption (UTF-8 bytes), to check against MAX_BODY_BYTES. */
+export function bodySize(msg: WireMsg): number {
+  return new TextEncoder().encode(JSON.stringify({ p: PROTOCOL, ...msg })).length;
+}
+
+/** Serialise with the protocol version; null when it exceeds the cap (the session reports it: never silent). */
 export function encodeMsg(msg: WireMsg): Uint8Array<ArrayBuffer> | null {
   const text = JSON.stringify({ p: PROTOCOL, ...msg });
   const out = new TextEncoder().encode(text);

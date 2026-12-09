@@ -13,7 +13,9 @@ src/
     i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
     logic/            random (crypto RNG), text (cleaning, normalising user text)
     platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates)
-    screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice
+    screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
+                      online/ (the online screens every game shares: entry, search, band, connection, sheets, late-join prompt; lazy)
+    net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store (lazy)
     state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, roster.ts (the people list every game seats)
     styles/           tokens (colours, type), base, components, fonts
     ui/               components, icons, nav (screen stack + back handling), theme, device (haptics, sound, wake lock), scale (tablets), deal (the shared secret deal: useReveal, PassButton, RevealPad)
@@ -36,6 +38,7 @@ src/
       logic/          roles (data), setup (mafia count, line-up), engine (pure game state: deal, night, dawn, vote, win), night (the narrated timeline)
       state/store.ts  mafia:setup, mafia:game (parsed defensively), undo stack
       screens/        Home, Setup, Roles, Rules, game/ (deal, hand-off, night, morning, day, vote, end)
+      online/         online play (docs/concepts/10-mafia-online.md, stages M0–M1): logic (MafiaRoom, rules, views, slices), store, screens (lazy)
       voice.ts        the narrator: recorded lines, timing even without sound
       art.ts          the role card illustrations (assets/cards/*.webp, drawn in VectorCraft)
       assets/         cards/, voice/ (AAC lines), fonts/ (Playfair Display subset)

@@ -4,4 +4,6 @@ export type MafiaRoute =
   | { name: 'mafia/setup' }
   | { name: 'mafia/roles'; role?: string }
   | { name: 'mafia/rules' }
-  | { name: 'mafia/game' };
+  | { name: 'mafia/game' }
+  /** Online play (loaded on demand: src/games/mafia/online/screens). */
+  | { name: 'mafia/online' };

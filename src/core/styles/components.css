@@ -714,7 +714,8 @@ textarea {
 }
 /* A sheet without a footer keeps its last controls clear of the home indicator. */
 .sheet__body:last-child {
-  padding-bottom: max(20px, var(--safe-b));
+  /* The scroll area itself ends above the indicator, so nothing scrolls under it at rest. */
+  margin-bottom: var(--safe-b);
 }
 .sheet__body > * {
   flex-shrink: 0;

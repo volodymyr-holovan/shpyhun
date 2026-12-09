@@ -1,0 +1,242 @@
+/* ═════════════ Online «Мафія» (concept 10 §10): the shared online column in Mafia's night ═════════════
+ * Builds on src/core/screens/online/online.css (band, people, vote grid) and the Mafia game styles
+ * (.mg-deal, .mcard, .mg-paper, .mg-dead). Every rule is scoped to the Mafia online screen.
+ */
+
+:root.game-mafia .screen--online {
+  --face-poster: var(--face-display);
+}
+/* Playfair's figures are wider than the Spy poster face: the code keeps to one line at 320 px. */
+.screen--online .mo-panel .online-code-hero,
+.screen--online .mo-panel.online-code-hero {
+  font-size: clamp(1.75rem, 9.4vw, 3rem);
+}
+.mo-panel {
+  padding: 18px 16px;
+  border: var(--rule) solid var(--brass);
+  border-radius: var(--cut);
+  background: var(--folder);
+}
+.mo-band__btn {
+  margin-left: 0;
+  margin-right: 0;
+  color: var(--ink);
+}
+.screen--online .band .mo-band__btn + .conn,
+.screen--online .band .mo-band__btn {
+  margin-left: 0;
+}
+.mo-center {
+  justify-content: center;
+  gap: 16px;
+}
+.mo-big {
+  font: 800 clamp(1.5rem, 7vw, 2rem) / 1.15 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.mo-title {
+  margin-bottom: 14px;
+  font: 800 clamp(1.5rem, 7vw, 2rem) / 1.1 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.mo-lineup {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.mo-skipped,
+.mo-summary {
+  margin-top: 6px;
+  font-size: 0.875rem;
+}
+.mo-adminrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.mo-adminrow .field-label {
+  flex-basis: 100%;
+}
+.mo-seg {
+  display: flex;
+  gap: 6px;
+}
+
+/* The own card: the Mafia card as large as the space allows, the control in the thumb zone. */
+.mo-deal {
+  height: 100vh;
+  height: 100dvh;
+}
+.mo-deal .mo-card {
+  display: contents;
+}
+.mo-recheck .mo-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: min(70vh, 560px);
+}
+.mo-recheck .mg-deal__controls {
+  height: auto;
+  padding-bottom: 0;
+}
+
+/* Countdown: big serif digits and a thin bar (room time; the same on every phone). */
+.mo-clock {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mo-clock__label {
+  font: 700 1.125rem/1.25 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.mo-clock__time {
+  font: 900 clamp(3rem, 18vw, 5rem)/1 var(--face-display);
+  font-variant-numeric: tabular-nums;
+}
+.mo-clock.is-paused .mo-clock__time {
+  font-size: clamp(2rem, 10vw, 3rem);
+  color: var(--ink-half);
+}
+.mo-clock.is-over .mo-clock__time {
+  color: var(--fluoro);
+}
+.mo-clock__bar {
+  height: 3px;
+  background: var(--hairline);
+}
+.mo-clock__bar i {
+  display: block;
+  height: 100%;
+  background: var(--sodium);
+  transform-origin: left;
+  transition: transform 250ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mo-clock__bar i {
+    transition: none;
+  }
+}
+
+/* Nominees: one line of chips, in nomination order. */
+.mo-noms {
+  margin-bottom: 12px;
+}
+.mo-noms .field-label {
+  margin-bottom: 6px;
+}
+.mo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mo-chip {
+  padding: 4px 10px;
+  border: var(--rule) solid var(--sodium);
+  border-radius: var(--cut);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mo-hint {
+  margin-bottom: 8px;
+}
+.mo-grid .choice.is-nom {
+  box-shadow: inset 0 0 0 1px var(--sodium);
+}
+.mo-grid .choice.is-on {
+  box-shadow: inset 0 0 0 2px var(--fluoro);
+}
+.mo-grid .choice:disabled {
+  opacity: 0.55;
+}
+.mo-grid .choice {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.mo-grid .choice__hint {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+}
+
+/* The morning paper and the end, scrolling inside the column. */
+.mo-news {
+  gap: 14px;
+}
+.mo-ballots ul {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.mo-ballots li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9375rem;
+}
+.mo-ballots li span,
+.mo-ballots li b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mo-ballots b {
+  text-align: right;
+}
+.mo-ballots li.is-off {
+  color: var(--ink-half);
+}
+.mo-sheet-head {
+  margin-top: 8px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .mo-recheck .mo-card {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+  .mo-recheck .mg-deal__stage {
+    height: 62vh;
+  }
+  .mo-clock__time {
+    font-size: min(3rem, 16vh);
+  }
+}
+
+/* The holder's name shrinks to the card (a grid track sized by its content would grow with it). */
+.mo-card .mcard__text {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mo-card .mcard__holder {
+  min-width: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mo-deal > .band {
+    grid-column: 1 / 3;
+  }
+  /* A short card keeps the role and what the player knows; the one-line description gives way. */
+  .mo-card .mcard__short {
+    display: none;
+  }
+}
+
+/* A narrow dock (the landscape side column) wraps a long action instead of cutting it. */
+:root.game-mafia .screen--online .dock .btn {
+  flex-wrap: wrap;
+  column-gap: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  white-space: normal;
+  text-align: center;
+}
+:root.game-mafia .screen--online .dock .btn__label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen--online .mo-panel .online-code-hero {
+    font-size: min(2.25rem, 4.6vw, 11vh);
+  }
+}

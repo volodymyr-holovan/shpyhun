@@ -15,10 +15,11 @@ import { dayKeys, fromB64, open, randomBytes, roomIdOf, roomKeys, seal, toB64, u
 import { signEvent, type NostrEvent } from './event';
 import { roomIdentity, verifier, type Identity } from './identity';
 import { RoomNode, type Persisted } from './node';
-import { encodeMsg, parseMsg, type Gone, type Welcome, type WireMsg } from './protocol';
+import { bodySize, encodeMsg, parseMsg, type Gone, type Wait, type Welcome, type WireMsg } from './protocol';
 import { rankRelays } from './relays';
 import type { Timing } from './timing';
 import { RelayPool, type Transport } from './transport';
+import { cryptoU32 } from '../logic/random';
 import type { SocketFactory } from './nostr';
 import type { GameRules, Msg, Out, Pid } from './types';
 
@@ -48,6 +49,13 @@ export interface SessionOptions<G> {
   onPersist?: (s: SavedSession<G>) => void;
   /** Resume after an app restart. */
   restore?: SavedSession<G>;
+  /** The display name a joining device sends with its hello (the admin sees it in a late-join prompt). */
+  joinName?: () => string;
+  /**
+   * A message was too big for the wire and was not sent (concept 10 §2.6: never silent). A snapshot
+   * is retried later; the caller shows a notice. Default: a console warning only.
+   */
+  onTooBig?: (info: { t: string; size: number }) => void;
 }
 
 export interface SavedSession<G> {
@@ -70,6 +78,8 @@ export interface SessionStatus {
   waitingForKey: boolean;
   /** Last time any relay sent anything (ms, local clock); 0 = never. */
   lastMessageAt: number;
+  /** Joining a closed room: the host said the admin has to let this device in (heard recently). */
+  asking: boolean;
 }
 
 const WELCOME_GAP = 3_000;
@@ -82,6 +92,10 @@ const EVENT_WINDOW = 10 * 60_000;
 /** Pending jobs at most; beyond that the oldest received events are dropped (review I2). */
 const QUEUE_MAX = 200;
 const DAY = 86_400_000;
+/** A host's «wait» counts this long (it repeats it on every hello, every 3 s). */
+const ASKING_FOR = 10_000;
+/** A snapshot too big to send is tried again after this long (the state may have shrunk). */
+const TOO_BIG_RETRY = 5_000;
 
 type Job = { kind: 'receive' | 'local'; run: () => Promise<void> };
 
@@ -103,6 +117,8 @@ export class OnlineSession<G> {
   private daysFor = '';
   /** Who gave us our first key (checked against the first snapshot's host). */
   private welcomer: Pid | null = null;
+  /** When the host last said the admin has to let us in (−∞: never). */
+  private askingAt = -Infinity;
   /** Monotonic milliseconds (the node requires it): wall clock at start plus `performance.now()`. */
   private readonly base = Date.now() - performance.now();
 
@@ -122,6 +138,7 @@ export class OnlineSession<G> {
       verifier,
       timing: o.timing,
       maxMembers: o.maxMembers,
+      random: cryptoU32,
       onPersist: (p: Persisted<G>) => o.onPersist?.({ node: p, key: this.keys ? toB64(this.keys.key) : null, kg: this.keys?.kg ?? 0 }),
     };
     if (o.restore) {
@@ -186,6 +203,7 @@ export class OnlineSession<G> {
       clockIssue: this.clockIssue,
       waitingForKey: this.keys === null,
       lastMessageAt: t.lastMessageAt,
+      asking: !this.node.room && this.now() - this.askingAt < ASKING_FOR,
     };
   }
 
@@ -304,8 +322,9 @@ export class OnlineSession<G> {
     for (const o of outs) {
       if (o.msg.t === 'hello') {
         // A device that holds the room key proves earlier admission by saying hello under it.
+        const n = this.o.joinName?.() || undefined;
         if (o.msg.known && this.keys) await this.sendRoom('inbox', 'all', o.msg);
-        else await this.sendJoin({ ...o.msg, known: false }, this.today);
+        else await this.sendJoin({ ...o.msg, known: false, ...(n ? { n } : {}) }, this.today);
       } else await this.sendRoom(o.topic, o.fanout, o.msg);
     }
     if (outs.length) this.changed();
@@ -313,10 +332,25 @@ export class OnlineSession<G> {
 
   private async envelope(topic: string, key: Uint8Array<ArrayBuffer>, msg: WireMsg, prefix: number | null): Promise<NostrEvent | null> {
     const body = encodeMsg(msg);
-    if (!body) return null;
+    if (!body) {
+      this.tooBig(msg);
+      return null;
+    }
     const sealed = await seal(key, body, utf8(topic + this.id.pid));
     const content = prefix === null ? sealed : new Uint8Array([prefix, ...sealed]);
     return signEvent(this.id, topic, toB64(content), this.createdAt());
+  }
+
+  /**
+   * Loud encode failure (concept 10 §2.6): log the type and size, tell the caller, and keep the
+   * change: a snapshot that did not fit is retried later instead of being lost.
+   */
+  private tooBig(msg: WireMsg): void {
+    const size = bodySize(msg);
+    console.warn(`online: ${msg.t} not sent, ${size} bytes is over the limit`);
+    if (msg.t === 'snap') this.node.retryLater(this.now(), TOO_BIG_RETRY);
+    this.o.onTooBig?.({ t: msg.t, size });
+    this.changed();
   }
 
   private async sendJoin(msg: WireMsg, day: DayKeys): Promise<void> {
@@ -388,7 +422,15 @@ export class OnlineSession<G> {
         // Only our current host can tell us we were removed.
         const room = this.node.room;
         if (msg.to === this.id.pid && room && e.pubkey === room.host && !this.node.isHost) this.node.markKicked();
+        // Not in yet: the admin said «Ні». (Anyone with the code could send this; it only stops
+        // this device's own attempt, so it is accepted without proof.)
+        else if (msg.to === this.id.pid && !room) this.node.markDenied();
         this.changed();
+      } else if (msg.t === 'wait') {
+        if (msg.to === this.id.pid && !this.node.room) {
+          this.askingAt = this.now();
+          this.changed();
+        }
       } else if (msg.t === 'hello') {
         const room = this.node.room;
         if (this.node.isHost && room?.kicked.includes(msg.from)) {
@@ -399,6 +441,10 @@ export class OnlineSession<G> {
         // The join topic proves only the code, not admission.
         const outs = this.node.receive({ ...(msg as Extract<Msg<G>, { t: 'hello' }>), known: false }, this.now());
         if (this.node.isHost) await this.welcome(msg.from, day);
+        if (this.node.isHost && this.node.isAsking(msg.from)) {
+          const wait: Wait = { t: 'wait', from: this.id.pid, to: msg.from };
+          await this.sendJoin(wait, day);
+        }
         await this.send(outs);
       }
       return;
@@ -412,7 +458,7 @@ export class OnlineSession<G> {
     }
     const plain = await open(k.kEnc, raw.subarray(1), utf8(topic + e.pubkey));
     const msg = plain && this.parse(plain, e.pubkey);
-    if (!msg || msg.t === 'welcome' || msg.t === 'gone') return;
+    if (!msg || msg.t === 'welcome' || msg.t === 'gone' || msg.t === 'wait') return;
     // The inbox is the host's: other members ignore it (the simulator's model).
     if (topic === k.topicInbox && !this.node.isHost) return;
     if (msg.t === 'snap' && this.welcomer && !this.node.room) {

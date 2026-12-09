@@ -192,6 +192,22 @@
     font-size: clamp(40px, 11vh, 56px);
   }
 }
+/* Landscape phones: «Грати онлайн» joins the column, so the quick start drops its summary line. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .mhome__main {
+    gap: 8px;
+  }
+  .mhome__online {
+    min-height: var(--tap);
+  }
+  .mquick {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .mquick__summary {
+    display: none;
+  }
+}
 
 /* An unfinished game: the poster gives way to the resume card. */
 .mhome--resume .mhome__poster {

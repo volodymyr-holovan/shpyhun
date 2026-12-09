@@ -82,7 +82,7 @@ export function parseSetup(raw: unknown): MafiaSetup | null {
 
 const PHASES: readonly Phase[] = ['deal', 'handoff', 'night', 'morning', 'day', 'vote', 'end'];
 const WINNERS: readonly Winner[] = ['town', 'mafia', 'maniac', 'draw', 'suicide'];
-const CAUSES = ['mafia', 'maniac', 'vote', 'lover', 'courtesan', 'kamikaze'] as const;
+const CAUSES = ['mafia', 'maniac', 'vote', 'lover', 'courtesan', 'kamikaze', 'left'] as const;
 
 const seat = (v: unknown, n: number): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < n ? v : null);
 const seatOrNull = (v: unknown, n: number): number | null | undefined => (v === null ? null : (seat(v, n) ?? undefined));

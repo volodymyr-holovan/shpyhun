@@ -8,6 +8,13 @@ import { game, setup, players, table, startGame, endGame, SetupError, voiceOn } 
 import { artUrl } from '../art';
 import { dayNumber } from '../logic/engine';
 
+/**
+ * Online Mafia is still being built (docs/concepts/10-mafia-online.md §15: the night and the vault are
+ * the release gate), so release builds hide its door. Dev builds and the e2e build
+ * (VITE_MAFIA_ONLINE=1 in playwright.config.ts) show it.
+ */
+const MAFIA_ONLINE = import.meta.env.DEV || import.meta.env.VITE_MAFIA_ONLINE === '1';
+
 /** One line about the last setup: «8 гравців · 2 мафіозі · Лікар, Комісар · ведучий». */
 export function setupSummary(): string {
   const s = setup.value;
@@ -87,6 +94,12 @@ export function HomeScreen() {
         </nav>
 
         <nav class="mhome__main" aria-label={t('mafia.home.startLabel')}>
+          {/* The one door to online play, as in Spy: «Створити» and «Приєднатися» are behind it. */}
+          {!unfinished && MAFIA_ONLINE && (
+            <Button kind="secondary" icon="people" block class="mhome__online" onClick={() => navigate({ name: 'mafia/online' })}>
+              {t('core.online.play')}
+            </Button>
+          )}
           <Button kind="primary" size="lg" block onClick={() => navigate({ name: 'mafia/setup' })}>
             {t('mafia.home.newGame')}
           </Button>

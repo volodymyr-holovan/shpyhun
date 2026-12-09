@@ -1,6 +1,6 @@
 # Online «Шпигун»: the contract for the screens
 
-Status: stage 1–2, December 2026. This is what the online screens may rely on. The logic is in `src/core/net/` (any game) and `src/games/spy/online/` (Spy); the concept is `07-online.md`. Screens live in `src/games/spy/online/screens/` and `src/core/screens/` (the UI agent's files).
+Status: stage 1–2, December 2026. Since online Mafia M0 the game-agnostic screens (entry, search, band, connection sheet, name and person sheets, leave dialog, late-join prompt) live in `src/core/screens/online/Shared.tsx`; the net store also has `asking`, `slice`, `admit`, `deny`, `setOpen`, the errors `denied` and `wrong-game` and the notice `too-big`. This is what the online screens may rely on. The logic is in `src/core/net/` (any game) and `src/games/spy/online/` (Spy); the concept is `07-online.md`. Screens live in `src/games/spy/online/screens/` and `src/core/screens/` (the UI agent's files).
 
 ## Loading
 

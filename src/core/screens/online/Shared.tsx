@@ -1,0 +1,405 @@
+/**
+ * Online screens shared by every game (concept 10 §10, contract docs/concepts/07-online-ui-contract.md):
+ * the entry (create or join), the search, the status band with the connection badge and sheet, the
+ * name and person sheets, the leave dialog and the late-join prompt. Each game wraps them in its own
+ * `<Screen game>`, so they wear the game's look. Loaded only with a game's online chunk.
+ */
+import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren, VNode } from 'preact';
+import type { Member, NetNotice, NetStore } from '../../net/store';
+import type { Pid } from '../../net/types';
+import { Button, Dialog, IconButton, Row, Sheet, toast } from '../../ui/components';
+import { goBack } from '../../ui/nav';
+import { t } from '../../i18n';
+import './online.css';
+
+/** What the shared screens need from a game's online store. */
+export interface OnlineShell<G = unknown> {
+  net: NetStore<G>;
+  /** The display name of a member (the game knows the names). */
+  nameOf(pid: Pid): string;
+  setName(name: string): void;
+  createRoom(): Promise<string>;
+  joinRoom(code: string): Promise<boolean>;
+}
+
+export const SEP = ' · ';
+/** A late-join prompt put off with back or Escape comes again after this long. */
+const ASK_LATER_MS = 20_000;
+
+export function digitsOf(text: string): string {
+  return text.replace(/\D/g, '').slice(0, 12);
+}
+
+/** «482109375512» → «4821-0937-5512» (partial input too). */
+export function formatDigits(d: string): string {
+  return [d.slice(0, 4), d.slice(4, 8), d.slice(8, 12)].filter(Boolean).join('-');
+}
+
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export function noticeText(n: NetNotice, nameOf: (pid: Pid) => string): string {
+  switch (n.kind) {
+    case 'host-changed':
+      return t('core.online.notices.hostChanged', { name: nameOf(n.host) });
+    case 'became-host':
+      return t('core.online.notices.becameHost');
+    case 'acting-admin':
+      return t('core.online.notices.actingAdmin', { name: nameOf(n.pid) });
+    case 'admin-back':
+      return t('core.online.notices.adminBack', { name: nameOf(n.pid) });
+    case 'clock':
+      return t('core.online.errors.clock');
+    case 'too-big':
+      return t('core.online.notices.tooBig');
+  }
+}
+
+/** One-off notices: each shown once as a toast, then dismissed. */
+export function useNotices<G>(shell: OnlineShell<G>): void {
+  const notices = shell.net.notices.value;
+  useEffect(() => {
+    for (const n of notices) {
+      toast(noticeText(n, shell.nameOf));
+      shell.net.dismiss(n);
+    }
+  }, [notices]);
+}
+
+/* ─────────────────────────── Band and connection ─────────────────────────── */
+
+export function Band<G>({ meta, onConn, onBack, shell, children }: { meta: ComponentChildren; onConn?: () => void; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
+  return (
+    <div class="band">
+      {onBack && <IconButton icon="back" label={t('core.common.back')} class="band__start" onClick={onBack} />}
+      <span class="band__meta">{meta}</span>
+      {children}
+      {onConn && <ConnBadge shell={shell} onClick={onConn} />}
+    </div>
+  );
+}
+
+export function ConnBadge<G>({ shell, onClick }: { shell: OnlineShell<G>; onClick: () => void }) {
+  const st = shell.net.status.value;
+  const state = st.lost ? 'lost' : st.host === 'waiting' ? 'waiting' : st.clockIssue ? 'unstable' : 'ok';
+  const word = st.lost ? t('core.online.lost') : st.host === 'waiting' ? t('core.online.waitingHost') : t('core.online.presence.online');
+  return (
+    <button type="button" class={`conn conn--${state}`} onClick={onClick} aria-label={`${t('core.online.connTitle')}: ${word}`}>
+      <i aria-hidden="true" />
+      <span>{word}</span>
+    </button>
+  );
+}
+
+export function ConnSheet<G>({ shell, open, onClose, onLeave }: { shell: OnlineShell<G>; open: boolean; onClose: () => void; onLeave: () => void }) {
+  const net = shell.net;
+  const st = net.status.value;
+  const host = net.members.value.find((m) => m.host);
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t('core.online.connTitle')}
+      footer={
+        <Button
+          kind="secondary"
+          block
+          onClick={() => {
+            onClose();
+            onLeave();
+          }}
+        >
+          {t('core.online.leave')}
+        </Button>
+      }
+    >
+      <ul class="conn-list">
+        <li>{st.lost ? t('core.online.lost') : t('core.online.relays', { open: st.open, total: st.total })}</li>
+        {host && <li>{host.me ? t('core.online.hostIsMe') : t('core.online.hostIs', { name: shell.nameOf(host.pid) })}</li>}
+        {st.host === 'waiting' && <li>{t('core.online.waitingHost')}</li>}
+        {st.clockIssue && <li>{t('core.online.errors.clock')}</li>}
+        {net.code.value && <li class="conn-list__code">{t('core.online.codeLabel')}: {net.code.value}</li>}
+      </ul>
+    </Sheet>
+  );
+}
+
+/** «Вийти з кімнати?»: stay, or leave (a host hands the room on first). */
+export function LeaveDialog({ open, onClose, onLeave }: { open: boolean; onClose: () => void; onLeave: () => void }) {
+  return (
+    <Dialog
+      open={open}
+      title={t('core.online.leaveConfirm')}
+      onClose={onClose}
+      actions={[
+        { label: t('core.online.stay'), kind: 'primary', onClick: onClose },
+        { label: t('core.online.leave'), kind: 'secondary', onClick: onLeave },
+      ]}
+    >
+      <p>{t('core.online.leaveBody')}</p>
+    </Dialog>
+  );
+}
+
+/* ─────────────────────────── Entry: create or join ─────────────────────────── */
+
+export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell<G>; privacy: boolean; onPrivacySeen: () => void }) {
+  const net = shell.net;
+  const [digits, setDigits] = useState(() => digitsOf(net.code.value ?? ''));
+  const [name, setName] = useState(net.profileName.value);
+  const [bad, setBad] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const err = net.phase.value === 'failed' ? net.error.value : null;
+  const resumable = net.resumable.value;
+  const complete = digits.length === 12;
+
+  const before = () => {
+    if (name !== net.profileName.value) shell.setName(name);
+    if (privacy) onPrivacySeen();
+  };
+  const create = async () => {
+    if (busy) return;
+    setBusy(true);
+    before();
+    try {
+      await shell.createRoom();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const join = async () => {
+    if (busy) return;
+    if (!complete) {
+      setBad(true);
+      return;
+    }
+    setBusy(true);
+    before();
+    try {
+      const ok = await shell.joinRoom(digits);
+      setBad(!ok);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  let error = '';
+  if (bad) error = t('core.online.errors.badCode');
+  else if (err === 'no-relay') error = t('core.online.errors.noRelay');
+  else if (err === 'not-found') error = t('core.online.errors.notFound');
+  else if (err === 'kicked') error = t('core.online.errors.kicked');
+  else if (err === 'denied') error = t('core.online.errors.denied');
+  else if (err === 'wrong-game') error = t('core.online.errors.wrongGame');
+
+  return (
+    <div class="stage online-entry">
+      <Band shell={shell} meta={t('core.online.play')} onBack={goBack} />
+      <div class="online__body">
+        {resumable && (
+          <div class="online__rows">
+            <Row label={t('core.online.resume', { code: resumable.code })} onClick={() => void net.resume()} />
+          </div>
+        )}
+        <label class="field-label" for="online-code">
+          {t('core.online.codeLabel')}
+        </label>
+        <input
+          id="online-code"
+          class="field online-code"
+          inputMode="numeric"
+          autocomplete="off"
+          enterKeyHint="go"
+          spellcheck={false}
+          placeholder={t('core.online.codeHint')}
+          value={formatDigits(digits)}
+          onInput={(e) => {
+            const el = e.currentTarget as HTMLInputElement;
+            const d = digitsOf(el.value);
+            setDigits(d);
+            setBad(false);
+            el.value = formatDigits(d);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void join();
+          }}
+        />
+        {error && (
+          <p class="online__error" role="alert">
+            {error}
+          </p>
+        )}
+        <label class="field-label online__gap" for="online-name">
+          {t('core.online.nameLabel')}
+        </label>
+        <input
+          id="online-name"
+          class="field"
+          maxLength={24}
+          autocomplete="off"
+          autocapitalize="words"
+          enterKeyHint="done"
+          placeholder={t('core.online.nameHint')}
+          value={name}
+          onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
+        />
+        {privacy && <p class="note online__privacy">{t('core.online.privacy')}</p>}
+      </div>
+      <div class="dock">
+        {complete ? (
+          <>
+            <Button kind="ghost" block disabled={busy} onClick={() => void create()}>
+              {t('core.online.create')}
+            </Button>
+            <Button kind="primary" size="lg" block disabled={busy} onClick={() => void join()}>
+              {err === 'no-relay' || err === 'not-found' ? t('core.online.retry') : t('core.online.join')}
+            </Button>
+          </>
+        ) : (
+          <Button kind="primary" size="lg" block disabled={busy} onClick={() => void create()}>
+            {t('core.online.create')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Joining: the code and «Шукаємо кімнату…», or «Чекаємо, поки адмін пустить» for a closed room. */
+export function Searching<G>({ shell, onLeave, frame }: { shell: OnlineShell<G>; onLeave: () => void; frame: (children: ComponentChildren) => VNode }) {
+  const asking = shell.net.asking.value;
+  return (
+    <div class="stage">
+      <Band shell={shell} meta={t('core.online.join')} />
+      <div class="stage__body">
+        {frame(
+          <>
+            <p class="online-code-hero">{shell.net.code.value}</p>
+            <p class="note online__searching" role="status">
+              {asking ? t('core.online.asking') : t('core.online.searching')}
+            </p>
+          </>,
+        )}
+      </div>
+      <div class="dock">
+        <Button kind="secondary" size="lg" block onClick={onLeave}>
+          {t('core.common.cancel')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────── Sheets ─────────────────────────── */
+
+export function NameSheet<G>({ shell, open, onClose, doneLabel }: { shell: OnlineShell<G>; open: boolean; onClose: () => void; doneLabel: string }) {
+  const [name, setName] = useState(shell.net.profileName.value);
+  const save = () => {
+    shell.setName(name);
+    onClose();
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title={t('core.online.nameLabel')} footer={<Button kind="primary" block onClick={save}>{doneLabel}</Button>}>
+      <input
+        class="field"
+        maxLength={24}
+        autocomplete="off"
+        autocapitalize="words"
+        enterKeyHint="done"
+        placeholder={t('core.online.nameHint')}
+        value={name}
+        data-autofocus=""
+        onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+      />
+    </Sheet>
+  );
+}
+
+/**
+ * Admin actions on one player: transfer the rights, remove from the room (both confirmed). A game
+ * may add its own actions above them (`children`).
+ */
+export function PersonSheet<G>({ shell, member, onClose, children }: { shell: OnlineShell<G>; member: Member | null; onClose: () => void; children?: ComponentChildren }) {
+  const [ask, setAsk] = useState<null | 'kick' | 'transfer'>(null);
+  const name = member ? shell.nameOf(member.pid) : '';
+  // Only the admin itself (not an acting one) can hand the rights over; the host and the admin can't be kicked.
+  const meAdmin = shell.net.members.value.some((m) => m.me && m.admin);
+  const close = () => {
+    setAsk(null);
+    onClose();
+  };
+  return (
+    <>
+      <Sheet open={!!member && !ask} onClose={close} title={name}>
+        <div class="online__actions">
+          {children}
+          {meAdmin && (
+            <Button kind="secondary" block onClick={() => setAsk('transfer')}>
+              {t('core.online.admin.transfer')}
+            </Button>
+          )}
+          {member && !member.host && !member.admin && (
+            <Button kind="secondary" block onClick={() => setAsk('kick')}>
+              {t('core.online.admin.kick')}
+            </Button>
+          )}
+        </div>
+      </Sheet>
+      <Dialog
+        open={!!ask}
+        title={ask === 'kick' ? t('core.online.admin.kickConfirm', { name }) : t('core.online.admin.transferConfirm', { name })}
+        onClose={close}
+        actions={[
+          {
+            label: ask === 'kick' ? t('core.online.admin.kick') : t('core.online.admin.transfer'),
+            kind: 'primary',
+            onClick: () => {
+              if (member) {
+                if (ask === 'kick') shell.net.kick(member.pid);
+                else shell.net.transferAdmin(member.pid);
+              }
+              close();
+            },
+          },
+          { label: t('core.common.cancel'), kind: 'secondary', onClick: close },
+        ]}
+      />
+    </>
+  );
+}
+
+/**
+ * Late-join approval (concept 10 §7): the admin sees «{name} хоче приєднатися» with «Пустити» / «Ні»
+ * for the first device waiting at a closed room. Renders nothing for anyone else.
+ */
+export function AskPrompt<G>({ shell }: { shell: OnlineShell<G> }) {
+  const net = shell.net;
+  // «Later» (back, Escape): hidden for a while, then asked again; never a silent «Ні».
+  const [later, setLater] = useState<{ pid: Pid; until: number } | null>(null);
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (!later) return;
+    const tm = setTimeout(() => redraw((x) => x + 1), Math.max(0, later.until - Date.now()));
+    return () => clearTimeout(tm);
+  }, [later]);
+  const asks = net.room.value?.asks ?? [];
+  const first = net.amAdmin.value ? asks.find((a) => !(later && later.pid === a.pid && Date.now() < later.until)) : undefined;
+  if (!first) return null;
+  const name = first.name || t('core.online.askNoName');
+  return (
+    <Dialog
+      open
+      title={t('core.online.askTitle', { name })}
+      onClose={() => setLater({ pid: first.pid, until: Date.now() + ASK_LATER_MS })}
+      actions={[
+        { label: t('core.online.admit'), kind: 'primary', onClick: () => net.admit(first.pid) },
+        { label: t('core.online.deny'), kind: 'secondary', onClick: () => net.deny(first.pid) },
+      ]}
+    >
+      <p>{t('core.online.askBody')}</p>
+    </Dialog>
+  );
+}
