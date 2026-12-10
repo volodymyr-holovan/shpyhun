@@ -107,6 +107,8 @@ export class RoomNode<G> {
   /** Last time each other device was heard (local clock). */
   private heard: Record<Pid, number> = {};
   private lastRecvAt: number;
+  /** Local clock: when this device last became host or resumed hosting (GameCtx.hostSince). */
+  private hostSince = -Infinity;
   private inGap = false;
   private listenUntil = -Infinity;
   private suspended = false;
@@ -274,7 +276,10 @@ export class RoomNode<G> {
     this.listenUntil = now + this.t.listen;
     this.inGap = false;
     // After listening, a host announces itself and a player reports in (all relays), so silences end early.
-    if (this.isHost) this.markDirty(now);
+    if (this.isHost) {
+      this.hostSince = now;
+      this.markDirty(now);
+    }
     else this.announce = true;
     return [];
   }
@@ -285,8 +290,10 @@ export class RoomNode<G> {
     if (this.inGap) {
       this.inGap = false;
       this.listenUntil = Math.max(this.listenUntil, now + this.t.listen);
-      if (this.isHost) this.markDirty(now);
-      else this.announce = true;
+      if (this.isHost) {
+        this.hostSince = now;
+        this.markDirty(now);
+      } else this.announce = true;
     }
     if (msg.from !== this.me && (!this.room || this.room.members.includes(msg.from))) this.heard[msg.from] = now;
     const out: Out<G>[] = [];
@@ -439,7 +446,9 @@ export class RoomNode<G> {
       out.push(...this.handOver(now, to));
       return;
     }
-    if (this.dirtyAt !== null && now - this.dirtyAt >= this.t.coalesce) out.push(this.snapOut(now));
+    // A game in a quiet step (a night of picks) gets one snapshot per burst, not one per pick.
+    const coalesce = this.rules.quiet?.(this.room!.game) ? this.t.quietCoalesce : this.t.coalesce;
+    if (this.dirtyAt !== null && now - this.dirtyAt >= coalesce) out.push(this.snapOut(now));
     else if (now - this.lastSnapAt >= this.t.snapEvery) out.push(this.snapOut(now));
     else if (now - Math.max(this.lastSnapAt, this.lastHbAt) >= this.t.hostHb) {
       this.lastHbAt = now;
@@ -484,7 +493,7 @@ export class RoomNode<G> {
   private gameCtx(now: number) {
     const room = this.room!;
     const online = this.activeMembers().filter((p) => p === this.me || now - (this.heard[p] ?? -Infinity) < this.t.online);
-    return { now: this.roomNow(now), members: this.activeMembers(), roster: room.members.slice(), online, random: this.random };
+    return { now: this.roomNow(now), members: this.activeMembers(), roster: room.members.slice(), online, random: this.random, hostSince: this.roomNow(this.hostSince) };
   }
 
   /** The members the host counts as online now (the host itself included); [] on a player. */
@@ -655,6 +664,7 @@ export class RoomNode<G> {
     const old = room.host;
     this.room = { ...room, epoch: ep, rev: room.rev + 1, host: this.me, lostHost: takeover ? old : room.lostHost };
     this.isHost = true;
+    this.hostSince = now;
     // A new host has not heard most members directly (their heartbeats went to the old host's
     // inbox): start from the last view, and assume members it knows nothing about are online until
     // one heartbeat period has passed.
@@ -878,12 +888,21 @@ export class RoomNode<G> {
     const ack = this.room.acks[this.me] ?? 0;
     const next = this.pending.find((i) => i.seq > ack);
     if (!next) return [];
+    // Private choices wait for a host that listens: nothing goes into a silence (watch mode and the
+    // stretch before it); the host's next message, or a new host's snapshot, lets them out again
+    // (concept 10 §2.4.8, §12).
+    const priv = !!this.rules.privateKinds?.includes(next.kind);
+    if (priv && now - this.hostHeardAt >= this.t.privateQuiet) return [];
     if (next.seq !== this.sentSeq) {
       this.sentSeq = next.seq;
       this.tries = 0;
     } else {
-      const wait = this.t.resend[Math.min(this.tries - 1, this.t.resend.length - 1)] ?? 0;
+      const sched = priv ? this.t.privateResend : this.t.resend;
+      const wait = sched[Math.min(this.tries - 1, sched.length - 1)] ?? 0;
       if (now - this.sentAt < wait) return [];
+      // A private intent is resent only after the host spoke without acking it (it was lost), never
+      // into a host that has said nothing since.
+      if (priv && this.hostHeardAt <= this.sentAt) return [];
     }
     this.sentAt = now;
     this.tries++;

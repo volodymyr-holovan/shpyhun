@@ -152,7 +152,7 @@ describe('lobby and deal', () => {
     expect(apply(r, A, 'mafia:seen', { gid: 'zzz', step: r.pub!.step })).toBe(r);
   });
 
-  it('the first-night kill rule starts with the (placeholder) night; it resolves at its deadline', () => {
+  it('the first-night kill rule starts with the night; with no forms it resolves at its deadline and nobody dies', () => {
     let r = apply(lobby(), A, 'mafia:settings', { round: 0, settings: { ...settings, rules: { ...settings.rules, firstNightKill: true } } });
     r = apply(r, A, 'mafia:deal', { round: 0 });
     r = step(r, A, 'mafia:next');
@@ -161,7 +161,7 @@ describe('lobby and deal', () => {
     r = tick(r);
     expect(phaseOf(r)).toBe('news');
     expect(r.pub!.dead).toEqual([]);
-    NOW += TIMES.news + 1;
+    NOW += TIMES.result + TIMES.news + 1;
     r = tick(r);
     expect(phaseOf(r)).toBe('day');
   });

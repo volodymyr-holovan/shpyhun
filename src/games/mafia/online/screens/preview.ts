@@ -6,11 +6,11 @@
 import { h } from 'preact';
 import { computed, signal } from '@preact/signals';
 import type { MafiaOnline } from '../store';
-import { EMPTY_ROOM, MAFIA_ONLINE_V, NOBODY, mafiaRules, nameAt, sliceFor, viewFor, type MafiaOnlineSettings, type MafiaRoom, type NightSec } from '../logic';
+import { EMPTY_ROOM, MAFIA_ONLINE_V, NOBODY, TIMES, asksFor, mafiaRules, nameAt, sliceFor, validSeats, viewFor, type MafiaOnlineSettings, type MafiaRoom, type NightSec } from '../logic';
 import type { Member } from '../../../../core/net/store';
 import type { GameCtx } from '../../../../core/net/types';
 import { DEFAULT_RULES } from '../../logic/engine';
-import { isMafia } from '../../logic/roles';
+import { isMafia, type RoleId } from '../../logic/roles';
 import { onlinePreview } from '../../screens/OnlineLazy';
 import { OnlineScreen } from './Online';
 import { navigate, resetTo } from '../../../../core/ui/nav';
@@ -18,17 +18,28 @@ import { navigate, resetTo } from '../../../../core/ui/nav';
 export interface MafiaPreviewState {
   net?: 'idle' | 'searching' | 'failed' | 'joined';
   asking?: boolean;
-  phase?: 'lobby' | 'deal' | 'wait' | 'night' | 'news' | 'verdict' | 'last' | 'day' | 'vote' | 'revote' | 'allout' | 'defence' | 'end' | 'spectator';
+  phase?: 'lobby' | 'deal' | 'wait' | 'night' | 'result' | 'news' | 'verdict' | 'last' | 'day' | 'vote' | 'revote' | 'allout' | 'defence' | 'end' | 'spectator';
   admin?: boolean;
   players?: number;
   /** This phone is a mafioso (the card shows the family). */
   mafia?: boolean;
+  /** This phone holds this role (first seat with it), instead of a civilian. */
+  role?: RoleId;
   dead?: boolean;
+  /** The night form: picks made (collapsed), locked (T − 8 s), or the night paused. */
+  form?: 'done' | 'locked' | 'paused';
+  /** The night: a Cupid's acquaintance night (night 0) instead of Night 1. */
+  cupid?: boolean;
+  /** This phone sits at this seat (overrides `role`/`mafia`). */
+  seat?: number;
 }
 
 const NAMES = ['Олена', 'Тарас', 'Марія-Анастасія Довгоіменна', 'Іван', 'Петро', 'Оксана', 'Богдан', 'Ярина', 'Олександра-Анастасія', 'Святослав', 'Христина', 'Мирослава', 'Ростислав', 'Любомира', 'Всеволод', 'Ганна'];
 
+let previewPicks = [-1, -1];
+
 export function showMafiaOnline(o: MafiaPreviewState): void {
+  previewPicks = [-1, -1];
   const n = o.players ?? 8;
   const pids = Array.from({ length: n + 1 }, (_, i) => (i + 1).toString(16).padStart(2, '0').repeat(32));
   const all = pids.slice(0, n);
@@ -44,7 +55,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
   const st = (extra: Record<string, unknown> = {}) => ({ gid: r.gid, step: r.pub?.step, ...extra });
   const settings: MafiaOnlineSettings = {
     mafia: 0,
-    roles: ['doctor', 'commissar', 'don', 'courtesan', 'kamikaze', 'sergeant', 'journalist'],
+    roles: o.cupid ? ['doctor', 'commissar', 'cupid'] : ['doctor', 'commissar', 'don', 'courtesan', 'kamikaze', 'sergeant', 'journalist'],
     rules: { ...DEFAULT_RULES, daySeconds: phase === 'day' ? 300 : 0 },
     nightSec: 60 as NightSec,
     voice: 'off',
@@ -56,8 +67,8 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
   if (phase !== 'lobby') {
     act(all[0]!, 'mafia:deal', { round: 0 });
     const roles = r.secret!.game.players.map((p) => p.role);
-    const seat = o.mafia ? roles.findIndex((x) => isMafia(x)) : roles.findIndex((x) => x === 'civilian');
-    me = o.admin ? all[0]! : all[Math.max(0, seat)]!;
+    const seat = o.role ? roles.indexOf(o.role) : o.mafia ? roles.findIndex((x) => isMafia(x)) : roles.findIndex((x) => x === 'civilian');
+    me = o.seat !== undefined ? all[o.seat]! : o.admin ? all[0]! : all[Math.max(0, seat)]!;
     if (phase === 'spectator') me = pids[n]!;
     if (phase === 'wait') all.slice(0, 3).forEach((p) => act(p, 'mafia:seen', st()));
     if (phase === 'wait' && !all.slice(0, 3).includes(me)) act(me, 'mafia:seen', st());
@@ -68,7 +79,34 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
         const mySeat = r.seats.indexOf(pids.indexOf(me));
         act(all[0]!, 'mafia:remove', { gid: r.gid, seat: mySeat === 0 ? 1 : mySeat });
       }
-      if (phase === 'night') act(all[0]!, 'mafia:next', st());
+      let picks = [-1, -1];
+      if (phase === 'night' || phase === 'result') {
+        // Day 1 with nobody nominated → «Сьогодні ніхто не залишає гру» → Night 1 (Cupid: night 0 comes first).
+        if (r.pub!.phase === 'day') {
+          act(all[0]!, 'mafia:next', st());
+          act(all[0]!, 'mafia:next', st());
+        }
+        const g = r.secret!.game;
+        const mySeat = r.seats.indexOf(pids.indexOf(me));
+        const valid = (seat: number, k: number) => {
+          const a = asksFor(g, seat)[k];
+          return a ? (validSeats(g, a, seat).filter((x) => x !== seat)[k] ?? -1) : -1;
+        };
+        // The family's suggestions; everyone's picks for the result.
+        all.forEach((p, seat) => {
+          if (!g.players[seat]!.alive || (seat === mySeat && phase === 'night')) return;
+          if (phase === 'result' || isMafia(g.players[seat]!.role)) act(p, 'mafia:form', { gid: r.gid, night: r.pub!.night, slot: 0, a: valid(seat, 0), b: valid(seat, 1) });
+        });
+        if (mySeat >= 0 && g.players[mySeat]!.alive) picks = [valid(mySeat, 0), valid(mySeat, 1)];
+        if (o.form === 'paused') act(all[0]!, 'mafia:pause', st());
+        if (o.form === 'locked') now = r.pub!.ends! - TIMES.lock + 2_000;
+        if (phase === 'result') {
+          now = r.pub!.ends! + 1;
+          r = mafiaRules.tick!(r, { now, members, roster: pids, online: members, random });
+          now += 500;
+        }
+      }
+      previewPicks = picks;
       if (phase === 'news') {
         // A night with deaths, shown as the morning paper.
         act(all[0]!, 'mafia:remove', { gid: r.gid, seat: victimSeat });
@@ -120,6 +158,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     me: pid === me,
   }));
   const noop = () => {};
+  const shownPicks = o.form === 'done' || o.form === 'locked' ? previewPicks : [-1, -1];
   const net = {
     phase: signal(o.net ?? 'joined'),
     error: signal(o.net === 'failed' ? 'not-found' : null),
@@ -159,6 +198,8 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     now: signal(now),
     canDeal: computed(() => !!o.admin && n >= 5),
     nightSec: signal(60),
+    picks: signal(shownPicks),
+    pick: () => true,
     createRoom: async () => '',
     joinRoom: async () => true,
     setName: noop,

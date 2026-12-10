@@ -1,6 +1,15 @@
 # Concept 10: online «Мафія»
 
-Status: v2, revised after two independent critiques (logic/security and game/UX), December 2026. Stages M0 and M1 are built (`src/games/mafia/online/`, plain slice adapter; the night is a placeholder until M2). §18 lists what the review changed.
+Status: v2, revised after two independent critiques (logic/security and game/UX), December 2026. Stages M0, M1 and M2 are built (`src/games/mafia/online/`, plain slice adapter). §18 lists what the review changed.
+
+M2 notes (what the build settled):
+
+- **Taken early from M3's core list (§11.4):** `GameRules.privateKinds` (later resends; nothing private goes into a host silent for 20 s, and a resend goes only after the host spoke without acking) and `GameRules.quiet` (1 s coalescing at night and in the vote). `GameCtx.hostSince` carries the grace of §5.3. Spy does not use them, so its behaviour is unchanged.
+- **Slots on the plain adapter:** an unacked form intent is brought up to date in place, so its resend carries the current picks (the stand-in for sealing at send time).
+- **Results:** one or more lines per phone, joined in one paragraph (the shape is the same for every role); checks name the player («Тарас — мафія»), and the journalist's pair is read from the newest note.
+- **The covered form:** a quiet panel with the night's name; «Торкнись, щоб відкрити» is the tap pad in the thumb zone, as the card's.
+- **After the Kamikaze's pick** the paper is shown again with whom he took, then last words.
+- **Write budget, measured on the simulator (16 phones, 10 % loss):** a normal night about 55 events per minute per relay; every minute from a host loss on at most about 70. A minute that still holds the slot bursts before the loss and the core's snapshot requests and re-announce after it peaks at about 83 on the worst seed: the core's need/announce policy, not the game, decides that one.
 
 Builds on:
 

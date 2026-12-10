@@ -9,6 +9,8 @@ export const NET_TIMING = {
   snapEvery: 60_000,
   /** Changes are coalesced into one snapshot. */
   coalesce: 150,
+  /** …and for this long while the game is quiet (GameRules.quiet: a night of picks). */
+  quietCoalesce: 1_000,
   /** Player heartbeat. */
   phb: 25_000,
   /** Player heartbeat on the room topic while the host is silent. */
@@ -35,6 +37,10 @@ export const NET_TIMING = {
   listen: 5_000,
   /** Intent resend delays (the last repeats). */
   resend: [3_000, 5_000, 10_000] as readonly number[],
+  /** Resend delays of private kinds (GameRules.privateKinds; the last repeats). */
+  privateResend: [6_000, 10_000, 20_000] as readonly number[],
+  /** Private kinds are not sent while the host has been silent this long (watch mode included). */
+  privateQuiet: 20_000,
   /** At most one snapshot per member request in this window. */
   needMinGap: 2_000,
   /** A member that missed two host heartbeats asks for a snapshot this often. */

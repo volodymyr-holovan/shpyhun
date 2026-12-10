@@ -37,9 +37,37 @@ export const online = {
     reDealt: 'Ролі роздали заново — подивись свою роль',
   },
   night: {
-    /** Stage M1: the night has no forms yet; it passes on its own. */
-    placeholder: 'Ніч. Нічні ходи з’являться в наступній версії: поки що ніч минає сама.',
+    /** The covered form: the question shows only after a tap (concept §5.2). */
+    cover: 'Торкнись, щоб відкрити',
+    intro: 'Тримайте екран до себе, поки не з’явиться „Вибір зафіксовано“',
+    ask: {
+      compare: 'Кого порівнюєш?',
+      compare2: 'З ким?',
+      link2: 'А з ким?',
+      trust: 'А кому довіряєш?',
+    },
+    refused: 'Цього гравця обрати не можна',
+    mine: 'Твій вибір: {names}',
+    change: 'змінити',
+    locked: 'Вибір зафіксовано',
+    /** The family's line: the shooter's pick, and the others' suggestions. */
+    target: 'Ціль: {name}',
+    noTarget: 'Ціль ще не обрано',
+    suggestion: '{who} → {whom}',
     out: 'Ти поза грою — мовчи до кінця гри',
+  },
+  result: {
+    title: 'Результат ночі',
+    /** A check: «Тарас — мафія», «Тарас і Іра — одна команда» (the result word in lower case). */
+    one: '{name} — {res}',
+    two: '{a} і {b} — {res}',
+    linked: 'Закоханих обрано',
+    pair: 'Твоя пара: {name}',
+    sergeant: 'Перевірка комісара: {name} — {res}',
+    noTarget: 'Ціль не обрано — ніхто не загине',
+  },
+  notes: {
+    title: 'Мої нотатки',
   },
   spectator: 'Ти глядач — зайдеш у наступній грі',
   lastWord: {

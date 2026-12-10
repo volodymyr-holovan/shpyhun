@@ -38,7 +38,7 @@ src/
       logic/          roles (data), setup (mafia count, line-up), engine (pure game state: deal, night, dawn, vote, win), night (the narrated timeline)
       state/store.ts  mafia:setup, mafia:game (parsed defensively), undo stack
       screens/        Home, Setup, Roles, Rules, game/ (deal, hand-off, night, morning, day, vote, end)
-      online/         online play (docs/concepts/10-mafia-online.md, stages M0–M1): logic (MafiaRoom, rules, views, slices), store, screens (lazy)
+      online/         online play (docs/concepts/10-mafia-online.md, stages M0–M2): logic (MafiaRoom, rules, the night's forms, slots and results, views, slices), store, screens (lazy)
       voice.ts        the narrator: recorded lines, timing even without sound
       art.ts          the role card illustrations (assets/cards/*.webp, drawn in VectorCraft)
       assets/         cards/, voice/ (AAC lines), fonts/ (Playfair Display subset)

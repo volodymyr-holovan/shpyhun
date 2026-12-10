@@ -39,7 +39,7 @@ const VIEWPORTS = [
 ];
 
 /** Screens that must fit without vertical scrolling (the rest may scroll). */
-const MUST_FIT = new Set(['mo-deal', 'mo-card', 'mo-wait', 'mo-night', 'mo-last', 'mo-defence', 'mo-spectator', 'home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-vote', 'online-reveal', 'online-next']);
+const MUST_FIT = new Set(['mo-deal', 'mo-card', 'mo-wait', 'mo-night', 'mo-night-open', 'mo-night-16', 'mo-night-family', 'mo-night-done', 'mo-night-locked', 'mo-night-paused', 'mo-night-cupid', 'mo-night-out', 'mo-night-spectator', 'mo-result', 'mo-result-don', 'mo-last', 'mo-defence', 'mo-spectator', 'home', 'home-resume', 'deal', 'card', 'ready', 'round', 'reveal', 'menu', 'mafia-home', 'mafia-home-resume', 'mafia-deal', 'mafia-card', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-vote', 'online-reveal', 'online-next']);
 
 // In-page helpers reach the app's own modules through the dev server (same instances).
 // The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
@@ -93,6 +93,19 @@ const STATES = [
   { id: 'mo-card', go: mo({ phase: 'deal', mafia: true, players: 12 }, async (p) => holdPad(p)), release: true },
   { id: 'mo-wait', go: mo({ phase: 'wait', admin: true }) },
   { id: 'mo-night', go: mo({ phase: 'night' }) },
+  { id: 'mo-night-open', go: mo({ phase: 'night' }, openForm) },
+  { id: 'mo-night-16', go: mo({ phase: 'night', players: 16 }, openForm) },
+  { id: 'mo-night-family', go: mo({ phase: 'night', mafia: true, players: 12 }, openForm) },
+  { id: 'mo-night-refused', go: mo({ phase: 'night', players: 16, seat: 1 }, async (p) => { await openForm(p); await p.locator('.mo-pick', { hasText: 'Тарас' }).click(); }) },
+  { id: 'mo-night-done', go: mo({ phase: 'night', form: 'done', mafia: true, players: 16 }, openForm) },
+  { id: 'mo-night-locked', go: mo({ phase: 'night', form: 'locked', players: 16 }, openForm) },
+  { id: 'mo-night-paused', go: mo({ phase: 'night', form: 'paused', admin: true }, openForm) },
+  { id: 'mo-night-cupid', go: mo({ phase: 'night', cupid: true, role: 'cupid' }, openForm) },
+  { id: 'mo-night-out', go: mo({ phase: 'night', dead: true }) },
+  { id: 'mo-night-spectator', go: mo({ phase: 'spectator' }) },
+  { id: 'mo-result', go: mo({ phase: 'result', role: 'commissar', players: 12 }) },
+  { id: 'mo-result-don', go: mo({ phase: 'result', role: 'don', players: 16 }) },
+  { id: 'mo-notes', go: mo({ phase: 'result', role: 'journalist', players: 16 }, async (p) => { await p.getByRole('button', { name: 'Моя роль' }).click(); await holdPad(p); }), release: true },
   { id: 'mo-news', go: mo({ phase: 'news' }) },
   { id: 'mo-day', go: mo({ phase: 'day', admin: true, players: 16 }) },
   { id: 'mo-day-sheet', go: mo({ phase: 'day', players: 8 }, async (p) => p.locator('.online-vote__pick:not([disabled])').nth(1).click()) },
@@ -179,6 +192,12 @@ async function clickText(p, text) {
   const el = p.locator('button, [role="button"]', { hasText: text }).first();
   await el.click({ timeout: 3000 });
   await p.waitForTimeout(350);
+}
+
+/** Open the covered night form with a tap, past the guard that keeps the opening tap from picking. */
+async function openForm(p) {
+  await holdPad(p);
+  await p.waitForTimeout(450);
 }
 
 async function holdPad(p) {

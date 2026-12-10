@@ -12,6 +12,8 @@ import { daySecondsFor, setup } from '../state/store';
 import {
   EMPTY_ROOM,
   MAFIA_ONLINE_V,
+  TIMES,
+  dueSlot,
   ONLINE_MAX,
   ONLINE_MIN,
   mafiaRules,
@@ -41,6 +43,13 @@ export interface MafiaOnline {
   canDeal: ReadonlySignal<boolean>;
   /** The night length the admin picked in the lobby (an online-only setting). */
   nightSec: Signal<NightSec>;
+  /**
+   * Tonight's own picks (−1 = none), one per question. They live here, not in the screen, so the
+   * slots send them while the form is covered, and a re-render or a cover keeps them (concept §5.6).
+   */
+  picks: ReadonlySignal<number[]>;
+  /** Set tonight's pick for question `i` (the screen checks the mask first). False when the form is locked or paused. */
+  pick(i: number, seat: number): boolean;
   createRoom(): Promise<string>;
   joinRoom(code: string): Promise<boolean>;
   setName(name: string): void;
@@ -92,6 +101,7 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
   const now = signal(net.roomNow());
   setInterval(() => (now.value = net.roomNow()), 250);
   const nightSec = signal<NightSec>(60);
+  const picks = signal<number[]>([-1, -1]);
 
   const members = computed(() => net.members.value.map((m) => m.pid));
   const view = computed(() => {
@@ -124,6 +134,56 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
   };
   const sendName = () => act('mafia:name', { name: net.profileName.value, v: MAFIA_ONLINE_V });
 
+  /*
+   * The night's slots (concept §5.4), state-based: at each slot time (+ this phone's random 0–2 s)
+   * a living phone enqueues ONE `mafia:form` carrying its current picks, unless one is still
+   * unacked; then that one is brought up to date in place, so a resend carries the current state
+   * (the plain adapter's stand-in for sealing at send time, M3). Without loss every living phone
+   * sends exactly one intent per slot, whatever it picked or changed.
+   */
+  type FormData = { gid: string; night: number; slot: number; a: number; b: number };
+  let night = { key: '', slot: -1, data: null as FormData | null, sentAB: [-1, -1], jitter: [] as number[], host: '', resync: false };
+  const nightTick = () => {
+    const v = view.value;
+    const sl = slice.value;
+    const room = net.room.value;
+    if (!v || !room || v.phase !== 'night' || !v.meAlive || !v.sched || !v.gid || !sl?.asks) return;
+    const key = `${v.gid}:${v.night}`;
+    const echo = sl.mine ?? [];
+    if (night.key !== key) {
+      // A new night (or a reload mid-night): start from what the host holds.
+      picks.value = [echo[0] ?? -1, echo[1] ?? -1];
+      night = { key, slot: sl.fs ?? -1, data: null, sentAB: [echo[0] ?? -1, echo[1] ?? -1], jitter: v.sched.slots.map(() => Math.floor(Math.random() * TIMES.slotJitter)), host: room.host, resync: false };
+    }
+    if (room.host !== night.host) {
+      night.host = room.host;
+      night.resync = true;
+    }
+    if (!v.sched.running) return;
+    const due = dueSlot(v.sched.slots, net.roomNow(), night.jitter);
+    const inFlight = night.data !== null && (sl.fs ?? -1) < night.data.slot;
+    const [a = -1, b = -1] = picks.value;
+    if (due > night.slot) {
+      if (inFlight) Object.assign(night.data!, { slot: due, a, b });
+      else {
+        night.data = { gid: v.gid, night: v.night, slot: due, a, b };
+        act('mafia:form', night.data);
+      }
+      night.slot = due;
+      night.sentAB = [a, b];
+      night.resync = false;
+      return;
+    }
+    // A new host that lacks what this phone sent (an unlock or a takeover): send the current state again.
+    if (night.resync && !inFlight && night.slot >= 0 && (sl.fs ?? -1) >= 0 && ((echo[0] ?? -1) !== night.sentAB[0] || (echo[1] ?? -1) !== night.sentAB[1])) {
+      night.data = { gid: v.gid, night: v.night, slot: night.slot, a, b };
+      act('mafia:form', night.data);
+      night.sentAB = [a, b];
+    }
+    if (night.resync && !inFlight) night.resync = false;
+  };
+  setInterval(nightTick, 250);
+
   const o: MafiaOnline = {
     net,
     shell: {
@@ -141,6 +201,17 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
     now,
     canDeal,
     nightSec,
+    picks,
+    pick(i, seat) {
+      const v = view.value;
+      if (!v || v.phase !== 'night' || !v.meAlive || !v.sched || !v.sched.running || net.roomNow() >= v.sched.lockAt) return false;
+      const next = picks.value.slice();
+      next[i] = seat;
+      // A new first pick of a pair clears a second pick that now repeats it.
+      if (i === 0 && next[1] === seat) next[1] = -1;
+      picks.value = next;
+      return true;
+    },
     async createRoom() {
       const code = newCode();
       await net.create(code, EMPTY_ROOM);

@@ -1,5 +1,5 @@
 /**
- * Online «Мафія» screens (concept docs/concepts/10-mafia-online.md §4, §10; stages M0–M1). Loaded on
+ * Online «Мафія» screens (concept docs/concepts/10-mafia-online.md §4, §5, §10; stages M0–M2). Loaded on
  * demand by screens/OnlineLazy.tsx; never part of the offline bundle.
  *
  * One route (`mafia/online`) shows whatever the room is doing: entry → searching → lobby → deal →
@@ -10,14 +10,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { openMafiaOnline, type MafiaOnline } from '../store';
-import { NOBODY, NOT_VOTING, OFFLINE, NO_BALLOT, NIGHT_SECONDS, ONLINE_MAX, ONLINE_MIN, roleOfCode, type ClosedVote, type MafiaSlice, type MafiaView, type SeatView } from '../logic';
+import { NOBODY, NOT_VOTING, OFFLINE, NO_BALLOT, NIGHT_SECONDS, ONLINE_MAX, ONLINE_MIN, RES, inMask, noteParts, roleOfCode, type AskKind, type ClosedVote, type MafiaSlice, type MafiaView, type SeatView } from '../logic';
 import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, FitText, IconButton, Screen, Sheet, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
 import { useReveal, RevealPad, GuardedButton, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS } from '../../../../core/ui/deal';
 import { navigate } from '../../../../core/ui/nav';
 import { copyText, shareText } from '../../../../core/platform/platform';
-import { t, tn } from '../../../../core/i18n';
+import { t, tn, type TextKey } from '../../../../core/i18n';
 import { AskPrompt, Band, ConnSheet, Entry, LeaveDialog, NameSheet, PersonSheet, SEP, Searching, formatClock, useNotices } from '../../../../core/screens/online/Shared';
 import { artUrl } from '../../art';
 import { isMafia, type RoleId } from '../../logic/roles';
@@ -168,6 +168,11 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
       ].join(SEP)
     : '';
   const nameOf = m.shell.nameOf;
+  // Two questions a night at a big table: 45 s is too short (TalkBack users; concept §3).
+  const tooShort = n > 12 && !!l && l.roles.some((r) => r === 'don' || r === 'journalist' || r === 'cupid');
+  useEffect(() => {
+    if (tooShort && night === 45) m.nightSec.value = 60;
+  }, [tooShort, night]);
 
   return (
     <div class="stage online-lobby mo-lobby">
@@ -211,7 +216,15 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
             <span class="field-label">{t('mafia.online.lobby.nightLength')}</span>
             <div class="mo-seg" role="radiogroup" aria-label={t('mafia.online.lobby.nightLength')}>
               {NIGHT_SECONDS.map((sec) => (
-                <button key={sec} type="button" role="radio" aria-checked={night === sec} class={['chip', night === sec && 'is-on'].filter(Boolean).join(' ')} onClick={() => (m.nightSec.value = sec)}>
+                <button
+                  key={sec}
+                  type="button"
+                  role="radio"
+                  aria-checked={night === sec}
+                  disabled={sec === 45 && tooShort}
+                  class={['chip', night === sec && 'is-on'].filter(Boolean).join(' ')}
+                  onClick={() => (m.nightSec.value = sec)}
+                >
                   {t('mafia.online.lobby.nightSeconds', { n: sec })}
                 </button>
               ))}
@@ -298,8 +311,8 @@ function Game({ m, v, slice, onConn, onLeave }: { m: MafiaOnline; v: MafiaView; 
   let body: ComponentChildren;
   if (!seated && v.phase !== 'end') body = <Spectator v={v} band={band} onLeave={onLeave} />;
   else if (v.phase === 'deal') body = <Deal m={m} v={v} slice={slice} band={band} />;
-  else if (v.phase === 'night') body = <NightStep m={m} v={v} band={band} />;
-  else if (v.phase === 'news') body = <News m={m} v={v} band={band} />;
+  else if (v.phase === 'night') body = <NightStep m={m} v={v} slice={slice} band={band} key={`${v.gid}-${v.night}`} />;
+  else if (v.phase === 'news') body = <News m={m} v={v} slice={slice} band={band} />;
   else if (v.phase === 'kamikaze') body = <Kamikaze m={m} v={v} band={band} />;
   else if (v.phase === 'last' || v.phase === 'defence') body = <Speech m={m} v={v} band={band} />;
   else if (v.phase === 'day') body = <Day m={m} v={v} slice={slice} band={band} />;
@@ -313,6 +326,7 @@ function Game({ m, v, slice, onConn, onLeave }: { m: MafiaOnline; v: MafiaView; 
         {roleOpen && slice && (
           <div class="mo-recheck">
             <OwnCard v={v} slice={slice} />
+            <Notes v={v} slice={slice} />
           </div>
         )}
       </Sheet>
@@ -369,9 +383,70 @@ function knownLine(v: MafiaView, slice: MafiaSlice): string | null {
     if (!names.length || slice.shooter === undefined || slice.shooter < 0) return fam;
     return `${fam} ${slice.shooter === slice.seat ? t('mafia.online.card.shooterYou') : t('mafia.online.card.shooterIs', { name: seatName(v, slice.shooter) })}`;
   }
-  if (role === 'sergeant' && slice.partner !== undefined) return t('mafia.game.card.commissarIs', { name: seatName(v, slice.partner) });
-  if (role === 'commissar' && slice.partner !== undefined) return t('mafia.game.card.sergeantIs', { name: seatName(v, slice.partner) });
-  return null;
+  const lover = slice.lover !== undefined ? t('mafia.online.result.pair', { name: seatName(v, slice.lover) }) : null;
+  const both = (x: string) => (lover ? `${x} ${lover}.` : x);
+  if (role === 'sergeant' && slice.partner !== undefined) return both(t('mafia.game.card.commissarIs', { name: seatName(v, slice.partner) }));
+  if (role === 'commissar' && slice.partner !== undefined) return both(t('mafia.game.card.sergeantIs', { name: seatName(v, slice.partner) }));
+  return lover;
+}
+
+/** A result word inside a line: «Тарас — мафія». */
+const lower = (x: string) => x.toLocaleLowerCase('uk');
+
+const RES_WORD: Record<number, TextKey> = {
+  [RES.mafia]: 'mafia.game.night.isMafia',
+  [RES.notMafia]: 'mafia.game.night.notMafia',
+  [RES.commissar]: 'mafia.game.night.isCommissar',
+  [RES.notCommissar]: 'mafia.game.night.notCommissar',
+  [RES.same]: 'mafia.game.night.sameTeam',
+  [RES.diff]: 'mafia.game.night.diffTeam',
+};
+
+/** One check-history entry or check result as a line: «Тарас — мафія», «Тарас і Іра — одна команда». */
+function checkLine(v: MafiaView, a: number, b: number, res: number): string {
+  const word = lower(t(RES_WORD[res] ?? 'mafia.game.night.accepted'));
+  return b >= 0 ? t('mafia.online.result.two', { a: seatName(v, a), b: seatName(v, b), res: word }) : t('mafia.online.result.one', { name: seatName(v, a), res: word });
+}
+
+/** The private result of the last dawn, line by line (concept §5.5). */
+function resultLines(v: MafiaView, slice: MafiaSlice): string[] {
+  const res = slice.res ?? [];
+  const lines: string[] = [];
+  for (let i = 0; i + 1 < res.length; i += 2) {
+    const code = res[i]!;
+    const seat = res[i + 1]!;
+    if (code === RES.same || code === RES.diff) {
+      // The journalist's pair is in the newest note.
+      const n = [...slice.notes].reverse().map(noteParts).find((x) => x.res === code && x.a === seat);
+      lines.push(checkLine(v, seat, n?.b ?? -1, code));
+    } else if (RES_WORD[code]) lines.push(checkLine(v, seat, -1, code));
+    else if (code === RES.sgtMafia || code === RES.sgtNot) lines.push(t('mafia.online.result.sergeant', { name: seatName(v, seat), res: lower(t(code === RES.sgtMafia ? 'mafia.game.night.isMafia' : 'mafia.game.night.notMafia')) }));
+    else if (code === RES.pair) lines.push(t('mafia.online.result.pair', { name: seatName(v, seat) }));
+    else if (code === RES.linked) lines.push(t('mafia.online.result.linked'));
+    else if (code === RES.noTarget) lines.push(t('mafia.online.result.noTarget'));
+    else lines.push(t('mafia.game.night.accepted'));
+  }
+  return lines;
+}
+
+/** «Мої нотатки»: the check history inside the own card (concept §5.5). */
+function Notes({ v, slice }: { v: MafiaView; slice: MafiaSlice }) {
+  if (!slice.notes.length) return null;
+  return (
+    <section class="mo-notes" aria-label={t('mafia.online.notes.title')}>
+      <p class="field-label">{t('mafia.online.notes.title')}</p>
+      <ul>
+        {slice.notes.map((n, i) => {
+          const x = noteParts(n);
+          return (
+            <li key={i} dir="auto">
+              {checkLine(v, x.a, x.b, x.res)}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 function CardFace({ v, slice }: { v: MafiaView; slice: MafiaSlice }) {
@@ -505,6 +580,7 @@ function Spectator({ v, band, onLeave }: { v: MafiaView; band: ComponentChildren
       <div class="online__body mo-center">
         <p class="mg-kicker">{phaseLine(v)}</p>
         <p class="mo-big">{t('mafia.online.spectator')}</p>
+        {v.phase === 'night' && <Clock v={v} />}
       </div>
       <div class="dock">
         <Button kind="secondary" size="lg" block onClick={onLeave}>
@@ -515,16 +591,174 @@ function Spectator({ v, band, onLeave }: { v: MafiaView; band: ComponentChildren
   );
 }
 
-function NightStep({ m, v, band }: { m: MafiaOnline; v: MafiaView; band: ComponentChildren }) {
+/** The question's words: the offline night's where the meaning is the same (concept §13). */
+function askText(k: AskKind): string {
+  switch (k) {
+    case 'compare':
+    case 'compare2':
+    case 'link2':
+    case 'trust':
+      return t(`mafia.online.night.ask.${k}`);
+    case 'checkDon':
+      return t('mafia.game.night.ask.check');
+    case 'suspect':
+      return t('mafia.game.night.ask.cover');
+    default:
+      return t(`mafia.game.night.ask.${k}`);
+  }
+}
+
+function NightStep({ m, v, slice, band }: { m: MafiaOnline; v: MafiaView; slice: MafiaSlice | null; band: ComponentChildren }) {
+  if (v.meAlive && slice?.asks?.length && v.sched) return <NightForm m={m} v={v} slice={slice} band={band} />;
   return (
     <div class="stage">
       {band}
       <div class="online__body mo-center">
         <p class="mg-kicker">{phaseLine(v)}</p>
-        <p class="mo-big">{v.meAlive ? t('mafia.online.night.placeholder') : t('mafia.online.night.out')}</p>
+        <p class="mo-big">{t('mafia.online.night.out')}</p>
         <Clock v={v} />
       </div>
-      <div class="dock">{m.net.amAdmin.value && <AdminNext m={m} v={v} />}</div>
+      <div class="dock" />
+    </div>
+  );
+}
+
+/** Polite announcements at 20 s and 10 s left (concept §5.2): the same words for every role. */
+function leftAnnouncement(left: number): string {
+  if (left <= 0) return '';
+  if (left <= 10) return t('mafia.game.night.left', { n: 10 });
+  if (left <= 20) return t('mafia.game.night.left', { n: 20 });
+  return '';
+}
+
+/**
+ * The night form, identical for every living player (concept §5.2): covered until tapped, the same
+ * number of questions, every living player on the list (nothing greyed out), the same refusal line
+ * in the same place for every role, an auto-collapse after each pick, the shared line under the
+ * grid. Picks live in the store, so slots send them while the form is covered.
+ */
+function NightForm({ m, v, slice, band }: { m: MafiaOnline; v: MafiaView; slice: MafiaSlice; band: ComponentChildren }) {
+  const [guardUntil] = useState(() => performance.now() + 300);
+  const r = useReveal({ persist: true, onShow: () => {}, disabledUntil: guardUntil });
+  const [editing, setEditing] = useState<number | null>(null);
+  const [refused, setRefused] = useState(0);
+  const now = m.now.value;
+  const sch = v.sched!;
+  const asks = slice.asks!;
+  const picks = m.picks.value;
+  const locked = now >= sch.lockAt;
+  const paused = !sch.running;
+  const readOnly = locked || paused;
+  const missing = asks.findIndex((_, i) => (picks[i] ?? -1) < 0);
+  const open = readOnly ? null : (editing ?? (missing >= 0 ? missing : null));
+  const left = Math.max(0, Math.ceil((sch.lockAt - now) / 1000));
+  const living = v.seats.filter((x) => x.alive);
+  const role = roleOfCode(slice.role);
+  const chosen = asks.map((_, i) => picks[i] ?? -1).filter((x) => x >= 0);
+
+  // The opening tap lifts over the grid: taps right after opening are not picks.
+  const armed = () => r.shownAt !== null && performance.now() - r.shownAt > 400;
+  const tap = (seat: number) => {
+    if (!armed() || open === null) return;
+    const [kind, mask] = asks[open]!;
+    const ok = inMask(mask, seat) && !((kind === 'compare2' || kind === 'link2') && picks[0] === seat);
+    if (!ok) {
+      setRefused((n) => n + 1);
+      return;
+    }
+    if (m.pick(open, seat)) {
+      setRefused(0);
+      setEditing(open + 1 < asks.length ? open + 1 : null);
+    }
+  };
+
+  // The shared line: the countdown for everyone; for the family also the target and suggestions.
+  const shared: string[] = [paused ? t('mafia.online.paused') : locked ? t('mafia.online.night.locked') : t('mafia.game.night.left', { n: left })];
+  if (r.shown && role && isMafia(role) && slice.sugg && slice.shooter !== undefined && slice.shooter >= 0) {
+    const sh = slice.shooter;
+    let target = sh === slice.seat ? (picks[0] ?? -1) : -1;
+    for (let i = 0; i + 1 < slice.sugg.length; i += 2) if (slice.sugg[i] === sh && sh !== slice.seat) target = slice.sugg[i + 1]!;
+    shared.push(target >= 0 ? t('mafia.online.night.target', { name: seatName(v, target) }) : t('mafia.online.night.noTarget'));
+    for (let i = 0; i + 1 < slice.sugg.length; i += 2) if (slice.sugg[i] !== sh) shared.push(t('mafia.online.night.suggestion', { who: seatName(v, slice.sugg[i]!), whom: seatName(v, slice.sugg[i + 1]!) }));
+  }
+  const refuseText = refused ? t('mafia.online.night.refused') + (refused % 2 ? '' : '\u00a0') : '';
+  const mineText = t('mafia.online.night.mine', { names: chosen.length ? chosen.map((x) => seatName(v, x)).join(', ') : '—' });
+
+  return (
+    <div class="stage mo-night">
+      {band}
+      <div class="online__body mo-night__body">
+        <p class="mo-night__intro">{t('mafia.online.night.intro')}</p>
+        {r.shown ? (
+          <section class="mo-form role-card" aria-label={phaseLine(v)}>
+            {open !== null ? (
+              <>
+                {chosen.length > 0 && open > 0 ? <p class="mo-form__mine">{mineText}</p> : null}
+                <h2 class="mo-form__q">{askText(asks[open]![0])}</h2>
+                <div class="mo-form__grid" role="radiogroup" aria-label={askText(asks[open]![0])}>
+                  {living.map((x) => (
+                    <button
+                      key={x.seat}
+                      type="button"
+                      role="radio"
+                      aria-checked={picks[open] === x.seat}
+                      class={['choice', 'mo-pick', picks[open] === x.seat && 'is-on'].filter(Boolean).join(' ')}
+                      onClick={() => tap(x.seat)}
+                      dir="auto"
+                    >
+                      <span class="choice__title">{x.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 class="mo-form__q">{locked ? t('mafia.online.night.locked') : paused ? t('mafia.online.paused') : phaseLine(v)}</h2>
+                <button
+                  type="button"
+                  class="mo-form__change"
+                  disabled={readOnly}
+                  onClick={() => {
+                    if (!armed()) return;
+                    setRefused(0);
+                    setEditing(0);
+                  }}
+                >
+                  <span dir="auto">{mineText}</span>
+                  {!readOnly && <span class="mo-form__changeword">{` ${SEP.trim()} ${t('mafia.online.night.change')}`}</span>}
+                </button>
+              </>
+            )}
+          </section>
+        ) : (
+          <div class="mo-cover">
+            <p class="mo-cover__title">{phaseLine(v)}</p>
+          </div>
+        )}
+        <p class="mo-form__refuse" aria-live="polite">
+          {r.shown ? refuseText : ''}
+        </p>
+        <div class="mo-form__foot">
+          <p class="mo-form__shared">{shared.join(SEP)}</p>
+          {r.shown && (
+            <GuardedButton
+              armAt={r.shownAt !== null && r.releasedAt !== null ? Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS) : null}
+              class="btn btn--secondary btn--md mo-form__hide"
+              onTap={() => r.hide()}
+            >
+              {t('mafia.online.card.hide')}
+            </GuardedButton>
+          )}
+        </div>
+        <p class="visually-hidden" aria-live="polite">
+          {readOnly ? '' : leftAnnouncement(left)}
+        </p>
+      </div>
+      {!r.shown && (
+        <div class="dock">
+          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('mafia.online.night.cover')} />
+        </div>
+      )}
     </div>
   );
 }
@@ -577,7 +811,24 @@ function Ballots({ v, last }: { v: MafiaView; last: ClosedVote }) {
   );
 }
 
-function News({ m, v, band }: { m: MafiaOnline; v: MafiaView; band: ComponentChildren }) {
+/** «Результат ночі»: the first seconds of the morning, privately on every living phone (concept §5.5). */
+function ResultPanel({ v, slice, band }: { v: MafiaView; slice: MafiaSlice; band: ComponentChildren }) {
+  return (
+    <div class="stage">
+      {band}
+      <div class="online__body mo-center mo-result">
+        <p class="mg-kicker">{t('mafia.online.result.title')}</p>
+        <p class="mo-result__line" dir="auto">
+          {resultLines(v, slice).join('\n')}
+        </p>
+      </div>
+      <div class="dock" />
+    </div>
+  );
+}
+
+function News({ m, v, slice, band }: { m: MafiaOnline; v: MafiaView; slice: MafiaSlice | null; band: ComponentChildren }) {
+  if (v.report === 'dawn' && v.panelUntil !== null && m.now.value < v.panelUntil && v.meAlive && slice?.res?.length) return <ResultPanel v={v} slice={slice} band={band} />;
   const vote = v.report === 'vote';
   const dead = v.dead;
   const head = dead.length === 0 ? (vote ? t('mafia.game.morning.nobodyOut') : t('mafia.game.morning.nobodyDied')) : vote ? t('mafia.game.morning.out') : t('mafia.game.morning.died');
@@ -891,7 +1142,7 @@ function AdminSheet({ m, v, open, onClose, onPerson }: { m: MafiaOnline; v: Mafi
               {t('mafia.online.admin.minute')}
             </Button>
           )}
-          {v.phase !== 'end' && (
+          {v.phase !== 'end' && v.phase !== 'night' && (
             <Button block onClick={run(() => m.next())}>
               {nextLabel(v)}
             </Button>

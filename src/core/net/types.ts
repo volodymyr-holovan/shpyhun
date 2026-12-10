@@ -113,6 +113,12 @@ export interface GameCtx {
    * A game draws its random choices (a deal) from here, so `apply` stays a pure function of its inputs.
    */
   random?: () => number;
+  /**
+   * Room time at which this device last became host or resumed hosting after a gap (a restart, a
+   * resume, a silence): a game can give phones a grace period to resend what went to the old host
+   * (concept 10 §5.3). Always set by the node; optional for hand-made contexts.
+   */
+  hostSince?: number;
 }
 
 /** What a game provides to the room: pure transitions. Misfitting intents return the state unchanged (same object). */
@@ -120,6 +126,17 @@ export interface GameRules<G> {
   apply(game: G, intent: Intent, ctx: GameCtx): G;
   /** Time-driven changes, run by the host (for example a timer that ran out). Return the same object when nothing changes. */
   tick?(game: G, ctx: Omit<GameCtx, 'admin'>): G;
+  /**
+   * Intent kinds that carry a player's private choices (concept 10 §2.4.8, §12): their resends start
+   * later (`Timing.privateResend`) and pause while the host is silent (`Timing.privateQuiet`, watch
+   * mode), so a burst of them into a silent inbox does not eat the relays' write budget.
+   */
+  privateKinds?: readonly string[];
+  /**
+   * The game is in a step of private picks (concept 10 §2.5): the host coalesces changes into one
+   * snapshot per `Timing.quietCoalesce`, so snapshots follow bursts of picks, not each pick.
+   */
+  quiet?(game: G): boolean;
 }
 
 /** Things the UI should tell the player (§5, §7). */

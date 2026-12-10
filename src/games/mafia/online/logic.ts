@@ -1,6 +1,6 @@
 /**
  * «Мафія» online: the pure room state, its transitions on the host, and what each phone may show
- * (concept docs/concepts/10-mafia-online.md, stages M0–M1).
+ * (concept docs/concepts/10-mafia-online.md, stages M0–M2).
  *
  * The truth is the offline engine's `MafiaGame` (logic/engine.ts), unchanged: the host applies every
  * step with the engine's functions and publishes a public projection (`MafiaPublic`) from it.
@@ -18,14 +18,20 @@ import { bool, int, isObj, oneOf, own, strArr } from '../../../core/state/data';
 import { cryptoU32, type U32Source } from '../../../core/logic/random';
 import { t } from '../../../core/i18n';
 import {
+  actingNight,
   advanceVote,
   alive,
   applyDawn,
+  checkAnswer,
+  checker,
+  choose,
+  compareAnswer,
   createGame,
   dayNumber,
   DEFAULT_RULES,
   eliminateByVote,
   finishIfWon,
+  inGame,
   isAlive,
   kamikazePick,
   removePlayer,
@@ -36,12 +42,13 @@ import {
   startFirst,
   startNight,
   startVote,
+  targets,
   voteOutcome,
   type MafiaGame,
   type Rules,
   type Winner,
 } from '../logic/engine';
-import { isMafia, OPTIONAL_ROLES, ROLE_IDS, type RoleId } from '../logic/roles';
+import { isMafia, OPTIONAL_ROLES, ROLE_IDS, WAKE_ORDER, type RoleId } from '../logic/roles';
 import { lineup, type Lineup } from '../logic/setup';
 import { parseGame } from '../state/store';
 
@@ -67,6 +74,17 @@ export const TIMES = {
   /** Everyone online has voted: the vote closes after this. */
   voteGrace: 5_000,
   minute: 60_000,
+  /** The night: the forms lock this long before the dawn («Вибір зафіксовано»). */
+  lock: 8_000,
+  /** Slots: one every 15 s back from the lock, never earlier than 10 s into the night (concept §5.4). */
+  slotGap: 15_000,
+  slotMin: 10_000,
+  /** A phone sends its slot within this long after the slot time (random per phone). */
+  slotJitter: 2_000,
+  /** After a host change or a resume close to the dawn, the host waits this long (concept §5.3). */
+  grace: 15_000,
+  /** The private result panel at the start of the morning (concept §5.5). */
+  result: 4_000,
 } as const;
 
 /* ───────────────────────────── Types ───────────────────────────── */
@@ -89,7 +107,7 @@ export interface MafiaOnlineSettings {
 /** A phase of the online game. The engine's phases, with the morning split into its public steps. */
 export type MPhase =
   | 'deal'
-  /** Stage M1: a placeholder night with no forms; it ends at its deadline or on the admin's «Далі». */
+  /** The night: every living phone answers its form; the dawn resolves at the deadline (concept §5). */
   | 'night'
   /** The morning paper (report 'dawn') or the vote's result (report 'vote'). */
   | 'news'
@@ -167,17 +185,23 @@ export interface MafiaPublic {
   /** The game was ended by the admin without a winner. */
   stopped: boolean;
   suicideWon: number | null;
+  /** Questions per living player tonight (1 or 2; 0 outside the night), from public data only (concept §5.1). */
+  q: number;
+  /** Room time until which the morning opens with the private result panel (null: no panel). */
+  panel: number | null;
 }
 
 /** HOLDERS ONLY in stage M3. In M1 (plain adapter) it travels with the room; screens never read it. */
 export interface MafiaSecret {
   /** The engine's game; player names are stripped (seat numbers), the public part has the names. */
   game: MafiaGame;
-  /** Night forms (stage M2): seat → [slot, a, b]. */
+  /** Tonight's forms: seat → [slot, a, b] (a, b: seats or −1), the highest slot index received wins. */
   forms: Record<number, [slot: number, a: number, b: number]>;
+  /** The last dawn's private results per seat, frozen from exactly the picks the dawn used: [code, seat, …]. */
+  results: Record<number, number[]>;
   /** Open ballots of the current vote: seat → target (round 3: 1 yes, 0 no). */
   ballots: Record<number, number>;
-  /** Check history per seat (stage M2). */
+  /** Check history per seat (at most 15 entries; `noteCode`). */
   notes: Record<number, number[]>;
   /** Who nominated whom today: nominator seat → nominee seat (never public). */
   nomBy: Record<number, number>;
@@ -204,7 +228,7 @@ export interface MafiaRoom {
 
 /**
  * One phone's private part (concept §11.2), the same shape the vault will seal per seat (M3).
- * Role codes: ROLE_CODE. Stage M1 fills `role`, `fam`, `shooter`, `partner`, `mine` and `notes`.
+ * Role codes: ROLE_CODE. Every living seat gets the same fields at night (equal shapes, concept §2.5).
  */
 export interface MafiaSlice {
   srev: number;
@@ -217,16 +241,220 @@ export interface MafiaSlice {
   shooter?: number;
   /** The commissar's sergeant, or the sergeant's commissar. */
   partner?: number;
-  /** Night questions with the valid-seat masks (stage M2). */
-  asks?: [kind: string, validMask: string][];
-  /** The own choice echo: tonight's picks (M2); by day the own nomination; in a vote the own ballot. */
+  /** Tonight's questions with the valid-seat masks (4 hex digits, bit i = seat i). */
+  asks?: [kind: AskKind, validMask: string][];
+  /** The own choice echo: tonight's picks (−1 = none); by day the own nomination; in a vote the own ballot. */
   mine?: number[];
-  /** The family's suggestions (stage M2). */
+  /** The slot index of the night form the host holds for this seat (−1: none yet). */
+  fs?: number;
+  /** The family's kill picks tonight, flat [seat, target, …] (the shooter's is the family's target). */
   sugg?: number[];
-  /** The night's result (stage M2). */
-  res?: number;
-  resSeat?: number;
+  /** The last dawn's result lines, flat [code (RES), seat or −1, …]. */
+  res?: number[];
+  /** The other lover (after Cupid's night). */
+  lover?: number;
   notes: number[];
+}
+
+/* ───────────────────────────── The night: questions, slots, results ───────────────────────────── */
+
+/**
+ * What a living player is asked tonight (concept §5.1). Covers («Кого підозрюєш?», «А кому
+ * довіряєш?») are asked of everyone without an action, so every living phone answers `q` questions.
+ */
+export const ASK_KINDS = ['kill', 'killAlone', 'heal', 'guard', 'visit', 'check', 'checkDon', 'compare', 'compare2', 'link', 'link2', 'suspect', 'trust'] as const;
+export type AskKind = (typeof ASK_KINDS)[number];
+
+/** Result line codes (concept §5.5). */
+export const RES = {
+  accepted: 0,
+  mafia: 1,
+  notMafia: 2,
+  commissar: 3,
+  notCommissar: 4,
+  same: 5,
+  diff: 6,
+  linked: 7,
+  pair: 8,
+  sgtMafia: 9,
+  sgtNot: 10,
+  noTarget: 11,
+} as const;
+const RES_MAX = 11;
+
+/** Cupid links tonight: night 0, or Night 1 with «Вбивство в першу ніч» (offline host mode's script). No second chance. */
+export function cupidNight(g: MafiaGame): boolean {
+  return inGame(g, 'cupid') && (g.night === 0 || (g.night === 1 && g.rules.firstNightKill));
+}
+
+/** Questions per living player tonight, from the dealt roles (public: the lineup) and the night number only. */
+export function questionsFor(g: MafiaGame): 1 | 2 {
+  if (cupidNight(g)) return 2;
+  return actingNight(g) && (inGame(g, 'don') || inGame(g, 'journalist')) ? 2 : 1;
+}
+
+/** The questions of one living seat tonight, exactly `questionsFor(g)` of them. */
+export function asksFor(g: MafiaGame, seat: number): AskKind[] {
+  const role = g.players[seat]!.role;
+  const q = questionsFor(g);
+  let a: AskKind[] = ['suspect', 'trust'];
+  if (role === 'cupid' && cupidNight(g)) a = ['link', 'link2'];
+  else if (actingNight(g)) {
+    if (role === 'mafia') a = ['kill', 'trust'];
+    else if (role === 'don') a = ['kill', 'checkDon'];
+    else if (role === 'maniac') a = ['killAlone', 'trust'];
+    else if (role === 'doctor') a = ['heal', 'trust'];
+    else if (role === 'bodyguard') a = ['guard', 'trust'];
+    else if (role === 'courtesan') a = ['visit', 'trust'];
+    else if (role === 'journalist') a = ['compare', 'compare2'];
+    else if (checker(g) === seat) a = ['check', 'trust'];
+  }
+  return a.slice(0, q);
+}
+
+/**
+ * The seats a question may pick: the engine's `targets()`, minus oneself for the family's kill
+ * (online, every role has a refusal: concept §3, §5.2). The second pick of a pair also refuses
+ * the first (checked against the first pick, not in the mask).
+ */
+export function validSeats(g: MafiaGame, kind: AskKind, seat: number): number[] {
+  switch (kind) {
+    case 'kill':
+      return targets(g, { kind: 'kill', role: 'mafia' }, seat).filter((s) => s !== seat);
+    case 'killAlone':
+      return targets(g, { kind: 'kill', role: 'maniac' }, seat);
+    case 'heal':
+      return targets(g, { kind: 'heal' }, seat);
+    case 'guard':
+      return targets(g, { kind: 'guard' }, seat);
+    case 'visit':
+      return targets(g, { kind: 'visit' }, seat);
+    case 'check':
+    case 'checkDon':
+    case 'compare':
+    case 'compare2':
+      return targets(g, { kind: 'check', role: 'commissar' }, seat);
+    case 'link':
+    case 'link2':
+      return alive(g);
+    default:
+      return alive(g).filter((s) => s !== seat);
+  }
+}
+
+/** Seats as a 16-bit mask in 4 hex digits (one length for every role). */
+export function maskOf(seats: readonly number[]): string {
+  let m = 0;
+  for (const s of seats) if (s >= 0 && s < 16) m |= 1 << s;
+  return m.toString(16).padStart(4, '0');
+}
+export function inMask(mask: string, seat: number): boolean {
+  return seat >= 0 && seat < 16 && ((parseInt(mask, 16) >> seat) & 1) === 1;
+}
+
+/** Slot offsets from the start of a night of `nightMs` (ascending): T − 8 s − 15 s × k, never before 10 s. */
+export function slotOffsets(nightMs: number): number[] {
+  const out: number[] = [];
+  for (let at = nightMs - TIMES.lock; at >= TIMES.slotMin; at -= TIMES.slotGap) out.unshift(at);
+  return out;
+}
+
+/** A check-history entry: who (one or two seats) and the result code, in one number. */
+export function noteCode(a: number, b: number, res: number): number {
+  return ((a + 1) * 32 + (b + 1)) * 16 + res;
+}
+export function noteParts(n: number): { a: number; b: number; res: number } {
+  return { res: n % 16, b: (Math.floor(n / 16) % 32) - 1, a: Math.floor(n / 512) - 1 };
+}
+const NOTE_MAX = noteCode(16, 16, 15);
+const NOTES_KEPT = 15;
+
+/** A seat's form tonight: [slot, a, b] or none. */
+function formOf(s: MafiaSecret, seat: number): [number, number, number] {
+  return s.forms[seat] ?? [-1, -1, -1];
+}
+
+/**
+ * The dawn's inputs from the forms, as offline «Телефон» mode feeds the engine (logic/night.ts
+ * `planStep`): per actor in wake order, the family's kill from the shooter only (the Don, else the
+ * first living mafioso: the shooter rule), the checks from the checker. Then the private results,
+ * frozen from exactly these choices, and the notes.
+ */
+export function nightChoices(s: MafiaSecret): { game: MafiaGame; results: Record<number, number[]>; notes: Record<number, number[]> } {
+  let g = s.game;
+  const living = (seat: number) => seat >= 0 && isAlive(g, seat);
+  const holder = (role: RoleId) => {
+    const seat = seatOf(g, role);
+    return living(seat) ? seat : -1;
+  };
+  const cupidN = cupidNight(g);
+  if (cupidN) {
+    const c = holder('cupid');
+    if (c !== -1) {
+      const [, a, b] = formOf(s, c);
+      if (a >= 0 && b >= 0) g = choose(g, { kind: 'link' }, c, [a, b]);
+    }
+  }
+  if (actingNight(g)) {
+    for (const role of WAKE_ORDER) {
+      const seat = role === 'mafia' ? shooter(g) : role === 'commissar' ? checker(g) : holder(role);
+      if (!living(seat)) continue;
+      const [, a, b] = formOf(s, seat);
+      if (role === 'don') {
+        if (b >= 0) g = choose(g, { kind: 'check', role: 'don' }, seat, b);
+        continue;
+      }
+      if (role === 'journalist') {
+        if (a >= 0 && b >= 0) g = choose(g, { kind: 'compare' }, seat, [a, b]);
+        continue;
+      }
+      if (a < 0) continue;
+      if (role === 'courtesan') g = choose(g, { kind: 'visit' }, seat, a);
+      else if (role === 'mafia') g = choose(g, { kind: 'kill', role: 'mafia' }, seat, a);
+      else if (role === 'maniac') g = choose(g, { kind: 'kill', role: 'maniac' }, seat, a);
+      else if (role === 'doctor') g = choose(g, { kind: 'heal' }, seat, a);
+      else if (role === 'bodyguard') g = choose(g, { kind: 'guard' }, seat, a);
+      else if (role === 'commissar') g = choose(g, { kind: 'check', role: 'commissar' }, seat, a);
+    }
+  }
+  // Results from the recorded choices (what the dawn uses), never from raw forms.
+  const c = g.choices;
+  const results: Record<number, number[]> = {};
+  const notes: Record<number, number[]> = { ...s.notes };
+  const note = (seat: number, code: number) => (notes[seat] = [...(notes[seat] ?? []), code].slice(-NOTES_KEPT));
+  const sh = shooter(g);
+  const ck = checker(g);
+  const lovers = cupidN ? c.cupid : undefined;
+  for (const seat of alive(g)) {
+    const role = g.players[seat]!.role;
+    const out: number[] = [];
+    if (seat === ck && c.commissar !== undefined) {
+      const r = checkAnswer(g, 'commissar', c.commissar) ? RES.mafia : RES.notMafia;
+      out.push(r, c.commissar);
+      note(seat, noteCode(c.commissar, -1, r));
+    }
+    if (role === 'don' && c.don !== undefined) {
+      const r = checkAnswer(g, 'don', c.don) ? RES.commissar : RES.notCommissar;
+      out.push(r, c.don);
+      note(seat, noteCode(c.don, -1, r));
+    }
+    if (role === 'journalist' && c.journalist) {
+      const [a, b] = c.journalist;
+      const r = compareAnswer(g, a, b) ? RES.same : RES.diff;
+      out.push(r, a);
+      note(seat, noteCode(a, b, r));
+    }
+    if (role === 'sergeant' && !g.sergeantPromoted && ck !== seat && c.commissar !== undefined) {
+      const r = checkAnswer(g, 'commissar', c.commissar) ? RES.sgtMafia : RES.sgtNot;
+      out.push(r, c.commissar);
+      note(seat, noteCode(c.commissar, -1, r === RES.sgtMafia ? RES.mafia : RES.notMafia));
+    }
+    if (actingNight(g) && isMafia(role) && sh !== -1 && c.mafia[sh] === undefined) out.push(RES.noTarget, -1);
+    if (lovers && lovers.includes(seat)) out.push(RES.pair, lovers[0] === seat ? lovers[1] : lovers[0]);
+    else if (role === 'cupid' && lovers) out.push(RES.linked, -1);
+    results[seat] = out.length ? out : [RES.accepted, -1];
+  }
+  return { game: g, results, notes };
 }
 
 /* ───────────────────────────── Role codes ───────────────────────────── */
@@ -274,6 +502,7 @@ interface Ctx {
   roster: readonly Pid[];
   online: readonly Pid[];
   random: U32Source;
+  hostSince: number | undefined;
 }
 
 function fill(c: GameCtx | Omit<GameCtx, 'admin'>): Ctx {
@@ -284,6 +513,7 @@ function fill(c: GameCtx | Omit<GameCtx, 'admin'>): Ctx {
     roster: c.roster ?? c.members,
     online: c.online ?? c.members,
     random: c.random ?? cryptoU32,
+    hostSince: c.hostSince,
   };
 }
 
@@ -357,6 +587,8 @@ function emptyPublic(): MafiaPublic {
     winner: null,
     stopped: false,
     suicideWon: null,
+    q: 0,
+    panel: null,
   };
 }
 
@@ -387,7 +619,9 @@ function withGame(r: MafiaRoom, g: MafiaGame, patch: Partial<MafiaPublic> = {}, 
 
 /** Enter a phase: a new step counter, its deadline, no pause. */
 function enter(r: MafiaRoom, g: MafiaGame, phase: MPhase, now: number, dur: number | null, patch: Partial<MafiaPublic> = {}, secret: Partial<MafiaSecret> = {}): MafiaRoom {
-  return withGame(r, g, { ...patch, phase, step: r.pub!.step + 1, ends: dur === null ? null : now + dur, dur: dur ?? 0, left: null }, secret);
+  const night = phase === 'night' ? {} : { q: 0 };
+  const panel = phase === 'news' ? {} : { panel: null };
+  return withGame(r, g, { ...night, ...panel, ...patch, phase, step: r.pub!.step + 1, ends: dur === null ? null : now + dur, dur: dur ?? 0, left: null }, secret);
 }
 
 /* ───────────────────────────── The flow ───────────────────────────── */
@@ -395,9 +629,19 @@ function enter(r: MafiaRoom, g: MafiaGame, phase: MPhase, now: number, dur: numb
 /** From the engine's state after a step: the end, the night or the day. */
 function after(r: MafiaRoom, g: MafiaGame, now: number): MafiaRoom {
   if (g.phase === 'end') return enter(r, g, 'end', now, null, { vote: null, speakers: [], speaker: 0 });
-  if (g.phase === 'night') return enter(r, g, 'night', now, r.settings!.nightSec * 1000, { vote: null, noms: [], dead: [], speakers: [], speaker: 0 }, { ballots: {}, nomBy: {}, forms: {} });
+  if (g.phase === 'night') return enter(r, g, 'night', now, r.settings!.nightSec * 1000, { vote: null, noms: [], dead: [], speakers: [], speaker: 0, q: questionsFor(g), panel: null }, { ballots: {}, nomBy: {}, forms: {}, results: {} });
   if (g.phase === 'day') return enterDay(r, g, now);
-  return enter(r, g, 'news', now, g.report === 'vote' ? TIMES.verdict : TIMES.news, { report: g.report, dead: g.dead.slice(), vote: null, speakers: [], speaker: 0 });
+  return enter(r, g, 'news', now, g.report === 'vote' ? TIMES.verdict : TIMES.news, { report: g.report, dead: g.dead.slice(), vote: null, speakers: [], speaker: 0, panel: null });
+}
+
+/** The dawn: the forms go to the engine, the results freeze, the morning opens with the private panel. */
+function dawn(r: MafiaRoom, now: number): MafiaRoom {
+  const s = r.secret!;
+  const d = nightChoices(s);
+  const g = applyDawn(d.game);
+  const r2: MafiaRoom = { ...r, secret: { ...s, forms: {}, results: d.results, notes: d.notes } };
+  if (g.phase === 'end') return enter(r2, g, 'end', now, null, { vote: null, speakers: [], speaker: 0 });
+  return enter(r2, g, 'news', now, TIMES.result + TIMES.news, { report: 'dawn', dead: g.dead.slice(), vote: null, speakers: [], speaker: 0, panel: now + TIMES.result });
 }
 
 function enterDay(r: MafiaRoom, g: MafiaGame, now: number): MafiaRoom {
@@ -475,8 +719,7 @@ function advance(r: MafiaRoom, c: Ctx): MafiaRoom {
     case 'deal':
       return after(r, startFirst(g), now);
     case 'night':
-      // Stage M1 placeholder: no forms yet, so the dawn resolves an empty night (nobody dies).
-      return after(r, applyDawn(g), now);
+      return dawn(r, now);
     case 'news':
       return afterNews(r, g, now);
     case 'kamikaze':
@@ -512,7 +755,7 @@ function remove(r: MafiaRoom, seat: number, now: number): MafiaRoom {
   if (g.phase === 'end') return enter(next, g, 'end', now, null);
   // A step that no longer has anyone to wait for moves on.
   const np = next.pub!;
-  if ((np.phase === 'last' || np.phase === 'defence') && gone(np.speakers[np.speaker] ?? -1)) next = advance(next, { admin: true, now, members: [], roster: [], online: [], random: cryptoU32 });
+  if ((np.phase === 'last' || np.phase === 'defence') && gone(np.speakers[np.speaker] ?? -1)) next = advance(next, { admin: true, now, members: [], roster: [], online: [], random: cryptoU32, hostSince: undefined });
   else if (np.phase === 'kamikaze' && g.kamikaze === null) next = lastWords(next, g, now);
   else if (np.phase === 'vote' && np.vote && np.vote.pool.length === 0) next = after(next, { ...g, phase: 'morning', report: 'vote', dead: [], vote: null }, now);
   return next;
@@ -544,7 +787,9 @@ function deal(r: MafiaRoom, c: Ctx): MafiaRoom {
     { voice: false, seats: false },
   );
   const game: MafiaGame = { ...g0, id: gid };
-  const base: MafiaRoom = { ...r, round: r.round + 1, seats, gid, pub: { ...emptyPublic(), step: 1 }, secret: { game, forms: {}, ballots: {}, notes: {}, nomBy: {} } };
+  // 45 s is too short for two questions at a big table (TalkBack users, concept §3).
+  const nightSec = st.nightSec === 45 && n > 12 && l.roles.some((x) => x === 'don' || x === 'journalist' || x === 'cupid') ? 60 : st.nightSec;
+  const base: MafiaRoom = { ...r, settings: { ...st, nightSec }, round: r.round + 1, seats, gid, pub: { ...emptyPublic(), step: 1 }, secret: { game, forms: {}, results: {}, ballots: {}, notes: {}, nomBy: {} } };
   return withGame(base, game);
 }
 
@@ -600,6 +845,8 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
       if (!c.admin || !r.pub || own(d, 'gid') !== r.gid || typeof seat !== 'number' || !Number.isInteger(seat)) return r;
       return remove(r, seat, c.now);
     }
+    case 'mafia:form':
+      return applyForm(r, idx, d);
   }
   // Everything else belongs to the current step.
   if (!r.pub || !r.secret || !sameStep(r, d)) return r;
@@ -617,7 +864,8 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
       // The admin moves any step on; a speaker may end their own last word or defence («Далі»).
       const speaking = (pub.phase === 'last' || pub.phase === 'defence') && pub.speakers[pub.speaker] === seat;
       if (!c.admin && !speaking) return r;
-      if (pub.phase === 'end') return r;
+      // The night is never shortened (concept §5.3): its length must not tell anything.
+      if (pub.phase === 'end' || pub.phase === 'night') return r;
       return advance(r, c);
     }
     case 'mafia:pause': {
@@ -664,12 +912,39 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
       const to = own(d, 'seat');
       if (pub.phase !== 'kamikaze' || g.kamikaze !== seat || seat < 0 || typeof to !== 'number' || !isAlive(g, to)) return r;
       const next = kamikazePick(g, to);
-      const r2 = withGame(r, next, { dead: next.dead.slice() });
-      return next.phase === 'end' ? enter(r2, next, 'end', c.now, null) : lastWords(r2, next, c.now);
+      if (next.phase === 'end') return enter(r, next, 'end', c.now, null, { dead: next.dead.slice() });
+      // The paper again, with whom he took (then last words): a public step, as offline.
+      return enter(r, next, 'news', c.now, TIMES.news, { dead: next.dead.slice(), panel: null });
     }
     default:
       return r;
   }
+}
+
+/**
+ * A night form (concept §5.4): judged by its slot index, never by arrival time. The host keeps per
+ * seat the content of the highest slot index ≤ the night's last slot; anything for another deal or
+ * night, a dead seat or a higher index is a no-op (acked, ignored). Invalid picks count as none.
+ */
+function applyForm(r: MafiaRoom, idx: number, d: Record<string, unknown>): MafiaRoom {
+  const pub = r.pub;
+  const s = r.secret;
+  if (!pub || !s || !r.settings || pub.phase !== 'night' || own(d, 'gid') !== r.gid || own(d, 'night') !== pub.night) return r;
+  const g = s.game;
+  const seat = r.seats.indexOf(idx);
+  if (seat < 0 || !isAlive(g, seat)) return r;
+  const slot = own(d, 'slot');
+  const last = slotOffsets(r.settings.nightSec * 1000).length - 1;
+  if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 0 || slot > last) return r;
+  const prev = s.forms[seat];
+  if (prev && prev[0] > slot) return r;
+  const asks = asksFor(g, seat);
+  const pick = (k: number, x: unknown) => (asks[k] && typeof x === 'number' && Number.isInteger(x) && validSeats(g, asks[k]!, seat).includes(x) ? x : -1);
+  const a = pick(0, own(d, 'a'));
+  let b = pick(1, own(d, 'b'));
+  if ((asks[1] === 'compare2' || asks[1] === 'link2') && b === a) b = -1;
+  if (prev && prev[0] === slot && prev[1] === a && prev[2] === b) return r;
+  return { ...r, secret: { ...s, forms: { ...s.forms, [seat]: [slot, a, b] } } };
 }
 
 function startIfAllSeen(r: MafiaRoom, c: Ctx): MafiaRoom {
@@ -697,6 +972,10 @@ function scheduleClose(r: MafiaRoom, c: Ctx): MafiaRoom {
 }
 
 export const mafiaRules: GameRules<MafiaRoom> = {
+  // The night forms and ballots: later resends, none into a silent inbox (concept §2.4.8, §12).
+  privateKinds: ['mafia:form', 'mafia:ballot', 'mafia:kamikaze'],
+  // Snapshots follow slot bursts and ballots, not each pick (concept §2.5).
+  quiet: (r) => r.pub?.phase === 'night' || r.pub?.phase === 'vote',
   apply: (r, i, c) => {
     const next = applyIntent(r, i, fill(c));
     return next === r ? r : scheduleClose(next, fill(c));
@@ -711,8 +990,11 @@ export const mafiaRules: GameRules<MafiaRoom> = {
       if (pid && !c.members.includes(pid) && isAlive(next.secret!.game, seat)) next = remove(next, seat, c.now);
     }
     const pub = next.pub!;
+    // A host that took over or resumed shortly before the dawn waits, so phones whose slots went to
+    // the old host can resend them (concept §5.3).
+    const due = pub.ends === null ? null : pub.phase === 'night' ? Math.max(pub.ends, (c.hostSince ?? -Infinity) + TIMES.grace) : pub.ends;
     if (pub.phase === 'deal') next = startIfAllSeen(next, c);
-    else if (pub.ends !== null && pub.left === null && c.now >= pub.ends) next = advance(next, c);
+    else if (due !== null && pub.left === null && c.now >= due) next = advance(next, c);
     else next = scheduleClose(next, c);
     return next;
   },
@@ -745,17 +1027,32 @@ function parseSecret(raw: unknown, n: number): MafiaSecret | null {
   const game: MafiaGame = g.vote && typeof vr === 'number' && Number.isInteger(vr) && vr >= 0 && vr <= n ? { ...g, vote: { ...g.vote, voters: vr } } : g;
   const notes: Record<number, number[]> = {};
   const nr = own(raw, 'notes');
-  if (isObj(nr)) for (const [k, v] of Object.entries(nr).slice(0, ONLINE_MAX)) if (seatIn(Number(k), n) && Array.isArray(v)) notes[Number(k)] = v.slice(0, 15).filter((x): x is number => typeof x === 'number' && Number.isInteger(x));
+  if (isObj(nr)) for (const [k, v] of Object.entries(nr).slice(0, ONLINE_MAX)) if (seatIn(Number(k), n) && Array.isArray(v)) notes[Number(k)] = v.slice(-NOTES_KEPT).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= NOTE_MAX);
   const forms: MafiaSecret['forms'] = {};
   const fr = own(raw, 'forms');
-  if (isObj(fr)) for (const [k, v] of Object.entries(fr).slice(0, ONLINE_MAX)) if (seatIn(Number(k), n) && Array.isArray(v) && v.length === 3 && v.every((x) => Number.isInteger(x))) forms[Number(k)] = v as [number, number, number];
+  if (isObj(fr)) for (const [k, v] of Object.entries(fr).slice(0, ONLINE_MAX)) if (seatIn(Number(k), n) && Array.isArray(v) && v.length === 3 && v.every((x) => Number.isInteger(x) && x >= -1 && x < 64)) forms[Number(k)] = v as [number, number, number];
+  const results: MafiaSecret['results'] = {};
+  const rr = own(raw, 'results');
+  if (isObj(rr)) for (const [k, v] of Object.entries(rr).slice(0, ONLINE_MAX)) if (seatIn(Number(k), n) && Array.isArray(v)) results[Number(k)] = resList(v, n);
   return {
     game,
     forms,
+    results,
     ballots: parseSeatMap(own(raw, 'ballots'), n, (v) => v >= NOBODY && v < n),
     notes,
     nomBy: parseSeatMap(own(raw, 'nomBy'), n, (v) => v >= 0 && v < n),
   };
+}
+
+/** Result pairs [code, seat] (at most three), validated. */
+function resList(v: unknown[], n: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 1 < v.length && out.length < 6; i += 2) {
+    const c = v[i];
+    const seat = v[i + 1];
+    if (typeof c === 'number' && Number.isInteger(c) && c >= 0 && c <= RES_MAX && typeof seat === 'number' && Number.isInteger(seat) && seat >= -1 && seat < n) out.push(c, seat);
+  }
+  return out;
 }
 
 function parseVotePublic(raw: unknown, n: number): VotePublic | null {
@@ -816,6 +1113,8 @@ function parsePublic(raw: unknown, n: number): MafiaPublic | null {
     winner: (WINNERS as readonly string[]).includes(winner as string) ? (winner as Winner) : null,
     stopped: bool(own(raw, 'stopped'), false),
     suicideWon: seatIn(sw, n) ? sw : null,
+    q: int(own(raw, 'q'), 0, 2, 0),
+    panel: finite(own(raw, 'panel')) ? (own(raw, 'panel') as number) : null,
   };
 }
 
@@ -878,7 +1177,22 @@ export function sliceFor(r: MafiaRoom, seat: number): MafiaSlice | null {
     const cm = seatOf(g, 'commissar');
     if (cm !== -1) slice.partner = cm;
   }
+  if (g.lovers && g.lovers.includes(seat)) slice.lover = g.lovers[0] === seat ? g.lovers[1] : g.lovers[0];
   const phase = r.pub.phase;
+  if (phase === 'night') {
+    // Every living seat: the same fields, the same counts (equal shapes; concept §2.5, §5.2).
+    const [slot, a, b] = formOf(s, seat);
+    slice.asks = asksFor(g, seat).map((k) => [k, maskOf(validSeats(g, k, seat))]);
+    slice.mine = [a, b].slice(0, slice.asks.length);
+    slice.fs = slot;
+    if (isMafia(p.role) && actingNight(g)) {
+      slice.sugg = g.players.flatMap((x, i) => {
+        const pick = formOf(s, i)[1];
+        return i !== seat && x.alive && isMafia(x.role) && pick >= 0 ? [i, pick] : [];
+      });
+    }
+  }
+  if (s.results[seat]) slice.res = s.results[seat]!.slice();
   if (phase === 'day' && s.nomBy[seat] !== undefined) slice.mine = [s.nomBy[seat]!];
   if (phase === 'vote' && s.ballots[seat] !== undefined) slice.mine = [s.ballots[seat]!];
   return slice;
@@ -896,7 +1210,9 @@ export function parseSlice(raw: unknown, n: number): MafiaSlice | null {
   const role = own(raw, 'role');
   if (!seatIn(seat, n) || typeof role !== 'string' || !roleOfCode(role)) return null;
   const nums = (x: unknown, max: number) => (Array.isArray(x) ? x.slice(0, max).filter((v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= -n - 1 && v < n) : undefined);
-  const out: MafiaSlice = { srev: int(own(raw, 'srev'), 0, Number.MAX_SAFE_INTEGER, 0), seat, role, notes: nums(own(raw, 'notes'), 15) ?? [] };
+  const notesRaw = own(raw, 'notes');
+  const notes = Array.isArray(notesRaw) ? notesRaw.slice(-NOTES_KEPT).filter((v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= NOTE_MAX) : [];
+  const out: MafiaSlice = { srev: int(own(raw, 'srev'), 0, Number.MAX_SAFE_INTEGER, 0), seat, role, notes };
   const fam = nums(own(raw, 'fam'), ONLINE_MAX);
   if (fam) out.fam = fam;
   const sh = own(raw, 'shooter');
@@ -905,6 +1221,21 @@ export function parseSlice(raw: unknown, n: number): MafiaSlice | null {
   if (seatIn(pa, n)) out.partner = pa;
   const mine = nums(own(raw, 'mine'), 2);
   if (mine) out.mine = mine;
+  const asks = own(raw, 'asks');
+  if (Array.isArray(asks)) {
+    out.asks = asks
+      .slice(0, 2)
+      .filter((x): x is [AskKind, string] => Array.isArray(x) && (ASK_KINDS as readonly unknown[]).includes(x[0]) && typeof x[1] === 'string' && /^[0-9a-f]{4}$/.test(x[1]))
+      .map(([k, m]) => [k, m]);
+  }
+  const fs = own(raw, 'fs');
+  if (typeof fs === 'number' && Number.isInteger(fs) && fs >= -1 && fs < 64) out.fs = fs;
+  const sugg = nums(own(raw, 'sugg'), 2 * ONLINE_MAX);
+  if (sugg) out.sugg = sugg.slice(0, sugg.length - (sugg.length % 2));
+  const res = own(raw, 'res');
+  if (Array.isArray(res)) out.res = resList(res, n);
+  const lo = own(raw, 'lover');
+  if (seatIn(lo, n)) out.lover = lo;
   return out;
 }
 
@@ -960,6 +1291,15 @@ export interface MafiaView {
   seen: number;
   /** The last word or defence is this phone's. */
   speaking: boolean;
+  /** Tonight's questions per living player (0 outside the night). */
+  q: number;
+  /**
+   * The night's schedule in room time (null outside the night): the slot times (ascending) and the
+   * lock («Вибір зафіксовано»). Paused, they are where they will be if play resumed now.
+   */
+  sched: { slots: number[]; lockAt: number; ends: number; running: boolean } | null;
+  /** Room time until which the morning shows the private result panel. */
+  panelUntil: number | null;
 }
 
 export function viewFor(r: MafiaRoom, me: Pid, members: readonly Pid[], roster: readonly Pid[], now: number): MafiaView {
@@ -1018,7 +1358,27 @@ export function viewFor(r: MafiaRoom, me: Pid, members: readonly Pid[], roster: 
     suicideWon: pub?.suicideWon ?? null,
     seen: pub?.seen.length ?? 0,
     speaking,
+    q: pub?.phase === 'night' ? pub.q : 0,
+    sched: pub?.phase === 'night' && r.settings ? nightSchedule(pub, r.settings.nightSec * 1000, now) : null,
+    panelUntil: pub?.phase === 'news' ? pub.panel : null,
   };
+}
+
+/** The night's slots and lock in room time; a paused night is laid out from `now` (it shifts by the pause). */
+export function nightSchedule(pub: MafiaPublic, nightMs: number, now: number): { slots: number[]; lockAt: number; ends: number; running: boolean } {
+  const running = pub.left === null;
+  const ends = running ? (pub.ends ?? now) : now + (pub.left ?? 0);
+  const start = ends - nightMs;
+  return { slots: slotOffsets(nightMs).map((o) => start + o), lockAt: ends - TIMES.lock, ends, running };
+}
+
+/** The highest slot index whose time (plus this phone's jitter) has come, or −1. */
+export function dueSlot(slots: readonly number[], now: number, jitter: readonly number[] = []): number {
+  let due = -1;
+  slots.forEach((at, i) => {
+    if (now >= at + (jitter[i] ?? 0)) due = i;
+  });
+  return due;
 }
 
 /** Every role id (for tests and the preview). */
