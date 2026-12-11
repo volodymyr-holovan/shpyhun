@@ -62,6 +62,7 @@ export const FEMININE_BLOCKLIST: readonly string[] = [
   'Директриса',
   'Кухарша',
   'Столярка', // a joinery shop
+  'Слюсарка', // a metalwork shop
   'Двірничка', // also a cleaning cupboard
 ];
 

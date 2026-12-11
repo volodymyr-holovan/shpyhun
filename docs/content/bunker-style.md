@@ -6,7 +6,7 @@ For everyone who writes or reviews Bunker content (`src/games/bunker/content/uk/
 
 - **Traits are nominal phrases**, so they read right for any character: «Три роки на маяку», not «Три роки жив на маяку». Present-tense verbs are neutral too: «Розпалює вогонь без сірників».
 - **Only professions need two forms** (`m` + `f`): «Лікар / Лікарка». A common-gender noun is one `t` with `"common": true`: «Бариста», «Суддя», «Листоноша».
-- **Awkward feminine forms are rephrased**, never forced: «Пілот» becomes «Льотчик / Льотчиця», «Капітан» becomes «Моряк / Морячка». The blocklist (`FEMININE_BLOCKLIST` in `src/games/bunker/content/lint.ts`, read by the validator) holds forms that collide with another word or sound dismissive: Пілотка, Капітанка, Штурманка, Боцманка, Майорка, Сантехніка, Механіка, Фізика, Хіміка, Математика, Ботаніка, Технічка, Машиністка, Лікарша, Директриса, Кухарша, Столярка, Двірничка.
+- **Awkward feminine forms are rephrased**, never forced: «Пілот» becomes «Льотчик / Льотчиця», «Капітан» becomes «Моряк / Морячка». The blocklist (`FEMININE_BLOCKLIST` in `src/games/bunker/content/lint.ts`, read by the validator) holds forms that collide with another word or sound dismissive: Пілотка, Капітанка, Штурманка, Боцманка, Майорка, Сантехніка, Механіка, Фізика, Хіміка, Математика, Ботаніка, Технічка, Машиністка, Лікарша, Директриса, Кухарша, Столярка, Слюсарка, Двірничка.
 - **Caps:** a trait 32 characters (hard), a body detail 20, a catastrophe title 40 and text 280, a feature 60, a threat 120.
 - **Typography:** apostrophe ’ (U+2019), quotes «», dash —, a capital first letter, no final full stop in traits, features and threats. Catastrophe texts are sentences and end with a full stop.
 
