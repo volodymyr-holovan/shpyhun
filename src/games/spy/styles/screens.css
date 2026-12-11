@@ -467,3 +467,20 @@
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
+/* A short poster (three games on a short phone): the folder without its tab. */
+@container game-tile (max-height: 135px) {
+  .spy-tile {
+    padding: 10px 16px 34px;
+  }
+  .spy-tile__tab {
+    display: none;
+  }
+  .spy-tile__folder {
+    margin-top: 0;
+    padding: 8px 14px 10px;
+    border-radius: var(--cut);
+  }
+  .spy-tile__logo {
+    font-size: 44px;
+  }
+}

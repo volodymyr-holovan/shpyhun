@@ -187,6 +187,8 @@ const STATES = [
     go: async (p) => p.evaluate(`(async()=>{const s=${store};const e=${engine};s.endGame();s.startGame();let g=s.game.value;for(let i=0;i<g.players.length;i++){g=e.recordOpen(g,g.dealIdx);g=e.dealNext(g)}g=e.startRound(g,Date.now());g=e.reveal(g,Date.now());s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`),
   },
 ];
+// «Бункер» keeps its states in its own file (scripts/sweep/bunker-states.mjs).
+(await import('./sweep/bunker-states.mjs')).addBunker(STATES, MUST_FIT);
 
 async function clickText(p, text) {
   const el = p.locator('button, [role="button"]', { hasText: text }).first();

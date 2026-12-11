@@ -1,0 +1,52 @@
+/*
+ * «Облікова картка»: Bunker's skin within «Нічний плакат» (docs/concepts/09-bunker.md §9.2).
+ * Cream ink on a warm, cardboard-dark stock; the secret surface is a record card with ruled fields
+ * and a punched hole. The one accent stays the signal orange and only ever means "act here".
+ * No hazard stripes, no trefoils, no stencil type.
+ *
+ * Every rule is scoped to :root.game-bunker (set by <Screen game="bunker">), so sheets and dialogs
+ * rendered outside <main> wear the look too. Game screens are always night; the library may be day.
+ */
+
+:root.game-bunker.stage-dark,
+:root.game-bunker[data-theme='dark'],
+:root.game-bunker [data-stage='dark'] {
+  --stock: #131210;
+  --wall: #0c0b0a;
+  --folder: #1d1b17;     /* sheets and raised rows */
+  --lift: #26231e;
+  --card: #1f1c18;       /* the record card's stock */
+  --card-rule: #34302a;  /* ruled fields on the card (decorative) */
+  --ink: #ede5d3;        /* 15:1 on stock */
+  --ink-half: #b0a796;   /* 8:1 */
+  --ink-3: #91897b;      /* 5.6:1, labels only */
+  --edge: #6f685d;       /* control borders, 3.6:1 */
+  --hairline: #2f2b25;
+  --fluoro: #f2641f;
+  --fluoro-press: #d6530f;
+  --on-fluoro: #131210;
+  --focus: #ede5d3;
+  --scrim: rgba(8, 7, 6, 0.76);
+  --bg: #131210;
+  --grain: none;
+  color-scheme: dark;
+}
+
+/* Day (the library, rules and setup follow the phone when it is light; game screens never do). */
+:root.game-bunker[data-theme='light']:not(.stage-dark) {
+  --card: #e6dcc6;
+  --card-rule: #cbbfa6;
+}
+
+/* Core components in the Bunker voice: condensed capitals on titles, plain text on buttons. */
+:root.game-bunker .topbar__title,
+:root.game-bunker .sheet__title,
+:root.game-bunker .dialog__title {
+  font: 800 1.75rem/1 var(--face-poster);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+:root.game-bunker .dialog__title {
+  font-size: 1.875rem;
+  line-height: 1.02;
+}

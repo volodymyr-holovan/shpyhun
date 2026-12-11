@@ -37,6 +37,7 @@ async function start(): Promise<void> {
       import('./games/mafia/logic/engine'),
     ]);
     (window as unknown as { __shpyhun: unknown }).__shpyhun = { nav, store, engine, mstore, mengine };
+    Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook());
   }
   requestPersistence();
   registerServiceWorker();

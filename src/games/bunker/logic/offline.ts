@@ -27,6 +27,8 @@ export interface OfflineState {
   checks: number[];
   /** When the state was last saved (ms), so a stale game is not offered forever. */
   saved: number;
+  /** Hands typed on the open vote so far (aligned with `game.vote.cand`); a draft until recorded. */
+  hands?: number[];
 }
 
 export function createOffline(game: BunkerGame, names: readonly string[], now: number): OfflineState {

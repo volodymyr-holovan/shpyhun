@@ -44,6 +44,8 @@ export interface BunkerSetup {
   discussion: number;
   /** Active user module ids. */
   modules: string[];
+  /** Seats take the present names from the shared roster (set only when on). */
+  names?: true;
 }
 
 export const DEFAULT_SETUP: BunkerSetup = { count: 6, plan: 'auto', speech: 0, discussion: 0, modules: [] };
@@ -63,6 +65,7 @@ export function parseSetup(raw: unknown): BunkerSetup | null {
     speech: pick(own(raw, 'speech'), SPEECH_OPTIONS, 0),
     discussion: pick(own(raw, 'discussion'), DISCUSSION_OPTIONS, 0),
     modules: ids(own(raw, 'modules'), LIMITS.modules),
+    ...(own(raw, 'names') === true ? { names: true as const } : {}),
   };
 }
 
@@ -289,6 +292,9 @@ export function parseOfflineState(raw: unknown): OfflineState | null {
   if (!isInt(dealIdx, 0, game.n - 1) || !(DEAL_VIEWS as readonly unknown[]).includes(dealView) || !(TURN_VIEWS as readonly unknown[]).includes(turnView)) return null;
   if (!intArr(opens, game.n, 0, 999) || !intArr(checks, game.n, 0, 999)) return null;
   if (typeof saved !== 'number' || !Number.isFinite(saved)) return null;
+  // The open vote's hand counts (a draft, not a result): kept only while they fit the vote.
+  const handsRaw = own(raw, 'hands');
+  const hands = game.vote && intArr(handsRaw, game.vote.cand.length, 0, 99) ? (handsRaw as number[]).slice() : undefined;
   // A committed reveal must be on its public card; a picker or a public card without one is inconsistent.
   if (game.phase === 'turn' && game.round >= 2) {
     const did = game.shown[game.turn]!.some((r) => r === game.round);
@@ -304,5 +310,6 @@ export function parseOfflineState(raw: unknown): OfflineState | null {
     turnView: turnView as TurnView,
     checks: (checks as number[]).slice(),
     saved,
+    ...(hands ? { hands } : {}),
   };
 }

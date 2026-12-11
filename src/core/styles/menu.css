@@ -34,10 +34,14 @@
   position: relative;
   display: block;
   width: 100%;
-  min-height: 150px;
+  /* 150 px where there is room; on short phones three posters share the height that is left
+     after the top row and the paddings, so the menu never scrolls. */
+  min-height: clamp(104px, calc((100dvh - var(--safe-t) - var(--safe-b) - 120px) / 3), 150px);
   overflow: hidden;
   border-radius: var(--cut);
   text-align: left;
+  /* Posters adapt their own content to a short tile (@container game-tile in each game's CSS). */
+  container: game-tile / size;
   transition: transform 160ms var(--ease);
 }
 .game-tile:active {

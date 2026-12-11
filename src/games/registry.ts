@@ -5,8 +5,9 @@ import type { Route } from '../core/ui/nav';
 import type { GameDefinition } from './types';
 import { spyGame } from './spy';
 import { mafiaGame } from './mafia';
+import { bunkerGame } from './bunker';
 
-export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame];
+export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame];
 
 /** Where the app starts and where "home" leads. */
 export const START_ROUTE: Route = { name: 'menu' };
