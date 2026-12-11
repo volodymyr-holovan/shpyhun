@@ -29,6 +29,10 @@ import {
   viewFor,
   type MafiaOnlineSettings,
   type MafiaRoom,
+  ONLINE_VOICE,
+  mafiaSecret,
+  narration,
+  timerLine,
 } from '../../src/games/mafia/online/logic';
 
 const P = (i: number) => i.toString(16).padStart(2, '0').repeat(32);
@@ -415,5 +419,92 @@ describe('size budget (concept §2.6)', () => {
     expect(size).toBeLessThanOrEqual(MAX_BODY_BYTES);
     // Headroom for the vault's header and box (M3): the plain snapshot stays well under the cap.
     expect(size).toBeLessThan(19_000);
+  });
+});
+
+describe('stage M3/M4: the durable deal, abandon, reseat, the narrator', () => {
+  it('the cards open only once the deal is durable (concept §2.4.7)', () => {
+    let r = apply(lobby(), A, 'mafia:deal', { round: 0 }, { vault: { durable: false } });
+    expect(r.pub!.ready).toBe(false);
+    // A «seen» before that is a no-op; the game waits.
+    const before = r;
+    r = step(r, members[1]!, 'mafia:seen', {}, { vault: { durable: false } });
+    expect(r.pub!.seen).toEqual(before.pub!.seen);
+    r = tick(r, { vault: { durable: false } });
+    expect(r.pub!.ready).toBe(false);
+    r = tick(r, { vault: { durable: true } });
+    expect(r.pub!.ready).toBe(true);
+    // Durable stays durable (a takeover does not close the cards again).
+    r = tick(r, { vault: { durable: false } });
+    expect(r.pub!.ready).toBe(true);
+    // Without a vault (the plain adapter) the deal is durable at once.
+    expect(dealt().pub!.ready).toBe(true);
+  });
+
+  it('«Завершити гру без розкриття ролей»: back to the lobby, no roles, admin only', () => {
+    const r = day1();
+    expect(apply(r, members[1]!, 'mafia:abandon', { gid: r.gid })).toBe(r);
+    expect(apply(r, A, 'mafia:abandon', { gid: 'other' })).toBe(r);
+    const out = apply(r, A, 'mafia:abandon', { gid: r.gid });
+    expect(out.pub).toBeNull();
+    expect(out.gid).toBeNull();
+    expect(out.secret).toBeUndefined();
+    expect(JSON.stringify(out)).not.toMatch(/"role"/);
+  });
+
+  it('«Віддати місце»: an offline seat goes to a spectator; the old phone watches', () => {
+    const spectator = P(9);
+    const all = [...members, spectator];
+    let r = day1();
+    r = mafiaRules.apply(r, { pid: spectator, seq: ++seq, kind: 'mafia:name', data: { name: 'Новий', v: MAFIA_ONLINE_V } }, { admin: false, now: NOW, members: all, roster: all, online: all, random });
+    const seat = 2;
+    const from = members[r.seats[seat]!]!;
+    const extra = { members: all, roster: all };
+    // The seat's phone is online: refused.
+    expect(apply(r, A, 'mafia:reseat', { gid: r.gid, seat, to: spectator }, { ...extra, online: all })).toBe(r);
+    const online = all.filter((p) => p !== from);
+    // Not the admin, a seated target, another deal: refused.
+    expect(apply(r, members[1]!, 'mafia:reseat', { gid: r.gid, seat, to: spectator }, { ...extra, online })).toBe(r);
+    expect(apply(r, A, 'mafia:reseat', { gid: r.gid, seat, to: members[3]! }, { ...extra, online })).toBe(r);
+    expect(apply(r, A, 'mafia:reseat', { gid: 'x', seat, to: spectator }, { ...extra, online })).toBe(r);
+    const out = apply(r, A, 'mafia:reseat', { gid: r.gid, seat, to: spectator }, { ...extra, online });
+    expect(all[out.seats[seat]!]).toBe(spectator);
+    // The role stays with the seat; the slice goes to the new phone's seat.
+    expect(out.secret!.game.players[seat]).toEqual(r.secret!.game.players[seat]);
+    expect(mafiaSecret.seatOf(out, all, spectator)).toBe(seat);
+    expect(mafiaSecret.seatOf(out, all, from)).toBe(-1);
+  });
+
+  it('the narrator: phase lines from the allow-list only, never a raised-hands line or a role call', () => {
+    const banned = /^(vote_start|vote_candidate|vote_allOut|night_closeEyes|night_pass_|cupid_|lovers_|mafia_|don_|commissar|doctor_|courtesan_|maniac_|bodyguard_|journalist_|sergeant_)/;
+    for (const id of ONLINE_VOICE) expect(id).not.toMatch(banned);
+    // Every phase of many random games: only allow-listed lines.
+    let r = day1();
+    const said = new Set<string>();
+    let prev: string | null = null;
+    for (let i = 0; i < 40 && r.pub!.phase !== 'end'; i++) {
+      const v = viewFor(r, A, members, members, NOW);
+      for (const id of narration(v, prev as never)) {
+        expect(ONLINE_VOICE as readonly string[]).toContain(id);
+        said.add(id);
+      }
+      prev = v.phase;
+      r = step(r, A, 'mafia:next');
+      NOW += 1_000;
+    }
+    expect(said.size).toBeGreaterThan(2);
+  });
+
+  it('the Kamikaze line plays only in an open game (concept §5.7)', () => {
+    const r = day1();
+    const v = viewFor(r, A, members, members, NOW);
+    const kam = { ...v, phase: 'kamikaze' as const, kamikaze: 1 };
+    expect(narration(kam, 'news')).toEqual(['kamikaze_trigger']);
+    expect(narration({ ...kam, settings: { ...kam.settings!, rules: { ...kam.settings!.rules, closed: true } } }, 'news')).toEqual([]);
+    // The day timer: one minute, ten seconds, the end; nothing in between.
+    expect(timerLine(61_000, 60_000)).toBe('timer_oneMinute');
+    expect(timerLine(11_000, 9_000)).toBe('timer_tenSeconds');
+    expect(timerLine(500, 0)).toBe('timer_end');
+    expect(timerLine(40_000, 39_000)).toBeNull();
   });
 });

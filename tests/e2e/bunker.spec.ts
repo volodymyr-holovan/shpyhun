@@ -405,6 +405,8 @@ test('16+: the setup and the briefing name it; an imported 16+ module asks befor
   await expect(page.locator('.bk-mod', { hasText: 'Нічна зміна' })).toBeVisible();
   const sw = page.locator('.bk-mod', { hasText: 'Нічна зміна' }).getByRole('switch');
   await expect(sw).not.toBeChecked();
+  // The import toast sits over the bottom rows for a few seconds; a forced tap would land on it.
+  await expect(page.locator('.toasts *')).toHaveCount(0, { timeout: 10_000 });
   await sw.click({ force: true });
   await expect(page.getByRole('alertdialog')).toContainText('Увімкнути модуль 16+?');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Увімкнути' }).click();

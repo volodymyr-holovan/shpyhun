@@ -94,7 +94,7 @@ export function ConnBadge<G>({ shell, onClick }: { shell: OnlineShell<G>; onClic
   );
 }
 
-export function ConnSheet<G>({ shell, open, onClose, onLeave }: { shell: OnlineShell<G>; open: boolean; onClose: () => void; onLeave: () => void }) {
+export function ConnSheet<G>({ shell, open, onClose, onLeave, children }: { shell: OnlineShell<G>; open: boolean; onClose: () => void; onLeave: () => void; children?: ComponentChildren }) {
   const net = shell.net;
   const st = net.status.value;
   const host = net.members.value.find((m) => m.host);
@@ -123,6 +123,8 @@ export function ConnSheet<G>({ shell, open, onClose, onLeave }: { shell: OnlineS
         {st.clockIssue && <li>{t('core.online.errors.clock')}</li>}
         {net.code.value && <li class="conn-list__code">{t('core.online.codeLabel')}: {net.code.value}</li>}
       </ul>
+      {/* A game's own device settings (Mafia: «Звук на цьому телефоні»); Spy has none. */}
+      {children}
     </Sheet>
   );
 }

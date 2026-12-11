@@ -11,17 +11,19 @@
  *   snapshot names another host;
  * - events with a timestamp more than 10 minutes off are dropped; pending work is bounded.
  */
-import { dayKeys, fromB64, open, randomBytes, roomIdOf, roomKeys, seal, toB64, utcDay, utf8, wrapKey, type DayKeys, type RoomKeys } from './crypto';
+import { dayKeys, fromB64, open, randomBytes, roomIdOf, roomKeys, seal, toB64, toHex, utcDay, utf8, wrapKey, type DayKeys, type RoomKeys } from './crypto';
 import { signEvent, type NostrEvent } from './event';
 import { roomIdentity, verifier, type Identity } from './identity';
 import { RoomNode, type Persisted } from './node';
 import { bodySize, encodeMsg, parseMsg, type Gone, type Wait, type Welcome, type WireMsg } from './protocol';
 import { rankRelays } from './relays';
-import type { Timing } from './timing';
+import { NET_TIMING, type Timing } from './timing';
 import { RelayPool, type Transport } from './transport';
 import { cryptoU32 } from '../logic/random';
 import type { SocketFactory } from './nostr';
 import type { GameRules, Msg, Out, Pid } from './types';
+import { Vault } from './vault';
+import { realCipher } from './vault-cipher';
 
 export interface SessionOptions<G> {
   /** 12 digits (normalised with code.ts). */
@@ -117,6 +119,8 @@ export class OnlineSession<G> {
   private daysFor = '';
   /** Who gave us our first key (checked against the first snapshot's host). */
   private welcomer: Pid | null = null;
+  /** The transport was asked to resubscribe in this silence of the host. */
+  private resubscribed = false;
   /** When the host last said the admin has to let us in (−∞: never). */
   private askingAt = -Infinity;
   /** Monotonic milliseconds (the node requires it): wall clock at start plus `performance.now()`. */
@@ -139,6 +143,8 @@ export class OnlineSession<G> {
       timing: o.timing,
       maxMembers: o.maxMembers,
       random: cryptoU32,
+      // A game with a private part gets the vault (concept 10 §2.4): sealed, synchronous, in the node.
+      vault: o.rules.secret ? new Vault<G>({ me: id.pid, sk: toHex(id.secret), roomId, cipher: realCipher(), secret: o.rules.secret }) : undefined,
       onPersist: (p: Persisted<G>) => o.onPersist?.({ node: p, key: this.keys ? toB64(this.keys.key) : null, kg: this.keys?.kg ?? 0 }),
     };
     if (o.restore) {
@@ -165,6 +171,15 @@ export class OnlineSession<G> {
     void this.refreshDays();
     this.timer = setInterval(() => {
       if (utcDay(this.wallNow()) !== this.daysFor) void this.refreshDays();
+      // A host that hears nothing (its subscriptions may have died while publishing works): resubscribe
+      // once per silence; the node steps down if that does not help (vault games only).
+      const deaf = this.node.deafFor(this.now());
+      const limit = { ...NET_TIMING, ...o.timing }.deafResubscribe;
+      if (deaf < limit) this.resubscribed = false;
+      else if (!this.resubscribed) {
+        this.resubscribed = true;
+        this.transport.resume();
+      }
       this.enqueue('local', async () => this.send(this.node.tick(this.now())));
     }, o.tickMs ?? 250);
   }
@@ -391,7 +406,7 @@ export class OnlineSession<G> {
     this.welcomedAt.delete(to);
     this.welcomedAt.set(to, this.now());
     while (this.welcomedAt.size > WELCOMED_MAX) this.welcomedAt.delete(this.welcomedAt.keys().next().value!);
-    const wk = wrapKey(this.id.secret, to, this.roomId, this.id.pid, to);
+    const wk = wrapKey(this.id.secret, to, this.roomId, this.id.pid, to, 'welcome');
     const key = toB64(await seal(wk, k.key, utf8(`${this.roomId}|${to}|${k.kg}`)));
     const msg: Welcome = { t: 'welcome', from: this.id.pid, to, kg: k.kg, key };
     await this.sendJoin(msg, day);
@@ -504,7 +519,7 @@ export class OnlineSession<G> {
     }
     const wrapped = fromB64(msg.key);
     if (!wrapped) return;
-    const wk = wrapKey(this.id.secret, sender, this.roomId, this.id.pid, sender);
+    const wk = wrapKey(this.id.secret, sender, this.roomId, this.id.pid, sender, 'welcome');
     const key = await open(wk, wrapped, utf8(`${this.roomId}|${this.id.pid}|${msg.kg}`));
     if (!key || key.length !== 32) return;
     if (!room) this.welcomer = sender;

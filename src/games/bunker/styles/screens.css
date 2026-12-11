@@ -328,6 +328,8 @@
 }
 .bk-lib__list {
   display: grid;
+  /* WebKit keeps list markers on grid items: no bullets. */
+  list-style: none;
 }
 .bk-mod {
   padding: 14px 0;

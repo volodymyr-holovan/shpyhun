@@ -15,6 +15,7 @@ import { newDeviceSecret } from './identity';
 import { isRoomState } from './protocol';
 import { OnlineSession, type SavedSession, type SessionOptions } from './session';
 import { NET_TIMING } from './timing';
+import { parseVaultSaved } from './vault';
 import type { GameRules, Pid, RoomState, View } from './types';
 
 /* ───────────── Types the screens use ───────────── */
@@ -154,6 +155,8 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
         admitted: own(node, 'admitted') === true,
         offset: num(own(node, 'offset')),
         offsetSamples: Array.isArray(own(node, 'offsetSamples')) ? (own(node, 'offsetSamples') as unknown[]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)).slice(-5) : [],
+        // The vault's game keys (concept 10 §2.4.3), validated; anything else is dropped.
+        ...(own(node, 'vault') !== undefined ? { vault: parseVaultSaved(own(node, 'vault')) ?? undefined } : {}),
       },
       key: typeof key === 'string' && key.length <= 64 ? key : null,
       kg: Number.isSafeInteger(kg) && (kg as number) >= 0 ? (kg as number) : 0,
@@ -182,10 +185,15 @@ export interface NetStore<G> {
   /** Joining a closed room: waiting for the admin's «Пустити» («Чекаємо, поки адмін пустить»). */
   asking: Signal<boolean>;
   /**
-   * This phone's sealed part of the game (concept 10 §2.4, the vault): null until the vault exists
-   * (stage M3). A game then reads its slice from here instead of computing it from plain state.
+   * This phone's sealed part of the game (concept 10 §2.4, the vault), opened: `{ gid, srev, data }`
+   * (the deal, the vault's revision, the game's slice), or null. Games without a vault never set it.
    */
-  slice: Signal<unknown | null>;
+  slice: Signal<{ gid: string; srev: number; data: unknown } | null>;
+  /**
+   * The vault of the game in progress as this phone verified it: whether the room's header is
+   * trusted (signed along the pinned key chain) and its key holders. Null without one.
+   */
+  vault: Signal<{ trusted: boolean; holders: Pid[] } | null>;
   resumable: Signal<Resumable | null>;
   /** Room time now (ms): timers. */
   roomNow(): number;
@@ -194,6 +202,8 @@ export interface NetStore<G> {
   resume(): Promise<void>;
   leave(): Promise<void>;
   act(kind: string, data: unknown): void;
+  /** An action of this kind is still waiting for the host's ack (state-based resends). */
+  unacked(kind: string): boolean;
   kick(pid: Pid): void;
   transferAdmin(pid: Pid): void;
   /** Admin: let a waiting device in, or turn it away (closed rooms, concept 10 §7). */
@@ -238,12 +248,18 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   const read = <T>(key: string, parse: (v: unknown) => T | null): T | null => {
     const s = stored.get(key);
     if (s === undefined) return null;
+    // A saved session with a vault may hold a game key (concept 10 §2.4.3): when corrupt, it is
+    // dropped, never kept aside (the exception to the keep-corrupt-data rule).
+    const keep = (raw: string) => {
+      if (key === K_SESSION && raw.includes('"vault"')) save(key, () => undefined);
+      else keepCorrupt(key, raw);
+    };
     try {
       const v = parse(JSON.parse(s));
-      if (v === null) keepCorrupt(key, s);
+      if (v === null) keep(s);
       return v;
     } catch {
-      keepCorrupt(key, s);
+      keep(s);
       return null;
     }
   };
@@ -287,6 +303,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     profileName: signal(profile.name),
     asking: signal(false),
     slice: signal(null),
+    vault: signal(null),
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
     roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
     create: async (code, game) => start(code, { create: { game } }),
@@ -309,6 +326,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       resetSignals();
     },
     act: (kind, data) => session?.act(kind, data),
+    unacked: (kind) => !!session?.node.unacked(kind),
     kick: (pid) => session?.act('room:kick', { pid }),
     transferAdmin: (pid) => session?.transferAdmin(pid),
     admit: (pid) => session?.act('room:admit', { pid }),
@@ -363,6 +381,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.amAdmin.value = false;
       s.asking.value = false;
       s.slice.value = null;
+      s.vault.value = null;
       s.notices.value = [];
     });
     checkedGame = undefined;
@@ -466,6 +485,10 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       }
       if (n.kind === 'demoted' || n.kind === 'host-changed') notices.push({ kind: 'host-changed', host: n.host });
       else if (n.kind === 'became-host') notices.push({ kind: 'became-host' });
+      else if (n.kind === 'too-big' && Date.now() - tooBigAt >= 30_000) {
+        tooBigAt = Date.now();
+        notices.push({ kind: 'too-big' });
+      }
     }
     const acting = node.actingAdmin();
     if (acting && acting !== lastActing) notices.push({ kind: 'acting-admin', pid: acting });
@@ -505,6 +528,10 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         if (noRelayTimer) clearTimeout(noRelayTimer);
       }
       s.room.value = room;
+      s.slice.value = node.vaultSlice();
+      const vv = node.vaultView();
+      const was = s.vault.value;
+      if (!vv || !was || vv.trusted !== was.trusted || vv.holders.join() !== was.holders.join()) s.vault.value = vv;
       s.members.value = members;
       s.amHost.value = node.isHost;
       s.asking.value = st.asking;

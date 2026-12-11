@@ -22,6 +22,30 @@ export const online = {
     openSetup: 'Змінити ролі',
     dayTimerOff: 'без таймера дня',
     dayTimer: 'день {n} хв',
+    /** The vault, in one line (concept §2.8). */
+    holders: 'Під час гри ролі зберігаються на телефоні хоста й ще на одному',
+    voice: 'Голос: {where}',
+    voiceChange: 'змінити',
+  },
+  /** «Голос ведучого» (concept §8). */
+  voice: {
+    title: 'Голос ведучого',
+    off: 'Вимкнено',
+    all: 'На кожному телефоні',
+    admin: 'Лише на телефоні адміна',
+    /** A device-local mute (not room state). */
+    local: 'Звук на цьому телефоні',
+    localOn: 'Увімкнено',
+    localOff: 'Вимкнено',
+  },
+  /** The game is locked: the phone that holds it is gone (concept §2.4.6). */
+  lock: {
+    waiting: 'Чекаємо, поки повернеться: {names}',
+    or: ' або ',
+    ask: 'Попросіть їх відкрити застосунок',
+    abandon: 'Завершити гру без розкриття ролей',
+    abandonConfirm: 'Завершити гру без розкриття ролей?',
+    abandonBody: 'Усі повернуться до кімнати. Ролі ніхто не побачить.',
   },
   card: {
     myRole: 'Моя роль',
@@ -35,6 +59,8 @@ export const online = {
     waitingFor: 'Чекаємо: {names}',
     start: 'Почати',
     reDealt: 'Ролі роздали заново — подивись свою роль',
+    /** Until the deal is durable (the standby has it, every phone has the deal). */
+    dealing: 'Роздаємо ролі…',
   },
   night: {
     /** The covered form: the question shows only after a tap (concept §5.2). */
@@ -124,6 +150,12 @@ export const online = {
     remove: 'Вивести з гри',
     removeConfirm: 'Вивести {name} з гри?',
     removeBody: '{name} вибуває з гри й лишається в кімнаті глядачем. Щоб прибрати телефон із кімнати, обери «Вилучити з кімнати».',
+    /** The host moves to this phone (in a game: only to a phone that holds the roles). */
+    makeHost: 'Зробити хостом',
+    /** «Віддати місце»: a spectator's phone takes an offline player's seat (concept §7). */
+    reseat: 'Віддати місце',
+    reseatTitle: 'Чиє місце займає {name}?',
+    reseatNone: 'Немає гравців поза зв’язком.',
   },
   paused: 'Пауза',
   end: {

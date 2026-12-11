@@ -53,6 +53,10 @@ export const NET_TIMING = {
   vetoBlock: 30_000,
   /** A planned handover falls back to the next member after this long. */
   handoverTimeout: 10_000,
+  /** A vault game's host that heard nothing for this long resubscribes (the session asks the transport)… */
+  deafResubscribe: 30_000,
+  /** …and stops publishing after this long, so a key holder can take over (online Spy: never). */
+  deafStepDown: 60_000,
 };
 
 export type Timing = typeof NET_TIMING;

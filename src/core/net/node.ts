@@ -20,6 +20,7 @@ import { cryptoU32 } from '../logic/random';
 import { cleanLine } from '../logic/text';
 import { NET_TIMING, type Timing } from './timing';
 import type { GameRules, Intent, Msg, Notice, Out, Pid, RoomState, Signer, Verifier, View } from './types';
+import type { HostEnv, Vault } from './vault';
 
 export interface NodeConfig<G> {
   me: Pid;
@@ -36,6 +37,12 @@ export interface NodeConfig<G> {
   maxMembers?: number;
   /** Uniform uint32 for `GameCtx.random` (default: crypto randomness; the simulator seeds it). */
   random?: () => number;
+  /**
+   * The vault of a game with a private part (concept 10 §2.4). The node seals before every snapshot
+   * and write-ahead copy, opens on adoption, ranks holders first, and locks the game while its host
+   * cannot read it. Without one, everything is as in online Spy.
+   */
+  vault?: Vault<G>;
 }
 
 /** What survives an app restart (`net:session`). */
@@ -50,6 +57,8 @@ export interface Persisted<G> {
   viewAt: number;
   offset: number | null;
   offsetSamples: number[];
+  /** The vault's own part (its game keys), when the game has one. */
+  vault?: unknown;
 }
 
 interface Claim {
@@ -57,6 +66,8 @@ interface Claim {
   ep: number;
   rev: number;
   rank: number;
+  /** The claimant holds the vault's key (from the public header): holders win. */
+  h: boolean;
   at: number;
 }
 
@@ -70,8 +81,9 @@ const MAX_NOTICES = 50;
 const MAX_ASKS = 8;
 const ASK_NAME_MAX = 24;
 
-/** Is claim a better than claim b (same epoch)? Higher rev, then lower rank, then lower pid. */
+/** Is claim a better than claim b (same epoch)? A holder, then higher rev, then lower rank, then lower pid. */
 function better(a: Claim, b: Claim): boolean {
+  if (a.h !== b.h) return a.h;
   if (a.rev !== b.rev) return a.rev > b.rev;
   if (a.rank !== b.rank) return a.rank < b.rank;
   return a.from < b.from;
@@ -86,6 +98,7 @@ export class RoomNode<G> {
   private readonly onPersist: ((p: Persisted<G>) => void) | undefined;
   private readonly maxMembers: number;
   private readonly random: () => number;
+  private readonly vault: Vault<G> | undefined;
 
   room: RoomState<G> | null = null;
   /** The freshest view (snapshots and heartbeats): presence and succession. */
@@ -158,11 +171,14 @@ export class RoomNode<G> {
     this.onPersist = cfg.onPersist;
     this.maxMembers = cfg.maxMembers ?? 16;
     this.random = cfg.random ?? cryptoU32;
+    this.vault = cfg.vault;
     this.t = { ...NET_TIMING, ...cfg.timing };
     this.hostHeardAt = now;
     this.lastRecvAt = now;
     if (restore) {
-      this.room = restore.room;
+      // A holder reopens its stored box before anything runs (concept 10 §2.4.3).
+      if (this.vault) this.vault.restore(restore.vault);
+      this.room = this.vault ? this.vault.reopen(restore.room) : restore.room;
       this.pending = restore.pending.slice();
       const ack = restore.room?.acks[this.me] ?? 0;
       this.nextSeq = Math.max(restore.nextSeq, ack + 1);
@@ -215,19 +231,84 @@ export class RoomNode<G> {
 
   persist(): Persisted<G> {
     return {
-      room: this.room,
+      // Never the private part: a holder's copy keeps only the box (sealed from the same secret).
+      room: this.room && this.vault ? this.vault.strip(this.room) : this.room,
       nextSeq: this.nextSeq,
-      pending: this.pending.slice(),
+      // A private choice never goes to storage in plain text: only its place in the sequence. After a
+      // restart it is sent empty (a no-op on the host) and the game's state-based resend follows.
+      pending: this.vault ? this.pending.map((i) => (this.rules.privateKinds?.includes(i.kind) ? { ...i, data: null } : i)) : this.pending.slice(),
       view: this.view,
       admitted: this.admitted,
       viewAt: this.succAt,
       offset: this.offset,
       offsetSamples: this.offsetSamples.slice(),
+      ...(this.vault ? { vault: this.vault.persist() } : {}),
     };
   }
 
   private save(): void {
+    // The stored box must match the stored room: seal first.
+    if (this.isHost) this.vaultSync(this.lastNow);
     this.onPersist?.(this.persist());
+  }
+
+  /** The latest time any input was given (the vault's header sync inside save()). */
+  private lastNow = 0;
+
+  /* ───────────── The vault ───────────── */
+
+  private hostEnv(now: number): HostEnv {
+    return {
+      now,
+      online: this.gameCtx(now).online,
+      age: (p) => (p === this.me ? 0 : now - (this.heard[p] ?? -Infinity)),
+    };
+  }
+
+  /** Host: bring the vault header up to date with the game (a changed header is a new revision). */
+  private vaultSync(now: number): void {
+    if (!this.vault || !this.isHost || !this.room) return;
+    const r = this.vault.hostSync(this.room, this.hostEnv(now));
+    if (r !== this.room) {
+      this.room = { ...r, rev: this.room.rev + 1 };
+      if (this.dirtyAt === null) this.dirtyAt = now;
+    }
+    if (this.vault.takeTooBig()) this.notice({ kind: 'too-big' });
+  }
+
+  /** The host cannot read its game (concept 10 §2.4.6). */
+  private locked(): boolean {
+    return !!this.vault && !!this.room && this.vault.locked(this.room);
+  }
+
+  /** The vault's messages (wraps, confirmations, slices) go out with the node's. */
+  private withVault(out: Out<G>[]): Out<G>[] {
+    if (this.vault) out.push(...this.vault.drain());
+    return out;
+  }
+
+  /** A key holder ranks first in a takeover: from a header this device verified, never from a forged one. */
+  private holder(p: Pid): boolean {
+    if (!this.room) return false;
+    return this.vault ? this.vault.holders(this.room).includes(p) : !!this.room.vault?.holders.includes(p);
+  }
+
+  /** The vault as the UI needs it: whether the room's header is trusted, and the holders. */
+  vaultView(): { trusted: boolean; holders: Pid[] } | null {
+    return this.vault && this.room ? this.vault.view(this.room) : null;
+  }
+
+  /**
+   * How long this host of a vault game has heard nothing at all from any relay (its own echoes
+   * included): a host whose subscriptions died while publishing still works. 0 otherwise.
+   */
+  deafFor(now: number): number {
+    return this.vault && this.isHost ? Math.max(0, now - this.lastRecvAt) : 0;
+  }
+
+  /** The vault's state for the UI: this phone's slice and whether the game is locked. */
+  vaultSlice(): { gid: string; srev: number; data: unknown } | null {
+    return this.vault ? this.vault.slice() : null;
   }
 
   private notice(n: Notice): void {
@@ -243,6 +324,7 @@ export class RoomNode<G> {
 
   /** A local player action. */
   act(kind: string, data: unknown, now: number): Out<G>[] {
+    this.lastNow = now;
     const intent: Intent = { pid: this.me, seq: this.nextSeq++, kind, data };
     this.pending.push(intent);
     this.save();
@@ -286,6 +368,7 @@ export class RoomNode<G> {
 
   receive(msg: Msg<G>, now: number): Out<G>[] {
     if (this.suspended) return [];
+    this.lastNow = now;
     this.lastRecvAt = now;
     if (this.inGap) {
       this.inGap = false;
@@ -322,7 +405,14 @@ export class RoomNode<G> {
             this.lastNeedAt = now;
             out.push(this.snapOut(now));
           }
+          // The slices go with the snapshot (a member that missed them asks with `need`).
+          if (!this.listening(now)) this.vault?.onNeed(this.room, now);
         }
+        break;
+      case 'vkey':
+      case 'vack':
+      case 'slices':
+        if (this.vault && this.room && msg.from !== this.me && this.room.members.includes(msg.from) && !this.room.kicked.includes(msg.from)) this.vault.receive(msg, this.room, this.isHost, now);
         break;
       case 'intent':
         if (this.isHost && !this.listening(now) && msg.intent.pid === msg.from) this.apply(msg.intent, now);
@@ -349,12 +439,13 @@ export class RoomNode<G> {
       this.markDirty(now);
     }
     if (!this.listening(now)) out.push(...this.flush(now));
-    return out;
+    return this.withVault(out);
   }
 
   /** Timers. Call often (the app: every 250 ms and on resume). */
   tick(now: number): Out<G>[] {
     if (this.suspended) return [];
+    this.lastNow = now;
     if (now - this.lastRecvAt >= this.t.gap) this.inGap = true;
     if (this.listening(now)) return [];
     const out: Out<G>[] = [];
@@ -371,13 +462,18 @@ export class RoomNode<G> {
       }
       return out;
     }
+    // A deaf host of a vault game (it hears nothing, not even its own echoes, for `deafStepDown`) stops
+    // publishing: its heartbeats would hold off a takeover while it cannot hear one intent. A key
+    // holder then takes over; this device follows again as soon as it hears anything.
+    if (this.isHost && this.vault && now - this.lastRecvAt >= this.t.deafStepDown) return [];
     if (this.isHost) this.hostTick(now, out);
     else {
       if (this.needLater) this.needOut(now, out);
       this.playerTick(now, out);
+      if (this.vault && this.room && !this.isHost) this.vault.memberTick(this.room, now, this.hostHeardAt);
     }
     out.push(...this.flush(now));
-    return out;
+    return this.withVault(out);
   }
 
   /* ───────────── Host ───────────── */
@@ -404,6 +500,7 @@ export class RoomNode<G> {
   }
 
   private snapOut(now: number): Out<G> {
+    this.vaultSync(now);
     const room = this.room!;
     this.view = this.computeView(now);
     this.snapView = this.view;
@@ -415,7 +512,8 @@ export class RoomNode<G> {
     return {
       topic: 'room',
       fanout: 'all',
-      msg: { t: 'snap', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), state: room, view: this.view },
+      // The private part never leaves the device: the vault header carries it sealed.
+      msg: { t: 'snap', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), state: this.vault ? this.vault.strip(room) : room, view: this.view },
     };
   }
 
@@ -433,8 +531,11 @@ export class RoomNode<G> {
       }
     }
     this.applyOwn(now);
-    if (this.rules.tick) {
-      const g = this.rules.tick(room.game, this.gameCtx(now));
+    // A locked game stands still (concept 10 §2.4.6): no deadline moves while nobody can read it.
+    // Nor does a vault game whose host hears nothing (a gap): its progress alone would be private
+    // to the holders and later win over what the room saw (a night resolved without anyone's forms).
+    if (this.rules.tick && !this.locked() && !(this.vault && this.inGap)) {
+      const g = this.rules.tick(this.room!.game, this.gameCtx(now));
       if (g !== room.game) {
         this.room = { ...this.room!, game: g, rev: this.room!.rev + 1 };
         this.markDirty(now);
@@ -448,6 +549,8 @@ export class RoomNode<G> {
     }
     // A game in a quiet step (a night of picks) gets one snapshot per burst, not one per pick.
     const coalesce = this.rules.quiet?.(this.room!.game) ? this.t.quietCoalesce : this.t.coalesce;
+    this.vaultSync(now);
+    if (this.vault && this.room) this.vault.hostTick(this.room, this.hostEnv(now));
     if (this.dirtyAt !== null && now - this.dirtyAt >= coalesce) out.push(this.snapOut(now));
     else if (now - this.lastSnapAt >= this.t.snapEvery) out.push(this.snapOut(now));
     else if (now - Math.max(this.lastSnapAt, this.lastHbAt) >= this.t.hostHb) {
@@ -482,7 +585,16 @@ export class RoomNode<G> {
     const view = this.snapView ?? this.computeView(now);
     let next: RoomState<G> = room;
     if (i.kind.startsWith('room:')) next = this.applyRoom(room, i, view);
-    else next = { ...room, game: this.rules.apply(room.game, i, { admin: isAdmin(room, view, i.pid, this.t), ...this.gameCtx(now) }) };
+    else {
+      // Locked: game intents are acked as no-ops, never deferred (that would stall the seq chain);
+      // the game's own exits (its name, ending without the reveal) still pass (concept 10 §2.4.6).
+      const locked = this.locked();
+      let intent: Intent | null = i;
+      if (locked && !this.rules.secret?.pass.includes(i.kind)) intent = null;
+      // A private choice arrives sealed to its seat's key: opened here, so `apply` stays pure.
+      else if (this.vault && i.pid !== this.me && this.rules.privateKinds?.includes(i.kind)) intent = this.vault.openIntent(i, room);
+      if (intent) next = { ...room, game: this.rules.apply(room.game, intent, { admin: isAdmin(room, view, i.pid, this.t), ...this.gameCtx(now) }) };
+    }
     this.room = { ...next, acks: { ...next.acks, [i.pid]: i.seq }, rev: room.rev + 1 };
     // An admitted joiner counts as heard now (its hello was), not as offline until its first beat.
     for (const p of next.members) if (!room.members.includes(p)) this.heard[p] = now;
@@ -493,7 +605,21 @@ export class RoomNode<G> {
   private gameCtx(now: number) {
     const room = this.room!;
     const online = this.activeMembers().filter((p) => p === this.me || now - (this.heard[p] ?? -Infinity) < this.t.online);
-    return { now: this.roomNow(now), members: this.activeMembers(), roster: room.members.slice(), online, random: this.random, hostSince: this.roomNow(this.hostSince) };
+    const base = { now: this.roomNow(now), members: this.activeMembers(), roster: room.members.slice(), online, random: this.random, hostSince: this.roomNow(this.hostSince) };
+    if (!this.vault) return base;
+    return { ...base, locked: this.vault.locked(room), vault: { durable: this.durable(online) } };
+  }
+
+  /**
+   * The deal is durable (concept 10 §2.4.7): a standby confirmed the game key with a box that holds
+   * the deal, and every ONLINE member reported a revision that contains it (offline members never
+   * block it; `view.stable` would).
+   */
+  private durable(online: readonly Pid[]): boolean {
+    const room = this.room!;
+    const h = room.vault;
+    if (!this.vault || !h || !this.vault.standbyReady(room)) return false;
+    return online.every((p) => p === this.me || (this.memberRev[p] ?? -1) >= h.dr);
   }
 
   /** The members the host counts as online now (the host itself included); [] on a player. */
@@ -549,6 +675,9 @@ export class RoomNode<G> {
       }
       case 'room:host': {
         const to = d.to as Pid;
+        // While a game with a vault runs, the host moves only to a key holder (concept 10 §2.4.6).
+        const vaultGame = !!room.vault && this.rules.secret?.gid(room.game) === room.vault.gid;
+        if (vaultGame && !(this.vault ? this.vault.holders(room) : room.vault!.holders).includes(to)) return room;
         if (admin && typeof to === 'string' && to !== this.me && room.members.includes(to) && !room.kicked.includes(to)) this.pendingHandoverTo = to;
         return room;
       }
@@ -610,13 +739,23 @@ export class RoomNode<G> {
     const watch = silence >= this.t.watchAfter;
     if (this.announce || now - this.lastPhbAt >= (watch ? this.t.watchPhb : this.t.phb)) {
       this.lastPhbAt = now;
-      const fanout = this.announce ? 'all' : 'one';
+      // In a quiet step (a night of picks, concept 10 §12) a report after a gap goes to one relay in
+      // rotation: every phone hits the same gap when the host falls silent, and 16 reports on every
+      // relay would eat the write budget. A demoted host still tells everyone on every relay.
+      const fanout = this.announce && (this.announceRoom || !this.quietGame()) ? 'all' : 'one';
       const topic = watch || this.announceRoom ? 'room' : 'inbox';
       this.announce = false;
       this.announceRoom = false;
       out.push({ topic, fanout, msg: { t: 'phb', from: this.me, ep: room.epoch, rev: room.rev, watch, seen: Math.min(silence, NEVER) } });
     }
     if (this.seenClaim && now - this.seenClaim.at >= this.t.claimForget) this.seenClaim = null;
+    // A non-holder hosts a game this device holds (lost holders, or a hijack): take it back at a
+    // higher epoch from the own latest state (concept 10 §2.4.6, the I4 path used legitimately).
+    if (this.vault && !this.claim && this.vault.shouldReclaim(room, now)) {
+      this.becomeHost(room.epoch + 1, now, false);
+      out.push(this.snapOut(now));
+      return;
+    }
     // Two missed heartbeats: ask for a snapshot (all relays), so one lost beat never adds up to a takeover.
     if (silence >= 2 * this.t.hostHb && !watch && now - this.lastNeedSentAt >= this.t.needRetry) this.needOut(now, out);
 
@@ -638,12 +777,14 @@ export class RoomNode<G> {
     if (!healthy) return;
     // Fresher state first (a takeover from an older copy loses less), then succession order.
     const state = (p: Pid): [number, number] => (p === this.me ? [room.epoch, room.rev] : this.peerState[p] ?? [-1, -1]);
-    const order = succ.filter(alive).map((p, i) => ({ p, i, s: state(p) }));
-    order.sort((a, b) => b.s[0] - a.s[0] || b.s[1] - a.s[1] || a.i - b.i);
+    // Key holders first (concept 10 §2.4.5), then fresher state, then succession order.
+    const order = succ.filter(alive).map((p, i) => ({ p, i, h: this.holder(p) ? 1 : 0, s: state(p) }));
+    order.sort((a, b) => b.h - a.h || b.s[0] - a.s[0] || b.s[1] - a.s[1] || a.i - b.i);
     const rank = order.findIndex((x) => x.p === this.me);
     if (groupSilence < this.t.takeover + rank * this.t.stagger) return;
-    this.claim = { from: this.me, ep: room.epoch + 1, rev: room.rev, rank, at: now };
-    out.push({ topic: 'room', fanout: 'all', msg: { t: 'claim', from: this.me, ep: this.claim.ep, rev: room.rev, rank } });
+    const h = this.holder(this.me);
+    this.claim = { from: this.me, ep: room.epoch + 1, rev: room.rev, rank, h, at: now };
+    out.push({ topic: 'room', fanout: 'all', msg: { t: 'claim', from: this.me, ep: this.claim.ep, rev: room.rev, rank, ...(this.vault ? { h } : {}) } });
   }
 
   private activeMembers(): Pid[] {
@@ -651,15 +792,18 @@ export class RoomNode<G> {
     return room.members.filter((p) => !room.kicked.includes(p));
   }
 
-  /** Succession without a view (never received one): admin first, then join order, without the host. */
+  /** Succession without a view (never received one): key holders, then the admin, then join order, without the host. */
   private fallbackSucc(): Pid[] {
     const room = this.room!;
     const head = chainHead(room.admin);
     const m = room.members.filter((p) => p !== room.host && !room.kicked.includes(p));
-    return [...m.filter((p) => p === head), ...m.filter((p) => p !== head)];
+    const order = [...m.filter((p) => p === head), ...m.filter((p) => p !== head)];
+    return [...order.filter((p) => this.holder(p)), ...order.filter((p) => !this.holder(p))];
   }
 
   private becomeHost(ep: number, now: number, takeover: boolean): void {
+    // A holder continues from the latest full game it holds (the private part is never in the room it followed).
+    if (this.vault) this.room = this.vault.hostRoom(this.room!);
     const room = this.room!;
     const old = room.host;
     this.room = { ...room, epoch: ep, rev: room.rev + 1, host: this.me, lostHost: takeover ? old : room.lostHost };
@@ -710,7 +854,9 @@ export class RoomNode<G> {
       if (!this.listening(now)) out.push({ topic: 'room', fanout: 'all', msg: { t: 'veto', from: this.me, ep: room.epoch } });
       return;
     }
-    const c: Claim = { from: msg.from, ep: msg.ep, rev: msg.rev, rank: msg.rank, at: now };
+    // The holder flag from the public header where there is one (a claim cannot lie its way up).
+    const h = this.vault ? this.vault.holders(room).includes(msg.from) : room.vault ? room.vault.holders.includes(msg.from) : !!msg.h;
+    const c: Claim = { from: msg.from, ep: msg.ep, rev: msg.rev, rank: msg.rank, h, at: now };
     if (!this.seenClaim || c.ep > this.seenClaim.ep || (c.ep === this.seenClaim.ep && better(c, this.seenClaim))) this.seenClaim = c;
     if (this.claim && c.ep >= this.claim.ep && (c.ep > this.claim.ep || better(c, this.claim))) this.claim = null;
   }
@@ -769,6 +915,7 @@ export class RoomNode<G> {
   }
 
   private adopt(msg: Extract<Msg<G>, { t: 'snap' }>, now: number): void {
+    const prevRoom = this.room;
     const wasJoined = this.joined;
     const prevHost = this.room?.host;
     const prevEpoch = this.room?.epoch ?? -1;
@@ -796,6 +943,10 @@ export class RoomNode<G> {
     }
     this.recordAck(msg.ep, msg.from, msg.rev, msg.state.acks[this.me] ?? 0);
     this.nextSeq = Math.max(this.nextSeq, (msg.state.acks[this.me] ?? 0) + 1);
+    if (this.vault) {
+      // A holder opens the box (kept aside, not in the room it follows); a new deal is reported at once.
+      if (this.vault.adopted(this.room, prevRoom, now).report && this.joined) this.announce = true;
+    }
     if (!wasJoined && this.joined) this.notice({ kind: 'joined' });
     if (this.joined) this.admitted = true;
     if (this.room.kicked.includes(this.me)) this.notice({ kind: 'kicked' });
@@ -848,7 +999,13 @@ export class RoomNode<G> {
     if (now - this.lastNeedSentAt < this.t.needMinGap) return;
     this.lastNeedSentAt = now;
     const r = this.room!;
-    out.push({ topic: 'inbox', fanout: 'all', msg: { t: 'need', from: this.me, ep: r.epoch, rev: r.rev } });
+    // A quiet step asks one relay in rotation (retried every `needRetry`): see the phb above.
+    out.push({ topic: 'inbox', fanout: this.quietGame() ? 'one' : 'all', msg: { t: 'need', from: this.me, ep: r.epoch, rev: r.rev } });
+  }
+
+  /** The game is in a quiet step (GameRules.quiet): online Spy has none. */
+  private quietGame(): boolean {
+    return !!this.room && !!this.rules.quiet?.(this.room.game);
   }
 
   private sampleOffset(hostNow: number, now: number): void {
@@ -904,13 +1061,22 @@ export class RoomNode<G> {
       // into a host that has said nothing since.
       if (priv && this.hostHeardAt <= this.sentAt) return [];
     }
+    // A private choice is sealed at send time, with its current content (concept 10 §2.4.8).
+    const sent = priv && this.vault ? this.vault.sealIntent(next, this.room) : next;
+    if (!sent) return [];
     this.sentAt = now;
     this.tries++;
     this.lastPhbAt = now;
-    return [{ topic: 'inbox', fanout: 'all', msg: { t: 'intent', from: this.me, intent: next } }];
+    return [{ topic: 'inbox', fanout: 'all', msg: { t: 'intent', from: this.me, intent: sent } }];
   }
 
   /** For tests and the UI: the acting admin as this device computes it. */
+  /** An intent of this kind is still waiting for the host's ack (the store's state-based resends). */
+  unacked(kind: string): boolean {
+    const ack = this.room?.acks[this.me] ?? 0;
+    return this.pending.some((i) => i.kind === kind && i.seq > ack);
+  }
+
   /** Milliseconds since this device last heard its host (0 on the host itself). */
   hostSilence(now: number): number {
     return this.isHost ? 0 : Math.max(0, now - this.hostHeardAt);

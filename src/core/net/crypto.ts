@@ -153,8 +153,76 @@ export async function open(key: Uint8Array<ArrayBuffer>, data: Uint8Array, aad: 
  * The key that wraps the room key for one player: ECDH between my secret key and the peer's
  * x-only public key (even y, as in NIP-04/44), HKDF with the room and both parties.
  */
-export function wrapKey(mySecret: Uint8Array, peerPid: string, roomId: string, a: string, b: string): Uint8Array<ArrayBuffer> {
-  const shared = secp.getSharedSecret(mySecret, fromHex(`02${peerPid}`), true).subarray(1, 33);
+export function wrapKey(mySecret: Uint8Array, peerPid: string, roomId: string, a: string, b: string, purpose: 'welcome' | 'vault' = 'welcome'): Uint8Array<ArrayBuffer> {
   const [x, y] = a < b ? [a, b] : [b, a];
-  return derive(shared, `welcome/${roomId}/${x}/${y}`);
+  // The purpose is part of the label (key separation, concept 10 §2.4): a room-key wrap and a
+  // game-key wrap between the same two devices never share a key.
+  return derive(ecdhX(mySecret, peerPid), `${purpose}/${roomId}/${x}/${y}`);
+}
+
+/** ECDH with an x-only public key (lifted to even y): the shared point's x coordinate (the sign of y does not change it). */
+export function ecdhX(mySecret: Uint8Array, peerX: string): Uint8Array<ArrayBuffer> {
+  return bytes(secp.getSharedSecret(mySecret, fromHex(`02${peerX}`), true).subarray(1, 33));
+}
+
+/* ───────────── A synchronous AEAD for the vault ───────────── */
+
+const NONCE = 16;
+const TAG = 32;
+
+function u32(n: number): Uint8Array {
+  return new Uint8Array([(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]);
+}
+
+function keystream(ke: Uint8Array, nonce: Uint8Array, n: number): Uint8Array {
+  const out = new Uint8Array(n);
+  for (let i = 0, off = 0; off < n; i++, off += 32) {
+    const block = hmac(sha256, ke, concat(nonce, u32(i)));
+    out.set(block.subarray(0, Math.min(32, n - off)), off);
+  }
+  return out;
+}
+
+function concat(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+  let off = 0;
+  for (const p of parts) {
+    out.set(p, off);
+    off += p.length;
+  }
+  return out;
+}
+
+function macOf(km: Uint8Array, aad: Uint8Array, nonce: Uint8Array, ct: Uint8Array): Uint8Array {
+  return hmac(sha256, km, concat(u32(aad.length), aad, nonce, ct));
+}
+
+/**
+ * Authenticated encryption that runs synchronously (the vault seals inside the room logic's
+ * synchronous steps; WebCrypto's AES-GCM is async only): encrypt-then-MAC with an HMAC-SHA256
+ * counter-mode keystream and an HMAC-SHA256 tag over the associated data, the nonce and the
+ * ciphertext; separate keys from HKDF. Output: nonce(16) ‖ ciphertext ‖ tag(32).
+ */
+export function sealSync(key: Uint8Array, plain: Uint8Array, aad: Uint8Array): Uint8Array<ArrayBuffer> {
+  const nonce = randomBytes(NONCE);
+  const ks = keystream(derive(key, 'aead/enc'), nonce, plain.length);
+  const ct = new Uint8Array(plain.length);
+  for (let i = 0; i < plain.length; i++) ct[i] = plain[i]! ^ ks[i]!;
+  return bytes(concat(nonce, ct, macOf(derive(key, 'aead/mac'), aad, nonce, ct)));
+}
+
+/** Null when the data was tampered with, the key is wrong or the associated data differs. */
+export function openSync(key: Uint8Array, data: Uint8Array, aad: Uint8Array): Uint8Array<ArrayBuffer> | null {
+  if (data.length < NONCE + TAG) return null;
+  const nonce = data.subarray(0, NONCE);
+  const ct = data.subarray(NONCE, data.length - TAG);
+  const tag = data.subarray(data.length - TAG);
+  const want = macOf(derive(key, 'aead/mac'), aad, nonce, ct);
+  let diff = 0;
+  for (let i = 0; i < TAG; i++) diff |= want[i]! ^ tag[i]!;
+  if (diff !== 0) return null;
+  const ks = keystream(derive(key, 'aead/enc'), nonce, ct.length);
+  const out = new Uint8Array(ct.length);
+  for (let i = 0; i < ct.length; i++) out[i] = ct[i]! ^ ks[i]!;
+  return out;
 }

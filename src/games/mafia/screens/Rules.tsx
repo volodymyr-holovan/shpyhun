@@ -5,6 +5,9 @@ import { t } from '../../../core/i18n';
 import { ROLES } from '../logic/roles';
 import { ROLE_ORDER } from './Roles';
 
+/** Online Mafia is hidden in release builds until it ships (as on the home screen). */
+const MAFIA_ONLINE = import.meta.env.DEV || import.meta.env.VITE_MAFIA_ONLINE === '1';
+
 const STEPS = ['deal', 'day', 'vote', 'night', 'morning', 'end'] as const;
 const WINS = ['town', 'mafia', 'maniac', 'draw', 'suicide'] as const;
 const FAQ = [
@@ -81,6 +84,12 @@ export function RulesScreen() {
                 <span class="mi-note">{t('mafia.rules.hostSecrecy')}</span>
               </dd>
             </div>
+            {MAFIA_ONLINE && (
+              <div class="mi-defs__item">
+                <dt>{t('mafia.rules.onlineTitle')}</dt>
+                <dd>{t('mafia.rules.online')}</dd>
+              </div>
+            )}
           </dl>
         </Section>
 

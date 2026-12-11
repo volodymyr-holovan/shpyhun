@@ -1,5 +1,5 @@
 /**
- * Online «Мафія» screens (concept docs/concepts/10-mafia-online.md §4, §5, §10; stages M0–M2). Loaded on
+ * Online «Мафія» screens (concept docs/concepts/10-mafia-online.md §4, §5, §8, §10; stages M0–M4). Loaded on
  * demand by screens/OnlineLazy.tsx; never part of the offline bundle.
  *
  * One route (`mafia/online`) shows whatever the room is doing: entry → searching → lobby → deal →
@@ -10,7 +10,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { openMafiaOnline, type MafiaOnline } from '../store';
-import { NOBODY, NOT_VOTING, OFFLINE, NO_BALLOT, NIGHT_SECONDS, ONLINE_MAX, ONLINE_MIN, RES, inMask, noteParts, roleOfCode, type AskKind, type ClosedVote, type MafiaSlice, type MafiaView, type SeatView } from '../logic';
+import { NOBODY, NOT_VOTING, OFFLINE, NO_BALLOT, NIGHT_SECONDS, ONLINE_MAX, ONLINE_MIN, RES, inMask, narration, noteParts, roleOfCode, timerLine, type AskKind, type ClosedVote, type MafiaRoomPhase, type MafiaSlice, type MafiaView, type SeatView, type VoiceWhere } from '../logic';
+import { queue, setVoiceEnabled, stopVoice, unlockVoice } from '../../voice';
 import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, FitText, IconButton, Screen, Sheet, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
@@ -89,13 +90,15 @@ export function OnlineScreen({ m }: { m: MafiaOnline }) {
   useEffect(() => {
     onlineSecret.value = seated;
   }, [seated]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // The first tap on the online screen lets the narrator speak later (iOS, concept §8).
+    document.addEventListener('pointerdown', unlockOnce, { capture: true });
+    return () => {
+      document.removeEventListener('pointerdown', unlockOnce, { capture: true });
       onlineSecret.value = false;
       onlineBack.handle = null;
-    },
-    [],
-  );
+    };
+  }, []);
   onlineBack.handle = () => {
     if (!inRoom) return true;
     document.documentElement.classList.remove('role-open');
@@ -104,6 +107,7 @@ export function OnlineScreen({ m }: { m: MafiaOnline }) {
     return false;
   };
   useNotices(m.shell);
+  useNarrator(m, inGame ? view : null);
 
   const leave = () => {
     setLeaveAsk(false);
@@ -121,12 +125,96 @@ export function OnlineScreen({ m }: { m: MafiaOnline }) {
   return (
     <Screen name="online" game="mafia" dark>
       {body}
-      <ConnSheet shell={m.shell} open={connOpen} onClose={() => setConnOpen(false)} onLeave={onLeave} />
+      <ConnSheet shell={m.shell} open={connOpen} onClose={() => setConnOpen(false)} onLeave={onLeave}>
+        {view?.settings && speaksHere(m, view) !== 'off' && <LocalMute m={m} />}
+      </ConnSheet>
       <LeaveDialog open={leaveAsk} onClose={() => setLeaveAsk(false)} onLeave={leave} />
       <AskPrompt shell={m.shell} />
     </Screen>
   );
 }
+
+/* ─────────────────────────── The narrator (concept §8) ─────────────────────────── */
+
+let unlocked = false;
+function unlockOnce(): void {
+  if (unlocked) return;
+  unlocked = true;
+  unlockVoice();
+}
+
+/**
+ * Does the narrator speak on this phone: 'on', 'muted' (the phone's own mute) or 'off' (the room's
+ * setting is off, or «Лише на телефоні адміна» and this is not the admin's or acting admin's phone).
+ */
+function speaksHere(m: MafiaOnline, v: MafiaView): 'on' | 'muted' | 'off' {
+  const where = v.settings?.voice ?? 'off';
+  if (where === 'off' || (where === 'admin' && !m.net.amAdmin.value)) return 'off';
+  return m.localMute.value ? 'muted' : 'on';
+}
+
+/**
+ * Phase lines from the allow-list, once per deal and phase counter (a resent snapshot, a reload or
+ * a host change never repeats one), and the day timer's last minute and seconds.
+ */
+function useNarrator(m: MafiaOnline, v: MafiaView | null): void {
+  const prev = useRef<{ key: string; phase: MafiaRoomPhase } | null>(null);
+  const left = useRef<{ key: string; ms: number } | null>(null);
+  const key = v?.gid ? `${v.gid}:${v.step}` : '';
+  const on = !!v && speaksHere(m, v) === 'on';
+  useEffect(() => {
+    if (!v || !key || prev.current?.key === key) return;
+    const before = prev.current?.phase ?? null;
+    prev.current = { key, phase: v.phase };
+    if (!on || m.voiced(key)) return;
+    m.markVoiced(key);
+    const ids = narration(v, before);
+    if (!ids.length) return;
+    setVoiceEnabled(true);
+    void queue(ids);
+  }, [key, on]);
+  // A muted phone stops at once.
+  useEffect(() => {
+    if (!on) stopVoice();
+  }, [on]);
+  // The day timer: one minute, ten seconds, time is up.
+  const tm = v?.phase === 'day' ? v.timer : null;
+  const ms = tm && tm.running ? tm.ends - m.now.value : null;
+  useEffect(() => {
+    if (ms === null || !key) {
+      left.current = null;
+      return;
+    }
+    const was = left.current?.key === key ? left.current.ms : Infinity;
+    left.current = { key, ms };
+    const line = timerLine(was, ms);
+    if (!line || !on) return;
+    const k = `${key}:${line}`;
+    if (m.voiced(k)) return;
+    m.markVoiced(k);
+    setVoiceEnabled(true);
+    void queue([line]);
+  }, [ms === null ? null : Math.ceil(ms / 1000), key]);
+}
+
+/** «Звук на цьому телефоні»: in the connection sheet, every phone. */
+function LocalMute({ m }: { m: MafiaOnline }) {
+  const on = !m.localMute.value;
+  return (
+    <div class="mo-adminrow mo-mute">
+      <span class="field-label">{t('mafia.online.voice.local')}</span>
+      <div class="mo-seg" role="radiogroup" aria-label={t('mafia.online.voice.local')}>
+        {[true, false].map((x) => (
+          <button key={String(x)} type="button" role="radio" aria-checked={on === x} class={['chip', on === x && 'is-on'].filter(Boolean).join(' ')} onClick={() => m.setLocalMute(!x)}>
+            {x ? t('mafia.online.voice.localOn') : t('mafia.online.voice.localOff')}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const VOICE_WHERE: readonly VoiceWhere[] = ['all', 'admin', 'off'];
 
 /* ─────────────────────────── Lobby ─────────────────────────── */
 
@@ -142,6 +230,16 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
   // The admin's offline Mafia setup is the room's settings: push every change (and the night length).
   const setupNow = setup.value;
   const night = m.nightSec.value;
+  const voiceWhere = m.voice.value;
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  // A reloaded admin phone starts from the room's own choices, so it never pushes defaults over them.
+  useEffect(() => {
+    const st = m.net.room.value?.game.settings;
+    if (st) {
+      m.voice.value = st.voice;
+      m.nightSec.value = st.nightSec;
+    }
+  }, []);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -149,7 +247,7 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
       return;
     }
     if (admin) m.pushSettings();
-  }, [setupNow, night, admin, n]);
+  }, [setupNow, night, voiceWhere, admin, n]);
 
   const share = () => {
     void shareText(t('core.online.share'), t('mafia.online.shareText', { code })).then((r) => {
@@ -211,6 +309,20 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
             <p class="note mo-summary">{summary}</p>
           </>
         )}
+        {s && (
+          <p class="note mo-voice">
+            {t('mafia.online.lobby.voice', { where: t(`mafia.online.voice.${s.voice}`) })}
+            {admin && (
+              <>
+                {SEP}
+                <button type="button" class="link" onClick={() => setVoiceOpen(true)}>
+                  {t('mafia.online.lobby.voiceChange')}
+                </button>
+              </>
+            )}
+          </p>
+        )}
+        <p class="note mo-holders">{t('mafia.online.lobby.holders')}</p>
         {admin && (
           <div class="mo-adminrow">
             <span class="field-label">{t('mafia.online.lobby.nightLength')}</span>
@@ -274,6 +386,25 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
       </div>
       <PersonSheet shell={m.shell} member={person} onClose={() => setPerson(null)} />
       <NameSheet shell={m.shell} open={nameOpen} onClose={() => setNameOpen(false)} doneLabel={t('core.common.close')} />
+      <Sheet open={voiceOpen} onClose={() => setVoiceOpen(false)} title={t('mafia.online.voice.title')}>
+        <div class="online__actions" role="radiogroup" aria-label={t('mafia.online.voice.title')}>
+          {VOICE_WHERE.map((w) => (
+            <Button
+              key={w}
+              kind={voiceWhere === w ? 'primary' : 'secondary'}
+              block
+              role="radio"
+              aria-checked={voiceWhere === w}
+              onClick={() => {
+                m.voice.value = w;
+                setVoiceOpen(false);
+              }}
+            >
+              {t(`mafia.online.voice.${w}`)}
+            </Button>
+          ))}
+        </div>
+      </Sheet>
     </div>
   );
 }
@@ -309,7 +440,8 @@ function Game({ m, v, slice, onConn, onLeave }: { m: MafiaOnline; v: MafiaView; 
   );
 
   let body: ComponentChildren;
-  if (!seated && v.phase !== 'end') body = <Spectator v={v} band={band} onLeave={onLeave} />;
+  if (m.lock.value.locked && v.phase !== 'end') body = <Locked m={m} band={band} />;
+  else if (!seated && v.phase !== 'end') body = <Spectator v={v} band={band} onLeave={onLeave} />;
   else if (v.phase === 'deal') body = <Deal m={m} v={v} slice={slice} band={band} />;
   else if (v.phase === 'night') body = <NightStep m={m} v={v} slice={slice} band={band} key={`${v.gid}-${v.night}`} />;
   else if (v.phase === 'news') body = <News m={m} v={v} slice={slice} band={band} />;
@@ -332,8 +464,103 @@ function Game({ m, v, slice, onConn, onLeave }: { m: MafiaOnline; v: MafiaView; 
       </Sheet>
       <AdminSheet m={m} v={v} open={adminOpen} onClose={() => setAdminOpen(false)} onPerson={(p) => setPerson(p)} />
       <PersonSheet shell={m.shell} member={person} onClose={() => setPerson(null)}>
+        {person && <MakeHostButton m={m} v={v} member={person} onDone={() => setPerson(null)} />}
+        {person && <ReseatButton m={m} v={v} pid={person.pid} onDone={() => setPerson(null)} />}
         {person && <RemoveButton m={m} v={v} pid={person.pid} onDone={() => setPerson(null)} />}
       </PersonSheet>
+    </>
+  );
+}
+
+/** The game is locked: the phones that hold it are gone (concept §2.4.6). Every phone waits; the admin can end it. */
+function Locked({ m, band }: { m: MafiaOnline; band: ComponentChildren }) {
+  const [ask, setAsk] = useState(false);
+  const names = m.lock.value.holders;
+  return (
+    <div class="stage">
+      {band}
+      <div class="online__body mo-center" aria-live="polite">
+        <p class="mo-big">{t('mafia.online.lock.waiting', { names: names.join(t('mafia.online.lock.or')) })}</p>
+        <p class="note">{t('mafia.online.lock.ask')}</p>
+      </div>
+      {m.net.amAdmin.value && (
+        <div class="dock">
+          <Button kind="secondary" block onClick={() => setAsk(true)}>
+            {t('mafia.online.lock.abandon')}
+          </Button>
+        </div>
+      )}
+      <Dialog
+        open={ask}
+        title={t('mafia.online.lock.abandonConfirm')}
+        onClose={() => setAsk(false)}
+        actions={[
+          {
+            label: t('mafia.online.lock.abandon'),
+            kind: 'primary',
+            onClick: () => {
+              setAsk(false);
+              m.abandon();
+            },
+          },
+          { label: t('core.common.cancel'), kind: 'secondary', onClick: () => setAsk(false) },
+        ]}
+      >
+        <p>{t('mafia.online.lock.abandonBody')}</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/** «Зробити хостом»: while a game runs, only to a phone that holds the roles (concept §2.4.6, §9). */
+function MakeHostButton({ m, v, member, onDone }: { m: MafiaOnline; v: MafiaView; member: Member; onDone: () => void }) {
+  if (member.host || v.phase === 'end' || !m.lock.value.holderPids.includes(member.pid)) return null;
+  return (
+    <Button
+      kind="secondary"
+      block
+      onClick={() => {
+        m.net.act('room:host', { to: member.pid });
+        onDone();
+      }}
+    >
+      {t('mafia.online.admin.makeHost')}
+    </Button>
+  );
+}
+
+/** «Віддати місце»: a spectator's phone takes the seat of a player who is offline (concept §7). */
+function ReseatButton({ m, v, pid, onDone }: { m: MafiaOnline; v: MafiaView; pid: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const spectator = !v.seats.some((x) => x.pid === pid);
+  if (!spectator || v.phase === 'end' || !v.gid) return null;
+  const offline = new Set(m.net.members.value.filter((x) => x.presence === 'offline').map((x) => x.pid));
+  const free = v.seats.filter((x) => x.alive && (!x.present || offline.has(x.pid)));
+  const name = m.shell.nameOf(pid);
+  return (
+    <>
+      <Button kind="secondary" block onClick={() => setOpen(true)}>
+        {t('mafia.online.admin.reseat')}
+      </Button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('mafia.online.admin.reseatTitle', { name })}>
+        <div class="online__actions">
+          {free.length === 0 && <p class="note">{t('mafia.online.admin.reseatNone')}</p>}
+          {free.map((x) => (
+            <Button
+              key={x.seat}
+              kind="secondary"
+              block
+              onClick={() => {
+                m.reseat(x.seat, pid);
+                setOpen(false);
+                onDone();
+              }}
+            >
+              {x.name}
+            </Button>
+          ))}
+        </div>
+      </Sheet>
     </>
   );
 }
@@ -517,18 +744,35 @@ function OwnCard({ v, slice, onHidden }: { v: MafiaView; slice: MafiaSlice; onHi
 
 /* ─────────────────────────── Steps ─────────────────────────── */
 
+/** The deal this phone last opened its card for (a re-deal of the same round is said aloud, §2.4.7). */
+let shownDeal: { round: number; gid: string } | null = null;
+
 function Deal({ m, v, slice, band }: { m: MafiaOnline; v: MafiaView; slice: MafiaSlice | null; band: ComponentChildren }) {
   const me = v.seats[v.mySeat];
   const [again, setAgain] = useState(false);
   const total = v.seats.length;
+  // The cards open only once the deal is durable: a deal applied twice would give other roles.
+  if (!v.ready || (!slice && !me?.seen)) {
+    return (
+      <div class="stage">
+        {band}
+        <div class="online__body mo-center" aria-live="polite">
+          <p class="mo-big">{t('mafia.online.card.dealing')}</p>
+        </div>
+      </div>
+    );
+  }
+  const reDealt = !!shownDeal && shownDeal.round === v.round && shownDeal.gid !== v.gid;
   if (slice && (!me?.seen || again)) {
     return (
       <div class="mg-deal mo-deal">
         {band}
+        {reDealt && <p class="note mo-redealt">{t('mafia.online.card.reDealt')}</p>}
         <OwnCard
           v={v}
           slice={slice}
           onHidden={() => {
+            if (v.gid) shownDeal = { round: v.round, gid: v.gid };
             if (!me?.seen) m.seen();
             setAgain(false);
           }}

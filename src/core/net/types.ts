@@ -49,7 +49,43 @@ export interface RoomState<G> {
   acks: Record<Pid, number>;
   /** The host that was lost at the last takeover, until it is heard again (acting admin, §5.4). */
   lostHost: Pid | null;
+  /**
+   * The sealed part of a game in progress (concept 10 §2.4, the vault): the header with the box only
+   * the key holders can open. Optional (protocol stays 1): rooms without a vault have none. Only a
+   * holder that hosts changes it; any other host carries it verbatim.
+   */
+  vault?: VaultHeader | null;
   game: G;
+}
+
+/** The vault's public header (concept 10 §2.4.2). */
+export interface VaultHeader {
+  /** The deal it belongs to, and the key generation (rotated when a holder is kicked). */
+  gid: string;
+  gk: number;
+  /** The game key's public half (x-only hex). */
+  gpk: string;
+  /** Devices that confirmed the game key (vack), the dealer first: they rank first in a takeover. */
+  holders: Pid[];
+  /** The box's own monotonic revision (in its associated data; not the room's `rev`). */
+  vrev: number;
+  /** The private state, sealed for the holders, padded to a size fixed for the game (base64). */
+  box: string;
+  /** Revision of the latest `slices` message. */
+  srev: number;
+  /** Standbys picked for this deal so far (at most 3, concept §2.4.4). */
+  picks: number;
+  /** The room revision at the deal: members that reported it have the deal (durable, §2.4.7). */
+  dr: number;
+  /** The deal's first game key (generation 0): every phone pins it for the deal. */
+  gpk0: string;
+  /** Each rotation's new public key, signed by the key before it (generation 1, 2, …). */
+  rot: { gk: number; gpk: string; sig: string }[];
+  /**
+   * Schnorr signature by the current game key over the whole header (`Vault.headerMsg`): only a
+   * holder that hosts can write a header; a host without the key can only carry it verbatim.
+   */
+  sig: string;
 }
 
 /** The host's view of presence, carried with every snapshot and heartbeat. */
@@ -72,9 +108,14 @@ export type Msg<G> =
   | { t: 'phb'; from: Pid; ep: number; rev: number; watch: boolean; seen: number }
   | { t: 'intent'; from: Pid; intent: Intent }
   | { t: 'need'; from: Pid; ep: number; rev: number }
-  | { t: 'claim'; from: Pid; ep: number; rev: number; rank: number }
+  /** `h`: the claimant holds the vault's game key (holders win every comparison, concept 10 §2.4.5). */
+  | { t: 'claim'; from: Pid; ep: number; rev: number; rank: number; h?: boolean }
   | { t: 'veto'; from: Pid; ep: number }
-  | { t: 'handover'; from: Pid; ep: number; to: Pid };
+  | { t: 'handover'; from: Pid; ep: number; to: Pid }
+  /** The vault (concept 10 §2.4): the game key wrapped for one holder, its confirmation, and the per-seat slices. */
+  | { t: 'vkey'; from: Pid; to: Pid; gid: string; gk: number; gpk: string; w: string }
+  | { t: 'vack'; from: Pid; gid: string; gk: number; vrev: number }
+  | { t: 'slices'; from: Pid; gid: string; gk: number; gpk: string; srev: number; s: string[] };
 
 /** Where a message goes: the room topic (everyone) or the inbox (the host); all room relays or one in rotation. */
 export interface Out<G> {
@@ -119,6 +160,45 @@ export interface GameCtx {
    * (concept 10 §5.3). Always set by the node; optional for hand-made contexts.
    */
   hostSince?: number;
+  /**
+   * The host cannot open the vault (it is not a key holder): game intents are acked as no-ops and
+   * `tick` is not run (concept 10 §2.4.6). Set by the node when a vault is in use.
+   */
+  locked?: boolean;
+  /**
+   * The vault's durability of the deal (concept 10 §2.4.7): a standby confirmed the game key and
+   * every online member reported a revision with the deal. Absent without a vault (always durable).
+   */
+  vault?: { durable: boolean };
+}
+
+/** What a game with private state tells the vault (concept 10 §2.4, §11.4). */
+export interface GameSecret<G> {
+  /** The deal in progress that has a private part, or null (no game: no vault). */
+  gid(g: G): string | null;
+  /** The private part, present only on a key holder; undefined elsewhere. */
+  get(g: G): unknown;
+  /** The game without its private part (what goes on the wire and into storage). */
+  strip(g: G): G;
+  /** Put a private part (validated with `parse`) into a public game; the same `g` when it does not belong. */
+  restore(g: G, secret: unknown): G;
+  /**
+   * Continue a held full game (public part and secret of one box) in the current public room: the
+   * room's own public fields (names, versions) win; `g` when the held game is not this room's deal.
+   */
+  merge(g: G, held: G): G;
+  /** A private part read from a box, validated against the public game; null when invalid. */
+  parse(raw: unknown, g: G): unknown | null;
+  /** Every seat's slice in seat order with the seat's device (pid from the roster). */
+  slices(g: G, roster: readonly Pid[]): { pid: Pid; data: unknown }[];
+  /** The seat of a device (index into `slices`), or −1 (a spectator). */
+  seatOf(g: G, roster: readonly Pid[], pid: Pid): number;
+  /** Standby candidates: devices of living seats, and of every seat (concept §2.4.4: never spectators). */
+  standbys(g: G, roster: readonly Pid[]): { living: Pid[]; seated: Pid[] };
+  /** Game intents that a locked game still applies (concept §2.4.6: the name, ending without the reveal). */
+  pass: readonly string[];
+  /** Padding in bytes (concept §2.5): the box (fixed per game, by the table size), one slice, one intent's data. */
+  pads: { box(seats: number): number; slice: number; intent: number };
 }
 
 /** What a game provides to the room: pure transitions. Misfitting intents return the state unchanged (same object). */
@@ -137,6 +217,8 @@ export interface GameRules<G> {
    * snapshot per `Timing.quietCoalesce`, so snapshots follow bursts of picks, not each pick.
    */
   quiet?(game: G): boolean;
+  /** The game has a private part that only key holders may read (concept 10 §2.4: the vault). */
+  secret?: GameSecret<G>;
 }
 
 /** Things the UI should tell the player (§5, §7). */
@@ -147,4 +229,6 @@ export type Notice =
   | { kind: 'joined' }
   | { kind: 'kicked' }
   /** The admin answered «Ні» to this device's request to join. */
-  | { kind: 'denied' };
+  | { kind: 'denied' }
+  /** The vault could not seal a change: it overflowed its padding (fail closed, concept 10 §2.5). */
+  | { kind: 'too-big' };

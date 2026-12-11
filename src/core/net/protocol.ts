@@ -3,13 +3,18 @@
  * the session's `welcome`, parsed defensively with size caps. Game state stays `unknown` here; the
  * game adapter validates it.
  */
-import type { AdminEntry, Intent, Msg, Pid, RoomState, View } from './types';
+import type { AdminEntry, Intent, Msg, Pid, RoomState, VaultHeader, View } from './types';
 
 export const PROTOCOL = 1;
 /** Plaintext cap: with AES-GCM, base64 and the event JSON this stays under MAX_EVENT_BYTES. */
 export const MAX_BODY_BYTES = 21_000;
 const MAX_MEMBERS = 100;
 const MAX_KIND = 64;
+/** Vault limits: a box (base64) and one sealed slice, the seats per slices message, a wrapped key. */
+export const MAX_BOX_CHARS = 12_000;
+export const MAX_SLICE_CHARS = 2_000;
+const MAX_SEATS = 32;
+const MAX_WRAP_CHARS = 400;
 
 /** The room key, wrapped for one player (join topic). */
 export interface Welcome {
@@ -52,12 +57,44 @@ function isAdmin(x: unknown): x is AdminEntry[] {
   return Array.isArray(x) && x.length >= 1 && x.length <= 1000 && x.every((e) => isObj(e) && isInt(e.n) && isPid(e.to) && typeof e.sig === 'string' && e.sig.length <= 256);
 }
 
+const isGid = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9-]{1,32}$/.test(x);
+const isNat = (x: unknown): x is number => isInt(x) && x >= 0;
+/** Vault counters stay far below 2^53 (a forged huge revision could never be overtaken). */
+const isCount = (x: unknown): x is number => isNat(x) && x <= 1e12;
+const isSig = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{128}$/.test(x);
+const isB64 = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max && /^[A-Za-z0-9+/=]*$/.test(x);
+
+export function isVaultHeader(x: unknown): x is VaultHeader {
+  return (
+    isObj(x) &&
+    isGid(x.gid) &&
+    isCount(x.gk) &&
+    x.gk <= 32 &&
+    isPid(x.gpk) &&
+    isPid(x.gpk0) &&
+    pids(x.holders) &&
+    x.holders.length >= 1 &&
+    x.holders.length <= MAX_SEATS &&
+    isCount(x.vrev) &&
+    isCount(x.srev) &&
+    isCount(x.picks) &&
+    isNat(x.dr) &&
+    isB64(x.box, MAX_BOX_CHARS) &&
+    isSig(x.sig) &&
+    Array.isArray(x.rot) &&
+    x.rot.length === x.gk &&
+    x.rot.every((r: unknown) => isObj(r) && isCount(r.gk) && isPid(r.gpk) && isSig(r.sig))
+  );
+}
+
 export function isRoomState(x: unknown): x is RoomState<unknown> {
   if (!isObj(x)) return false;
   if (typeof x.roomId !== 'string' || x.roomId.length > 64 || !isPid(x.creator) || !isPid(x.host)) return false;
   if (!isInt(x.epoch) || !isInt(x.rev) || !isInt(x.kg) || typeof x.open !== 'boolean') return false;
   if (!pids(x.members) || !pids(x.kicked) || !isAdmin(x.admin)) return false;
   if (!(x.lostHost === null || isPid(x.lostHost)) || !isObj(x.acks)) return false;
+  // The vault header is optional (older rooms have none) but, when present, must be well formed.
+  if (x.vault !== undefined && x.vault !== null && !isVaultHeader(x.vault)) return false;
   const acks = Object.entries(x.acks);
   return acks.length <= MAX_MEMBERS && acks.every(([k, v]) => isPid(k) && isInt(v) && v >= 0) && 'game' in x;
 }
@@ -93,7 +130,16 @@ export function parseMsg(raw: unknown): WireMsg | null {
       ok = isIntent(m.intent);
       break;
     case 'claim':
-      ok = ep && rev && isInt(m.rank);
+      ok = ep && rev && isInt(m.rank) && (m.h === undefined || typeof m.h === 'boolean');
+      break;
+    case 'vkey':
+      ok = isPid(m.to) && isGid(m.gid) && isCount(m.gk) && isPid(m.gpk) && isB64(m.w, MAX_WRAP_CHARS);
+      break;
+    case 'vack':
+      ok = isGid(m.gid) && isCount(m.gk) && isCount(m.vrev);
+      break;
+    case 'slices':
+      ok = isGid(m.gid) && isCount(m.gk) && isPid(m.gpk) && isCount(m.srev) && Array.isArray(m.s) && m.s.length <= MAX_SEATS && m.s.every((x) => isB64(x, MAX_SLICE_CHARS));
       break;
     case 'veto':
       ok = ep;

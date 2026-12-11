@@ -13,7 +13,7 @@
  * (`NetStore.slice`), so the screens do not change.
  */
 import { cleanLine, dedupeKey } from '../../../core/logic/text';
-import type { GameCtx, GameRules, Intent, Pid } from '../../../core/net/types';
+import type { GameCtx, GameRules, GameSecret, Intent, Pid } from '../../../core/net/types';
 import { bool, int, isObj, oneOf, own, strArr } from '../../../core/state/data';
 import { cryptoU32, type U32Source } from '../../../core/logic/random';
 import { t } from '../../../core/i18n';
@@ -53,7 +53,7 @@ import { lineup, type Lineup } from '../logic/setup';
 import { parseGame } from '../state/store';
 
 /** The online game's own version (concept §2.4.10): every member must run the same rules. */
-export const MAFIA_ONLINE_V = 1;
+export const MAFIA_ONLINE_V = 2;
 /** The table online (concept §3, `07` §4.3): the write budget per relay and a grid that fits 320 px. */
 export const ONLINE_MIN = 5;
 export const ONLINE_MAX = 16;
@@ -189,6 +189,11 @@ export interface MafiaPublic {
   q: number;
   /** Room time until which the morning opens with the private result panel (null: no panel). */
   panel: number | null;
+  /**
+   * The deal is durable (concept §2.4.7): the standby has the game key and every online phone has the
+   * deal. The cards open only then: a deal applied twice would give different roles.
+   */
+  ready: boolean;
 }
 
 /** HOLDERS ONLY in stage M3. In M1 (plain adapter) it travels with the room; screens never read it. */
@@ -503,6 +508,8 @@ interface Ctx {
   online: readonly Pid[];
   random: U32Source;
   hostSince: number | undefined;
+  /** The vault's durability (undefined: no vault, the plain adapter: always durable). */
+  durable: boolean;
 }
 
 function fill(c: GameCtx | Omit<GameCtx, 'admin'>): Ctx {
@@ -514,6 +521,7 @@ function fill(c: GameCtx | Omit<GameCtx, 'admin'>): Ctx {
     online: c.online ?? c.members,
     random: c.random ?? cryptoU32,
     hostSince: c.hostSince,
+    durable: c.vault ? c.vault.durable : true,
   };
 }
 
@@ -589,6 +597,7 @@ function emptyPublic(): MafiaPublic {
     suicideWon: null,
     q: 0,
     panel: null,
+    ready: false,
   };
 }
 
@@ -755,7 +764,7 @@ function remove(r: MafiaRoom, seat: number, now: number): MafiaRoom {
   if (g.phase === 'end') return enter(next, g, 'end', now, null);
   // A step that no longer has anyone to wait for moves on.
   const np = next.pub!;
-  if ((np.phase === 'last' || np.phase === 'defence') && gone(np.speakers[np.speaker] ?? -1)) next = advance(next, { admin: true, now, members: [], roster: [], online: [], random: cryptoU32, hostSince: undefined });
+  if ((np.phase === 'last' || np.phase === 'defence') && gone(np.speakers[np.speaker] ?? -1)) next = advance(next, { admin: true, now, members: [], roster: [], online: [], random: cryptoU32, hostSince: undefined, durable: true });
   else if (np.phase === 'kamikaze' && g.kamikaze === null) next = lastWords(next, g, now);
   else if (np.phase === 'vote' && np.vote && np.vote.pool.length === 0) next = after(next, { ...g, phase: 'morning', report: 'vote', dead: [], vote: null }, now);
   return next;
@@ -789,7 +798,7 @@ function deal(r: MafiaRoom, c: Ctx): MafiaRoom {
   const game: MafiaGame = { ...g0, id: gid };
   // 45 s is too short for two questions at a big table (TalkBack users, concept §3).
   const nightSec = st.nightSec === 45 && n > 12 && l.roles.some((x) => x === 'don' || x === 'journalist' || x === 'cupid') ? 60 : st.nightSec;
-  const base: MafiaRoom = { ...r, settings: { ...st, nightSec }, round: r.round + 1, seats, gid, pub: { ...emptyPublic(), step: 1 }, secret: { game, forms: {}, results: {}, ballots: {}, notes: {}, nomBy: {} } };
+  const base: MafiaRoom = { ...r, settings: { ...st, nightSec }, round: r.round + 1, seats, gid, pub: { ...emptyPublic(), step: 1, ready: c.durable }, secret: { game, forms: {}, results: {}, ballots: {}, notes: {}, nomBy: {} } };
   return withGame(base, game);
 }
 
@@ -836,6 +845,26 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
       const { secret: _s, ...rest } = r;
       return { ...rest, pub: null, gid: null, seats: [] };
     }
+    case 'mafia:abandon': {
+      // «Завершити гру без розкриття ролей» (a locked game, concept §2.4.6): back to the lobby, no roles shown.
+      if (!c.admin || !r.pub || own(d, 'gid') !== r.gid) return r;
+      const { secret: _s, ...rest } = r;
+      return { ...rest, pub: null, gid: null, seats: [] };
+    }
+    case 'mafia:reseat': {
+      // «Віддати місце» (concept §7): an offline seat moves to a spectator's phone; the old one watches.
+      const seat = own(d, 'seat');
+      const to = own(d, 'to');
+      if (!c.admin || !r.pub || !r.secret || own(d, 'gid') !== r.gid || r.pub.phase === 'end') return r;
+      if (typeof seat !== 'number' || !Number.isInteger(seat) || seat < 0 || seat >= r.seats.length || typeof to !== 'string') return r;
+      const toIdx = c.roster.indexOf(to);
+      const from = pidOfSeat(r, c, seat);
+      if (toIdx < 0 || r.seats.includes(toIdx) || !c.members.includes(to) || r.vers[toIdx] !== MAFIA_ONLINE_V) return r;
+      if (from && c.members.includes(from) && c.online.includes(from)) return r;
+      const seats = r.seats.slice();
+      seats[seat] = toIdx;
+      return { ...r, seats };
+    }
     case 'mafia:end': {
       if (!c.admin || !r.pub || phase === 'end' || own(d, 'gid') !== r.gid) return r;
       return enter(r, r.secret!.game, 'end', c.now, null, { stopped: true, vote: null, speakers: [], speaker: 0 });
@@ -857,7 +886,7 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
   const living = seat >= 0 && isAlive(g, seat);
   switch (i.kind) {
     case 'mafia:seen': {
-      if (pub.phase !== 'deal' || seat < 0 || pub.seen.includes(seat)) return r;
+      if (pub.phase !== 'deal' || !pub.ready || seat < 0 || pub.seen.includes(seat)) return r;
       return startIfAllSeen({ ...r, pub: { ...pub, seen: [...pub.seen, seat] } }, c);
     }
     case 'mafia:next': {
@@ -949,7 +978,7 @@ function applyForm(r: MafiaRoom, idx: number, d: Record<string, unknown>): Mafia
 
 function startIfAllSeen(r: MafiaRoom, c: Ctx): MafiaRoom {
   const pub = r.pub!;
-  if (pub.phase !== 'deal') return r;
+  if (pub.phase !== 'deal' || !pub.ready) return r;
   // Every ONLINE seated player has looked (an absent phone never blocks the game; concept §4).
   const waiting = r.seats.some((_, seat) => {
     const pid = pidOfSeat(r, c, seat);
@@ -976,6 +1005,10 @@ export const mafiaRules: GameRules<MafiaRoom> = {
   privateKinds: ['mafia:form', 'mafia:ballot', 'mafia:kamikaze'],
   // Snapshots follow slot bursts and ballots, not each pick (concept §2.5).
   quiet: (r) => r.pub?.phase === 'night' || r.pub?.phase === 'vote',
+  // The private part is sealed for the key holders; every phone opens only its own slice (§2.4).
+  get secret() {
+    return mafiaSecret;
+  },
   apply: (r, i, c) => {
     const next = applyIntent(r, i, fill(c));
     return next === r ? r : scheduleClose(next, fill(c));
@@ -993,6 +1026,8 @@ export const mafiaRules: GameRules<MafiaRoom> = {
     // A host that took over or resumed shortly before the dawn waits, so phones whose slots went to
     // the old host can resend them (concept §5.3).
     const due = pub.ends === null ? null : pub.phase === 'night' ? Math.max(pub.ends, (c.hostSince ?? -Infinity) + TIMES.grace) : pub.ends;
+    // The cards open once the deal is durable (concept §2.4.7); it stays so after a takeover.
+    if (pub.phase === 'deal' && !pub.ready && c.durable) next = { ...next, pub: { ...pub, ready: true } };
     if (pub.phase === 'deal') next = startIfAllSeen(next, c);
     else if (due !== null && pub.left === null && c.now >= due) next = advance(next, c);
     else next = scheduleClose(next, c);
@@ -1115,6 +1150,7 @@ function parsePublic(raw: unknown, n: number): MafiaPublic | null {
     suicideWon: seatIn(sw, n) ? sw : null,
     q: int(own(raw, 'q'), 0, 2, 0),
     panel: finite(own(raw, 'panel')) ? (own(raw, 'panel') as number) : null,
+    ready: bool(own(raw, 'ready'), false),
   };
 }
 
@@ -1300,6 +1336,8 @@ export interface MafiaView {
   sched: { slots: number[]; lockAt: number; ends: number; running: boolean } | null;
   /** Room time until which the morning shows the private result panel. */
   panelUntil: number | null;
+  /** The deal is durable: the cards may open (concept §2.4.7). */
+  ready: boolean;
 }
 
 export function viewFor(r: MafiaRoom, me: Pid, members: readonly Pid[], roster: readonly Pid[], now: number): MafiaView {
@@ -1361,6 +1399,7 @@ export function viewFor(r: MafiaRoom, me: Pid, members: readonly Pid[], roster: 
     q: pub?.phase === 'night' ? pub.q : 0,
     sched: pub?.phase === 'night' && r.settings ? nightSchedule(pub, r.settings.nightSec * 1000, now) : null,
     panelUntil: pub?.phase === 'news' ? pub.panel : null,
+    ready: pub?.ready ?? false,
   };
 }
 
@@ -1383,3 +1422,145 @@ export function dueSlot(slots: readonly number[], now: number, jitter: readonly 
 
 /** Every role id (for tests and the preview). */
 export const ALL_ROLES = ROLE_IDS;
+
+/* ───────────────────────────── The vault's view of the game (concept §2.4) ───────────────────────────── */
+
+/** Padding (concept §2.5): one slice, one sealed intent's data; the box by table size (fixed per game). */
+export const PADS = {
+  slice: 384,
+  intent: 128,
+  /** 2 KB buckets: enough for the worst case of that table (tests/unit/net-vault.test.ts). */
+  box: (seats: number) => 2048 * Math.ceil((900 + 260 * Math.max(ONLINE_MIN, seats)) / 2048),
+} as const;
+
+export const mafiaSecret: GameSecret<MafiaRoom> = {
+  gid: (r) => (r.pub && r.gid ? r.gid : null),
+  get: (r) => r.secret,
+  strip(r) {
+    if (r.secret === undefined) return r;
+    const { secret: _s, ...rest } = r;
+    return rest;
+  },
+  restore(r, s) {
+    if (!r.pub || !r.gid || !s) return r;
+    return { ...r, secret: s as MafiaSecret };
+  },
+  merge(r, held) {
+    if (!r.pub || !r.gid || held.gid !== r.gid || !held.secret || !held.pub) return r;
+    // The names and versions are the room's own (they may have changed while the game was locked).
+    return { ...held, names: r.names, vers: r.vers };
+  },
+  parse(raw, r) {
+    if (!r.pub || r.seats.length < ONLINE_MIN) return null;
+    return parseSecret(raw, r.seats.length);
+  },
+  slices(r, roster) {
+    return r.seats.map((idx, seat) => ({ pid: roster[idx] ?? '', data: sliceFor(r, seat) }));
+  },
+  seatOf(r, roster, pid) {
+    if (!r.pub) return -1;
+    const idx = roster.indexOf(pid);
+    return idx < 0 ? -1 : r.seats.indexOf(idx);
+  },
+  standbys(r, roster) {
+    const pids = (seats: readonly number[]) => seats.map((s) => roster[r.seats[s] ?? -1]).filter((p): p is Pid => !!p);
+    return { living: pids(r.pub?.alive ?? []), seated: pids(r.seats.map((_, i) => i)) };
+  },
+  pass: ['mafia:name', 'mafia:abandon'],
+  pads: PADS,
+};
+
+/* ───────────────────────────── The narrator online (concept §8) ───────────────────────────── */
+
+/**
+ * Every line the narrator may say online: phase lines only. Never a role call, never the night's
+ * order, never a line that asks for raised hands (online votes are ballots): no `vote_start`,
+ * `vote_candidate`, `vote_allOut`; no `cupid_*`, `lovers_*`, `night_closeEyes`, `night_pass_*`.
+ */
+export const ONLINE_VOICE = [
+  'night_start',
+  'night_first_start',
+  'day_start',
+  'night_soon',
+  'morning_dead_one',
+  'morning_dead_many',
+  'morning_dead_none',
+  'morning_lovers',
+  'kamikaze_trigger',
+  'reveal_role',
+  'reveal_hidden',
+  'lastWord_start',
+  'lastWord_end',
+  'discussion_start',
+  'timer_oneMinute',
+  'timer_tenSeconds',
+  'timer_end',
+  'vote_nominate',
+  'vote_none_nominees',
+  'vote_alibi',
+  'vote_tie',
+  'vote_defense',
+  'vote_revote',
+  'vote_out_one',
+  'vote_out_many',
+  'vote_out_none',
+  'win_suicide',
+  'win_town',
+  'win_mafia',
+  'win_maniac',
+  'win_draw',
+  'end_roles',
+] as const;
+export type OnlineVoiceId = (typeof ONLINE_VOICE)[number];
+
+/**
+ * The lines for the step on screen, from the public view only (every phone computes the same).
+ * `prev`: the phase of the step before, when this phone saw it (a pick after the Kamikaze's step,
+ * a vote result without a vote). Played once per deal and phase counter (the caller dedupes).
+ */
+export function narration(v: MafiaView, prev: MafiaRoomPhase | null): OnlineVoiceId[] {
+  const closed = !!v.settings?.rules.closed;
+  const reveal: OnlineVoiceId = closed ? 'reveal_hidden' : 'reveal_role';
+  const n = v.dead.length;
+  switch (v.phase) {
+    case 'night':
+      return [v.night === 0 ? 'night_first_start' : 'night_start'];
+    case 'news': {
+      // The paper again after the Kamikaze's pick: whom he took (the role per policy).
+      if (prev === 'kamikaze') return n > 0 ? [reveal] : [];
+      if (v.report === 'dawn') return ['day_start', n === 0 ? 'morning_dead_none' : n === 1 ? 'morning_dead_one' : 'morning_dead_many'];
+      // The day ended without nominees: nobody leaves today.
+      if (prev === 'day') return ['vote_none_nominees', 'night_soon'];
+      const out: OnlineVoiceId[] = [n === 0 ? 'vote_out_none' : n === 1 ? 'vote_out_one' : 'vote_out_many'];
+      if (n > 0) out.push(reveal);
+      if (v.suicideWon !== null && v.dead.includes(v.suicideWon)) out.push('win_suicide');
+      out.push('night_soon');
+      return out;
+    }
+    case 'kamikaze':
+      // Never in a closed game: the line would name the role (concept §5.7).
+      return closed ? [] : ['kamikaze_trigger'];
+    case 'last':
+      return ['lastWord_start'];
+    case 'day':
+      return ['discussion_start', 'vote_nominate'];
+    case 'defence':
+      return v.speakerIdx === 0 ? ['vote_tie', 'vote_defense'] : [];
+    case 'vote':
+      if (v.vote?.round === 2) return ['vote_revote'];
+      return v.vote?.round === 1 && v.vote.alibi !== null ? ['vote_alibi'] : [];
+    case 'end':
+      if (v.stopped || !v.winner) return ['end_roles'];
+      return [`win_${v.winner}` as OnlineVoiceId, 'end_roles'];
+    default:
+      return [];
+  }
+}
+
+/** The day timer's lines: the threshold just crossed (60 s, 10 s, 0), or null. */
+export function timerLine(leftBefore: number, leftNow: number): OnlineVoiceId | null {
+  if (leftBefore > 60_000 && leftNow <= 60_000 && leftNow > 10_000) return 'timer_oneMinute';
+  if (leftBefore > 10_000 && leftNow <= 10_000 && leftNow > 0) return 'timer_tenSeconds';
+  if (leftBefore > 0 && leftNow <= 0) return 'timer_end';
+  return null;
+}

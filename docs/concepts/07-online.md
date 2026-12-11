@@ -465,6 +465,8 @@ SpyOnline = { game: Game, seats: pid[], ready: pid[],
 
 ### 8.3 «Мафія»
 
+> **Superseded by `10-mafia-online.md`**, which is built (stages M0–M4). The roles are not replicated in plain text: a game's private part is sealed by the **vault** (`src/core/net/vault.ts`, opt-in through `GameRules.secret`) so that only the host and one standby can read it; every phone opens only its own slice. The core gained, for games that use it: holder-first takeover ranking, a locked state while the host cannot read the game, `GameCtx.locked` and `GameCtx.vault.durable`, and, while a game is in a `quiet` step (`GameRules.quiet`), recovery requests after host silence (`need`, the report after a gap) on one relay in rotation instead of all. Spy uses none of these, so its behaviour is unchanged. The sketch below is kept for history.
+
 Everyone has a phone, so the night is **simultaneous**. It uses the equal-screen pass-around design of `06-mafia.md` §6.2, with each player on their own phone.
 
 `askFor(g, seat)`, `targets`, `choose`, `checkAnswer`, `compareAnswer`, `mafiaTarget`, `resolveDawn` and `applyDawn` already work per seat and are reused.

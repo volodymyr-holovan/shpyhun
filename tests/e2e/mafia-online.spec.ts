@@ -64,7 +64,7 @@ async function look(page: Page): Promise<string> {
 }
 
 test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late join', async ({ browser }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const project = info.project as unknown as { use: Record<string, unknown> };
   const names = ['Олена', 'Тарас', 'Іван', 'Петро', 'Оксана'];
 
@@ -128,16 +128,19 @@ test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late
     if (i < phones.length - 1) await expect(a.getByText(`Проголосували ${i + 1}/5`)).toBeVisible(SLOW);
   }
   // Everyone voted: the vote closes by itself; Іван leaves (or the game ends if he was the mafioso).
-  for (const p of phones) await expect(p.locator('.mg-paper__head')).toBeVisible(SLOW);
   const ended = roles[2] === 'Мафія';
-  for (const p of phones) {
-    await expect(p.locator('.mg-paper__head')).toHaveText(ended ? 'Перемогли мирні жителі' : 'Гру залишає', SLOW);
-    await expect(p.locator('.mg-dead__name', { hasText: victim }).first()).toBeVisible();
-    // Every ballot is public after the close.
-    await expect(p.locator('.mo-ballots li')).toHaveCount(5);
-  }
-  // The open game shows the role of the one who left.
-  await expect(a.locator('.mg-dead', { hasText: victim }).locator('.mg-dead__role')).toHaveText(roles[2]!);
+  // The verdict stays 10 s before the next step: every phone is checked at once (a slow browser
+  // checking them one by one could miss the window; the result itself is the same on each).
+  await Promise.all(
+    phones.map(async (p) => {
+      await expect(p.locator('.mg-paper__head')).toHaveText(ended ? 'Перемогли мирні жителі' : 'Гру залишає', SLOW);
+      await expect(p.locator('.mg-dead__name', { hasText: victim }).first()).toBeVisible();
+      // Every ballot is public after the close.
+      await expect(p.locator('.mo-ballots li')).toHaveCount(5);
+      // The open game shows the role of the one who left.
+      await expect(p.locator('.mg-dead', { hasText: victim }).locator('.mg-dead__role').first()).toHaveText(roles[2]!);
+    }),
+  );
 
   for (const p of [...phones, late]) await p.context().close();
 });
@@ -176,7 +179,8 @@ async function openForm(page: Page): Promise<void> {
 const pickBtn = (page: Page, name: string) => page.locator('.mo-pick', { hasText: new RegExp(`^${name}$`) });
 
 test('online Mafia: a full game with a night — equal forms, the shooter, the dawn, results, last word, the win, «Ще раз»', async ({ browser }, info) => {
-  test.setTimeout(360_000);
+  // Five WebKit pages under a full parallel run are slow: the night is 45 s of room time regardless.
+  test.setTimeout(600_000);
   const project = info.project as unknown as { use: Record<string, unknown> };
   const names = ['Олена', 'Тарас', 'Іван', 'Петро', 'Оксана'];
 
@@ -185,8 +189,8 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   const hero = a.locator('.online-code-hero');
   await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
-  // The shortest night the admin can pick.
-  await a.getByRole('radio', { name: '45 с' }).click();
+  // 60 s: five scripted WebKit pages need the time to make every pick before the forms lock.
+  await a.getByRole('radio', { name: '60 с' }).click();
   const others: Page[] = [];
   for (const n of names.slice(1)) {
     const p = await phone(browser, project, n);
@@ -237,11 +241,13 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   // A refused tap (oneself) shows the same line in the same place and changes nothing — for every
   // role that refuses itself (the doctor may heal himself once).
   const refusing = phones.filter((_, i) => roles[i] !== 'Лікар');
-  for (const p of refusing) {
-    await pickBtn(p, names[phones.indexOf(p)]!).click();
-    await expect(p.locator('.mo-form__refuse')).toHaveText('Цього гравця обрати не можна');
-    await expect(p.locator('.mo-pick.is-on')).toHaveCount(0);
-  }
+  await Promise.all(
+    refusing.map(async (p) => {
+      await pickBtn(p, names[phones.indexOf(p)]!).click();
+      await expect(p.locator('.mo-form__refuse')).toHaveText('Цього гравця обрати не можна');
+      await expect(p.locator('.mo-pick.is-on')).toHaveCount(0);
+    }),
+  );
   const refused = await Promise.all(refusing.map(nightSkeleton));
   expect(new Set(refused).size, refused.join('\n')).toBe(1);
 
