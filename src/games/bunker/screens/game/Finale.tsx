@@ -11,7 +11,7 @@ import { finaleNext, finaleSteps, hiddenCats, inSeats, type BunkerGame } from '.
 import { THREATS } from '../../logic/rules';
 import type { OfflineState } from '../../logic/offline';
 import { actGame, endGame, newGame, SetupError } from '../../state/store';
-import { Band, catLabel, DossierRows, Places, RecordCard, who } from './parts';
+import { Band, catLabel, DossierRows, Places, RecordCard, who, type TableState } from './parts';
 
 export function Finale({ s, onBoard }: { s: OfflineState; onBoard: () => void }) {
   const g = s.game;
@@ -25,29 +25,23 @@ export function Finale({ s, onBoard }: { s: OfflineState; onBoard: () => void })
   );
 }
 
-function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; step: number; onBoard: () => void }) {
+/** One step of the finale; `opened`: its trait or threat is open (offline by a tap, online on arrival). */
+export function FinaleBody({ s, step, opened }: { s: TableState; step: number; opened: boolean }) {
+  const g = s.game;
   const ins = inSeats(g);
   const outs = g.out.flatMap((o, seat) => (o ? [seat] : []));
-  const [opened, setOpenedRaw] = useState(false);
-  const [arrivedAt, setArrivedAt] = useState(() => performance.now());
-  const setOpened = (v: boolean) => {
-    setOpenedRaw(v);
-    setArrivedAt(performance.now());
-  };
-  // A double tap on «Відкрити» or the previous «Далі» must not skip a step.
-  const next = () => performance.now() - arrivedAt > 400 && actGame(finaleNext);
   const two = (n: number) => (n > 8 ? 'bk-seats bk-seats--two bk-seats--poster' : 'bk-seats bk-seats--poster');
 
   let body;
-  let dock;
   if (step === 0) {
     body = (
       <>
         <h2 class="bk-title">{t('bunker.finale.inBunker')}</h2>
         <Places g={g} small />
         <ul class={two(ins.length)}>
+          {/* A long list (the game ended early) goes without the typed names. */}
           {ins.map((seat) => (
-            <li key={seat}>{who(s, seat)}</li>
+            <li key={seat}>{who(s, seat, ins.length <= 8)}</li>
           ))}
         </ul>
       </>
@@ -78,11 +72,6 @@ function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; s
         </RecordCard>
       </>
     );
-    dock = opened ? undefined : (
-      <Button kind="primary" size="lg" block onClick={() => setOpened(true)}>
-        {t('bunker.finale.open')}
-      </Button>
-    );
   } else if (step <= ins.length + THREATS) {
     const j = step - ins.length - 1;
     body = (
@@ -99,11 +88,6 @@ function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; s
           )}
         </RecordCard>
       </>
-    );
-    dock = opened ? undefined : (
-      <Button kind="primary" size="lg" block onClick={() => setOpened(true)}>
-        {t('bunker.finale.threatOpen')}
-      </Button>
     );
   } else if (step === ins.length + THREATS + 1) {
     body = (
@@ -124,6 +108,34 @@ function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; s
         <p class="bk-close">{t('bunker.finale.close')}</p>
       </>
     );
+  }
+  return <div class="bk-body bk-finale__body">{body}</div>;
+}
+
+function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; step: number; onBoard: () => void }) {
+  const ins = inSeats(g);
+  const [opened, setOpenedRaw] = useState(false);
+  const [arrivedAt, setArrivedAt] = useState(() => performance.now());
+  const setOpened = (v: boolean) => {
+    setOpenedRaw(v);
+    setArrivedAt(performance.now());
+  };
+  // A double tap on «Відкрити» or the previous «Далі» must not skip a step.
+  const next = () => performance.now() - arrivedAt > 400 && actGame(finaleNext);
+  let dock;
+  if (step > 0 && step <= ins.length) {
+    dock = opened ? undefined : (
+      <Button kind="primary" size="lg" block onClick={() => setOpened(true)}>
+        {t('bunker.finale.open')}
+      </Button>
+    );
+  } else if (step > 0 && step <= ins.length + THREATS) {
+    dock = opened ? undefined : (
+      <Button kind="primary" size="lg" block onClick={() => setOpened(true)}>
+        {t('bunker.finale.threatOpen')}
+      </Button>
+    );
+  } else if (step >= finaleSteps(g) - 1) {
     dock = (
       <>
         <div class="bk-dock__pair">
@@ -160,7 +172,7 @@ function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; s
   }
   return (
     <>
-      <div class="bk-body bk-finale__body">{body}</div>
+      <FinaleBody s={s} step={step} opened={opened} />
       <div class="bk-dock">
         {dock ?? (
           <Button kind="primary" size="lg" block onClick={next}>

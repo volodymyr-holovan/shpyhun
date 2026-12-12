@@ -5,4 +5,6 @@ export type BunkerRoute =
   /** The game in progress (secret as a whole, like spy/game). */
   | { name: 'bunker/game' }
   | { name: 'bunker/library' }
-  | { name: 'bunker/rules' };
+  | { name: 'bunker/rules' }
+  /** Online play (loaded on demand: src/games/bunker/online/screens). */
+  | { name: 'bunker/online' };

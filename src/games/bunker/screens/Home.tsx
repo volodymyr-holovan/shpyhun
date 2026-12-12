@@ -74,9 +74,15 @@ export function HomeScreen() {
               </Button>
             </>
           ) : (
-            <Button kind="primary" size="lg" block onClick={() => navigate({ name: 'bunker/setup' })}>
-              {t('bunker.home.newGame')}
-            </Button>
+            <>
+              {/* The one door to online play, as in Spy: «Створити» and «Приєднатися» are behind it. */}
+              <Button kind="secondary" icon="people" block onClick={() => navigate({ name: 'bunker/online' })}>
+                {t('core.online.play')}
+              </Button>
+              <Button kind="primary" size="lg" block onClick={() => navigate({ name: 'bunker/setup' })}>
+                {t('bunker.home.newGame')}
+              </Button>
+            </>
           )}
         </div>
       </div>

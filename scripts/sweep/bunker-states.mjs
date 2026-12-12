@@ -51,6 +51,60 @@ const then = (...fns) => async (p) => {
 const cleanup = async (p) =>
   p.evaluate(`(async()=>{const st=window.__shpyhun.bstore;st.endGame();st.setAdult(false);st.patchSetup({count:6,names:undefined,speech:0,discussion:0})})()`);
 
+/** An online Bunker room from a still preview (src/games/bunker/online/screens/preview.ts), built with the real rules. */
+const online = (state, ...after) => async (p) => {
+  await p.evaluate(`(async()=>{const m=await import('/src/games/bunker/online/screens/preview.ts');await m.showBunkerOnline(${JSON.stringify(state)})})()`);
+  await p.waitForTimeout(350);
+  for (const f of after) await f(p);
+};
+/** The ⋯ of the online band (the admin's menu). */
+const adminMenu = async (p) => {
+  await p.getByRole('button', { name: 'Керування грою' }).click();
+  await p.waitForTimeout(400);
+};
+
+/** Every online scene, as an admin or a player, with 4 to 16 at the table. */
+const ONLINE_STATES = [
+  { id: 'bk-on-entry', go: online({ net: 'idle' }) },
+  { id: 'bk-on-searching', go: online({ net: 'searching' }) },
+  { id: 'bk-on-lobby', go: online({ admin: true }) },
+  { id: 'bk-on-lobby-16', go: online({ players: 16, timers: true }) },
+  { id: 'bk-on-lobby-ballot', go: online({ admin: true }, clickName(/^Голосування/)) },
+  { id: 'bk-on-briefing', go: online({ at: 'briefing', admin: true, players: 16 }) },
+  { id: 'bk-on-deal', go: online({ at: 'deal', seat: 2 }) },
+  { id: 'bk-on-dossier', go: online({ at: 'deal', seat: 2 }, pad), release: true },
+  { id: 'bk-on-ready', go: online({ at: 'ready', admin: true, players: 16 }) },
+  { id: 'bk-on-round', go: online({ at: 'round', admin: true }) },
+  { id: 'bk-on-public', go: online({ at: 'public', timers: true }) },
+  { id: 'bk-on-picker-cover', go: online({ at: 'picker' }) },
+  { id: 'bk-on-picker', go: online({ at: 'picker', admin: true }, pad), release: true },
+  { id: 'bk-on-picking', go: online({ at: 'picking', admin: true, players: 8 }) },
+  { id: 'bk-on-public2', go: online({ at: 'public2', admin: true, timers: true, seat: 3 }) },
+  { id: 'bk-on-pager', go: online({ at: 'discussion', admin: true, timers: true, players: 8 }) },
+  { id: 'bk-on-mine', go: online({ at: 'discussion' }, clickName('Моє досьє')) },
+  { id: 'bk-on-mine-open', go: online({ at: 'discussion' }, clickName('Моє досьє'), pad), release: true },
+  { id: 'bk-on-board', go: online({ at: 'discussion', players: 8 }, clickName('Дошка')) },
+  { id: 'bk-on-vote', go: online({ at: 'ballot', admin: true }) },
+  { id: 'bk-on-vote-16', go: online({ at: 'ballot', admin: true, players: 16 }) },
+  { id: 'bk-on-vote-open-16', go: online({ at: 'ballot', players: 16, open: true }) },
+  { id: 'bk-on-vote-close', go: online({ at: 'ballot', admin: true, players: 16 }, clickName('Закрити голосування')) },
+  { id: 'bk-on-result', go: online({ at: 'result', admin: true, players: 12 }) },
+  { id: 'bk-on-zero', go: online({ at: 'zero', admin: true, players: 16 }) },
+  { id: 'bk-on-tie', go: online({ at: 'tie', admin: true }) },
+  { id: 'bk-on-defence', go: online({ at: 'defence', admin: true, timers: true }) },
+  { id: 'bk-on-lot', go: online({ at: 'lot', admin: true }) },
+  { id: 'bk-on-pending', go: online({ at: 'pending', admin: true }) },
+  { id: 'bk-on-excluded', go: online({ at: 'excluded', admin: true }) },
+  { id: 'bk-on-word', go: online({ at: 'word', admin: true, players: 12 }) },
+  { id: 'bk-on-finale', go: online({ at: 'finale', players: 16 }) },
+  { id: 'bk-on-trait', go: online({ at: 'trait', admin: true }) },
+  { id: 'bk-on-threat', go: online({ at: 'threat', admin: true }) },
+  { id: 'bk-on-close', go: online({ at: 'close', admin: true }) },
+  { id: 'bk-on-waiting', go: online({ at: 'discussion', seated: false }) },
+  { id: 'bk-on-admin', go: online({ at: 'discussion', admin: true, timers: true, players: 16 }, adminMenu) },
+  { id: 'bk-on-person', go: online({ at: 'round', admin: true }, adminMenu, async (p) => p.locator('.people__btn').nth(2).click(), async (p) => p.waitForTimeout(400)) },
+];
+
 /** Every Bunker screen and sheet. */
 export const BUNKER_STATES = [
   { id: 'bk-menu-tile', go: async (p) => p.evaluate(`(async()=>{window.__shpyhun.nav.resetTo({name:'menu'})})()`) },
@@ -100,12 +154,13 @@ export const BUNKER_STATES = [
   { id: 'bk-finale-close', go: run(bunkerAt(6, J.discussion2 + ';voteOut(0);G(e.finishNow);for(let k=0;k<20;k++)G(e.finaleNext)')), after: cleanup },
   { id: 'bk-game-menu', go: then(run(bunkerAt(8, J.discussion1)), async (p) => p.locator('.bk-band__end').first().click(), async (p) => p.waitForTimeout(400)), after: cleanup },
   { id: 'bk-leave', go: then(run(bunkerAt(8, J.deal)), async (p) => p.waitForTimeout(250), async (p) => p.evaluate(`window.__shpyhun.nav.goBack()`)), after: cleanup },
+  ...ONLINE_STATES,
 ];
 
 /** Screens that must fit without vertical scrolling (concept 09 §9.1). Board, library, rules may scroll. */
 export const BUNKER_MUST_FIT = BUNKER_STATES.map((s) => s.id).filter(
   // Setup fits at 320 × 568 portrait (checked there); like Spy's, it may scroll in landscape.
-  (id) => !['bk-board', 'bk-library', 'bk-rules', 'bk-setup', 'bk-setup-16', 'bk-sheet-names', 'bk-sheet-modules', 'bk-whose', 'bk-game-menu', 'bk-menu-tile'].includes(id),
+  (id) => !['bk-board', 'bk-library', 'bk-rules', 'bk-setup', 'bk-setup-16', 'bk-sheet-names', 'bk-sheet-modules', 'bk-whose', 'bk-game-menu', 'bk-menu-tile', 'bk-on-entry', 'bk-on-lobby', 'bk-on-lobby-16', 'bk-on-lobby-ballot', 'bk-on-board', 'bk-on-admin'].includes(id),
 );
 
 /** Add the Bunker states to a sweep's STATES and MUST_FIT. */

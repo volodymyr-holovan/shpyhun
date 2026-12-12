@@ -196,6 +196,7 @@ describe('offline bundle', () => {
     expect(files.length).toBeGreaterThan(30);
     expect(files).toContain('games/mafia/screens/OnlineLazy.tsx');
     expect(files).toContain('games/spy/screens/OnlineLazy.tsx');
+    expect(files).toContain('games/bunker/screens/OnlineLazy.tsx');
     const online = files.filter((f) => f.startsWith('core/net/') || f.startsWith('core/screens/online/') || /^games\/[^/]+\/online\//.test(f));
     expect(online).toEqual([]);
   });

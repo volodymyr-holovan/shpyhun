@@ -1,0 +1,96 @@
+/* ═════════════ Online «Бункер» (docs/concepts/09-bunker.md §3): the same table, own phone ═════════════
+ * Builds on the Bunker game screens (styles/game.css) and the shared online parts
+ * (src/core/screens/online/online.css). Every scene is one phone tall; its content scrolls inside.
+ */
+
+.screen--online > .bk-screen,
+.screen--online > .bk-secretflow {
+  flex: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.screen--online > .bk-screen > .bk-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  justify-content: flex-start;
+  justify-content: safe center;
+}
+.screen--online > .bko-vote > .bk-body {
+  justify-content: flex-start;
+}
+
+/* The band: the phase and my seat, the connection, the admin's menu. */
+.bko-band .conn {
+  flex: none;
+  margin-right: 0;
+}
+/* My seat is never cut; the phase before it may be. */
+.bko-band__me {
+  flex: none;
+  font: 600 0.875rem/1 var(--face-text);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* A good connection needs no word on a narrow phone: the dot stays, a problem brings the word back. */
+@media (max-width: 400px) {
+  .bko-band .conn--ok {
+    justify-content: center;
+    min-width: var(--tap);
+  }
+  .bko-band .conn--ok span {
+    display: none;
+  }
+}
+.bko-band .icon-btn--menu {
+  flex: none;
+  margin-right: -12px;
+}
+
+/* The room code on a record card. */
+.bko-panel {
+  flex: none;
+  padding-bottom: 14px;
+}
+.bko-panel .online-code-hero {
+  margin-top: 12px;
+}
+
+.bko-voted {
+  display: grid;
+  gap: 2px;
+  color: var(--ink);
+}
+.bko-voted span {
+  font-size: 0.875rem;
+  color: var(--ink-half);
+}
+.bko-one {
+  display: grid;
+}
+/* Without a seat «Дошка» is alone. */
+.screen--online .bk-dock__pair .btn:only-child {
+  grid-column: span 2;
+}
+
+/* The ballot: my own card is there, never selectable; an open ballot lists the voters' seats. */
+.bk-cand.is-me {
+  opacity: 0.6;
+}
+.bk-cand__by {
+  font: 600 0.75rem/1.2 var(--face-text);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.bko-vote .bk-cands {
+  flex: none;
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .bko-vote .bk-title--vote {
+    font-size: 1.875rem;
+  }
+  .bko-voted {
+    padding: 0;
+  }
+}

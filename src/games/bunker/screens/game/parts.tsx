@@ -22,8 +22,11 @@ export const catLabel = (c: number): string => t(`bunker.cats.${TRAIT_CATS[c]!}`
 /** The public profession, once revealed (round 1 on) or when the player is out. */
 export const publicProfession = (g: BunkerGame, seat: number): string | null => (isPublic(g, seat, CAT.profession) ? g.d[seat]![CAT.profession]! : null);
 
+/** What the public screens need: the game and the typed names (offline and online). */
+export type TableState = Pick<OfflineState, 'game' | 'names'>;
+
 /** «№ 07 · Лікарка», plus the typed name when there is one («№ 07 · Лікарка · Оля»). */
-export function who(s: OfflineState, seat: number, withName = true): string {
+export function who(s: TableState, seat: number, withName = true): string {
   const parts = [seatNo(seat)];
   const p = publicProfession(s.game, seat);
   if (p) parts.push(p);
@@ -33,7 +36,7 @@ export function who(s: OfflineState, seat: number, withName = true): string {
 }
 
 /** Before round 1: the typed name, else «№ 07». */
-export const coverName = (s: OfflineState, seat: number): string => s.names[seat] || seatNo(seat);
+export const coverName = (s: TableState, seat: number): string => s.names[seat] || seatNo(seat);
 
 /* ─────────────────────────── Fitted type ─────────────────────────── */
 

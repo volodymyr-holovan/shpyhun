@@ -145,10 +145,13 @@ export const rosterNames = computed<string[]>(() => (setup.value.names ? present
 /** Players in the next game: the stepper, or the present names when names are on. */
 export const playerCount = computed<number>(() => (setup.value.names ? rosterNames.value.length : setup.value.count));
 
-export const planKind = computed<PlanKind>(() => {
+/** The plan for a table of `n`: the chosen one, or by the table size. */
+export const planFor = (n: number): PlanKind => {
   const p = setup.value.plan;
-  return p === 'auto' ? defaultPlan(Math.max(MIN_PLAYERS, playerCount.value)) : p;
-});
+  return p === 'auto' ? defaultPlan(Math.max(MIN_PLAYERS, n)) : p;
+};
+
+export const planKind = computed<PlanKind>(() => planFor(playerCount.value));
 
 export const showQuickHint = computed(() => suggestQuick(playerCount.value, planKind.value));
 

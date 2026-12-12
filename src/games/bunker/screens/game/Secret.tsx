@@ -5,6 +5,7 @@
  * A private dossier is on screen only while <html> has .role-open (dropped synchronously on hide),
  * a cover always comes before it and a public card always after it.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../../../core/ui/components';
 import { GuardedButton, HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, keyboardUser, useReveal } from '../../../../core/ui/deal';
@@ -14,16 +15,16 @@ import { CAT, hiddenCats, revealsDue, type BunkerGame } from '../../logic/engine
 import { nextSpeaker } from '../../logic/rules';
 import { dealHide, dealOpen, dealPass, recheck, turnCommit, turnHide, turnNext, turnOpen, type OfflineState } from '../../logic/offline';
 import { act, setup } from '../../state/store';
-import { Band, catLabel, coverName, DossierRows, Fit, RecordCard, seatNo, useFitValues, who } from './parts';
+import { Band, catLabel, coverName, DossierRows, Fit, RecordCard, seatNo, useFitValues, who, type TableState } from './parts';
 
 /** Arm time of a pass/commit button: the card visible 600 ms and the opening finger lifted 200 ms. */
-function armAfterOpen(r: ReturnType<typeof useReveal>): number | null {
+export function armAfterOpen(r: ReturnType<typeof useReveal>): number | null {
   if (!r.shown || r.shownAt === null || r.releasedAt === null) return null;
   return Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS);
 }
 
 /** Calls `onHidden` when an open card closes by itself (blur, idle, capture), not on mount. */
-function useOnHidden(shown: boolean, onHidden: () => void) {
+export function useOnHidden(shown: boolean, onHidden: () => void) {
   const was = useRef(false);
   useEffect(() => {
     if (shown) was.current = true;
@@ -35,7 +36,7 @@ function useOnHidden(shown: boolean, onHidden: () => void) {
 }
 
 /** Keyboard users: focus follows the card and the next pad. */
-function useKeyboardFocus(shown: boolean, card: { current: HTMLElement | null }) {
+export function useKeyboardFocus(shown: boolean, card: { current: HTMLElement | null }) {
   useEffect(() => {
     if (!keyboardUser()) return;
     if (shown) card.current?.focus({ preventScroll: true });
@@ -45,7 +46,7 @@ function useKeyboardFocus(shown: boolean, card: { current: HTMLElement | null })
 
 /* ─────────────────────────── Cover ─────────────────────────── */
 
-function Cover({ seat, head, lead, hero, note }: { seat: number; head: string; lead: string; hero: string; note: string }) {
+export function Cover({ seat, head, lead, hero, note }: { seat: number; head: string; lead: string; hero: string; note: string }) {
   return (
     <RecordCard head={head} kind="cover" class="bk-cover">
       <p class="bk-cover__lead">{lead}</p>
@@ -142,17 +143,56 @@ export function Turn({ s, onMenu, onBoard }: { s: OfflineState; onMenu: (skip: b
 }
 
 function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
-  const g = s.game;
+  return (
+    <TurnPicker
+      g={s.game}
+      name={s.names[s.game.turn] ?? ''}
+      hidden={(shown) => s.turnView === 'hidden' || (s.turnView === 'private' && !shown)}
+      hiddenNote={t('bunker.deal.hiddenNote')}
+      band={(hide) => (
+        <Band
+          meta={t('bunker.round.title', { n: s.game.round, total: s.game.plan.length - 1 })}
+          onMenu={() => {
+            hide();
+            onMenu();
+          }}
+        />
+      )}
+      onOpen={() => act(turnOpen)}
+      onHide={() => act(turnHide)}
+      onCommit={(cats) => act((x) => turnCommit(x, cats))}
+      onNothing={() => act(turnNext)}
+    />
+  );
+}
+
+export interface TurnPickerProps {
+  /** The game with the speaker's own dossier in it. */
+  g: BunkerGame;
+  name: string;
+  /** Opened before and hidden again without a commit. */
+  hidden: (shown: boolean) => boolean;
+  /** The note under the hidden cover (offline: the next look is counted publicly). */
+  hiddenNote: string;
+  band: (hide: () => void) => ComponentChildren;
+  onOpen?: () => void;
+  onHide: () => void;
+  onCommit: (cats: number[]) => void;
+  onNothing: () => void;
+}
+
+/** The speaker's private moment: the cover, then the picker, then the commit (offline and online). */
+export function TurnPicker({ g, name, hidden: hiddenWhen, hiddenNote, band, onOpen, onHide, onCommit, onNothing }: TurnPickerProps) {
   const seat = g.turn;
   const due = revealsDue(g, seat);
   const [arrivedAt] = useState(() => performance.now());
-  const r = useReveal({ persist: true, onShow: () => act(turnOpen), disabledUntil: arrivedAt + HANDOVER_GUARD_MS });
-  useOnHidden(r.shown, () => act(turnHide));
+  const r = useReveal({ persist: true, onShow: () => onOpen?.(), disabledUntil: arrivedAt + HANDOVER_GUARD_MS });
+  useOnHidden(r.shown, onHide);
   const [picked, setPicked] = useState<number[]>([]);
   const [completeAt, setCompleteAt] = useState<number | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   useKeyboardFocus(r.shown, cardRef);
-  const hidden = s.turnView === 'hidden' || (s.turnView === 'private' && !r.shown);
+  const hidden = hiddenWhen(r.shown);
   const hiddenNow = hiddenCats(g, seat);
   const pickRef = useFitValues<HTMLDivElement>([r.shown, seat, g.d]);
   const revealedNow = [0, 1, 2, 3, 4, 5].filter((c) => !hiddenNow.includes(c));
@@ -171,7 +211,7 @@ function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
     const cats = [...picked].sort((a, b) => a - b);
     r.hide(); // the dossier leaves the screen before the public card renders
     haptic(8);
-    act((x) => turnCommit(x, cats));
+    onCommit(cats);
   };
   const base = armAfterOpen(r);
   const armAt = base !== null && completeAt !== null ? Math.max(base, completeAt) : null;
@@ -182,10 +222,7 @@ function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
 
   return (
     <div class={`bk-secretflow bk-turn bk-turn--${r.shown ? 'open' : hidden ? 'seen' : 'cover'}`}>
-      <Band meta={t('bunker.round.title', { n: g.round, total: g.plan.length - 1 })} onMenu={() => {
-        r.hide();
-        onMenu();
-      }} />
+      {band(r.hide)}
       <div class="bk-stage">
         {r.shown ? (
           <div class="bk-secret" ref={cardRef} tabIndex={-1}>
@@ -209,8 +246,8 @@ function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
             seat={seat}
             head={t('bunker.deal.onlyFor', { seat: seatNo(seat) })}
             lead={hidden ? t('bunker.turn.hiddenLead') : t('bunker.turn.coverLead', { n: g.round })}
-            hero={s.names[seat] ? `${seatNo(seat)} · ${s.names[seat]}` : seatNo(seat)}
-            note={hidden ? t('bunker.deal.hiddenNote') : t('bunker.deal.note')}
+            hero={name ? `${seatNo(seat)} · ${name}` : seatNo(seat)}
+            note={hidden ? hiddenNote : t('bunker.deal.note')}
           />
         )}
       </div>
@@ -227,7 +264,7 @@ function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
             </GuardedButton>
           </div>
         ) : due === 0 ? (
-          <Button kind="primary" size="lg" block onClick={() => act(turnNext)}>
+          <Button kind="primary" size="lg" block onClick={onNothing}>
             {t('bunker.turn.nothing')}
           </Button>
         ) : (
@@ -261,13 +298,47 @@ function useSpeechTimer(key: string): number | null {
   return frac < 0 ? null : frac;
 }
 
-function PublicCard({ s, onBoard, onMenu }: { s: OfflineState; onBoard: () => void; onMenu: () => void }) {
+/** What the speaker of this round has opened, in poster type (offline and online). */
+export function PublicCardBody({ s }: { s: TableState }) {
   const g = s.game;
   const seat = g.turn;
   const round1 = g.round === 1;
   const cats = round1 ? [CAT.profession] : g.shown[seat]!.flatMap((r, c) => (r === g.round ? [c] : []));
-  const next = nextSpeaker(g.n, g.starter, seat, (x) => g.out[x] === null);
   const first = round1 && seat === g.starter;
+  return (
+    <RecordCard head={who(s, seat)} kind="public">
+      {cats.length === 1 ? (
+        <div class="bk-public__one">
+          <p class="bk-public__label">{catLabel(cats[0]!)}</p>
+          <div class="bk-public__hero">
+            <Fit text={g.d[seat]![cats[0]!]!} max={88} min={28} />
+          </div>
+        </div>
+      ) : cats.length === 0 ? (
+        <div class="bk-public__one">
+          <p class="bk-public__label">{t('bunker.turn.nothing')}</p>
+        </div>
+      ) : (
+        <div class="bk-public__pairs">
+          {cats.map((c) => (
+            <div class="bk-public__pair" key={c}>
+              <p class="bk-public__label">{catLabel(c)}</p>
+              <div class="bk-public__value">
+                <Fit text={g.d[seat]![c]!} max={48} min={22} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {first && <p class="bk-public__first">{t('bunker.turn.firstCard')}</p>}
+    </RecordCard>
+  );
+}
+
+function PublicCard({ s, onBoard, onMenu }: { s: OfflineState; onBoard: () => void; onMenu: () => void }) {
+  const g = s.game;
+  const seat = g.turn;
+  const next = nextSpeaker(g.n, g.starter, seat, (x) => g.out[x] === null);
   const timer = useSpeechTimer(`${g.round}-${seat}`);
   // A double tap on «Розкрити» or «Далі» must not skip the next card.
   const [arrivedAt] = useState(() => performance.now());
@@ -285,32 +356,7 @@ function PublicCard({ s, onBoard, onMenu }: { s: OfflineState; onBoard: () => vo
         </div>
       )}
       <div class="bk-stage bk-public__stage">
-        <RecordCard head={who(s, seat)} kind="public">
-          {cats.length === 1 ? (
-            <div class="bk-public__one">
-              <p class="bk-public__label">{catLabel(cats[0]!)}</p>
-              <div class="bk-public__hero">
-                <Fit text={g.d[seat]![cats[0]!]!} max={88} min={28} />
-              </div>
-            </div>
-          ) : cats.length === 0 ? (
-            <div class="bk-public__one">
-              <p class="bk-public__label">{t('bunker.turn.nothing')}</p>
-            </div>
-          ) : (
-            <div class="bk-public__pairs">
-              {cats.map((c) => (
-                <div class="bk-public__pair" key={c}>
-                  <p class="bk-public__label">{catLabel(c)}</p>
-                  <div class="bk-public__value">
-                    <Fit text={g.d[seat]![c]!} max={48} min={22} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {first && <p class="bk-public__first">{t('bunker.turn.firstCard')}</p>}
-        </RecordCard>
+        <PublicCardBody s={s} />
       </div>
       <div class="bk-dock">
         <Button kind="ghost" onClick={onBoard}>

@@ -10,13 +10,14 @@ import { navigate } from '../../../core/ui/nav';
 import { addPerson, removePerson, restorePerson, roster, togglePerson, NAME_MAX, ROSTER_MAX } from '../../../core/state/roster';
 import { t, type TextKey } from '../../../core/i18n';
 import { DISCUSSION_OPTIONS, SPEECH_OPTIONS, type PlanSetting } from '../logic/persist';
-import { MAX_PLAYERS, MIN_PLAYERS } from '../logic/rules';
+import { MAX_PLAYERS, MIN_PLAYERS, suggestQuick } from '../logic/rules';
 import {
   activePool,
   loadBuiltins,
   modulesLine,
   newGame,
   patchSetup,
+  planFor,
   planKind,
   playerCount,
   prefs,
@@ -33,6 +34,13 @@ import {
 const secLabel = (v: number) => (v === 0 ? t('bunker.setup.off') : v < 60 ? t('bunker.setup.sec', { n: v }) : t('bunker.setup.min', { n: v / 60 }));
 const catKey = (c: string) => `bunker.cats.${c}` as TextKey;
 
+/** Both on: the two times alone (the sheet names them); one on: which one it is. */
+export function timersValue(speech: number, discussion: number): string {
+  if (speech && discussion) return `${secLabel(speech)} · ${secLabel(discussion)}`;
+  if (speech) return t('bunker.setup.speechValue', { v: secLabel(speech) });
+  return discussion ? t('bunker.setup.discussionValue', { v: secLabel(discussion) }) : t('bunker.setup.timersOff');
+}
+
 export function SetupScreen() {
   const s = setup.value;
   const n = playerCount.value;
@@ -47,15 +55,6 @@ export function SetupScreen() {
     : names.length > 2
       ? t('bunker.setup.namesMore', { names: names.slice(0, 2).join(', '), n: names.length - 2 })
       : names.join(', ') || t('bunker.setup.namesOff');
-  // Both on: the two times alone (the sheet names them); one on: which one it is.
-  const timers =
-    s.speech && s.discussion
-      ? `${secLabel(s.speech)} · ${secLabel(s.discussion)}`
-      : s.speech
-        ? t('bunker.setup.speechValue', { v: secLabel(s.speech) })
-        : s.discussion
-          ? t('bunker.setup.discussionValue', { v: secLabel(s.discussion) })
-          : '';
   const short = shortfalls.value[0];
   let blocker = '';
   if (n < MIN_PLAYERS) blocker = t('bunker.setup.namesTooFew', { n, min: MIN_PLAYERS });
@@ -91,7 +90,7 @@ export function SetupScreen() {
         <div class="bk-setup__rows">
           <Row label={t('bunker.setup.names')} value={namesValue} onClick={() => setSheet('names')} />
           <Row label={t('bunker.setup.plan')} value={planKind.value === 'quick' ? t('bunker.setup.planValueQuick') : t('bunker.setup.planValueFull')} onClick={() => setSheet('plan')} />
-          <Row label={t('bunker.setup.timers')} value={timers || t('bunker.setup.timersOff')} onClick={() => setSheet('timers')} />
+          <Row label={t('bunker.setup.timers')} value={timersValue(s.speech, s.discussion)} onClick={() => setSheet('timers')} />
           <Row label={t('bunker.setup.modules')} value={modulesLine()} onClick={() => setSheet('modules')} />
         </div>
         {showQuickHint.value && <p class="bk-hint">{t('bunker.setup.quickHint')}</p>}
@@ -188,8 +187,10 @@ function NamesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 /* ─────────────────────────── Plan, timers ─────────────────────────── */
 
-function PlanSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `count`: the table size when it does not come from this setup (online: the room). */
+export function PlanSheet({ open, onClose, count = playerCount.value }: { open: boolean; onClose: () => void; count?: number }) {
   const s = setup.value;
+  const kind = planFor(count);
   return (
     <Sheet
       open={open}
@@ -211,13 +212,13 @@ function PlanSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           { value: 'full', label: t('bunker.setup.planFull') },
         ]}
       />
-      <p class="bk-note bk-sheet-note">{planKind.value === 'quick' ? t('bunker.setup.planQuickHint') : t('bunker.setup.planFullHint')}</p>
-      {showQuickHint.value && <p class="bk-hint">{t('bunker.setup.quickHint')}</p>}
+      <p class="bk-note bk-sheet-note">{kind === 'quick' ? t('bunker.setup.planQuickHint') : t('bunker.setup.planFullHint')}</p>
+      {suggestQuick(count, kind) && <p class="bk-hint">{t('bunker.setup.quickHint')}</p>}
     </Sheet>
   );
 }
 
-function TimersSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function TimersSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   return (
     <Sheet

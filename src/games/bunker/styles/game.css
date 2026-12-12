@@ -326,8 +326,7 @@ html:not(.role-open) .bk-secret {
 .bk-quiet.is-armed:active {
   background: var(--lift);
 }
-.bk-commit .pass__sub,
-.bk-exclude .pass__word {
+.bk-commit .pass__sub {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -336,6 +335,12 @@ html:not(.role-open) .bk-secret {
 .bk-exclude,
 .bk-hidebtn {
   justify-content: center;
+}
+/* «Оберіть, хто вибуває» wraps in the narrow landscape dock instead of running off the screen. */
+.bk-exclude .pass__word {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: center;
 }
 
 /* ───────────── The turn picker ───────────── */
@@ -817,6 +822,9 @@ html:not(.role-open) .bk-secret {
 .bk-seats--poster li {
   font-size: clamp(1.5rem, 7.5vw, 2.125rem);
 }
+.bk-seats--poster.bk-seats--two li {
+  font-size: clamp(1.125rem, 5.4vw, 1.75rem);
+}
 .bk-finalcard {
   min-height: 160px;
 }
@@ -990,6 +998,15 @@ html:not(.role-open) .bk-secret {
   .bk-body {
     gap: 10px;
   }
+  /* With a status bar and a home bar as well. */
+  .bk-screen .bk-dock {
+    padding-top: 8px;
+  }
+  .bk-briefing .bk-body,
+  .bk-finale .bk-body {
+    gap: 6px;
+    padding: 0 0 4px;
+  }
 }
 
 /* Phones up to 600 px tall: the public screens give up some air. */
@@ -1051,6 +1068,8 @@ html:not(.role-open) .bk-secret {
   }
   .bk-band {
     grid-column: 1 / -1;
+    /* Explicit: the speech line shares this row and would push the band below the content. */
+    grid-row: 1;
     min-height: 44px;
   }
   .bk-screen > .bk-body,

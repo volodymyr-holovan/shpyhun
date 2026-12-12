@@ -35,7 +35,7 @@ import { OpenDossier } from './Table';
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A confirmation whose buttons ignore input for 300 ms after it opens (a double tap lands nowhere). */
-function Confirm({ open, title, body, yes, no, onYes, onClose }: { open: boolean; title: string; body?: string; yes: string; no: string; onYes: () => void; onClose: () => void }) {
+export function Confirm({ open, title, body, yes, no, onYes, onClose }: { open: boolean; title: string; body?: string; yes: string; no: string; onYes: () => void; onClose: () => void }) {
   const [at, setAt] = useState(0);
   useEffect(() => {
     if (open) setAt(performance.now());
@@ -64,12 +64,12 @@ function Confirm({ open, title, body, yes, no, onYes, onClose }: { open: boolean
   );
 }
 
-function columnsFor(n: number): string {
+export function columnsFor(n: number): string {
   return n > 12 ? 'bk-cands bk-cands--four' : n > 8 ? 'bk-cands bk-cands--three' : n > 5 ? 'bk-cands bk-cands--two' : 'bk-cands';
 }
 
 /** «У цьому раунді вибуває 1», «Вибуває ще 1», or the re-vote line. */
-function voteLine(g: BunkerGame): string {
+export function voteLine(g: BunkerGame): string {
   if (g.vote?.k === 1) return t('bunker.vote.revote');
   return doneThisRound(g) > 0 ? t('bunker.vote.more', { n: exclusionsLeft(g) }) : t('bunker.vote.left', { n: exclusionsLeft(g) });
 }
