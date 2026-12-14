@@ -1,5 +1,6 @@
 import { signal, computed } from '@preact/signals';
 import type { GameRoute } from '../../games/routes';
+import { parseRoomLink } from '../platform/link';
 
 /** App-level screens (shared by every game). */
 export type CoreRoute = { name: 'menu' } | { name: 'settings' };
@@ -74,6 +75,9 @@ function closeTopLayer(): boolean {
 }
 
 function syncTrap(): void {
+  // A history.back() of ours is still on its way: an entry pushed now would be stepped off with it,
+  // and the next back press would leave the app. The popstate handler syncs once it has landed.
+  if (ignoreNextPop) return;
   const deep = stack.value.length > 1 || layers.length > 0;
   if (deep && !trapped) {
     history.pushState({ shpyhun: 'trap' }, '');
@@ -135,6 +139,27 @@ export function systemBack(): boolean {
   return true;
 }
 
+/**
+ * Step off a history entry the browser added by itself (a room link opened over the running app).
+ * Resolves once there; nothing on screen moves.
+ */
+export function dropEntry(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(tm);
+      window.removeEventListener('popstate', done);
+      resolve();
+    };
+    const tm = setTimeout(() => {
+      ignoreNextPop = false; // never hang on a browser that reports nothing
+      done();
+    }, 1000);
+    window.addEventListener('popstate', done);
+    ignoreNextPop = true;
+    history.back();
+  });
+}
+
 export function initNav(initial: Route[]): void {
   stack.value = initial.length ? initial : [root];
   trapped = false;
@@ -147,8 +172,11 @@ export function initNav(initial: Route[]): void {
   }
   syncTrap();
   window.addEventListener('popstate', () => {
+    // Not a back gesture: a room link was opened over the running app (src/room-link.ts).
+    if (parseRoomLink(location.hash)) return;
     if (ignoreNextPop) {
       ignoreNextPop = false;
+      syncTrap();
       return;
     }
     if (!trapped) return; // at home: the browser is leaving, let it

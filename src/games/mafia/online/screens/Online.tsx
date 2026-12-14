@@ -17,9 +17,10 @@ import { Button, Dialog, FitText, IconButton, Screen, Sheet, toast } from '../..
 import { Icon } from '../../../../core/ui/icons';
 import { useReveal, RevealPad, GuardedButton, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS } from '../../../../core/ui/deal';
 import { navigate } from '../../../../core/ui/nav';
-import { copyText, shareText } from '../../../../core/platform/platform';
+import { copyText } from '../../../../core/platform/platform';
 import { t, tn, type TextKey } from '../../../../core/i18n';
-import { AskPrompt, Band, ConnSheet, Entry, LeaveDialog, NameSheet, PersonSheet, SEP, Searching, formatClock, useNotices } from '../../../../core/screens/online/Shared';
+import { AskPrompt, Band, ConnSheet, Entry, LeaveDialog, NameSheet, PersonSheet, SEP, Searching, formatClock, shareRoom, useNotices } from '../../../../core/screens/online/Shared';
+import { trackRoom } from '../../../../core/state/join';
 import { artUrl } from '../../art';
 import { isMafia, type RoleId } from '../../logic/roles';
 import { setup } from '../../state/store';
@@ -30,6 +31,7 @@ import './online.css';
 export async function loadOnline() {
   const m = await openMafiaOnline();
   installLifecycle(m);
+  trackRoom('mafia', m.net);
   return function OnlineRoute() {
     return <OnlineScreen m={m} />;
   };
@@ -249,11 +251,7 @@ function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView; onLeav
     if (admin) m.pushSettings();
   }, [setupNow, night, voiceWhere, admin, n]);
 
-  const share = () => {
-    void shareText(t('core.online.share'), t('mafia.online.shareText', { code })).then((r) => {
-      if (r === 'copied') toast(t('core.online.copied'));
-    });
-  };
+  const share = () => shareRoom('mafia', t('mafia.online.shareText', { code }), code);
   const copy = () => {
     void copyText(code).then((ok) => ok && toast(t('core.online.copied')));
   };

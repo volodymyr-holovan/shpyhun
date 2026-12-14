@@ -6,7 +6,9 @@ export const library = {
     searchPlaceholder: 'Модуль або локація',
     emptyTitle: 'Нічого не знайшлося',
     emptyText: 'Шукаємо за назвами модулів і локацій.',
-    exportMine: 'Експорт ваших модулів',
+    exportMine: 'Експорт',
+    /** iPhone browsers only. */
+    safariNote: 'Safari може стерти ваші модулі, якщо не відкривати гру близько 7 днів. Експорт їх збереже.',
     /** Search hit in locations: "{matchPrefix} Аеропорт, Аптека{matchMore}"; the names are rendered between the two parts. */
     matchPrefix: 'Знайдено:',
     /** Appended after the listed names (note the leading space). */

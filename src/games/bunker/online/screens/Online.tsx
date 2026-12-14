@@ -14,6 +14,7 @@ import { Button, IconButton, Screen, Sheet } from '../../../../core/ui/component
 import { useWakeLock } from '../../../../core/ui/device';
 import { pushLayer } from '../../../../core/ui/nav';
 import { AskPrompt, ConnBadge, ConnSheet, Entry, LeaveDialog, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
+import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import { finaleSteps, type BunkerGame } from '../../logic/engine';
 import { loadBuiltins } from '../../state/store';
@@ -33,6 +34,7 @@ import './online.css';
 export async function loadOnline() {
   const b = await openBunkerOnline();
   installLifecycle(b);
+  trackRoom('bunker', b.net);
   return function OnlineRoute() {
     return <OnlineScreen b={b} />;
   };

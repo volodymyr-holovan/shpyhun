@@ -109,7 +109,8 @@ export const bunker = {
     plus: ' + ',
   },
   briefing: {
-    places: 'Місць',
+    /** Under the big number: «2 місця», «5 місць». */
+    places: { one: 'місце', few: 'місця', many: 'місць', other: 'місця' },
     inGame: 'у грі',
     placesLine: 'Місць: {places} · у грі: {in}',
     votes: 'Голосування: {rounds}',

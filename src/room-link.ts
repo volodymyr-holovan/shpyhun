@@ -1,0 +1,111 @@
+/**
+ * Opening a room link: take it off the address bar, check it, and lead to the game's join screen
+ * with the code filled in. It never joins by itself, and asks before leaving anything unfinished.
+ */
+import { batch } from '@preact/signals';
+import { parseRoomLink, type RoomLink } from './core/platform/link';
+import { dropEntry, navigate, resetTo, route } from './core/ui/nav';
+import { joinAsk, joinCode, linkError, liveRoom } from './core/state/join';
+import { isObj, own } from './core/state/data';
+import { readStored } from './core/state/storage';
+import { toast } from './core/ui/components';
+import { t, type TextKey } from './core/i18n';
+import { GAMES } from './games/registry';
+import type { GameDefinition } from './games/types';
+
+/** Read the fragment once and strip it from the address bar and the history entry. */
+export function takeRoomLink(): RoomLink | null {
+  const link = parseRoomLink(location.hash);
+  if (link) history.replaceState(history.state, '', location.pathname + location.search);
+  return link;
+}
+
+/** A link opened over the running app (the installed web app, a pasted address): same handling. */
+export function watchRoomLinks(): void {
+  window.addEventListener('hashchange', () => {
+    const link = takeRoomLink();
+    // The browser added a history entry for the link: step off it first.
+    if (link) void dropEntry().then(() => openRoomLink(link));
+  });
+}
+
+export async function openRoomLink(link: RoomLink): Promise<void> {
+  linkError.value = null;
+  const game = GAMES.find((g) => g.id === link.game);
+  // An unknown game, or one this build does not play online.
+  if (!game?.online) return fail('core.online.errors.notFound');
+
+  const live = liveRoom();
+  if (live && link.code && live.game === game.id && digits(live.room.code.value) === link.code) {
+    if (route.value.name !== game.online.name) open(game, null);
+    return; // already in this room
+  }
+  const busy = await unfinished(game, link.code);
+  // A damaged link is no reason to leave anything.
+  if (busy && !link.code) return fail('core.online.errors.badCode');
+  if (!busy) return open(game, link);
+
+  joinAsk.value = {
+    title: busy.game.titleKey,
+    room: busy.room,
+    join: () => {
+      joinAsk.value = null;
+      void (live ? live.room.leave().catch(() => {}) : Promise.resolve()).then(() => open(game, link));
+    },
+    stay: () => {
+      joinAsk.value = null;
+      // Over a running game nothing moves; from the start screen, go to what was unfinished.
+      if (route.value.name === 'menu') {
+        if (busy.room && busy.game.online) open(busy.game, null);
+        else navigate(busy.game.home);
+      }
+    },
+  };
+}
+
+function open(game: GameDefinition, link: RoomLink | null): void {
+  batch(() => {
+    joinCode.value = link && { code: link.code };
+    resetTo(game.home);
+    navigate(game.online!);
+  });
+}
+
+function fail(why: TextKey): void {
+  if (route.value.name === 'menu') linkError.value = why;
+  else toast(t(why));
+}
+
+const digits = (code: unknown) => (typeof code === 'string' && code.length <= 20 ? code.replace(/[^0-9]/g, '') : '');
+
+/** What joining would leave behind: a room this phone is in, a room it can return to, or a game on this phone. */
+async function unfinished(target: GameDefinition, code: string | null): Promise<{ game: GameDefinition; room: string | null } | null> {
+  const live = liveRoom();
+  const liveGame = live && GAMES.find((g) => g.id === live.game);
+  if (liveGame) return { game: liveGame, room: live.room.code.value ?? '' };
+  const saved = await savedRoom();
+  if (saved && !(saved.game === target && saved.code === code)) return { game: saved.game, room: saved.code.replace(/^(\d{4})(\d{4})/, '$1-$2-') };
+  const offline = GAMES.find((g) => g.hasUnfinished());
+  return offline ? { game: offline, room: null } : null;
+}
+
+/** As in src/core/net/store.ts, which offers the same room as «Повернутися в кімнату». */
+const SAVED_ROOM_MS = 6 * 60 * 60_000;
+
+/** The room saved by online play. A corrupt value counts as none: the net store reports it. */
+async function savedRoom(): Promise<{ game: GameDefinition; code: string } | null> {
+  const raw = (await readStored('net:session')).get('net:session');
+  if (!raw) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObj(v)) return null;
+  const game = GAMES.find((g) => g.id === own(v, 'game'));
+  const code = digits(own(v, 'code'));
+  const at = own(v, 'savedAt');
+  if (!game?.online || code.length !== 12 || typeof at !== 'number' || Math.abs(Date.now() - at) > SAVED_ROOM_MS) return null;
+  return { game, code };
+}

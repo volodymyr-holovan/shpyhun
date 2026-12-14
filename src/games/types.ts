@@ -24,6 +24,8 @@ export interface GameDefinition {
   hasUnfinished(): boolean;
   /** The game's start screen. */
   home: Route;
+  /** Online play: where a room link leads. Unset when this build does not offer it. */
+  online?: Route;
   /** Render a route that belongs to this game, or null when it isn't one of its routes. */
   render(route: Route): ComponentChildren | null;
   /** Routes that show secret information: screenshots and the recents preview are blocked there. */

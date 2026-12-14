@@ -1,0 +1,330 @@
+/**
+ * The public web version (docs/research/growth.md §6): room links, sharing, the home-screen hint, the
+ * frame guard, and the production build served from a subfolder as on GitHub Pages, with every
+ * request to the host recorded.
+ */
+import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { createServer, type Server } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { redirectRelays, startRelay, type FakeRelay } from './relay';
+import { openSpy } from './helpers';
+
+const SLOW = { timeout: 30_000 };
+const CODE = '482109375512';
+const SHOWN = '4821-0937-5512';
+const NOT_FOUND = 'Кімнату не знайдено. Перевір код.';
+
+/** Like GitHub Pages: static files under /shpyhun/, and nothing else on the host. */
+interface Host {
+  url: string;
+  /** Every request: method, full URL, all headers and the body. */
+  log: string[];
+  /** Replaces the text of a served file (a newer release). */
+  patch: Map<string, (s: string) => string>;
+  close(): void;
+}
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+async function pagesHost(dir = 'dist'): Promise<Host> {
+  const log: string[] = [];
+  const patch: Host['patch'] = new Map();
+  const server: Server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => chunks.push(c));
+    req.on('end', () => {
+      log.push(`${req.method} ${req.url} ${JSON.stringify(req.headers)} ${Buffer.concat(chunks).toString()}`);
+      const path = new URL(req.url ?? '/', 'http://x').pathname;
+      const rel = path.startsWith('/shpyhun/') ? normalize(decodeURIComponent(path.slice(9)) || 'index.html') : '..';
+      if (rel.startsWith('..')) return void res.writeHead(404).end();
+      readFile(join(dir, rel)).then(
+        (body) => {
+          const p = patch.get(rel);
+          res.writeHead(200, { 'content-type': TYPES[extname(rel)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(p ? p(body.toString('utf8')) : body);
+        },
+        () => res.writeHead(404).end(),
+      );
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, 'localhost', r));
+  return {
+    url: `http://localhost:${(server.address() as AddressInfo).port}/shpyhun/`,
+    log,
+    patch,
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+let relay: FakeRelay;
+test.beforeAll(async () => {
+  relay = await startRelay();
+});
+test.afterAll(async () => {
+  await relay.close();
+});
+
+/** A phone whose sockets go to the fake relay and whose share sheet keeps the text in window.__shared. */
+async function phone(browser: Browser, info: TestInfo): Promise<BrowserContext> {
+  const { use } = info.project as unknown as { use: Record<string, unknown> };
+  const context = await browser.newContext({ ...use, bypassCSP: true, serviceWorkers: 'block' });
+  await redirectRelays(context, relay.port);
+  await fakeShare(context);
+  return context;
+}
+async function fakeShare(target: BrowserContext | Page): Promise<void> {
+  await target.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d: ShareData) => void ((window as unknown as { __shared: ShareData }).__shared = d) });
+  });
+}
+const shared = (page: Page) => page.evaluate(() => (window as unknown as { __shared?: ShareData }).__shared?.text ?? '');
+
+/** No code in the address bar, nor in the history entry's state. */
+async function expectStripped(page: Page): Promise<void> {
+  expect(await page.evaluate(() => location.href + JSON.stringify(history.state))).not.toMatch(/#|4821/);
+}
+
+for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункера'], ['mafia', 'Мафії']] as const) {
+  test(`a shared ${game} link takes a second phone into the lobby with one tap; the host sees only file requests`, async ({ browser }, info) => {
+    test.setTimeout(120_000);
+    const host = await pagesHost();
+    const a = await (await phone(browser, info)).newPage();
+    await a.goto(host.url);
+    await a.locator(`.game-tile--${game}`).click();
+    await a.getByRole('button', { name: 'Грати онлайн' }).click();
+    await a.locator('#online-name').fill('Секретна Олена');
+    await a.getByRole('button', { name: 'Створити кімнату' }).click();
+    const code = ((await a.locator('.online-code-hero').textContent(SLOW)) ?? '').trim();
+    await a.getByRole('button', { name: 'Поділитися', exact: true }).click();
+    const text = await shared(a);
+    const digits = code.replace(/-/g, '');
+    expect(text).toBe(`Код кімнати «${title}»: ${code}\nhttps://games.example/shpyhun/#r=${digits}&g=${game}`);
+
+    const b = await (await phone(browser, info)).newPage();
+    await b.goto(text.split('\n')[1]!.replace('https://games.example/shpyhun/', host.url));
+    await expect(b.locator('#online-code')).toHaveValue(code);
+    expect(await b.evaluate(() => location.href)).toBe(host.url);
+    // Nothing happens by itself: the join waits for the tap.
+    await b.waitForTimeout(1500);
+    expect(await b.evaluate(() => (window as unknown as { __hosts?: string[] }).__hosts ?? [])).toEqual([]);
+    await b.getByRole('button', { name: 'Приєднатися' }).click();
+    await expect(b.locator('.people__row')).toHaveCount(2, SLOW);
+    await expect(a.locator('.people__row')).toHaveCount(2, SLOW);
+
+    expect(host.log.length).toBeGreaterThan(5);
+    for (const line of host.log) {
+      expect(line).toMatch(/^GET \/shpyhun\/[\w./-]* /);
+      expect(line).not.toContain(digits);
+      expect(line).not.toContain(code);
+      expect(decodeURIComponent(line.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'))).not.toContain('Олена');
+    }
+    for (const p of [a, b]) await p.context().close();
+    host.close();
+  });
+}
+
+test('a link opens the join screen; back leads to the game and the menu; a reload forgets it', async ({ page }) => {
+  await page.goto(`/#r=${CODE}&g=spy`);
+  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await expectStripped(page);
+  await page.goBack();
+  await expect(page.locator('.screen--home')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.screen--menu')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.screen--menu')).toBeVisible();
+});
+
+test('damaged links show the normal join errors', async ({ page }) => {
+  for (const bad of ['123', '4821093755121234', SHOWN]) {
+    await page.goto('about:blank');
+    await page.goto(`/#r=${bad}&g=bunker`);
+    await expect(page.getByRole('alert')).toHaveText('Код — це 12 цифр.');
+    await expect(page.locator('#online-code')).toHaveValue('');
+    await expectStripped(page);
+  }
+  for (const bad of [`#r=${CODE}&g=chess`, `#r=${CODE}`, `#r=${CODE}&g=spy&x=${'9'.repeat(5000)}`, '#r=٤٨٢١٠٩٣٧٥٥١٢&g=spy']) {
+    await page.goto('about:blank');
+    await page.goto(`/${bad}`);
+    await expect(page.locator('.screen--menu')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText(NOT_FOUND);
+    await expectStripped(page);
+  }
+  await page.getByRole('button', { name: 'Закрити' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a link never interrupts an unfinished round without asking', async ({ page }) => {
+  await page.goto('/');
+  await openSpy(page);
+  await page.getByRole('button', { name: 'Нова гра' }).click();
+  await page.getByRole('button', { name: /Роздати/ }).click();
+  await expect(page.locator('.reveal-pad')).toBeVisible();
+  // Over the running round, in the same tab (an installed web app, a pasted address).
+  await page.evaluate((h) => (location.hash = h), `r=${CODE}&g=bunker`);
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('Приєднатися до кімнати?');
+  await expect(ask).toContainText('незавершена гра «Шпигун»');
+  await expectStripped(page);
+  await expect(page.locator('.deal__count')).toBeVisible();
+  await ask.getByRole('button', { name: 'Повернутися до гри' }).click();
+  await expect(page.locator('.reveal-pad')).toBeVisible();
+
+  // The same from a fresh start: the join, and the round is still there.
+  await page.goto('about:blank');
+  await page.goto(`/#r=${CODE}&g=bunker`);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Приєднатися' }).click();
+  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await page.goto('/');
+  await expect(page.locator('.game-tile--spy')).toContainText('Незавершена гра');
+});
+
+test('a link to another room asks before the room this phone is in is left', async ({ browser }, info) => {
+  test.setTimeout(90_000);
+  const context = await phone(browser, info);
+  const page = await context.newPage();
+  await page.goto('/');
+  await openSpy(page);
+  await page.getByRole('button', { name: 'Грати онлайн' }).click();
+  await page.getByRole('button', { name: 'Створити кімнату' }).click();
+  await expect(page.locator('.people__row')).toHaveCount(1, SLOW);
+  const mine = ((await page.locator('.online-code-hero').textContent()) ?? '').trim();
+  const ask = page.getByRole('alertdialog');
+
+  // Its own link: nothing to ask.
+  await page.evaluate((h) => (location.hash = h), `r=${mine.replace(/-/g, '')}&g=spy`);
+  await page.waitForTimeout(800);
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator('.people__row')).toHaveCount(1);
+
+  // After a reload the room waits to be resumed; a link to another game's room asks too.
+  await page.waitForTimeout(1500);
+  await page.goto('about:blank');
+  await page.goto(`/#r=${CODE}&g=bunker`);
+  await expect(ask).toContainText(`ще в кімнаті ${mine.replace(/-/g, '-\u2060')} («Шпигун»)`);
+  await ask.getByRole('button', { name: 'Повернутися до гри' }).click();
+  await page.getByRole('button', { name: `Повернутися в кімнату ${mine}` }).click();
+  await expect(page.locator('.people__row')).toHaveCount(1, SLOW);
+
+  // Live again: joining leaves it and fills in the new code.
+  await page.evaluate((h) => (location.hash = h), `r=${CODE}&g=spy`);
+  await ask.getByRole('button', { name: 'Приєднатися' }).click();
+  await expect(page.locator('#online-code')).toHaveValue(SHOWN, SLOW);
+  await context.close();
+});
+
+test('the menu shares the plain address', async ({ page }) => {
+  await fakeShare(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Поділитися іграми' }).click();
+  expect(await shared(page)).toMatch(/:\nhttps:\/\/games\.example\/shpyhun\/$/);
+});
+
+test('phones get one quiet home-screen line in Settings; iPhones a note by their own modules', async ({ page }, info) => {
+  const ios = info.project.name === 'iphone-webkit';
+  const android = info.project.name === 'android-chrome';
+  await page.goto('/');
+  await expect(page.getByText('як застосунок')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Налаштування' }).click();
+  await expect(page.getByText('у Safari натисніть')).toHaveCount(ios ? 1 : 0);
+  await expect(page.getByText('у меню Chrome')).toHaveCount(android ? 1 : 0);
+  await page.goBack();
+  await openSpy(page);
+  await page.getByRole('button', { name: /^Модулі/ }).click();
+  await expect(page.locator('.lib-home__note')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Створити модуль' }).click();
+  await page.locator('.ed-add__input').fill('Дача');
+  await page.locator('.ed-add__input').press('Enter');
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Експорт' })).toBeVisible();
+  await expect(page.locator('.lib-home__note')).toHaveCount(ios ? 1 : 0);
+});
+
+test('inside a frame there is no game, only a link out', async ({ page, baseURL }) => {
+  await page.route('**/embedding-page', (r) => r.fulfill({ contentType: 'text/html', body: `<iframe src="${baseURL}/#r=${CODE}&g=spy" width="400" height="600"></iframe>` }));
+  await page.goto('/embedding-page');
+  const frame = page.frameLocator('iframe');
+  await expect(frame.getByRole('link', { name: 'Відкрити гру в новій вкладці' })).toBeVisible();
+  await expect(frame.locator('.screen, input, button')).toHaveCount(0);
+});
+
+test('from a subfolder: plays offline, and a new release waits for a tap, then replaces the old one', async ({ browser }, info) => {
+  test.skip(info.project.name === 'iphone-webkit', 'Playwright’s WebKit has no service workers');
+  const host = await pagesHost();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(host.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${host.url}sw.js`);
+  await context.setOffline(true);
+  await page.reload();
+  await openSpy(page);
+  await context.setOffline(false);
+
+  host.patch.set('sw.js', (s) => s.replace(/const VERSION = '\w+'/, "const VERSION = 'next'"));
+  host.patch.set('index.html', (s) => s.replace('</title>', ' · next</title>'));
+  await page.reload();
+  // The old version keeps running until the player agrees.
+  await expect(page.getByText('Є нова версія застосунку.')).toBeVisible();
+  expect(await page.title()).not.toContain('next');
+  await openSpy(page);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Оновити' }).click();
+  await expect(page).toHaveTitle(/next/);
+  expect(await page.evaluate(() => caches.keys())).toEqual(['shpyhun-next']);
+  await context.close();
+  host.close();
+});
+
+test('a build with online Mafia turned off: a Mafia link ends in the normal error, and chats get the preview', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop-chrome', 'one browser is enough for a second build');
+  test.setTimeout(120_000);
+  const dir = info.outputPath('release-build');
+  const env: NodeJS.ProcessEnv = { ...process.env, VITE_PUBLIC_URL: 'https://games.example/shpyhun' };
+  env['VITE_MAFIA_ONLINE'] = '0';
+  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--logLevel', 'error'], { env });
+  const html = await readFile(join(dir, 'index.html'), 'utf8');
+  expect(html).toContain('<meta property="og:image" content="https://games.example/shpyhun/preview.jpg" />');
+  expect(html).not.toContain('<!--');
+  const host = await pagesHost(dir);
+  const page = await browser.newPage();
+  await page.goto(`${host.url}#r=${CODE}&g=mafia`);
+  await expect(page.getByRole('alert')).toContainText(NOT_FOUND);
+  await expect(page.locator('.screen--menu')).toBeVisible();
+  await page.locator('.game-tile--mafia').click();
+  await expect(page.locator('.screen--mafia-home')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Грати онлайн' })).toHaveCount(0);
+  await page.goto('about:blank');
+  await page.goto(`${host.url}#r=${CODE}&g=spy`);
+  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await page.close();
+  host.close();
+});
+
+test('after a link was answered, back still walks through the app and never leaves it early', async ({ page }) => {
+  await page.goto('/');
+  await openSpy(page);
+  await page.getByRole('button', { name: 'Нова гра' }).click();
+  await page.getByRole('button', { name: /Роздати/ }).click();
+  await expect(page.locator('.reveal-pad')).toBeVisible();
+  await page.goto('about:blank');
+  await page.goto(`/#r=${CODE}&g=bunker`);
+  // The question is the only layer over the menu: it closes and the join screen opens in one go.
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Приєднатися' }).click();
+  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  for (let i = 0; i < 2; i++) {
+    // Twice more over the running app: each link replaces the screen, none piles up.
+    await page.evaluate((h) => (location.hash = h), `r=${CODE}&g=bunker`);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Приєднатися' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  }
+  await page.goBack();
+  await expect(page.locator('.screen--bunker-home, .game-bunker .screen').first()).toBeVisible();
+  await expect(page.locator('#online-code')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator('.screen--menu')).toBeVisible();
+});

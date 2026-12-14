@@ -11,7 +11,7 @@ import { GameScreen, mafiaBackGuard } from './screens/game/Game';
 import { bootMafia, resetMafia, game } from './state/store';
 import { artUrl } from './art';
 import { OnlineLazy } from './screens/OnlineLazy';
-import { onlineBack, onlineSecret } from './screens/online-flag';
+import { MAFIA_ONLINE, onlineBack, onlineSecret } from './screens/online-flag';
 import { route } from '../../core/ui/nav';
 import { t } from '../../core/i18n';
 import './styles/theme.css';
@@ -25,6 +25,7 @@ export const mafiaGame: GameDefinition = {
   titleKey: 'mafia.title',
   descriptionKey: 'mafia.description',
   home: { name: 'mafia/home' },
+  online: MAFIA_ONLINE ? { name: 'mafia/online' } : undefined,
   players: [5, 30],
   tile: () => (
     <span class="mafia-tile">

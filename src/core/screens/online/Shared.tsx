@@ -10,6 +10,10 @@ import type { Member, NetNotice, NetStore } from '../../net/store';
 import type { Pid } from '../../net/types';
 import { Button, Dialog, IconButton, Row, Sheet, toast } from '../../ui/components';
 import { goBack } from '../../ui/nav';
+import { shareText } from '../../platform/platform';
+import { shareAddress } from '../../platform/address';
+import { roomLink } from '../../platform/link';
+import { joinCode } from '../../state/join';
 import { t } from '../../i18n';
 import './online.css';
 
@@ -34,6 +38,17 @@ export function digitsOf(text: string): string {
 /** «482109375512» → «4821-0937-5512» (partial input too). */
 export function formatDigits(d: string): string {
   return [d.slice(0, 4), d.slice(4, 8), d.slice(8, 12)].filter(Boolean).join('-');
+}
+
+/**
+ * «Поділитися» in a lobby: the line with the readable code, then the link that opens the room on any
+ * phone. The code comes first, so a whole pasted message still fills the code field.
+ */
+export function shareRoom(game: string, text: string, code: string): void {
+  const link = roomLink(shareAddress(), game, digitsOf(code));
+  void shareText(t('core.online.shareTitle'), link ? `${text}\n${link}` : text).then((r) => {
+    if (r === 'copied') toast(link ? t('core.online.inviteCopied') : t('core.online.copied'));
+  });
 }
 
 export function formatClock(ms: number): string {
@@ -150,13 +165,22 @@ export function LeaveDialog({ open, onClose, onLeave }: { open: boolean; onClose
 
 export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell<G>; privacy: boolean; onPrivacySeen: () => void }) {
   const net = shell.net;
-  const [digits, setDigits] = useState(() => digitsOf(net.code.value ?? ''));
+  const linked = joinCode.value;
+  const [digits, setDigits] = useState(() => (linked ? (linked.code ?? '') : digitsOf(net.code.value ?? '')));
   const [name, setName] = useState(net.profileName.value);
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState(linked?.code === null);
   const [busy, setBusy] = useState(false);
   const err = net.phase.value === 'failed' ? net.error.value : null;
   const resumable = net.resumable.value;
   const complete = digits.length === 12;
+
+  // A room link: its code is filled in and «Приєднатися» waits for the tap.
+  useEffect(() => {
+    if (!linked) return;
+    setDigits(linked.code ?? '');
+    setBad(!linked.code);
+    joinCode.value = null;
+  }, [linked]);
 
   const before = () => {
     if (name !== net.profileName.value) shell.setName(name);

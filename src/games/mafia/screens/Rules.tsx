@@ -4,9 +4,8 @@ import { navigate } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
 import { ROLES } from '../logic/roles';
 import { ROLE_ORDER } from './Roles';
+import { MAFIA_ONLINE } from './online-flag';
 
-/** Online Mafia is hidden in release builds until it ships (as on the home screen). */
-const MAFIA_ONLINE = import.meta.env.DEV || import.meta.env.VITE_MAFIA_ONLINE === '1';
 
 const STEPS = ['deal', 'day', 'vote', 'night', 'morning', 'end'] as const;
 const WINS = ['town', 'mafia', 'maniac', 'draw', 'suicide'] as const;

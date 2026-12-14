@@ -13,7 +13,7 @@ import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, FitText, Row, Screen, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
 import { useReveal, RevealPad, GuardedButton, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS } from '../../../../core/ui/deal';
-import { copyText, shareText } from '../../../../core/platform/platform';
+import { copyText } from '../../../../core/platform/platform';
 import {
   Band as CoreBand,
   ConnSheet as CoreConnSheet,
@@ -24,9 +24,11 @@ import {
   SEP,
   Searching as CoreSearching,
   formatClock,
+  shareRoom,
   useNotices,
   type OnlineShell,
 } from '../../../../core/screens/online/Shared';
+import { trackRoom } from '../../../../core/state/join';
 import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
 import { setup, tips } from '../../state/store';
@@ -39,6 +41,7 @@ import './online.css';
 export async function loadOnline() {
   const spy = await openSpyOnline();
   installLifecycle(spy);
+  trackRoom('spy', spy.net);
   return function OnlineRoute() {
     return <OnlineScreen spy={spy} />;
   };
@@ -189,11 +192,7 @@ function Lobby({ spy, view, onLeave, onConn }: { spy: SpyOnline; view: SpyView; 
     if (admin) spy.pushSettings();
   }, [setupNow, admin]);
 
-  const share = () => {
-    void shareText(t('core.online.share'), t('core.online.shareText', { code })).then((r) => {
-      if (r === 'copied') toast(t('core.online.copied'));
-    });
-  };
+  const share = () => shareRoom('spy', t('core.online.shareText', { code }), code);
   const copy = () => {
     void copyText(code).then((ok) => ok && toast(t('core.online.copied')));
   };

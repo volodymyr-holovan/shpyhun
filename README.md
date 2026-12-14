@@ -15,7 +15,7 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 - **20 built-in modules** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own modules, with import and export through files or plain text for messengers.
 - **Secrecy**: a tap opens your role and it stays until you press «Передати», which hides it and hands the phone on in one move; a hand-over guard against double taps; roles hidden the moment the app loses focus; screenshots blocked during the game on Android; public counters when someone re-checks their role.
 - **Difficulty per module** (easy / medium / hard), shown in the library and the module picker; rate your own modules in the editor.
-- **Offline, private**: no accounts, no ads, no analytics. The only network request is the Android update check against this repository's releases.
+- **Offline, private**: no accounts, no ads, no analytics. The network is used for the Android update check against this repository's releases and for online rooms, which players open themselves.
 - Ukrainian UI; the code is ready for more languages ([docs/I18N.md](docs/I18N.md)) and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 
 ## Install
@@ -26,7 +26,9 @@ The app then updates itself: on start (at most every 6 hours) or from *Settings 
 
 **iOS**: prepared, not released yet ([docs/IOS.md](docs/IOS.md)).
 
-**Browser / PWA**: `npm run build && npm run preview`, then open http://localhost:4173. It installs as a PWA and works offline.
+**Any phone or computer, in the browser**: <https://volodymyr-holovan.github.io/shpyhun/> (opens once the owner enables it, see [docs/RELEASING.md](docs/RELEASING.md#the-web-version)). Nothing to install, works offline after the first visit, and can be added to the home screen. To run it locally: `npm run build && npm run preview`, then open http://localhost:4173.
+
+**Room links**: «Поділитися» in an online lobby sends the room code and a link such as `…/shpyhun/#r=482109375512&g=spy`. It opens the web version on the join screen with the code filled in; the player joins with one tap. The code sits after `#`, a part browsers never send to the web host, and the app removes it from the address bar at once.
 
 ## Develop
 
@@ -48,7 +50,7 @@ More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Android builds and the emula
 scripts/android-release.sh patch "What changed"
 ```
 
-Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub release that installed apps pick up. See [docs/RELEASING.md](docs/RELEASING.md). The signing key lives in `android/keystore/` (never in git); keep a backup, or existing installs cannot be updated.
+Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub release that installed apps pick up. The tag also deploys the web version. See [docs/RELEASING.md](docs/RELEASING.md). The signing key lives in `android/keystore/` (never in git); keep a backup, or existing installs cannot be updated.
 
 ## Documentation
 

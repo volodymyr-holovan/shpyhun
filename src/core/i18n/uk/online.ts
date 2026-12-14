@@ -9,11 +9,20 @@ export const online = {
   codeHint: '0000-0000-0000',
   nameLabel: 'Твоє ім’я',
   nameHint: 'Необов’язково',
-  share: 'Поділитися кодом',
-  /** Share-sheet text; {code} is formatted «4821-0937-5512». */
+  share: 'Поділитися',
+  /** Title of the system share sheet. */
+  shareTitle: 'Запрошення в кімнату',
+  /** Share-sheet text; {code} is formatted «4821-0937-5512». The room link follows on its own line. */
   shareText: 'Код кімнати «Шпигуна»: {code}',
   copy: 'Скопіювати код',
   copied: 'Код скопійовано',
+  /** The code and the link were copied (no system share sheet). */
+  inviteCopied: 'Запрошення скопійовано',
+  /** A room link was opened while something is unfinished; {game} is its name, {code} a room code. */
+  linkAsk: 'Приєднатися до кімнати?',
+  linkAskGame: 'На цьому телефоні є незавершена гра «{game}». Вона збережеться, до неї можна повернутися з меню.',
+  linkAskRoom: 'Цей телефон ще в кімнаті {code} («{game}»). Щоб повернутися туди потім, знадобиться її код.',
+  linkStay: 'Повернутися до гри',
   leave: 'Вийти з кімнати',
   retry: 'Ще раз',
   /** States. */

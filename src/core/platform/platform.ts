@@ -35,6 +35,18 @@ export function inNativeShell(): boolean {
   return !!cap?.isNativePlatform?.();
 }
 
+/**
+ * The phone browser the app runs in, when it is not on the home screen yet; null in the installed
+ * app (native or web) and on computers.
+ */
+export function phoneBrowser(): 'ios' | 'android' | null {
+  if (inNativeShell() || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return null;
+  const ua = navigator.userAgent;
+  // iPadOS calls itself a Mac; no Mac has a touchscreen.
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return /Android/.test(ua) ? 'android' : null;
+}
+
 /** Copy text; falls back to a hidden textarea for old WebViews / insecure contexts. */
 export async function copyText(text: string): Promise<boolean> {
   try {

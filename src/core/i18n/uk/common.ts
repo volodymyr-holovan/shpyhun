@@ -12,4 +12,6 @@ export const common = {
   /** Last-resort screen when the app fails to start. */
   fatalError: 'Щось пішло не так під час запуску. Спробуйте перезавантажити сторінку.',
   reload: 'Перезавантажити',
+  /** Another site opened the app inside its page: the only thing shown there, a link to a new tab. */
+  openAlone: 'Відкрити гру в новій вкладці',
 };

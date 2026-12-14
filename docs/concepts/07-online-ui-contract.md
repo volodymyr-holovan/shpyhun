@@ -91,7 +91,7 @@ The app never decides who the spy is: the tally is shown and the table decides. 
 
 | Phase | Everyone | Admin | The spy |
 |---|---|---|---|
-| `lobby` | Code (copy, share), players with presence and marks, settings summary | «Роздати» (`canDeal`), settings from Spy setup, kick, transfer | — |
+| `lobby` | Code (copy; share: code and room link), players with presence and marks, settings summary | «Роздати» (`canDeal`), settings from Spy setup, kick, transfer | — |
 | `deal` | Own cover → card → hide → `ready()`; «Ролі подивилися: x/y» | «Почати раунд» | — |
 | `round` | Timer, «Моя роль» (`recheck()`), location list, starter, public re-check counts | pause, +1 хв, «Голосування» | «Я знаю локацію» inside the card |
 | `vote` | «Хто шпигун?»: choose a player (two-column grid at 320 px), «Проголосували x/y» | «Закрити голосування» | as above |

@@ -1,8 +1,9 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cspConnectSrc } from './src/core/net/relays';
+import { cleanAddress } from './src/core/platform/link';
 
 /**
  * Emits sw.js with a precache list of every built asset and a content hash as
@@ -55,6 +56,35 @@ function csp(): Plugin {
   };
 }
 
+/**
+ * The preview picture and the address for chats (Open Graph wants absolute URLs), when the build
+ * knows its public address: VITE_PUBLIC_URL, see docs/RELEASING.md. A malformed one stops the build.
+ */
+function publicAddress(): Plugin {
+  let address: string | null = null;
+  return {
+    name: 'shpyhun-public-address',
+    configResolved(config) {
+      const raw = loadEnv(config.mode, config.root, 'VITE_').VITE_PUBLIC_URL;
+      address = cleanAddress(raw);
+      if (raw && !address) throw new Error(`VITE_PUBLIC_URL is not a usable https address: ${raw}`);
+    },
+    transformIndexHtml(html) {
+      const tags = address
+        ? [
+            `<link rel="canonical" href="${address}" />`,
+            `<meta property="og:url" content="${address}" />`,
+            `<meta property="og:image" content="${address}preview.jpg" />`,
+            '<meta property="og:image:width" content="1200" />',
+            '<meta property="og:image:height" content="630" />',
+            '<meta name="twitter:card" content="summary_large_image" />',
+          ]
+        : [];
+      return html.replace('<!--PUBLIC-->', tags.join('\n    '));
+    },
+  };
+}
+
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8')) as { version: string };
 
 /**
@@ -69,6 +99,7 @@ const devServer = phones
   : { port: 5173, strictPort: true };
 
 export default defineConfig({
+  // Relative: the same build works at a domain root, in a subfolder (GitHub Pages) and in the apps.
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
@@ -79,7 +110,7 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     reportCompressedSize: true,
   },
-  plugins: [serviceWorker(), csp()],
+  plugins: [serviceWorker(), csp(), publicAddress()],
   server: devServer,
   preview: { port: 4173, strictPort: true },
   test: {

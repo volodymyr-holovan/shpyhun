@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Member } from '../../../../core/net/store';
 import { Button, Row, Segmented, Sheet, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
-import { copyText, shareText } from '../../../../core/platform/platform';
-import { Band, NameSheet, PersonSheet, SEP } from '../../../../core/screens/online/Shared';
+import { copyText } from '../../../../core/platform/platform';
+import { Band, NameSheet, PersonSheet, SEP, shareRoom } from '../../../../core/screens/online/Shared';
 import { t, tn, type TextKey } from '../../../../core/i18n';
 import { defaultPlan, MIN_PLAYERS, type PlanKind } from '../../logic/rules';
 import { planFor, setup } from '../../state/store';
@@ -41,11 +41,7 @@ export function Lobby({ b, v, onLeave, onConn }: { b: BunkerOnline; v: BunkerVie
     pushed.current = now;
   }, [now, admin]);
 
-  const share = () => {
-    void shareText(t('core.online.share'), t('bunker.online.shareText', { code })).then((r) => {
-      if (r === 'copied') toast(t('core.online.copied'));
-    });
-  };
+  const share = () => shareRoom('bunker', t('bunker.online.shareText', { code }), code);
   const copy = () => {
     void copyText(code).then((ok) => ok && toast(t('core.online.copied')));
   };

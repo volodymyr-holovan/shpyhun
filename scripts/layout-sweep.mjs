@@ -189,6 +189,7 @@ const STATES = [
 ];
 // «Бункер» keeps its states in its own file (scripts/sweep/bunker-states.mjs).
 (await import('./sweep/bunker-states.mjs')).addBunker(STATES, MUST_FIT);
+(await import('./sweep/web-states.mjs')).addWeb(STATES);
 
 async function clickText(p, text) {
   const el = p.locator('button, [role="button"]', { hasText: text }).first();

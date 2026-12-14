@@ -150,7 +150,7 @@ coturn is not needed while there is no WebRTC lane.
 
 - **12 digits**, shown as `4821-0937-5512` (≈ 40 bits).
 - Typed with `inputmode="numeric"`, because Ukrainian keyboards produce Cyrillic look-alikes for Latin letters. Pasted text is accepted and its digits extracted.
-- Read aloud or pasted into Discord. «Поділитися» uses the system share sheet. The code is never put in a URL query.
+- Read aloud or pasted into Discord. «Поділитися» uses the system share sheet. The code is never put in a URL query; since the web version, a room link carries it in the fragment (`#r=…&g=…`), which is not sent to the host.
 
 **The code only finds the room and protects joining.**
 

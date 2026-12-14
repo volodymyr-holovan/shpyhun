@@ -38,6 +38,28 @@ Release notes are written in **English** (the repository language). Keep them sh
 - It is never committed (`.gitignore`).
 - **Keep an offline backup.** If it is lost, existing installs cannot be updated; players would have to uninstall (losing their modules unless they saved a backup) and install a new app.
 
+## The web version
+
+`.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages at <https://volodymyr-holovan.github.io/shpyhun/>. Once it is live, it runs on `v*` tags, so every Android release also updates the site, and by hand (*Actions → Pages → Run workflow*). Until the owner sets the repository variable `PUBLISH_WEB`, release tags skip it and nothing is published.
+
+### Going live (once, the owner)
+
+1. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
+2. *Settings → Environments → github-pages → Deployment branches and tags*: add a **tag** rule `v*`. GitHub allows only the default branch there at first and would reject release tags.
+3. *Settings → Secrets and variables → Actions → Variables*: add `PUBLISH_WEB` = `true`, so release tags publish the site too. Then *Actions → Pages → Run workflow* on `main` for the first deploy.
+4. Open the address on a real iPhone and an Android phone: deal a round, try it in flight mode, send a room link through Telegram.
+5. Add a file `.env.production` with the line `VITE_PUBLIC_URL=https://volodymyr-holovan.github.io/shpyhun/` and commit it. From the next release the Android app shares room links too. Without it the app shares only the code, as before.
+
+### The address
+
+`VITE_PUBLIC_URL` is the build's public address. It goes into shared links, the preview tags for chats and the menu's share button. The build uses relative paths, so the same `dist/` works at a domain root or in a subfolder. For a custom domain set the repository variable `PUBLIC_URL` (*Settings → Secrets and variables → Actions → Variables*), which overrides the default in `pages.yml`, and update `.env.production`. Players' modules are stored per address: after a move they stay behind at the old one, so decide on a domain early.
+
+### Updates on the site
+
+Open pages keep running the version they started with. The new one installs in the background and the menu offers «Оновити», so a deployment never breaks a running round. `tests/e2e/web.spec.ts` checks this from a subfolder.
+
+After changing the icon, a poster or the list of games, run `node scripts/render-web-assets.mjs` (PNG icons and `public/preview.jpg`).
+
 ## iOS
 
 Not released yet; see [IOS.md](IOS.md) for the checklist. iOS versions come from the same `package.json` version.

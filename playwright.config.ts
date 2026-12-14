@@ -20,8 +20,8 @@ export default defineConfig({
     command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
-    // Online Mafia is hidden in release builds until it is finished; the tests build it in.
-    env: { VITE_MAFIA_ONLINE: '1' },
+    // A made-up public address: what shared links start with.
+    env: { VITE_PUBLIC_URL: 'https://games.example/shpyhun/' },
     timeout: 120_000,
   },
   projects: [

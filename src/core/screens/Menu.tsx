@@ -4,18 +4,37 @@
  */
 import { GAMES } from '../../games/registry';
 import { navigate } from '../ui/nav';
-import { Button, IconButton, Screen } from '../ui/components';
+import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { storageIssue } from '../state/data';
+import { linkError } from '../state/join';
+import { shareText } from '../platform/platform';
+import { PUBLIC_ADDRESS } from '../platform/address';
 import { updateReady, applyUpdate } from '../ui/sw-register';
 import { t, tn } from '../i18n';
 import { UpdateNotice } from './UpdateCard';
 
-/** App-wide notices: a newer web build, an Android update, storage trouble. */
+/** The plain address, for someone who has no app yet. */
+function share(): void {
+  void shareText(t('core.menu.gamesLabel'), `${t('core.menu.shareText')}\n${PUBLIC_ADDRESS}`).then((r) => {
+    if (r === 'copied') toast(t('core.menu.shareCopied'));
+  });
+}
+
+/** App-wide notices: a newer web build, an Android update, a room link that failed, storage trouble. */
 function Notices() {
   const issue = storageIssue.value;
+  const badLink = linkError.value;
   return (
     <>
+      {badLink && (
+        <div class="notice" role="alert">
+          <p>{t(badLink)}</p>
+          <button type="button" class="notice__close" aria-label={t('core.menu.close')} onClick={() => (linkError.value = null)}>
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      )}
       {updateReady.value && (
         <div class="notice notice--update">
           <p>{t('core.menu.updateAvailable')}</p>
@@ -42,6 +61,7 @@ export function MenuScreen() {
     <Screen name="menu">
       <div class="menu">
         <header class="menu__top">
+          {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} onClick={share} />}
           <IconButton icon="gear" label={t('core.menu.settings')} class="menu__settings" onClick={() => navigate({ name: 'settings' })} />
         </header>
         <div class="menu__notices">

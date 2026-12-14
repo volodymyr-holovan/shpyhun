@@ -23,6 +23,7 @@ export const bunkerGame: GameDefinition = {
   titleKey: 'bunker.title',
   descriptionKey: 'bunker.description',
   home: { name: 'bunker/home' },
+  online: { name: 'bunker/online' },
   players: [4, 16],
   tile: () => (
     <span class="bunker-tile">

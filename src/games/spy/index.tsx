@@ -22,6 +22,7 @@ export const spyGame: GameDefinition = {
   titleKey: 'spy.title',
   descriptionKey: 'spy.description',
   home: { name: 'spy/home' },
+  online: { name: 'spy/online' },
   players: [3, 99],
   tile: () => (
     <span class="spy-tile">

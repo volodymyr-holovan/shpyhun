@@ -4,6 +4,7 @@ import { Toasts } from './core/ui/components';
 import { SettingsScreen } from './core/screens/Settings';
 import { MenuScreen } from './core/screens/Menu';
 import { gameOf } from './games/registry';
+import { JoinAsk } from './core/screens/JoinAsk';
 
 /** App-level screens first, then the game the route belongs to. */
 function renderRoute(r: Route) {
@@ -39,6 +40,7 @@ export function App() {
   return (
     <>
       {renderRoute(r)}
+      <JoinAsk />
       <Toasts />
     </>
   );

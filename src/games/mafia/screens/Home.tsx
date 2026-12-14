@@ -7,13 +7,7 @@ import { START_ROUTE } from '../../registry';
 import { game, setup, players, table, startGame, endGame, SetupError, voiceOn } from '../state/store';
 import { artUrl } from '../art';
 import { dayNumber } from '../logic/engine';
-
-/**
- * Online Mafia is still being built (docs/concepts/10-mafia-online.md §15: the night and the vault are
- * the release gate), so release builds hide its door. Dev builds and the e2e build
- * (VITE_MAFIA_ONLINE=1 in playwright.config.ts) show it.
- */
-const MAFIA_ONLINE = import.meta.env.DEV || import.meta.env.VITE_MAFIA_ONLINE === '1';
+import { MAFIA_ONLINE } from './online-flag';
 
 /** One line about the last setup: «8 гравців · 2 мафіозі · Лікар, Комісар · ведучий». */
 export function setupSummary(): string {

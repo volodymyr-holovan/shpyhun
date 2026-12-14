@@ -27,6 +27,8 @@ To try the app on real phones in the same Wi-Fi, run `npm run dev:phones`. It se
 
 The online e2e spec (`tests/e2e/online.spec.ts`) plays rooms with several browser contexts against a local fake relay (`tests/e2e/relay.ts`). Only those test contexts redirect the sockets and bypass the CSP; the shipped CSP lists the public relays only.
 
+`tests/e2e/web.spec.ts` covers the web version: room links over the same fake relay, with `dist/` served from a subfolder as on GitHub Pages and every request to the host recorded. To try that by hand: `npm run build && npx vite preview --base /shpyhun/`.
+
 CI (`.github/workflows/ci.yml`) runs the typecheck, unit tests, content check and builds (web, Android debug, iOS simulator) on every push.
 
 ## Android

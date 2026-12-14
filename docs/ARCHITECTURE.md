@@ -5,6 +5,7 @@ Shpyhun is a single-page web app (Vite + Preact + signals + TypeScript) that shi
 ```
 src/
   main.tsx            boot: styles → storage → theme → language → navigation → render
+  room-link.ts        opening a room link (`#r=<code>&g=<game>`): strip, validate, ask, lead to the join screen
   app.tsx             app shell: renders the current route (core screen or a game's screen)
   boot.ts             bootApp() / resetApp(): open storage once, boot settings and every game
   i18n/catalog.ts     merged message catalog (all namespaces, all languages)
@@ -12,11 +13,12 @@ src/
   core/
     i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
     logic/            random (crypto RNG), text (cleaning, normalising user text)
-    platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates)
+    platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates),
+                      link.ts (room links, pure), address.ts (the public web address), frame.ts (no running inside a frame)
     screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
                       online/ (the online screens every game shares: entry, search, band, connection, sheets, late-join prompt; lazy)
     net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store (lazy)
-    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, roster.ts (the people list every game seats)
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats)
     styles/           tokens (colours, type), base, components, fonts
     ui/               components, icons, nav (screen stack + back handling), theme, device (haptics, sound, wake lock), scale (tablets), deal (the shared secret deal: useReveal, PassButton, RevealPad)
     assets/           fonts (subset), grain textures
@@ -60,6 +62,10 @@ tests/                unit (Vitest), e2e (Playwright)
 
 Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) have no prefix. The root route is `START_ROUTE` from the registry: the game menu (core route `menu`).
 
+## Room links
+
+`…/#r=482109375512&g=spy` leads to the join screen of the game `g` (`GameDefinition.online`) with the code filled in. `main.tsx` takes the fragment off the address bar before anything else; `room-link.ts` checks it and hands the code to the shared `Entry` through `core/state/join.ts`. It asks first when a round on this phone, a room it is in, or a room it can return to is unfinished. A link opened over the running app arrives as `hashchange` and goes the same way. None of this imports `src/core/net`.
+
 ## State and storage
 
 - One async key/value backend (`localStorage` in browsers and the WebView). Keys are prefixed `shpyhun.v1.` in storage; code sees them without the prefix.
@@ -91,7 +97,7 @@ All user-visible text goes through `t()` / `tn()` with type-checked keys; see [I
 
 ## Builds
 
-- Web: `npm run build` → `dist/` with a strict CSP and a service worker for offline use.
+- Web: `npm run build` → `dist/` with a strict CSP and a service worker for offline use. Paths are relative, so it runs in any folder; `VITE_PUBLIC_URL` is its public address ([RELEASING.md](RELEASING.md#the-web-version)).
 - Android: `scripts/android-build.sh` → web build, `cap sync`, Gradle (R8-minified, signed release APK ≈ 1 MB).
 - iOS: `npm run ios:sync`, then Xcode on a Mac ([IOS.md](IOS.md)).
 - Version: `package.json` `version` is the single source (Android `versionName`/`versionCode`, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`, the Settings screen).

@@ -30,6 +30,13 @@
 .lib-home__head .btn {
   margin-right: -12px;
 }
+.lib-home__note {
+  margin: 0 var(--pad);
+  padding: 10px 0 4px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-half);
+}
 .lib-home__list {
   list-style: none;
 }

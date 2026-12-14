@@ -12,9 +12,14 @@ import { bootApp } from './boot';
 import { applyTheme } from './core/ui/theme';
 import { registerServiceWorker } from './core/ui/sw-register';
 import { inNativeShell, requestPersistence } from './core/platform/platform';
+import { inFrame, showFramed } from './core/platform/frame';
+import { openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
 import { t } from './core/i18n';
 
 async function start(): Promise<void> {
+  if (inFrame()) return showFramed();
+  // First of all: the room code must not stay in the address bar or the history.
+  const link = takeRoomLink();
   if (inNativeShell()) {
     // The Android shell: back button, files, vibration, tablet scale. Browsers never execute this chunk.
     await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
@@ -26,6 +31,8 @@ async function start(): Promise<void> {
   setRootRoute(START_ROUTE);
   initNav([START_ROUTE]);
   setBackGuard(() => backGuardFor(route.value)?.() ?? true);
+  watchRoomLinks();
+  if (link) await openRoomLink(link);
   render(<App />, document.getElementById('app')!);
   if (import.meta.env.DEV) {
     // Test hook for scripts/layout-sweep.mjs (dev server only): the app's own module instances.

@@ -8,6 +8,7 @@
  *   lib-home__section     – one group (Ваші модулі / Місця / Тварини / …)
  *   lib-home__head        – group heading row (title + optional action)
  *   lib-home__title       – group heading text
+ *   lib-home__note        – iPhone browsers: your modules may be erased, export keeps them
  *   lib-home__list        – <ul> of module rows in a group
  *   lib-home__empty       – wrapper of the "nothing found" state (shared .empty inside)
  *   lib-home__hidden-link – footer link «Сховані модулі (N)»
@@ -32,6 +33,7 @@ import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
 import { BottomBar, Button, Empty, IconButton, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
 import { navigate } from '../../../../core/ui/nav';
+import { phoneBrowser } from '../../../../core/platform/platform';
 import { ImportSheet } from './ImportSheet';
 import { ExportSheet } from './ExportSheet';
 import { markFresh, noNewModuleText } from './Editor';
@@ -149,6 +151,7 @@ export function LibraryScreen() {
                   </Button>
                 )}
               </div>
+              {s.tag === USER_TAG && phoneBrowser() === 'ios' && <p class="lib-home__note">{t('spy.library.list.safariNote')}</p>}
               <ul class="lib-home__list">
                 {s.items.map(({ m, hits, more }) => (
                   <li class="lib-item" key={m.id}>

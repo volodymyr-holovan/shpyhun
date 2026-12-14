@@ -5,7 +5,7 @@ import { makeBackup, readBackup, applyBackup, userModules, type BackupPreview } 
 import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
 import { Button, Dialog, Screen, Segmented, Toggle, TopBar, toast } from '../ui/components';
-import { inNativeShell, pickTextFile, saveFile } from '../platform/platform';
+import { inNativeShell, phoneBrowser, pickTextFile, saveFile } from '../platform/platform';
 import { resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
 import { UpdateSettings } from './UpdateCard';
@@ -22,6 +22,7 @@ function openedFrom(): { game?: string; dark?: boolean } {
 export function SettingsScreen() {
   const st = settings.value;
   const native = inNativeShell();
+  const phone = phoneBrowser();
   const [restore, setRestore] = useState<BackupPreview | null>(null);
   const [resetAsk, setResetAsk] = useState(false);
 
@@ -87,6 +88,12 @@ export function SettingsScreen() {
             </Button>
           </div>
         </section>
+
+        {phone && (
+          <section class="block">
+            <p class="block__hint">{phone === 'ios' ? t('core.settings.homeScreenIos') : t('core.settings.homeScreenAndroid')}</p>
+          </section>
+        )}
 
         <UpdateSettings />
 

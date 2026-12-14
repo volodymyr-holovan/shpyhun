@@ -1,7 +1,7 @@
 // Device test for the installed Android app: real touches and keys through adb,
 // assertions through the WebView's DevTools socket (debug build only).
 // Usage: node scripts/android-e2e.mjs   (emulator running, debug APK installed)
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SDK = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
@@ -380,44 +380,69 @@ async function run() {
 
 /** «Мафія» on the device: the menu, a quick deal with a real finger, secrecy, the narrator's audio. */
 /**
- * Online Spy on the device over the real public relays. The app creates a room and writes its code
- * to `${SHOTS}/online-code.txt`; join it from two other devices or browser origins (for example
- * http://p2.localhost:5173 and http://p3.localhost:5173) within three minutes. Then the app deals
- * and the checks run: FLAG_SECURE only while a card can be shown, the own card opens and hides,
- * the room survives the app going to the background, no crash.
+ * Online play on the device over the real public relays: `online [spy|mafia|bunker] [appRoot]`.
+ * The app creates a room; headless browser "phones" (scripts/online-joiners.mjs, served from the
+ * built dist/ of appRoot) join by its code. Then the app deals, and the checks run: FLAG_SECURE
+ * only while a card can be shown, the own card opens and hides with taps and stays open until
+ * hidden, the room survives the app going to the background, no crash.
  */
-async function online() {
-  await launch(true);
+const ONLINE = {
+  spy: { joiners: 2, start: ['Роздати'] },
+  mafia: { joiners: 5, start: ['Роздати ролі'] },
+  bunker: { joiners: 3, start: ['Далі', 'Роздати досьє'] },
+};
+async function online(game = 'spy', appRoot = process.cwd()) {
+  const cfg = ONLINE[game];
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'pm', 'clear', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+  await isVisible(L(`.game-tile--${game}`), 8000);
+  await tap(L(`.game-tile--${game}`));
   await tap(btn('Грати онлайн'));
   await tap(btn('Створити кімнату'));
-  check('room created on the public relays', await isVisible(L('.online-code-hero'), 30000));
+  check(`${game}: room created on the public relays`, await isVisible(L('.online-code-hero'), 30000));
   const code = (await ev(() => document.querySelector('.online-code-hero')?.textContent ?? '')).trim();
-  writeFileSync(`${SHOTS}/online-code.txt`, code);
-  console.log(`ROOM CODE ${code}: join it from two other devices now`);
-  check('no FLAG_SECURE in the lobby', secureFlag() === false);
-  const end = Date.now() + 180_000;
-  while (Date.now() < end && (await count('.people__row')) < 3) await sleep(1000);
-  check('two other players joined', (await count('.people__row')) >= 3, String(await count('.people__row')));
-  await screenshot('online-lobby');
-  await tap(btn('Роздати'));
-  check('the deal shows the own cover', await isVisible(L('.reveal-pad'), 15000));
-  check('FLAG_SECURE while a card can be shown', secureFlag() === true);
-  check('no pass button online', (await count('.pass')) === 0);
-  await sleep(500);
-  await tap(L('.reveal-pad'));
-  check('the own card opens with a tap', await isVisible(L('.role-card:not(.role-card--cover)'), 3000));
-  await tap(btn('Сховати'));
-  check('the card hides', (await count('.role-card:not(.role-card--cover)')) === 0);
-  // The app goes to the background for 20 s and comes back to the same room.
-  await key('KEYCODE_HOME');
-  await sleep(20000);
-  launcher();
-  await sleep(3000);
-  await connect();
-  const back = (await ev(() => document.querySelector('.online-code-hero, .online')?.textContent ?? '')) ?? '';
-  check('back in the room after the background', await isVisible(text('Моя роль'), 20000), back.slice(0, 80));
-  check('connected again', await isVisible(text('на зв’язку'), 30000));
-  await screenshot('online-after-background');
+  check(`${game}: no FLAG_SECURE in the lobby`, secureFlag() === false);
+  const joiners = spawn(process.execPath, ['scripts/online-joiners.mjs', game, code, String(cfg.joiners), appRoot], { stdio: 'inherit' });
+  try {
+    const total = cfg.joiners + 1;
+    const end = Date.now() + 120_000;
+    while (Date.now() < end && (await count('.people__row')) < total) await sleep(1000);
+    const rows = await count('.people__row');
+    check(`${game}: every phone joined`, rows >= total, `${rows}/${total}`);
+    await screenshot(`online-${game}-lobby`);
+    for (const label of cfg.start) {
+      await isVisible(btn(label), 10000);
+      await tap(btn(label));
+      await sleep(800);
+    }
+    // The deal (Mafia opens cards only once it is durable).
+    check(`${game}: the own cover is dealt`, await isVisible(L('.reveal-pad'), 30000));
+    check(`${game}: FLAG_SECURE while a card can be shown`, secureFlag() === true);
+    await sleep(600);
+    await tap(L('.reveal-pad'));
+    check(`${game}: the own card opens with a tap`, await isVisible(btn('Сховати'), 3000));
+    await sleep(1500);
+    check(`${game}: and stays open until hidden`, await isVisible(btn('Сховати'), 500));
+    await tap(btn('Сховати'));
+    check(`${game}: the card hides`, !(await isVisible(btn('Сховати'), 600)));
+    const before = await ev(() => document.querySelector('main')?.innerText ?? '');
+    // The app goes to the background for 20 s and comes back to the same room.
+    await key('KEYCODE_HOME');
+    await sleep(20000);
+    launcher();
+    await sleep(3000);
+    await connect();
+    const txt = await ev(() => document.querySelector('main')?.innerText ?? '');
+    check(`${game}: back in the same game after the background`, /\S/.test(txt) && !/Грати онлайн|Кімнату не знайдено/.test(txt), txt.slice(0, 100).replace(/\s+/g, ' '));
+    check(`${game}: connected again`, await isVisible(L('.conn--ok'), 40000));
+    await cdpShot(`online-${game}-after-background`);
+    console.log(`(before the background: ${before.slice(0, 80).replace(/\s+/g, ' ')})`);
+  } finally {
+    joiners.kill();
+  }
 }
 
 async function mafia() {
@@ -549,7 +574,7 @@ async function mafiaStress() {
 try {
   if (process.argv[2] === 'mafia-stress') await mafiaStress();
   else if (process.argv[2] === 'keyboard') await keyboard();
-  else if (process.argv[2] === 'online') await online();
+  else if (process.argv[2] === 'online') await online(process.argv[3] ?? 'spy', process.argv[4]);
   else if (process.argv[2] === 'tour') await tour(process.argv[3] ?? 'tour');
   else await run();
 } catch (e) {

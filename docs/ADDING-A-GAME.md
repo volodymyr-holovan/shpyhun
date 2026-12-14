@@ -47,6 +47,7 @@ export const aliasGame: GameDefinition = {
   titleKey: 'alias.title',
   descriptionKey: 'alias.description',
   home: { name: 'alias/home' },
+  online: { name: 'alias/online' },            // optional: online play, where room links lead
   render(r) { /* switch on r.name, return a screen or null */ },
   isSecret: (r) => r.name === 'alias/round', // screens that show secret information
   boot: bootAlias,
@@ -69,6 +70,9 @@ poster there:
 - `players: [min, max]` is shown under the poster;
 - `tile()` returns the poster content, inside the menu's button, in the game's own look;
 - `hasUnfinished()` marks the poster «Незавершена гра».
+
+The web version names the games in `index.html`, `public/manifest.webmanifest`, `core.menu.shareText` and the
+preview picture (`scripts/render-web-assets.mjs`): add the new game there.
 
 Shared pieces a game should reuse rather than copy:
 

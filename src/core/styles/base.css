@@ -245,3 +245,23 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
     scroll-behavior: auto !important;
   }
 }
+
+/* Without the app: it failed to start, or another site opened it in a frame (src/main.tsx). */
+.fatal {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 100dvh;
+  padding: calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + var(--safe-b)) calc(24px + var(--safe-l));
+  text-align: center;
+}
+.fatal a,
+.fatal button {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--tap);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

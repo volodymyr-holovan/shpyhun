@@ -7,7 +7,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { FitText, IconButton } from '../../../../core/ui/components';
-import { t, type TextKey } from '../../../../core/i18n';
+import { t, tn, type TextKey } from '../../../../core/i18n';
 import { CAT, inCount, isPublic, type BunkerGame } from '../../logic/engine';
 import { auditCounts, type OfflineState } from '../../logic/offline';
 import { TRAIT_CATS } from '../../content/lint';
@@ -140,7 +140,7 @@ export function Places({ g, small }: { g: BunkerGame; small?: boolean }) {
     <p class={small ? 'bk-places bk-places--small' : 'bk-places'} aria-label={t('bunker.briefing.placesLine', { places: g.places, in: n })}>
       <span class="bk-places__cell" aria-hidden="true">
         <b class="bk-places__n">{g.places}</b>
-        <span class="bk-places__k">{t('bunker.briefing.places')}</span>
+        <span class="bk-places__k">{tn('bunker.briefing.places', g.places, { bare: true })}</span>
       </span>
       <span class="bk-places__slash" aria-hidden="true" />
       <span class="bk-places__cell" aria-hidden="true">
