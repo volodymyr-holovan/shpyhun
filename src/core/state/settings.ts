@@ -9,6 +9,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export type RevealStyle = 'hold' | 'tap';
 
 export interface Settings {
+  /** @deprecated Unused since 1.6: every game has its own colour. Kept so older versions can read a backup. */
   theme: Theme;
   /**
    * @deprecated Unused since 1.2: cards always open with a short hold (the tap mode re-opened a

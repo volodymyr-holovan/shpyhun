@@ -32,7 +32,7 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
         CAPPluginMethod(name: "setWindowColor", returnType: CAPPluginReturnPromise)
     ]
 
-    private static let maxReadBytes = 3_000_000
+    private static let maxReadBytes = 8_000_000
 
     private var secure = false
     private var cover: UIView?

@@ -1,0 +1,96 @@
+/* «Мафія»: the setup's sheet of roles, the gallery, the rules. Shared shapes are in core/styles/pages.css. */
+
+/* ───────────── Which roles play ───────────── */
+
+.mg-roles {
+  display: grid;
+  gap: 8px 22px;
+  list-style: none;
+}
+.mg-roles li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.mg-roles__art {
+  width: 56px;
+  height: 72px;
+  border-radius: var(--cut);
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+/* Switched on, but not at this table. */
+.mg-roles li.is-waiting .mg-roles__art {
+  opacity: 0.45;
+}
+@media (min-width: 700px) {
+  .mg-roles {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ───────────── Every role ───────────── */
+
+.mg-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 20px 12px;
+  padding: 10px var(--pad) calc(32px + var(--safe-b));
+  list-style: none;
+}
+.mg-tile {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.mg-tile__art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  border-radius: var(--cut-lg);
+  object-fit: cover;
+  object-position: 50% 16%;
+  transition: transform 120ms var(--ease);
+}
+.mg-tile:active .mg-tile__art {
+  transform: scale(0.98);
+}
+.mg-tile__name {
+  display: block;
+  margin-top: 8px;
+  font: 900 1.375rem/1.05 var(--face-display);
+  overflow-wrap: anywhere;
+}
+
+.mg-about {
+  display: grid;
+  gap: 16px;
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+.mg-about__art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--cut-card);
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.mg-about__team {
+  margin-bottom: 4px;
+  font-weight: 800;
+}
+@media (min-width: 560px) {
+  .mg-about {
+    grid-template-columns: 40% minmax(0, 1fr);
+    align-items: start;
+  }
+  .mg-about__art {
+    aspect-ratio: 2 / 3;
+  }
+}
+
+.mg-rules__roles {
+  margin-top: 16px;
+}

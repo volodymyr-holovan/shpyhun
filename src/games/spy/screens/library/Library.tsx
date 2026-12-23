@@ -29,6 +29,7 @@ import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createModule, hiddenBuiltins, library, unhideBuiltin, userModules, type LibModule } from '../../state/store';
 import { BUILTIN_MODULES, TAG_LABELS } from '../../data/builtin';
+import { SetMeta } from './SetMeta';
 import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
 import { BottomBar, Button, Empty, IconButton, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
@@ -60,11 +61,6 @@ interface Item {
   /** Locations that matched the search (when the name did not). */
   hits: string[];
   more: number;
-}
-
-function countText(m: LibModule): string {
-  const total = m.locations.length;
-  return m.activeCount < total ? t('spy.library.list.partialCount', { active: m.activeCount, total }) : tn('core.units.location', total);
 }
 
 function warnText(m: LibModule): string | undefined {
@@ -125,7 +121,7 @@ export function LibraryScreen() {
   };
 
   return (
-    <Screen name="library">
+    <Screen name="library" game="spy">
       <TopBar title={t('spy.library.list.title')}>
         <IconButton icon="download" label={t('spy.library.list.import')} onClick={() => setImportOpen(true)} />
       </TopBar>
@@ -177,13 +173,7 @@ export function LibraryScreen() {
                           )}
                         </>
                       }
-                      value={
-                        <span class="lib-item__meta">
-                          <span class={m.activeCount < m.locations.length ? 'lib-item__count lib-item__count--partial' : 'lib-item__count'}>
-                            {countText(m)}
-                          </span>
-                        </span>
-                      }
+                      value={<SetMeta m={m} />}
                     />
                   </li>
                 ))}

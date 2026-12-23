@@ -1,7 +1,7 @@
 {
   "id": "places-city",
   "name": "Місто зблизька",
-  "description": "Ліфт, під’їзд, пральня — місто, повз яке ми щодня пробігаємо.",
+  "description": "",
   "tag": "місця",
   "difficulty": 1,
   "locations": [

@@ -1,58 +1,75 @@
-/** Small pieces shared by the screens of «Тлумач». */
-import type { ComponentChildren } from 'preact';
+/** Small pieces shared by the screens of Alias. */
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n';
+import { Runner } from '../drawings';
 import { standings, teamNow, type Game } from '../logic/engine';
 
 /** Signed points with a real minus: «+6», «−1», «0». */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
-/** The dictionary entry that names the game: headword with its stress, part of speech, definition. */
-export function Entry({ heading }: { heading?: boolean }) {
-  const word = (
-    <>
-      тлум<span class="tl-acute">а</span>ч
-    </>
-  );
+/** The largest a team's name is set: a quarter of the width, unless the screen is low. */
+export const nameSize = () => Math.round(Math.max(60, Math.min(150, window.innerHeight * 0.13, window.innerWidth * 0.25)));
+
+/** A size that depends on the screen, measured again when the phone is turned. */
+export function useFontSize(measure: () => number): number {
+  const [size, setSize] = useState(measure);
+  useLayoutEffect(() => {
+    const on = () => setSize(measure());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return size;
+}
+
+/**
+ * The score as a race: a lane per team, the leader on top, the goal at the end. The team whose turn it is
+ * (`next`) or that has won (`won`) runs in paper; the bird stands where the longest bar ends. The bars
+ * grow from where they were before the last turn.
+ */
+export function Race({ g, next, won }: { g: Game; next?: boolean; won?: number | null }) {
+  const [grown, setGrown] = useState(!g.back);
+  useEffect(() => {
+    if (grown) return;
+    // Two frames: the old lengths have to be painted once before they can grow.
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setGrown(true))));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const at = grown ? g.scores : g.back!.scores;
+  const part = (i: number) => Math.min(1, at[i]! / g.cfg.target);
+  const list = standings(g);
+  const lit = won ?? (next ? teamNow(g) : null);
   return (
-    <span class="tl-entry">
-      {heading ? (
-        <h1 class="tl-entry__word" aria-label={t('tlumach.title')}>
-          {word}
-        </h1>
-      ) : (
-        <span class="tl-entry__word">{word}</span>
+    <div class={['race', list.length > 3 && 'race--many', won != null && 'race--over'].filter(Boolean).join(' ')} style={{ '--n': list.length, '--head': Math.max(...list.map(part)) }}>
+      {/* At the end the bird sits over the winner's name instead (Review.tsx). */}
+      {won == null && (
+        <div class="race__run" aria-hidden="true">
+          <Runner />
+        </div>
       )}
-      <span class="tl-entry__def">
-        <i>{t('tlumach.entry.pos')}</i> {t('tlumach.entry.def')}
-      </span>
-    </span>
-  );
-}
-
-export function Band({ children, end }: { children?: ComponentChildren; end?: ComponentChildren }) {
-  return (
-    <div class="tl-band">
-      {children}
-      {end}
+      <ol class="race__lanes" aria-label={t('tlumach.ready.scores')}>
+        {list.map((i) => {
+          const name = g.teams[i]!;
+          const out = !!next && !g.order.includes(i);
+          return (
+            <li key={i} class={['lane', i === lit && 'is-lit', out && 'is-out'].filter(Boolean).join(' ')} style={{ '--p': part(i) }} aria-current={next && i === lit ? 'true' : undefined}>
+              <span class="lane__name" dir="auto">
+                {name}
+              </span>
+              <span class="lane__n">{g.scores[i]}</span>
+              {/* The same words once more in the other colour, seen where the bar has reached them. */}
+              <span class="lane__bar" aria-hidden="true">
+                <span class="lane__over">
+                  <span class="lane__name" data-text={name} dir="auto" />
+                  <span class="lane__n" data-text={g.scores[i]} />
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p class="race__goal" aria-label={t('tlumach.ready.goal', { n: g.cfg.target })}>
+        {g.cfg.target}
+      </p>
     </div>
-  );
-}
-
-/** The score set like a dictionary column: name, dotted leader, figure. */
-export function Scores({ g, ranked, current }: { g: Game; ranked?: boolean; current?: boolean }) {
-  const list = ranked ? standings(g) : g.teams.map((_, i) => i);
-  const now = current ? teamNow(g) : -1;
-  return (
-    <ol class="tl-scores" aria-label={t('tlumach.ready.scores')}>
-      {list.map((i) => (
-        <li key={i} class={['tl-scores__row', i === now && 'is-now', current && !g.order.includes(i) && 'is-out'].filter(Boolean).join(' ')} aria-current={i === now ? 'true' : undefined}>
-          <span class="tl-scores__name" dir="auto">
-            {g.teams[i]}
-          </span>
-          <span class="tl-scores__dots" aria-hidden="true" />
-          <span class="tl-scores__n">{g.scores[i]}</span>
-        </li>
-      ))}
-    </ol>
   );
 }

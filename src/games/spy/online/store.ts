@@ -16,7 +16,7 @@ export interface SpyOnline {
   view: ReadonlySignal<SpyView | null>;
   /** Room time, refreshed every second (timers). */
   now: ReadonlySignal<number>;
-  /** The admin can deal: 3–16 players in the room, in the lobby or after a reveal. */
+  /** The admin can deal: 3–16 players on the line, in the lobby or after a reveal. */
   canDeal: ReadonlySignal<boolean>;
   createRoom(): Promise<string>;
   joinRoom(code: string): Promise<boolean>;
@@ -37,6 +37,8 @@ export interface SpyOnline {
   continueRound(): void;
   guess(location: string): void;
   reveal(): void;
+  /** Admin, after the reveal: back to the room, where the game can be changed. */
+  toLobby(): void;
 }
 
 /** This phone's Spy setup as room settings (count and names come from the room). */
@@ -60,18 +62,13 @@ export function openSpyOnline(opts: Partial<NetStoreOptions<SpyRoom>> = {}): Pro
   return instance;
 }
 
-/** Tests: forget the instance. */
-export function resetSpyOnline(): void {
-  instance = null;
-}
-
 async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline> {
   const net = await createNetStore<SpyRoom>({
     gameId: 'spy',
     rules: spyRules,
     parseGame: (g) => parseSpyRoom(g, Date.now()),
     // Rooms of other games carry a game tag (Mafia: `g: 'mafia'`); a Spy room never has one.
-    isGame: (g) => !!g && typeof g === 'object' && !('g' in g),
+    kindOf: (g) => (!!g && typeof g === 'object' && !('g' in g) ? 'ours' : 'other-game'),
     maxMembers: ONLINE_MAX,
     ...opts,
   });
@@ -79,6 +76,8 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
   setInterval(() => (now.value = net.roomNow()), 1000);
 
   const members = computed(() => net.members.value.map((m) => m.pid));
+  // Somebody whose phone is gone is not dealt in: they would hold up the deal and every vote.
+  const present = computed(() => net.members.value.filter((m) => m.presence !== 'offline').map((m) => m.pid));
   const view = computed(() => {
     const room = net.room.value;
     const me = net.me.value;
@@ -89,7 +88,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     const room = net.room.value;
     if (!room || !net.amAdmin.value) return false;
     const ph = phaseOf(room.game);
-    const n = members.value.length;
+    const n = present.value.length;
     return (ph === 'lobby' || ph === 'reveal') && n >= ONLINE_MIN && n <= ONLINE_MAX;
   });
   const act = (kind: string, data: unknown = null) => net.act(kind, data);
@@ -128,7 +127,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
       const settings = settingsFromSetup(room.game.settings?.allowGuess ?? true);
       const pool = activePool.value;
       if (pool.length < 2) return false;
-      const seats = members.value.slice(0, ONLINE_MAX);
+      const seats = present.value.slice(0, ONLINE_MAX);
       const { game, history } = createDeal({
         settings,
         seats,
@@ -154,6 +153,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     continueRound: () => act('spy:continue'),
     guess: (location) => act('spy:guess', { text: location }),
     reveal: () => act('spy:reveal'),
+    toLobby: () => act('spy:lobby'),
   };
   return o;
 }

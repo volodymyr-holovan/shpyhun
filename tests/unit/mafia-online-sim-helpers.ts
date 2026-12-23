@@ -29,7 +29,7 @@ export const P = (i: number) => i.toString(16).padStart(2, '0').repeat(32);
 export const SETTINGS: MafiaOnlineSettings = {
   mafia: 0,
   roles: ['doctor', 'commissar', 'don'],
-  rules: { firstNightKill: true, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 },
+  rules: { firstNightKill: true, closed: false, lastWord: false, daySeconds: 0 },
   nightSec: 60,
   voice: 'off',
 };

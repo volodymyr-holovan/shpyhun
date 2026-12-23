@@ -1,6 +1,6 @@
 # Concept 09: «Бункер»
 
-Status: v2, revised after two independent critiques (December 2026). Nothing is built yet. This concept follows `docs/research/bunker.md` (cited as **R §n**); § 15 lists where it departs and why, and § 16 lists what the review changed.
+Status: v2, revised after two independent critiques (December 2026), and built. The screens and texts of §2, §3 and §9 were replaced by the redesign (`12-redesign.md`, §7.4 for the mechanics; an exclusion is now taken back at any time until the dossier is opened, and the finale is shorter): where they differ, that document and the code are right. This concept follows `docs/research/bunker.md` (cited as **R §n**); § 15 lists where it departs and why, and § 16 lists what the review changed.
 
 «Бункер» is the third game in the collection: a discussion and persuasion game. A catastrophe has happened, and the bunker has room for half the group. Every player holds a secret **dossier**: profession, age and body, health, hobby, baggage and a fact. Each round, people reveal traits and argue that they are worth a place. Then the group votes someone out. The app deals the dossiers, keeps the public record, helps run the votes and opens everything at the end. **It never decides who survives.**
 

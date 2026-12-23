@@ -2,17 +2,19 @@
  * The explainer's screens (docs/concepts/11-tlumach.md §2.3, §2.4): the hand-over with the score and
  * the 3-second count, the word with its two buttons, the pause cover, and the shared last word.
  */
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Button, FitText, IconButton, toast } from '../../../core/ui/components';
 import { GuardedButton, HANDOVER_GUARD_MS } from '../../../core/ui/deal';
-import { blip, haptic, primeAudio } from '../../../core/ui/device';
+import { blip, endSignal, haptic, primeAudio } from '../../../core/ui/device';
+import { keepFitted, largestSize } from '../../../core/ui/fit';
 import { patchSettings, settings } from '../../../core/state/settings';
 import { screenCaptured } from '../../../core/platform/platform';
 import { t, tn } from '../../../core/i18n';
-import { lastTakers, NOBODY, reached, teamNow, type Game } from '../logic/engine';
-import { give, giveLast, loadWords, msLeft, pause, resumeTurn, retryWords, startTurn, tick, wordsState } from '../state/store';
-import { Scores } from './parts';
+import { explainer, lastTakers, LAST_MS, NOBODY, reached, teamNow, type Game } from '../logic/engine';
+import { give, giveLast, loadWords, msLeft, nextPerson, pause, play, resumeTurn, retryWords, startTurn, tick, wordsState } from '../state/store';
+import { nameSize, Race, useFontSize } from './parts';
 
 const COUNT = 3;
 const COUNT_STEP_MS = 800;
@@ -26,10 +28,13 @@ const TICKS = 5;
 /** Bumped when the time runs out: the whole screen turns cream for a moment (Game.tsx). */
 export const flash = signal(0);
 
+/** The time is up: of the turn, loud enough for the whole table; of the shared last word, shorter. */
 function signalEnd(): void {
   flash.value++;
-  blip('end');
-  haptic([260, 90, 260, 90, 420]);
+  if (play.value?.phase === 'last' && play.value.turn!.hidden) {
+    blip('end');
+    haptic([260, 90, 260]);
+  } else endSignal();
 }
 
 /** Pause with its own sound: thinking behind the pause should be heard. */
@@ -45,6 +50,7 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
   const since = useRef(0);
   const team = g.teams[teamNow(g)]!;
   const state = wordsState.value;
+  const size = useFontSize(nameSize);
 
   /** Back to the hand-over, with «Почати хід» guarded again: the cancelling tap may be a double one. */
   const cancel = () => {
@@ -56,7 +62,7 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
       toast(t('core.common.recordingBlocked'));
       return;
     }
-    primeAudio(true);
+    primeAudio();
     since.current = performance.now();
     setCount(COUNT);
     blip('tick');
@@ -90,64 +96,67 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
 
   if (count !== null) {
     return (
-      <div class="tl-screen tl-counting">
-        <button
-          type="button"
-          class="tl-count"
-          onClick={() => {
-            if (performance.now() - since.current > CANCEL_GUARD_MS) cancel();
-          }}
-        >
-          <span class="tl-count__what">{t('tlumach.ready.turnScreen')}</span>
-          <span class="tl-count__n" key={count} aria-hidden="true">
-            {count}
-          </span>
-          <span class="tl-count__cancel">{t('tlumach.ready.cancelCount')}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        class="tl-count"
+        onClick={() => {
+          if (performance.now() - since.current > CANCEL_GUARD_MS) cancel();
+        }}
+      >
+        <span class="tl-count__what">{t('tlumach.ready.turnScreen')}</span>
+        <span class="tl-count__n" key={count} aria-hidden="true">
+          {count}
+        </span>
+        <span class="note">{t('tlumach.ready.cancelCount')}</span>
+      </button>
     );
   }
 
   const first = g.round === 1;
   const best = Math.max(...g.scores);
+  const person = explainer(g);
+  const [before, after = ''] = t('tlumach.ready.explains').split('{value}');
   return (
-    <div class="tl-screen tl-ready">
-      <div class="tl-band">
-        <span class="tl-band__meta">{g.extra ? t('tlumach.ready.extra') : reached(g) ? tn('tlumach.ready.reached', best, { bare: true }) : ''}</span>
-        <IconButton icon="more" label={t('tlumach.menu.open')} class="tl-band__end" onClick={onMenu} />
+    <div class={g.back || g.round > 1 || g.pos > 0 ? 'play tl-ready' : 'play tl-ready is-start'}>
+      <div class="band">
+        <span class="band__meta">{g.extra ? t('tlumach.ready.extra') : reached(g) ? tn('tlumach.ready.reached', best, { bare: true }) : ''}</span>
+        <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={onMenu} />
       </div>
-      <div class="tl-ready__body">
+      <div class="tl-main">
         <div class="tl-ready__who">
-          <p class="tl-label">{t('tlumach.ready.turnOf')}</p>
-          <h1 class="tl-ready__name">
-            <FitText text={team} max={76} min={30} />
+          <h1 class="tl-ready__h">
+            {t('tlumach.ready.turnOf')}{' '}
+            <span class="tl-ready__name">
+              <FitText text={team} max={size} min={30} />
+            </span>
           </h1>
-          {first ? (
-            <>
-              <p class="tl-ready__take">{t('tlumach.ready.take')}</p>
-              <p class="tl-note">{t('tlumach.ready.rule')}</p>
-            </>
-          ) : (
-            <p class="tl-note">{t('tlumach.ready.rotate')}</p>
+          {person !== null && (
+            <button type="button" class="say tl-ready__person" aria-label={t('tlumach.ready.explainsNext', { name: person })} onClick={() => nextPerson() && haptic(6)}>
+              {before}
+              <b dir="auto">{person}</b>
+              {after}
+            </button>
           )}
+          {person === null && <p class="lead tl-ready__take">{t(first ? 'tlumach.ready.take' : 'tlumach.ready.rotate')}</p>}
+          {first && <p class="lead tl-ready__rule">{t('tlumach.ready.rule')}</p>}
         </div>
-        <Scores g={g} current />
+        <Race g={g} next />
       </div>
-      <div class="tl-dock">
+      <div class="dock">
         {!settings.value.sound && (
-          <button type="button" class="tl-link tl-link--center" onClick={() => patchSettings({ sound: true })}>
+          <Button kind="ghost" onClick={() => patchSettings({ sound: true })}>
             {t('tlumach.ready.soundOff')}
-          </button>
+          </Button>
         )}
         {state === 'failed' ? (
           <>
-            <p class="tl-note">{t('tlumach.words.failed')}</p>
-            <Button kind="primary" size="lg" block onClick={retryWords}>
+            <p class="note">{t('tlumach.words.failed')}</p>
+            <Button kind="primary" block onClick={retryWords}>
               {t('tlumach.words.retry')}
             </Button>
           </>
         ) : (
-          <GuardedButton armAt={state === 'ready' ? armAt : null} class="btn btn--primary btn--lg btn--block" onTap={begin}>
+          <GuardedButton armAt={state === 'ready' ? armAt : null} class="btn btn--primary btn--block" onTap={begin}>
             <span class="btn__label">{state === 'ready' ? t('tlumach.ready.start') : t('tlumach.setup.loading')}</span>
           </GuardedButton>
         )}
@@ -158,21 +167,58 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
 
 /* ─────────────────────────── The word ─────────────────────────── */
 
-/** Big enough to read at arm's length, never "as large as fits": a short word must not carry across a room. */
-const wordSize = () => Math.round(Math.min(88, Math.max(58, Math.min(window.innerWidth, window.innerHeight) * 0.185)));
+/** Big enough to read at arm's length, and no bigger: a short word must not carry across a room. */
+const wordSize = () => Math.round(Math.min(150, Math.max(68, Math.min(window.innerWidth, window.innerHeight) * 0.225)));
+
+/** «робити з мухи слона» → «робити», «з мухи», «слона». */
+function pairs(phrase: string): string[] {
+  const out: string[] = [];
+  let short = '';
+  for (const w of phrase.split(' ')) {
+    if (w.length <= 2 && !short) short = w;
+    else {
+      out.push(short ? `${short} ${w}` : w);
+      short = '';
+    }
+  }
+  return short ? [...out, short] : out;
+}
+
+/**
+ * FitText for a word of the game. A preposition stays on the line of its noun («робити / з мухи / слона»);
+ * the text itself is not touched, so what is on screen is what is in the list.
+ */
+function BigWord({ word, max }: { word: string; max: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const box = el.parentElement!;
+    return keepFitted(box, () =>
+      largestSize(26, max, 2, (size) => {
+        el.style.fontSize = `${size}px`;
+        return el.scrollWidth <= box.clientWidth + 1 && el.scrollHeight <= box.clientHeight + 1;
+      }),
+    );
+  }, [word, max]);
+  return (
+    <span ref={ref} class="fit" dir="auto">
+      {pairs(word).map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          {part.includes(' ') ? <span class="tl-word__pair">{part}</span> : part}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
 
 function Word({ word }: { word: string }) {
-  const [max, setMax] = useState(wordSize);
-  useLayoutEffect(() => {
-    const on = () => setMax(wordSize());
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
+  const max = useFontSize(wordSize);
   // Labelled but never announced by itself: a screen reader would tell the team the answer.
   return (
     <div class="tl-word" role="group" aria-label={t('tlumach.turn.word', { word })} tabIndex={0}>
       <div class="tl-word__box" key={word} aria-hidden="true">
-        <FitText text={word} max={max} min={26} />
+        <BigWord word={word} max={max} />
       </div>
     </div>
   );
@@ -202,6 +248,20 @@ function useClock(running: boolean, ticks: boolean): number {
   return sec;
 }
 
+/**
+ * The time as a level: a lighter blue that fills the screen and sinks to nothing, so it is felt while
+ * the eyes are on the word, and seen from across the table. It moves towards the next second evenly.
+ */
+function Tide({ sec, total, running }: { sec: number; total: number; running: boolean }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setOn(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const level = Math.max(0, on && running ? sec - 1 : sec) / total;
+  return <div class="tide" aria-hidden="true" style={{ transform: `translateY(${((1 - level) * 100).toFixed(2)}%)` }} />;
+}
+
 export function TurnView({ g, onMenu }: { g: Game; onMenu: () => void }) {
   const turn = g.turn!;
   const sec = useClock(!turn.hidden, true);
@@ -212,32 +272,42 @@ export function TurnView({ g, onMenu }: { g: Game; onMenu: () => void }) {
     blip(m === 'ok' ? 'yes' : 'no');
     haptic(m === 'ok' ? 14 : [14, 60, 14]);
   };
-  if (turn.hidden) return <Covered onMenu={onMenu} sec={sec} />;
+  if (turn.hidden) return <Covered onMenu={onMenu} sec={sec} total={g.cfg.sec} />;
   return (
-    <div class="tl-screen tl-turn">
-      <div class="tl-band">
-        <button type="button" class="tl-band__back" onClick={pauseTurn}>
+    <div class="play tl-turn">
+      <Tide sec={sec} total={g.cfg.sec} running />
+      <div class="band">
+        <button type="button" class="chip tl-pause" onClick={pauseTurn}>
           <PauseGlyph />
-          <span>{t('tlumach.turn.pause')}</span>
+          {t('tlumach.turn.pause')}
         </button>
-        <span class={sec <= TICKS ? 'tl-clock is-last' : 'tl-clock'} role="timer" aria-label={t('tlumach.turn.secondsLeft', { n: sec })}>
-          {sec}
-        </span>
+        <Clock sec={sec} last={sec <= TICKS} />
         <span class="visually-hidden" aria-live="polite">
           {sec === 10 ? t('tlumach.turn.secondsLeft', { n: 10 }) : ''}
         </span>
       </div>
       <Word word={turn.cur} />
-      <div class="tl-answers">
-        <button type="button" class="tl-answer tl-answer--skip" onClick={() => answer('skip')}>
-          <span>{t('tlumach.turn.skip')}</span>
-          {g.cfg.penalty && <span class="tl-answer__minus">{t('tlumach.turn.minus')}</span>}
+      <div class="dock tl-answers">
+        <button type="button" class="btn btn--block tl-answer--skip" onClick={() => answer('skip')}>
+          <span class="btn__label">
+            {t('tlumach.turn.skip')}
+            {g.cfg.penalty && <span class="btn__count">{t('tlumach.turn.minus')}</span>}
+          </span>
         </button>
-        <button type="button" class="tl-answer tl-answer--ok" onClick={() => answer('ok')}>
-          {t('tlumach.turn.ok')}
+        <button type="button" class="btn btn--primary btn--block tl-answer--ok" onClick={() => answer('ok')}>
+          <span class="btn__label">{t('tlumach.turn.ok')}</span>
         </button>
       </div>
     </div>
+  );
+}
+
+function Clock({ sec, last }: { sec: number; last?: boolean }) {
+  return (
+    <span class={last ? 'tl-clock is-last' : 'tl-clock'} role="timer" aria-label={t('tlumach.turn.secondsLeft', { n: sec })}>
+      {/* A new figure for every one of the last seconds, so each of them beats. */}
+      <span key={last ? sec : 'n'}>{sec}</span>
+    </span>
   );
 }
 
@@ -247,7 +317,7 @@ const PauseGlyph = () => (
   </svg>
 );
 
-function Covered({ sec, onMenu }: { sec: number; onMenu: () => void }) {
+function Covered({ sec, total, onMenu }: { sec: number; total: number; onMenu: () => void }) {
   const [armAt] = useState(() => performance.now() + HANDOVER_GUARD_MS);
   const state = wordsState.value;
   useEffect(() => {
@@ -258,26 +328,30 @@ function Covered({ sec, onMenu }: { sec: number; onMenu: () => void }) {
       toast(t('core.common.recordingBlocked'));
       return;
     }
-    primeAudio(true);
+    primeAudio();
     if (resumeTurn()) haptic(18);
   };
   return (
-    <div class="tl-screen tl-covered">
-      <div class="tl-band">
-        <span class="tl-band__meta" />
-        <IconButton icon="more" label={t('tlumach.menu.open')} class="tl-band__end" onClick={onMenu} />
+    <div class="play tl-covered">
+      <Tide sec={sec} total={total} running={false} />
+      <div class="band">
+        <span class="band__meta" />
+        <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={onMenu} />
       </div>
       <div class="tl-covered__body">
-        <h1 class="tl-big">{t('tlumach.turn.covered')}</h1>
-        <p class="tl-note">{t('tlumach.turn.coveredLeft', { n: sec })}</p>
+        <h1 class="big">{t('tlumach.turn.covered')}</h1>
+        <p class="lead">{t('tlumach.turn.coveredNote')}</p>
+        <p class="timer__digits" role="timer" aria-label={t('tlumach.turn.secondsLeft', { n: sec })}>
+          {sec}
+        </p>
       </div>
-      <div class="tl-dock">
+      <div class="dock">
         {state === 'failed' ? (
-          <Button kind="primary" size="lg" block onClick={retryWords}>
+          <Button kind="primary" block onClick={retryWords}>
             {t('tlumach.words.retry')}
           </Button>
         ) : (
-          <GuardedButton armAt={state === 'ready' ? armAt : null} class="btn btn--primary btn--lg btn--block" onTap={go}>
+          <GuardedButton armAt={state === 'ready' ? armAt : null} class="btn btn--primary btn--block" onTap={go}>
             <span class="btn__label">{state === 'ready' ? t('tlumach.turn.resume') : t('tlumach.setup.loading')}</span>
           </GuardedButton>
         )}
@@ -294,22 +368,23 @@ export function LastWord({ g }: { g: Game }) {
   const sec = useClock(!turn.hidden, false);
   const own = teamNow(g);
   return (
-    <div class="tl-screen tl-last">
-      <div class="tl-band">
-        <h1 class="tl-last__title">{turn.hidden ? t('tlumach.last.who') : t('tlumach.last.title')}</h1>
+    <div class={turn.hidden ? 'play tl-last is-who' : 'play tl-last'}>
+      {!turn.hidden && <Tide sec={sec} total={LAST_MS / 1000} running />}
+      <div class="band">
         {!turn.hidden && (
-          <span class="tl-clock" role="timer" aria-label={t('tlumach.turn.secondsLeft', { n: sec })}>
-            {sec}
-          </span>
+          <>
+            <h1 class="tl-last__title">{t('tlumach.last.title')}</h1>
+            <Clock sec={sec} />
+          </>
         )}
       </div>
-      {turn.hidden ? <div class="tl-word" /> : <Word word={turn.cur} />}
-      <div class="tl-takers">
+      {turn.hidden ? <h1 class="big tl-last__who">{t('tlumach.last.who')}</h1> : <Word word={turn.cur} />}
+      <div class="dock takers">
         {lastTakers(g).map((i) => (
           <GuardedButton
             key={i}
             armAt={armAt}
-            class={i === own ? 'tl-taker is-own' : 'tl-taker'}
+            class={i === own ? 'taker is-own' : 'taker'}
             onTap={() => {
               if (giveLast(i)) blip('yes');
             }}
@@ -317,7 +392,7 @@ export function LastWord({ g }: { g: Game }) {
             <span dir="auto">{g.teams[i]}</span>
           </GuardedButton>
         ))}
-        <GuardedButton armAt={armAt} class="tl-taker tl-taker--none" onTap={() => giveLast(NOBODY)}>
+        <GuardedButton armAt={armAt} class="taker taker--none" onTap={() => giveLast(NOBODY)}>
           {t('tlumach.last.nobody')}
         </GuardedButton>
       </div>

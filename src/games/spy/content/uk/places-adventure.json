@@ -1,7 +1,7 @@
 {
   "id": "places-adventure",
   "name": "Пригоди",
-  "description": "Місця, куди не їздять у відпустку. Ну, майже не їздять.",
+  "description": "",
   "tag": "місця",
   "difficulty": 1,
   "locations": [

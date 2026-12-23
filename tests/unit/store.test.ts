@@ -144,7 +144,7 @@ describe('bootStore — round trip', () => {
     s.patchSetup({ useNames: true });
     s.startGame();
     const saved = await a.data();
-    expect(keysOf(saved)).toEqual(['builtinPrefs', 'game', 'history', `mod:${id}`, 'modules', 'roster', 'settings', 'setup', 'spy:tips']);
+    expect(keysOf(saved)).toEqual(['builtinPrefs', 'game', 'history', `mod:${id}`, 'modules', 'roster', 'settings', 'setup']);
 
     const b = await boot(saved);
     expect(snapshot(b.store)).toEqual(snapshot(s));
@@ -387,6 +387,18 @@ describe('bootStore — corrupted storage', () => {
     expect(store.game.value).toBeNull();
   });
 
+  it('a game of 1.5.0 knows whether its clock was started; both answers open mean the end', async () => {
+    const g = await storedGame();
+    delete g['clockStarted'];
+    const timer = { phase: 'round', timerTotal: 60_000, timerEndsAt: null };
+    const read = async (patch: object) => (await boot({ game: { ...g, ...timer, ...patch } })).store.game.value!;
+    expect((await read({ timerLeft: 60_000 })).clockStarted).toBe(false);
+    expect((await read({ timerLeft: 41_000 })).clockStarted).toBe(true);
+    expect((await read({ timerLeft: 60_000, timerEndsAt: Date.now() + 30_000 })).clockStarted).toBe(true);
+    expect((await read({ phase: 'vote', shownSpy: true })).phase).toBe('vote');
+    expect((await read({ phase: 'vote', shownSpy: true, shownPlace: true })).phase).toBe('reveal');
+  });
+
   it('a stored game with out-of-range fields is clamped, not dropped', async () => {
     const g = await storedGame();
     const { store } = await boot({
@@ -510,6 +522,19 @@ describe('players / effectiveSpies', () => {
     expect(store.playerCount.value).toBe(3);
   });
 
+  it('a name written on a cover never doubles a default one, and keeps its fairness history', async () => {
+    const { store } = await boot();
+    store.patchSetup({ count: 4 });
+    store.startGame();
+    const before = store.history.value.spyRounds;
+    expect(before[0]!.some((p) => p.startsWith('Гравець'))).toBe(true);
+    for (let i = 0; i < 4; i++) store.writeName(i, `Ім’я ${i}`);
+    expect(store.history.value.spyRounds[0]).toEqual(before[0]!.map((p) => `Ім’я ${Number(p.split(' ')[1]) - 1}`));
+    store.writeName(0, 'Гравець 6');
+    store.patchSetup({ count: 6 });
+    expect(new Set(store.players.value).size).toBe(6);
+  });
+
   it('with names: present roster members in order, duplicates get a suffix', async () => {
     const { store } = await boot();
     for (const n of ['Оля', 'оля', 'Петро', 'Оля 2', 'Іра']) store.addPerson(n);
@@ -606,7 +631,7 @@ describe('user modules', () => {
     expect(m.locations).toEqual(['Місяць', 'Марс']);
     expect(store.createModule({ name: '  ', description: '', locations: ['a'] })).not.toBeNull();
     expect(store.createModule({ name: '', description: '', locations: ['a'] })).not.toBeNull();
-    expect(store.userModules.value.slice(1).map((x) => x.name)).toEqual(['Новий модуль', 'Новий модуль (2)']);
+    expect(store.userModules.value.slice(1).map((x) => x.name)).toEqual(['Новий набір', 'Новий набір (2)']);
   });
 
   it(`refuses a module beyond ${LIMITS.modules}`, async () => {
@@ -992,18 +1017,5 @@ describe('module difficulty in the store', () => {
     expect(store.getUserModule('u-x')).toBeDefined();
     expect(store.getUserModule('u-x')).not.toHaveProperty('difficulty');
     expect(store.storageIssue.value).toBe('none');
-  });
-});
-
-describe('one-off "what is new" note for the 1.2 deal', () => {
-  it('a first-time player never sees it; a returning player sees it once', async () => {
-    const fresh = await boot();
-    expect(fresh.store.showDealNews.value).toBe(false);
-    const returning = await boot({ history: { recent: ['банк'], spyRounds: [], lastStarter: null } });
-    expect(returning.store.showDealNews.value).toBe(true);
-    returning.store.markDealNewsSeen();
-    expect(returning.store.showDealNews.value).toBe(false);
-    const again = await boot(await returning.data());
-    expect(again.store.showDealNews.value).toBe(false);
   });
 });

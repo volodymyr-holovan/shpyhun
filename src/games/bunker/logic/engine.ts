@@ -1,12 +1,13 @@
 /**
  * «Бункер» engine (docs/concepts/09-bunker.md §1, §2, §4): the shared game state and every
- * transition, as pure functions over a serialisable value. The clock is passed in; the only random
- * step (the lot) takes its pick as an argument, so online `apply` stays pure.
+ * transition, as pure functions over a serialisable value. The only random step (the lot) takes its
+ * pick as an argument, so online `apply` stays pure.
  *
  * A transition that does not fit the current state returns the same object, unchanged; callers
  * (the offline store and the online rules) can compare by identity.
  *
- * Phases: briefing → deal → roundStart → turn → discussion → (word) → vote → (tie) → excluded → … → finale.
+ * Phases: briefing → deal → roundStart → turn → discussion ⇄ vote → (tie) → excluded → … → finale.
+ * `excluded` has two halves: named («№ 5 вибуває», can still be taken back) and settled (the dossier is open).
  * Seats are 0-based; rounds are 1-based; `shown[seat][cat]` is the round a trait was revealed (0 = hidden).
  */
 import { randInt, type U32Source, cryptoU32 } from '../../../core/logic/random';
@@ -19,7 +20,6 @@ import {
   revealsIn,
   speakingOrder,
   THREATS,
-  UNDO_MS,
 } from './rules';
 
 export type Sex = 'm' | 'f';
@@ -27,8 +27,8 @@ export type Sex = 'm' | 'f';
 /** Category indexes in dossier order. */
 export const CAT = { profession: 0, body: 1, health: 2, hobby: 3, baggage: 4, fact: 5 } as const;
 
-export type Phase = 'briefing' | 'deal' | 'roundStart' | 'turn' | 'discussion' | 'word' | 'vote' | 'tie' | 'excluded' | 'finale';
-export const PHASES: readonly Phase[] = ['briefing', 'deal', 'roundStart', 'turn', 'discussion', 'word', 'vote', 'tie', 'excluded', 'finale'];
+export type Phase = 'briefing' | 'deal' | 'roundStart' | 'turn' | 'discussion' | 'vote' | 'tie' | 'excluded' | 'finale';
+export const PHASES: readonly Phase[] = ['briefing', 'deal', 'roundStart', 'turn', 'discussion', 'vote', 'tie', 'excluded', 'finale'];
 
 export interface Out {
   /** The round the player went out in. */
@@ -47,8 +47,18 @@ export interface Vote {
   tie: number[] | null;
   /** The lot, written before it is shown. */
   lot: number | null;
-  /** The exclusion inside its undo window (committed once `out[seat]` is set). */
-  pending: { seat: number; until: number } | null;
+  /** The player named to go out; settled once `out[seat]` is set. */
+  pending: { seat: number } | null;
+}
+
+/** Who takes a threat on: a seat, nobody (NOBODY), or not said yet (null). */
+export type Took = number | null;
+export const NOBODY = -1;
+
+export interface Finale {
+  step: number;
+  /** One answer per threat. The app records it for the story and never judges it. */
+  took: Took[];
 }
 
 export interface BunkerGame {
@@ -73,7 +83,7 @@ export interface BunkerGame {
   turn: number;
   phase: Phase;
   vote: Vote | null;
-  finale: { step: number } | null;
+  finale: Finale | null;
 }
 
 /* ─────────────────────────── Queries ─────────────────────────── */
@@ -82,8 +92,6 @@ export const roundsOf = (g: BunkerGame): number => g.plan.length - 1;
 export const isIn = (g: BunkerGame, seat: number): boolean => g.out[seat] === null;
 export const inSeats = (g: BunkerGame): number[] => g.out.flatMap((o, s) => (o === null ? [s] : []));
 export const inCount = (g: BunkerGame): number => g.out.filter((o) => o === null).length;
-/** Players out by a vote (they stay at the table and keep voting). */
-export const votedOut = (g: BunkerGame): number[] => g.out.flatMap((o, s) => (o?.why === 'vote' ? [s] : []));
 /** Players who vote: everyone except those who left. */
 export const voters = (g: BunkerGame): number[] => g.out.flatMap((o, s) => (o?.why === 'left' ? [] : [s]));
 export const doneThisRound = (g: BunkerGame): number => g.out.filter((o) => o?.why === 'vote' && o.r === g.round).length;
@@ -100,11 +108,23 @@ export function revealsDue(g: BunkerGame, seat: number): number {
   return Math.max(0, Math.min(revealsIn(g.round, roundsOf(g)), hiddenCats(g, seat).length - 1));
 }
 
-/** The exclusion is committed (its dossier opens). */
+/** The exclusion is settled (its dossier is open). */
 export const committed = (g: BunkerGame): boolean => g.vote?.pending != null && g.out[g.vote.pending.seat] !== null;
 
-/** Steps of the staged finale: the survivors, each survivor's last trait, the threats, the outside, the close. */
-export const finaleSteps = (g: BunkerGame): number => 1 + inCount(g) + THREATS + 2;
+/** Steps of the staged finale: the survivors, each survivor's last trait, the threats, the story. */
+export const finaleSteps = (g: BunkerGame): number => 1 + inCount(g) + THREATS + 1;
+
+export type FinaleScene = { k: 'in' } | { k: 'last'; seat: number } | { k: 'threat'; i: number } | { k: 'story' };
+
+/** What the finale shows now. */
+export function finaleScene(g: BunkerGame): FinaleScene {
+  const step = g.finale?.step ?? 0;
+  const ins = inSeats(g);
+  if (step <= 0) return { k: 'in' };
+  if (step <= ins.length) return { k: 'last', seat: ins[step - 1]! };
+  if (step <= ins.length + THREATS) return { k: 'threat', i: step - ins.length - 1 };
+  return { k: 'story' };
+}
 
 /* ─────────────────────────── Helpers ─────────────────────────── */
 
@@ -119,7 +139,7 @@ const clone = (g: BunkerGame): BunkerGame => ({
   out: g.out.map((o) => (o ? { ...o } : null)),
   cat: { ...g.cat },
   vote: g.vote ? { ...g.vote, cand: g.vote.cand.slice(), tally: g.vote.tally?.slice() ?? null, tie: g.vote.tie?.slice() ?? null, pending: g.vote.pending ? { ...g.vote.pending } : null } : null,
-  finale: g.finale ? { ...g.finale } : null,
+  finale: g.finale ? { ...g.finale, took: g.finale.took.slice() } : null,
 });
 
 const validSeat = (g: BunkerGame, s: unknown): s is number => typeof s === 'number' && Number.isInteger(s) && s >= 0 && s < g.n;
@@ -134,7 +154,7 @@ function speak(g: BunkerGame, seat: number): void {
 function toFinale(g: BunkerGame): BunkerGame {
   g.phase = 'finale';
   g.vote = null;
-  g.finale = { step: 0 };
+  g.finale = { step: 0, took: new Array<Took>(THREATS).fill(null) };
   return g;
 }
 
@@ -204,19 +224,20 @@ export function endTurn(g: BunkerGame): BunkerGame {
 /** «Пропустити хід»: nothing is revealed this round for that player. */
 export const skipTurn = endTurn;
 
-/** Discussion → «Слово тим, хто поза бункером», when someone is out by a vote and a vote is due. */
-export function openWord(g: BunkerGame): BunkerGame {
-  if (g.phase !== 'discussion' || votedOut(g).length === 0 || exclusionsLeft(g) === 0) return g;
-  return { ...g, phase: 'word' };
-}
-
-/** Open a vote: from the discussion (nobody out yet), the word, or after a committed exclusion with another due. */
+/** Open a vote: from the discussion, or after a settled exclusion with another due. */
 export function openVote(g: BunkerGame): BunkerGame {
   if (exclusionsLeft(g) === 0) return g;
-  const ok =
-    (g.phase === 'discussion' && votedOut(g).length === 0) || g.phase === 'word' || (g.phase === 'excluded' && committed(g));
-  if (!ok) return g;
+  if (g.phase !== 'discussion' && !(g.phase === 'excluded' && committed(g))) return g;
   return { ...g, phase: 'vote', vote: freshVote(g) };
+}
+
+/**
+ * «Назад до обговорення»: the vote was opened too early, or the counts started a new argument. The
+ * vote is dropped and stays due. Once the lot is drawn there is no way back: it would undo the lot.
+ */
+export function backToTalk(g: BunkerGame): BunkerGame {
+  if (g.phase !== 'vote' && !(g.phase === 'tie' && g.vote?.lot === null)) return g;
+  return { ...g, phase: 'discussion', vote: null };
 }
 
 /** Is this a tie: two or more candidates share the top count, and it is at least 1. */
@@ -302,37 +323,36 @@ export function drawLot(g: BunkerGame, seat: number): BunkerGame {
 }
 
 /**
- * Exclude a player (after the confirmation): opens the undo window. In a vote, any candidate the
- * holder picks; in a tie, only the lot.
+ * Name the player who goes out: «№ 5 вибуває». Nothing is final until `settle`. In a vote, any
+ * candidate the holder picks; in a tie, only the lot.
  */
-export function exclude(g: BunkerGame, seat: number, now: number): BunkerGame {
+export function exclude(g: BunkerGame, seat: number): BunkerGame {
   if (!g.vote || g.vote.pending || !validSeat(g, seat) || !isIn(g, seat) || !g.vote.cand.includes(seat)) return g;
   if (g.phase === 'tie' ? g.vote.lot !== seat : g.phase !== 'vote') return g;
   const n = clone(g);
-  n.vote!.pending = { seat, until: now + UNDO_MS };
+  n.vote!.pending = { seat };
   n.phase = 'excluded';
   return n;
 }
 
-/** «Скасувати» inside the undo window: back to the vote (or the tie, with its lot). */
-export function undoExclude(g: BunkerGame, now: number): BunkerGame {
-  if (g.phase !== 'excluded' || !g.vote?.pending || committed(g) || now >= g.vote.pending.until) return g;
+/** «Скасувати», for as long as the dossier is closed: back to the vote (or the tie, with its lot). */
+export function undoExclude(g: BunkerGame): BunkerGame {
+  if (g.phase !== 'excluded' || !g.vote?.pending || committed(g)) return g;
   const n = clone(g);
   n.vote!.pending = null;
   n.phase = n.vote!.tie && n.vote!.lot !== null ? 'tie' : 'vote';
   return n;
 }
 
-/** Commit the exclusion once the undo window has passed (run on every tick and on load). */
-export function settle(g: BunkerGame, now: number): BunkerGame {
-  if (g.phase !== 'excluded' || !g.vote?.pending || committed(g) || now < g.vote.pending.until) return g;
+/** «Відкрити досьє»: the exclusion is settled and everything of theirs is public. */
+export function settle(g: BunkerGame): BunkerGame {
+  if (g.phase !== 'excluded' || !g.vote?.pending || committed(g)) return g;
   const n = clone(g);
   n.out[n.vote!.pending!.seat] = { r: n.round, why: 'vote' };
-  if (inCount(n) <= n.places) return toFinale(n);
   return n;
 }
 
-/** After an exclusion is committed: the next vote of this round, the next round, or the finale. */
+/** After a settled exclusion: the next vote of this round, the next round, or the finale. */
 export function afterExclusion(g: BunkerGame): BunkerGame {
   if (g.phase !== 'excluded' || !committed(g)) return g;
   if (exclusionsLeft(g) > 0 && inCount(g) > g.places) return openVote(g);
@@ -345,7 +365,7 @@ export function nextRound(g: BunkerGame): BunkerGame {
   return afterRound(clone(g));
 }
 
-/** «Завершити зараз» (after a confirmation): straight to the finale. An exclusion still in its window is dropped. */
+/** «Завершити зараз» (after a confirmation): straight to the finale. An exclusion that is not settled is dropped. */
 export function finishNow(g: BunkerGame): BunkerGame {
   if (g.phase === 'briefing' || g.phase === 'deal' || g.phase === 'finale') return g;
   return toFinale(clone(g));
@@ -354,7 +374,15 @@ export function finishNow(g: BunkerGame): BunkerGame {
 /** One step on in the staged finale. */
 export function finaleNext(g: BunkerGame): BunkerGame {
   if (g.phase !== 'finale' || !g.finale || g.finale.step >= finaleSteps(g) - 1) return g;
-  return { ...g, finale: { step: g.finale.step + 1 } };
+  return { ...g, finale: { ...g.finale, step: g.finale.step + 1 } };
+}
+
+/** «Хто береться?»: record who takes the threat on screen on, that nobody does, or (null) take the answer back. */
+export function takeThreat(g: BunkerGame, who: Took): BunkerGame {
+  const at = finaleScene(g);
+  if (g.phase !== 'finale' || !g.finale || at.k !== 'threat' || g.finale.took[at.i] === who) return g;
+  if (who !== null && who !== NOBODY && !(validSeat(g, who) && isIn(g, who))) return g;
+  return { ...g, finale: { ...g.finale, took: g.finale.took.map((x, i) => (i === at.i ? who : x)) } };
 }
 
 /**
@@ -421,12 +449,22 @@ export function leave(g: BunkerGame, seat: number): BunkerGame {
     }
     case 'excluded':
       if (pendingSeat === seat) {
-        // They left inside the undo window: the exclusion is void, the plan already counts them.
+        // They left before the dossier was opened: the exclusion is void, the plan already counts them.
         n.vote = null;
         if (exclusionsLeft(n) > 0) {
           n.vote = freshVote(n);
           n.phase = 'vote';
         } else n.phase = 'discussion';
+      } else if (pendingSeat !== null) {
+        // «Скасувати» leads back to this vote: whoever left is nobody's candidate in it any more.
+        const v = n.vote!;
+        const i = v.cand.indexOf(seat);
+        if (i >= 0) {
+          v.cand.splice(i, 1);
+          v.tally?.splice(i, 1);
+        }
+        if (v.tie) v.tie = v.tie.filter((s) => s !== seat);
+        if (v.lot === null && v.cand.length < 2) n.vote = { ...freshVote(n), pending: { seat: pendingSeat } };
       }
       break;
     default:

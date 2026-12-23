@@ -65,8 +65,6 @@ const updater: UpdaterBackend = {
     await Updater.cleanup();
   },
 };
-/** Night stock: game screens are always on it (tokens.css). */
-const NIGHT = '#101113';
 
 function base64ToBuffer(b64: string): ArrayBuffer {
   const bin = atob(b64);
@@ -156,24 +154,24 @@ export async function initNative(): Promise<void> {
     quiet(Device.setSecure({ on }));
   });
 
-  // Status/navigation bar icons follow the stock colour under them (game screens are always night).
+  // The phone's bars take the colour of the screen; their icons are light except on a light ground (Bunker's sand).
   let barsDark: boolean | null = null;
   let barsColor = '';
   const syncBars = () => {
-    const root = document.documentElement;
-    const dark = root.dataset['theme'] === 'dark' || root.classList.contains('stage-dark');
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(color) || color === barsColor) return;
+    barsColor = color;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
+    const dark = r * 0.299 + g * 0.587 + b * 0.114 < 140;
     if (dark !== barsDark) {
       barsDark = dark;
       quiet(SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }));
     }
-    const color = root.classList.contains('stage-dark') ? NIGHT : getComputedStyle(root).getPropertyValue('--bg').trim();
-    if (/^#[0-9a-f]{6}$/i.test(color) && color !== barsColor) {
-      barsColor = color;
-      quiet(Device.setWindowColor({ color }));
-    }
+    // Last: on Android setStyle also puts the theme's own colour back on the window.
+    quiet(Device.setWindowColor({ color }));
   };
   syncBars();
-  new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // Updates from GitHub (Android only: iOS apps update through the App Store / TestFlight).
   // Never blocks the start: the network runs in the background.

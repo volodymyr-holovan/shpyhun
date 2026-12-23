@@ -1,40 +1,48 @@
 /*
- * Self-hosted, subset fonts (built by scripts/build-fonts.py). Cyrillic + minimal Latin.
- * Display face: font-display:block, because a fallback frame would change the card's
- * silhouette and the fit (the fit runs only after this face has loaded).
+ * Alegreya Sans (Juan Pablo del Peral, OFL), self-hosted and subset by scripts/build-fonts.py:
+ * 500 for text, 800 for controls, 900 for names, words and numbers. Lining figures are built in.
+ * 900 blocks: a fallback frame would change the silhouette of a role card and the fitted sizes.
  */
 
 @font-face {
-  font-family: 'Sofia Sans Extra Condensed Variable';
-  font-style: normal;
-  font-weight: 700 1000;
-  font-display: block;
-  src: url('../assets/fonts/sofia-cyr.woff2') format('woff2');
-  unicode-range: U+0400-045F, U+0490-0491, U+2116;
-}
-@font-face {
-  font-family: 'Sofia Sans Extra Condensed Variable';
-  font-style: normal;
-  font-weight: 700 1000;
-  font-display: block;
-  src: url('../assets/fonts/sofia-lat.woff2') format('woff2');
-  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2192, U+2212, U+2265;
-}
-
-/* Text face: swap is fine, the system sans is a close enough stand-in for a moment. */
-@font-face {
-  font-family: 'Geologica Variable';
-  font-style: normal;
-  font-weight: 400 800;
+  font-family: 'Alegreya Sans';
+  font-weight: 500;
   font-display: swap;
-  src: url('../assets/fonts/geologica-cyr.woff2') format('woff2');
-  unicode-range: U+0400-045F, U+0490-0491, U+2116;
+  src: url('../assets/fonts/alegreya-sans-500-cyr.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
 }
 @font-face {
-  font-family: 'Geologica Variable';
-  font-style: normal;
-  font-weight: 400 800;
+  font-family: 'Alegreya Sans';
+  font-weight: 500;
   font-display: swap;
-  src: url('../assets/fonts/geologica-lat.woff2') format('woff2');
-  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2192, U+2212, U+2265;
+  src: url('../assets/fonts/alegreya-sans-500-lat.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2212;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 800;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya-sans-800-cyr.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 800;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya-sans-800-lat.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2212;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 900;
+  font-display: block;
+  src: url('../assets/fonts/alegreya-sans-900-cyr.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 900;
+  font-display: block;
+  src: url('../assets/fonts/alegreya-sans-900-lat.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2212;
 }

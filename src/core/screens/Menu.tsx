@@ -1,6 +1,6 @@
 /**
- * The game menu: the app's start screen. One poster per game, each drawn by the game itself
- * (GameDefinition.tile) in its own look; the app-wide notices (update, storage) live here.
+ * The game menu: the app's start screen. One field of colour per game, edge to edge, each with the
+ * game's own picture (GameDefinition.tile); the app-wide notices (update, storage) stand above them.
  */
 import { GAMES } from '../../games/registry';
 import { navigate } from '../ui/nav';
@@ -12,6 +12,7 @@ import { shareText } from '../platform/platform';
 import { PUBLIC_ADDRESS } from '../platform/address';
 import { updateReady, applyUpdate } from '../ui/sw-register';
 import { t, tn } from '../i18n';
+import { flood } from '../ui/flood';
 import { UpdateNotice } from './UpdateCard';
 
 /** The plain address, for someone who has no app yet. */
@@ -60,35 +61,46 @@ export function MenuScreen() {
   return (
     <Screen name="menu">
       <div class="menu">
-        <header class="menu__top">
-          {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} onClick={share} />}
-          <IconButton icon="gear" label={t('core.menu.settings')} class="menu__settings" onClick={() => navigate({ name: 'settings' })} />
-        </header>
+        {/* Empty unless something is wrong or new; the fields then start right under the status bar. */}
         <div class="menu__notices">
           <Notices />
         </div>
-        <nav class="menu__games" style={{ '--n': GAMES.length }} aria-label={t('core.menu.gamesLabel')}>
+        <nav class="menu__games" aria-label={t('core.menu.gamesLabel')}>
           {GAMES.map((g) => {
             const [min, max] = g.players;
-            const unfinished = g.hasUnfinished();
             return (
               <button
                 type="button"
                 key={g.id}
                 class={`game-tile game-tile--${g.id}`}
                 aria-label={`${t(g.titleKey)}. ${t(g.descriptionKey)}`}
-                onClick={() => navigate(g.home)}
+                onClick={(e) => {
+                  const field = e.currentTarget as HTMLElement;
+                  void flood(field, async () => g.load?.(), () => navigate(g.home));
+                }}
               >
                 <span class="game-tile__art" aria-hidden="true">
                   {g.tile()}
                 </span>
-                <span class={unfinished ? 'game-tile__meta is-unfinished' : 'game-tile__meta'} aria-hidden="true">
-                  <span class="game-tile__players">{t('core.menu.playersRange', { min, max, noun: tn('core.units.player', max, { bare: true }) })}</span>
-                  {unfinished && <span class="game-tile__unfinished">{t('core.menu.unfinished')}</span>}
+                <span class="game-tile__name" aria-hidden="true">
+                  {t(g.titleKey)}
                 </span>
+                {g.hasUnfinished() ? (
+                  <span class="game-tile__unfinished" aria-hidden="true">
+                    {t('core.menu.unfinished')}
+                  </span>
+                ) : (
+                  <span class="game-tile__players" aria-hidden="true">
+                    {t('core.menu.playersRange', { min, max, noun: tn('core.units.player', max, { bare: true }) })}
+                  </span>
+                )}
               </button>
             );
           })}
+          <span class="menu__tools">
+            {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} onClick={share} />}
+            <IconButton icon="sliders" label={t('core.menu.settings')} class="menu__settings" onClick={() => navigate({ name: 'settings' })} />
+          </span>
         </nav>
       </div>
     </Screen>

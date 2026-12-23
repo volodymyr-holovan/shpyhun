@@ -24,7 +24,7 @@ async function phone(browser: Browser, project: { use: Record<string, unknown> }
   const page = await context.newPage();
   await page.goto('/');
   await openSpy(page);
-  await page.getByRole('button', { name: 'Грати онлайн' }).click();
+  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
   return page;
 }
@@ -33,9 +33,9 @@ async function setName(page: Page, name: string): Promise<void> {
   await page.locator('#online-name').fill(name);
 }
 
-/** Look at the own card once: «Показати», read it, «Сховати». */
+/** Look at the own card once: open it, read it, «Сховати». */
 async function look(page: Page): Promise<string> {
-  await page.waitForTimeout(400); // the opening guard
+  await expect(page.locator('.reveal-pad')).toBeEnabled(); // awake: past the opening guard
   // A touchscreen tap, in one step in the page: the click arrives after the card has opened and goes
   // to whatever is under the finger then («Сховати» sits where the pad was). It must not hide it.
   await page.evaluate(async () => {
@@ -53,8 +53,9 @@ async function look(page: Page): Promise<string> {
   const title = page.locator('.role-card:not(.role-card--cover) .role-card__title');
   await expect(title).toBeVisible();
   const text = ((await title.textContent()) ?? '').trim();
-  await expect(page.locator('.online__hide')).toHaveClass(/is-armed/);
-  await page.getByRole('button', { name: 'Сховати' }).click();
+  const hide = page.getByRole('button', { name: 'Сховати' });
+  await expect(hide).toHaveClass(/is-armed/);
+  await hide.click();
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
   return text;
 }
@@ -97,7 +98,7 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
     await expect(p.locator('.pass')).toHaveCount(0);
     cards.push(await look(p));
     // Who has looked is public while the others still look.
-    if (i < phones.length - 1) await expect(a.getByText(`Ролі подивилися: ${i + 1}/3`)).toBeVisible(SLOW);
+    if (i < phones.length - 1) await expect(a.getByText(`Роль подивилися ${i + 1} із 3`)).toBeVisible(SLOW);
   }
   const spyIdx = cards.findIndex((x) => x === 'Шпигун');
   expect(spyIdx).toBeGreaterThanOrEqual(0);
@@ -113,7 +114,7 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   await setName(d, 'Марія');
   await d.locator('#online-code').fill(code);
   await d.getByRole('button', { name: 'Приєднатися' }).click();
-  await expect(d.getByText('Ти в наступному раунді')).toBeVisible(SLOW);
+  await expect(d.getByText('У наступному ти теж граєш.')).toBeVisible(SLOW);
 
   // One phone loses the network for a few seconds (a dead connection, as in a lift) and comes back.
   const cId = await c.evaluate(() => (window as unknown as { __clientId: string }).__clientId);
@@ -122,13 +123,13 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   relay.mute(cId, false);
 
   // Vote: everyone but the spy votes for the spy; the spy votes for someone else.
-  await a.getByRole('button', { name: 'Голосування' }).click();
+  await a.getByRole('button', { name: 'Голосуємо' }).click();
   for (const [i, p] of phones.entries()) {
     await expect(p.getByText('Хто шпигун?')).toBeVisible(SLOW);
     const target = i === spyIdx ? names[(i + 1) % 3]! : names[spyIdx]!;
-    await p.locator('.online-vote__pick', { hasText: target }).click();
+    await p.locator('.online-vote .pick', { hasText: target }).click();
     // The last ballot closes the vote at once; the others stay changeable and marked.
-    if (i < phones.length - 1) await expect(p.locator('.online-vote__pick.is-on', { hasText: target })).toBeVisible(SLOW);
+    if (i < phones.length - 1) await expect(p.locator('.online-vote .pick.is-on', { hasText: target })).toBeVisible(SLOW);
   }
   // Everyone voted: the vote closes by itself and the tally shows the spy first.
   for (const p of phones) await expect(p.locator('.votes li').first()).toContainText(names[spyIdx]!, SLOW);
@@ -139,20 +140,34 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   await spy.waitForTimeout(400);
   await spy.locator('.layer .reveal-pad').click();
   // That second look is public on every other phone.
-  await expect(phones[(spyIdx + 1) % 3]!.getByText(/ще 1 раз дивився роль/)).toBeVisible(SLOW);
+  await expect(phones[(spyIdx + 1) % 3]!.getByText(`Перевіряли роль: ${names[spyIdx]}`)).toBeVisible(SLOW);
   await spy.getByRole('button', { name: 'Я знаю локацію' }).click();
-  await spy.locator('.online-guess__loc', { hasText: civ[0]! }).first().click();
+  await spy.locator('.sheet .pick', { hasText: civ[0]! }).first().click();
   await spy.locator('.sheet__foot').getByRole('button', { name: /Назвати/ }).click();
   await spy.getByRole('alertdialog').getByRole('button', { name: 'Назвати' }).click();
 
   // The reveal on every phone: the location, the spy and the guess.
   for (const p of phones) {
-    await expect(p.locator('.reveal__location')).toHaveText(civ[0]!, SLOW);
-    await expect(p.getByText(/вгадав/)).toBeVisible(SLOW);
+    await expect(p.locator('.answer__place')).toHaveText(civ[0]!, SLOW);
+    await expect(p.locator('.answer__names')).toHaveText(names[spyIdx]!);
+    await expect(p.getByText(`${names[spyIdx]}: «${civ[0]}». Вгадано!`)).toBeVisible(SLOW);
   }
   // Next round: the late joiner is dealt in.
   await a.getByRole('button', { name: 'Ще раунд' }).click();
   for (const p of [...phones, d]) await expect(p.locator('.reveal-pad')).toBeVisible(SLOW);
+
+  // And back to the room, where the admin can change the game before the next deal.
+  for (const p of [...phones, d]) await look(p);
+  await a.getByRole('button', { name: 'Голосуємо' }).click(SLOW);
+  await a.getByRole('button', { name: 'Порахувати голоси' }).click();
+  await a.getByRole('alertdialog').getByRole('button', { name: 'Порахувати голоси' }).click();
+  await a.getByRole('button', { name: 'Відкрити відповіді' }).click(SLOW);
+  await a.getByRole('button', { name: 'До кімнати' }).click(SLOW);
+  for (const p of [...phones, d]) await expect(p.locator('.online-code-hero')).toHaveText(code, SLOW);
+  await a.getByRole('button', { name: /^Називаємо/ }).click();
+  await a.locator('.sheet').getByRole('radio', { name: /запитання/i }).click();
+  await a.locator('.sheet').getByRole('button', { name: 'Готово' }).click();
+  await expect(b.getByText(/^Ставимо/)).toBeVisible(SLOW);
 
   for (const p of [a, b, c, d]) await p.context().close();
 });

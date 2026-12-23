@@ -5,16 +5,17 @@
  * `<Screen game>`, so they wear the game's look. Loaded only with a game's online chunk.
  */
 import { useEffect, useState } from 'preact/hooks';
-import type { ComponentChildren, VNode } from 'preact';
+import type { ComponentChildren } from 'preact';
 import type { Member, NetNotice, NetStore } from '../../net/store';
 import type { Pid } from '../../net/types';
 import { Button, Dialog, IconButton, Row, Sheet, toast } from '../../ui/components';
+import { Icon } from '../../ui/icons';
 import { goBack } from '../../ui/nav';
-import { shareText } from '../../platform/platform';
+import { copyText, shareText } from '../../platform/platform';
 import { shareAddress } from '../../platform/address';
 import { roomLink } from '../../platform/link';
 import { joinCode } from '../../state/join';
-import { t } from '../../i18n';
+import { t, tn } from '../../i18n';
 import './online.css';
 
 /** What the shared screens need from a game's online store. */
@@ -27,7 +28,6 @@ export interface OnlineShell<G = unknown> {
   joinRoom(code: string): Promise<boolean>;
 }
 
-export const SEP = ' · ';
 /** A late-join prompt put off with back or Escape comes again after this long. */
 const ASK_LATER_MS = 20_000;
 
@@ -51,10 +51,7 @@ export function shareRoom(game: string, text: string, code: string): void {
   });
 }
 
-export function formatClock(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
+export { formatClock } from '../../ui/clock';
 
 export function noticeText(n: NetNotice, nameOf: (pid: Pid) => string): string {
   switch (n.kind) {
@@ -103,8 +100,8 @@ export function ConnBadge<G>({ shell, onClick }: { shell: OnlineShell<G>; onClic
   const word = st.lost ? t('core.online.lost') : st.host === 'waiting' ? t('core.online.waitingHost') : t('core.online.presence.online');
   return (
     <button type="button" class={`conn conn--${state}`} onClick={onClick} aria-label={`${t('core.online.connTitle')}: ${word}`}>
-      <i aria-hidden="true" />
-      <span>{word}</span>
+      {/* Nothing to say while everything works: the button is the room's menu then. */}
+      {state === 'ok' ? <Icon name="more" /> : <span>{word}</span>}
     </button>
   );
 }
@@ -136,7 +133,9 @@ export function ConnSheet<G>({ shell, open, onClose, onLeave, children }: { shel
         {host && <li>{host.me ? t('core.online.hostIsMe') : t('core.online.hostIs', { name: shell.nameOf(host.pid) })}</li>}
         {st.host === 'waiting' && <li>{t('core.online.waitingHost')}</li>}
         {st.clockIssue && <li>{t('core.online.errors.clock')}</li>}
-        {net.code.value && <li class="conn-list__code">{t('core.online.codeLabel')}: {net.code.value}</li>}
+        {net.code.value && <li class="conn-list__code">
+            {t('core.online.codeLabel')}: <b>{net.code.value}</b>
+          </li>}
       </ul>
       {/* A game's own device settings (Mafia: «Звук на цьому телефоні»); Spy has none. */}
       {children}
@@ -219,10 +218,11 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
   else if (err === 'kicked') error = t('core.online.errors.kicked');
   else if (err === 'denied') error = t('core.online.errors.denied');
   else if (err === 'wrong-game') error = t('core.online.errors.wrongGame');
+  else if (err === 'other-version') error = t('core.online.errors.otherVersion');
 
   return (
-    <div class="stage online-entry">
-      <Band shell={shell} meta={t('core.online.play')} onBack={goBack} />
+    <div class="play online-entry">
+      <Band shell={shell} meta={t('core.online.title')} onBack={goBack} />
       <div class="online__body">
         {resumable && (
           <div class="online__rows">
@@ -257,7 +257,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
             {error}
           </p>
         )}
-        <label class="field-label online__gap" for="online-name">
+        <label class="field-label" for="online-name">
           {t('core.online.nameLabel')}
         </label>
         <input
@@ -276,7 +276,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
       <div class="dock">
         {complete ? (
           <>
-            <Button kind="ghost" block disabled={busy} onClick={() => void create()}>
+            <Button block disabled={busy} onClick={() => void create()}>
               {t('core.online.create')}
             </Button>
             <Button kind="primary" size="lg" block disabled={busy} onClick={() => void join()}>
@@ -294,27 +294,73 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
 }
 
 /** Joining: the code and «Шукаємо кімнату…», or «Чекаємо, поки адмін пустить» for a closed room. */
-export function Searching<G>({ shell, onLeave, frame }: { shell: OnlineShell<G>; onLeave: () => void; frame: (children: ComponentChildren) => VNode }) {
+export function Searching<G>({ shell, onLeave }: { shell: OnlineShell<G>; onLeave: () => void }) {
   const asking = shell.net.asking.value;
   return (
-    <div class="stage">
-      <Band shell={shell} meta={t('core.online.join')} />
-      <div class="stage__body">
-        {frame(
-          <>
-            <p class="online-code-hero">{shell.net.code.value}</p>
-            <p class="note online__searching" role="status">
-              {asking ? t('core.online.asking') : t('core.online.searching')}
-            </p>
-          </>,
-        )}
+    <div class="play">
+      <Band shell={shell} meta="" />
+      <div class="online__body online__body--center">
+        <h1 class="big" role="status">
+          {asking ? t('core.online.asking') : t('core.online.searching')}
+        </h1>
+        <p class="online-code-hero online-code-hero--quiet">{shell.net.code.value}</p>
       </div>
       <div class="dock">
-        <Button kind="secondary" size="lg" block onClick={onLeave}>
+        <Button size="lg" block onClick={onLeave}>
           {t('core.common.cancel')}
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * The room's code, the biggest thing in a lobby: it is read aloud across the table. `invite` is the
+ * line that goes before the link in a message.
+ */
+export function CodeBlock<G>({ shell, game, invite }: { shell: OnlineShell<G>; game: string; invite: string }) {
+  const code = shell.net.code.value ?? '';
+  return (
+    <section class="online-codecard">
+      <p class="online-code-hero" aria-label={t('core.online.codeLabel')}>
+        {code}
+      </p>
+      <div class="chips">
+        <button type="button" class="chip" onClick={() => shareRoom(game, invite, code)}>
+          {t('core.online.share')}
+        </button>
+        <button type="button" class="chip" onClick={() => void copyText(code).then((ok) => ok && toast(t('core.online.copied')))}>
+          {t('core.online.copy')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Who is in the room. Presence is said only when something is wrong with it. */
+export function PeopleList<G>({ shell, admin, onMe, onPerson, note }: { shell: OnlineShell<G>; admin: boolean; onMe: () => void; onPerson: (m: Member) => void; note?: (m: Member) => string }) {
+  const members = shell.net.members.value;
+  return (
+    <section class="online__people">
+      <h2 class="block__title">{tn('core.units.player', members.length)}</h2>
+      <ul class={members.length > 6 ? 'people people--two' : 'people'}>
+        {members.map((m) => {
+          const marks = [m.me && t('core.online.youMark'), m.admin && t('core.online.adminMark'), m.acting && t('core.online.actingMark'), m.presence !== 'online' && t(`core.online.presence.${m.presence}`), note?.(m)]
+            .filter(Boolean)
+            .join(', ');
+          return (
+            <li key={m.pid} class={`people__row people__row--${m.presence}`}>
+              <button type="button" class="people__btn" disabled={!m.me && !admin} onClick={() => (m.me ? onMe() : onPerson(m))}>
+                <span class="people__name" dir="auto">
+                  {shell.nameOf(m.pid)}
+                </span>
+                {marks && <span class="people__marks">{marks}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

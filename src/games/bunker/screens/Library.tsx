@@ -1,14 +1,15 @@
 /**
- * «Модулі» of «Бункер» (docs/concepts/09-bunker.md §5.3, §5.4): the built-in modules, and the user's
- * imported modules with on/off, export and removal. The category editor comes in stage 6; until then
- * modules arrive by import only. Follows the phone's theme (a reference screen, not a game screen).
+ * «Набори» of «Бункер» (docs/concepts/09-bunker.md §5.3, §5.4): the built-in sets, and the user's
+ * own with on/off, export and removal. There is no editor yet: own sets come from a file.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Dialog, Screen, Toggle, TopBar, toast } from '../../../core/ui/components';
+import { BottomBar, Button, IconButton, Screen, Toggle, TopBar, toast } from '../../../core/ui/components';
 import { pickTextFile, saveFile } from '../../../core/platform/platform';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { droppedCount, exportModule, itemCount, type BunkerModule } from '../logic/content';
 import { builtins, importModuleText, loadBuiltins, prefs, removeModule, restoreModule, setAdult, setModuleEnabled, userModules } from '../state/store';
+import { AdultDialog } from './Setup';
 
 const ERRORS: Record<string, TextKey> = {
   tooBig: 'bunker.library.errTooBig',
@@ -29,15 +30,23 @@ function fileName(m: BunkerModule): string {
   return `${base || 'module'}.shpyhun-bunker.json`;
 }
 
-function ModuleCard({ m, children }: { m: BunkerModule; children?: preact.ComponentChildren }) {
+/** One set: what it is, whether it is in the game, and (an own one) its file and its bin. */
+function SetRow({ m, on, onChange, children }: { m: BunkerModule; on: boolean; onChange?: (on: boolean) => void; children?: ComponentChildren }) {
+  const name = m.name || t('bunker.logic.untitledModule');
   return (
-    <li class="bk-mod">
-      <p class="bk-mod__name">
-        {m.name || t('bunker.logic.untitledModule')}
-        {m.rating === '16' && <span class="bk-16">{t('bunker.library.rating16')}</span>}
-      </p>
-      {m.description && <p class="bk-mod__desc">{m.description}</p>}
-      <p class="bk-mod__count">{tn('bunker.library.items', itemCount(m))}</p>
+    <li class="bk-set">
+      <Toggle
+        checked={on}
+        disabled={!onChange}
+        onChange={onChange ?? (() => {})}
+        label={m.rating === '16' && m.id !== 'adult' ? t('bunker.library.rating16', { name }) : name}
+        hint={
+          <>
+            {m.description && <span class="bk-set__desc">{m.description}</span>}
+            {tn('bunker.library.items', itemCount(m))}. {!onChange && t('bunker.library.always')}
+          </>
+        }
+      />
       {children}
     </li>
   );
@@ -47,7 +56,7 @@ export function LibraryScreen() {
   useEffect(() => {
     void loadBuiltins();
   }, []);
-  const [ask16, setAsk16] = useState<string | null>(null);
+  const [ask, setAsk] = useState<null | { on: () => void }>(null);
   const b = builtins.value;
 
   const doImport = async () => {
@@ -73,74 +82,55 @@ export function LibraryScreen() {
   };
   const remove = (id: string) => {
     const snap = removeModule(id);
-    if (snap) toast(t('bunker.library.removed', { name: snap.module.name }), { label: t('bunker.library.undo'), run: () => restoreModule(snap) });
+    if (snap) toast(t('bunker.library.removed', { name: snap.module.name || t('bunker.logic.untitledModule') }), { label: t('bunker.library.undo'), run: () => restoreModule(snap) });
   };
 
   return (
-    <Screen name="bunker-library" game="bunker">
-      <TopBar title={t('bunker.library.title')}>
-        <Button kind="ghost" icon="upload" onClick={doImport}>
+    <Screen name="library" game="bunker">
+      <TopBar title={t('bunker.library.title')} />
+      <div class="bk-lib">
+        <section>
+          <h2 class="block__title">{t('bunker.library.builtin')}</h2>
+          <ul class="bk-sets">
+            {b && (
+              <>
+                <SetRow m={b[0]!} on />
+                <SetRow m={b[1]!} on={prefs.value.adult} onChange={(on) => (on ? setAsk({ on: () => setAdult(true) }) : setAdult(false))} />
+              </>
+            )}
+          </ul>
+        </section>
+        <section>
+          <h2 class="block__title">{t('bunker.library.user')}</h2>
+          {userModules.value.length === 0 ? (
+            <p class="note">{t('bunker.library.empty')}</p>
+          ) : (
+            <ul class="bk-sets">
+              {userModules.value.map(({ entry, module }) => (
+                <SetRow
+                  m={module}
+                  key={entry.id}
+                  on={entry.enabled}
+                  onChange={(on) => (on && module.rating === '16' ? setAsk({ on: () => setModuleEnabled(entry.id, true) }) : setModuleEnabled(entry.id, on))}
+                >
+                  <div class="bk-set__tools">
+                    <Button kind="ghost" onClick={() => doExport(module)}>
+                      {t('bunker.library.export')}
+                    </Button>
+                    <IconButton icon="trash" label={t('bunker.library.remove')} onClick={() => remove(entry.id)} />
+                  </div>
+                </SetRow>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <BottomBar>
+        <Button block onClick={doImport}>
           {t('bunker.library.import')}
         </Button>
-      </TopBar>
-      <div class="bk-lib">
-        <h2 class="bk-lib__h">{t('bunker.library.builtin')}</h2>
-        <ul class="bk-lib__list">
-          {b && (
-            <>
-              <ModuleCard m={b[0]!}>
-                <p class="bk-mod__on">{t('bunker.library.on')}</p>
-              </ModuleCard>
-              <ModuleCard m={b[1]!}>
-                <Toggle checked={prefs.value.adult} onChange={setAdult} label={t('bunker.library.on')} />
-              </ModuleCard>
-            </>
-          )}
-        </ul>
-        <h2 class="bk-lib__h">{t('bunker.library.user')}</h2>
-        {userModules.value.length === 0 ? (
-          <p class="bk-note">{t('bunker.library.empty')}</p>
-        ) : (
-          <ul class="bk-lib__list">
-            {userModules.value.map(({ entry, module }) => (
-              <ModuleCard m={module} key={entry.id}>
-                <Toggle
-                  checked={entry.enabled}
-                  onChange={(on) => (on && module.rating === '16' ? setAsk16(entry.id) : setModuleEnabled(entry.id, on))}
-                  label={t('bunker.library.on')}
-                />
-                <div class="bk-mod__tools">
-                  <Button kind="ghost" icon="download" onClick={() => doExport(module)}>
-                    {t('bunker.library.export')}
-                  </Button>
-                  <Button kind="ghost" icon="trash" onClick={() => remove(entry.id)}>
-                    {t('bunker.library.remove')}
-                  </Button>
-                </div>
-              </ModuleCard>
-            ))}
-          </ul>
-        )}
-        <p class="bk-note bk-lib__later">{t('bunker.library.editorLater')}</p>
-      </div>
-      <Dialog
-        open={ask16 !== null}
-        title={t('bunker.setup.adultConfirmTitle')}
-        onClose={() => setAsk16(null)}
-        actions={[
-          {
-            label: t('bunker.setup.adultConfirmYes'),
-            kind: 'primary',
-            onClick: () => {
-              if (ask16) setModuleEnabled(ask16, true);
-              setAsk16(null);
-            },
-          },
-          { label: t('bunker.setup.adultConfirmNo'), kind: 'secondary', onClick: () => setAsk16(null) },
-        ]}
-      >
-        <p>{t('bunker.setup.adultConfirmBody')}</p>
-      </Dialog>
+      </BottomBar>
+      <AdultDialog open={ask !== null} onYes={() => ask?.on()} onClose={() => setAsk(null)} />
     </Screen>
   );
 }

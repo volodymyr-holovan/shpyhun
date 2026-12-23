@@ -8,8 +8,9 @@
  */
 import { batch, computed, effect, signal } from '@preact/signals';
 import { schedule } from '../../../core/state/storage';
-import type { Reader } from '../../../core/state/data';
+import { isObj, own, type Reader } from '../../../core/state/data';
 import { presentNames, roster } from '../../../core/state/roster';
+import { playersFor, rememberPeople } from '../../../core/state/table';
 import { randomId } from '../../../core/logic/random';
 import { t, tn } from '../../../core/i18n';
 import {
@@ -22,7 +23,6 @@ import {
   parseSetup,
   parseUserModule,
   pushHistory,
-  recentKeys,
   storedModule,
   type BuiltinPrefs,
   type BunkerHistory,
@@ -31,9 +31,9 @@ import {
 } from '../logic/persist';
 import { buildPool, deal, DealError, shortfall, type BodyFormat, type Pool, type Shortfall } from '../logic/deal';
 import { createOffline, resume, type OfflineState } from '../logic/offline';
-import { importModule, sanitizeModule, totalsOf, type BunkerModule, type ImportResult } from '../logic/content';
-import { settle, type BunkerGame } from '../logic/engine';
-import { defaultPlan, MAX_PLAYERS, MIN_PLAYERS, suggestQuick, type PlanKind } from '../logic/rules';
+import { importModule, overLimit, sanitizeModule, totalsOf, type BunkerModule, type ImportResult } from '../logic/content';
+import type { BunkerGame } from '../logic/engine';
+import { defaultPlan, MAX_PLAYERS, MIN_PLAYERS, type PlanKind } from '../logic/rules';
 
 /* ─────────────────────────── Signals ─────────────────────────── */
 
@@ -46,11 +46,6 @@ export const userModules = signal<{ entry: ModuleIndexEntry; module: BunkerModul
 export const builtins = signal<BunkerModule[] | null>(null);
 /** The offline game in progress. */
 export const play = signal<OfflineState | null>(null);
-/**
- * A seat whose exclusion ended the game (settle went straight to the finale): its dossier is shown
- * once before the finale. Not persisted: after a reload the finale opens directly.
- */
-export const lastOut = signal<number | null>(null);
 
 /* ─────────────────────────── Boot ─────────────────────────── */
 
@@ -69,9 +64,8 @@ export function bootBunker(_raw: ReadonlyMap<string, string>, read: Reader): voi
     }
     userModules.value = mods;
     const saved = read(KEYS.game, parseOfflineState);
-    // §2.14: an open dossier or picker resumes hidden; an expired undo window commits.
-    play.value = saved ? resume(saved, Date.now()) : null;
-    lastOut.value = null;
+    // §2.14: an open dossier or picker resumes hidden.
+    play.value = saved ? resume(saved) : null;
   });
   if (persisting) return;
   persisting = true;
@@ -104,7 +98,6 @@ export function resetBunker(): void {
     history.value = { games: [] };
     userModules.value = [];
     play.value = null;
-    lastOut.value = null;
   });
 }
 
@@ -119,7 +112,9 @@ export function loadBuiltins(): Promise<void> {
     .then(([b, a]) => {
       const base = sanitizeModule(b.default, { id: 'base' })?.module;
       const adult = sanitizeModule(a.default, { id: 'adult' })?.module;
-      if (base && adult) builtins.value = [base, adult];
+      if (!base || !adult) return;
+      builtins.value = [base, adult];
+      void activePool.value; // sorted now, while the start screen is being read, and not under the tap on «Нова гра»
     })
     .catch(() => {
       loading = null;
@@ -133,6 +128,18 @@ export function patchSetup(patch: Partial<BunkerSetup>): void {
   const next = { ...setup.value, ...patch };
   if (!next.names) delete next.names;
   setup.value = next;
+}
+
+/** Somebody says how many play: the other games start from the same number. */
+export function setCount(count: number): void {
+  patchSetup({ count: Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.round(count))) });
+  rememberPeople(setup.value.count);
+}
+
+/** A new game takes the number of people already in the room. */
+export function seatTable(): void {
+  const n = playersFor(MIN_PLAYERS, MAX_PLAYERS);
+  if (n !== null && n !== setup.value.count) patchSetup({ count: n });
 }
 
 export function setAdult(adult: boolean): void {
@@ -153,8 +160,6 @@ export const planFor = (n: number): PlanKind => {
 
 export const planKind = computed<PlanKind>(() => planFor(playerCount.value));
 
-export const showQuickHint = computed(() => suggestQuick(playerCount.value, planKind.value));
-
 /** Active modules: the base, 16+ when on, and the enabled user modules. Null until the built-ins load. */
 export const activeModules = computed<BunkerModule[] | null>(() => {
   const b = builtins.value;
@@ -171,19 +176,19 @@ export const shortfalls = computed<Shortfall[]>(() => {
   return p && n >= MIN_PLAYERS ? shortfall(p, Math.min(MAX_PLAYERS, n)) : [];
 });
 
-/** «Базовий + 16+ + Мій модуль»: every active module is named, so 16+ is never hidden. */
-export function modulesLine(): string {
+/** The sets in play by name, the built-ins first: 16+ is always said and never cut off the end of a list. */
+export function setNames(): string[] {
   const names = [t('bunker.modules.base')];
   if (prefs.value.adult) names.push(t('bunker.modules.adult'));
   for (const m of userModules.value) if (m.entry.enabled) names.push(m.module.name || t('bunker.logic.untitledModule'));
-  return names.join(t('bunker.modules.plus'));
+  return names;
 }
 
 /* ─────────────────────────── Game ─────────────────────────── */
 
 const lowerFirst = (s: string) => (s ? s.charAt(0).toLocaleLowerCase('uk') + s.slice(1) : s);
 
-/** «Жінка · 34 роки · лівша». */
+/** «Жінка, 34 роки, лівша». */
 export const bodyFormat: BodyFormat = (sex, age, detail) =>
   t('bunker.logic.body', { sex: sex === 'm' ? t('bunker.logic.sexM') : t('bunker.logic.sexF'), age: tn('bunker.logic.age', age), detail: lowerFirst(detail) });
 
@@ -194,14 +199,13 @@ export function newGame(now = Date.now()): OfflineState {
   const pool = activePool.value;
   const n = playerCount.value;
   if (!pool) throw new SetupError(t('bunker.setup.loading'));
-  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new SetupError(t('bunker.setup.namesTooFew', { n, min: MIN_PLAYERS }));
+  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new SetupError(t('bunker.setup.tooFew', { min: MIN_PLAYERS }));
   try {
-    const res = deal({ n, kind: planKind.value, pool, body: bodyFormat, recent: recentKeys(history.value) });
+    const res = deal({ n, kind: planKind.value, pool, body: bodyFormat, recent: history.value.games });
     const s = createOffline(res.game, rosterNames.value.slice(0, n), now);
     batch(() => {
       history.value = pushHistory(history.value, res.keys);
       play.value = s;
-      lastOut.value = null;
     });
     return s;
   } catch (e) {
@@ -212,7 +216,6 @@ export function newGame(now = Date.now()): OfflineState {
 
 export function endGame(): void {
   play.value = null;
-  lastOut.value = null;
 }
 
 /** Apply a step to the offline state; nothing is written when the step changes nothing. */
@@ -220,10 +223,7 @@ export function act(fn: (s: OfflineState) => OfflineState): void {
   const s = play.value;
   if (!s) return;
   const next = fn(s);
-  if (next === s) return;
-  // Hand counts are a draft of one vote: a new or changed vote starts without them.
-  const stale = next.game.vote !== s.game.vote && next.hands === s.hands;
-  play.value = { ...next, saved: Date.now(), ...(stale ? { hands: undefined } : {}) };
+  if (next !== s) play.value = { ...next, saved: Date.now() };
 }
 
 /** Apply an engine transition to the shared game. */
@@ -234,22 +234,11 @@ export function actGame(fn: (g: BunkerGame) => BunkerGame): void {
   });
 }
 
-/** The undo window ran out: commit the exclusion (on every tick and on load). */
-export function tick(now = Date.now()): void {
-  const s = play.value;
-  if (!s) return;
-  const g = settle(s.game, now);
-  if (g === s.game) return;
-  // The exclusion that ended the game still gets its public moment before the finale.
-  if (g.phase === 'finale' && s.game.vote?.pending) lastOut.value = s.game.vote.pending.seat;
-  play.value = { ...s, game: g, saved: Date.now() };
-}
-
 /** Hide anything private before leaving the game screen (the reload table applies to leaving too). */
 export function hidePrivate(): void {
   const s = play.value;
   if (!s) return;
-  const next = resume(s, Date.now());
+  const next = resume(s);
   if (next !== s) play.value = next;
 }
 
@@ -293,3 +282,46 @@ export function restoreModule(snap: { entry: ModuleIndexEntry; module: BunkerMod
   schedule(KEYS.mod(snap.entry.id), () => storedModule(snap.module));
   userModules.value = list;
 }
+
+/* ─────────────────────────── The backup file (src/backup.ts) ─────────────────────────── */
+
+/** The setup and the own sets. Never a game in progress: it holds everybody's dossiers. */
+export function backupBunker(): unknown {
+  return {
+    setup: setup.value,
+    prefs: prefs.value,
+    modules: userModules.value.map((m) => ({ id: m.entry.id, enabled: m.entry.enabled, module: storedModule(m.module) })),
+  };
+}
+
+/** Replace the setup and the own sets with a backup's. Parsed exactly like stored data; what cannot be read is left out. */
+export function restoreBunker(raw: unknown): void {
+  if (!isObj(raw)) return;
+  const nextSetup = parseSetup(own(raw, 'setup'));
+  const nextPrefs = parseBuiltinPrefs(own(raw, 'prefs'));
+  const list = own(raw, 'modules');
+  const index = parseModuleIndex(list);
+  batch(() => {
+    if (nextSetup) setup.value = nextSetup;
+    if (nextPrefs) prefs.value = nextPrefs;
+    if (!index || !Array.isArray(list)) return;
+    const mods: { entry: ModuleIndexEntry; module: BunkerModule }[] = [];
+    let totals = totalsOf([]);
+    for (const entry of index) {
+      const item: unknown = list.find((x) => isObj(x) && own(x, 'id') === entry.id);
+      const module = parseUserModule(isObj(item) ? own(item, 'module') : null, entry.id);
+      if (!module) continue;
+      if (overLimit(totals, module)) break;
+      const one = totalsOf([module]);
+      totals = { modules: totals.modules + 1, items: totals.items + one.items, chars: totals.chars + one.chars };
+      mods.push({ entry, module });
+    }
+    const kept = new Set(mods.map((m) => m.entry.id));
+    for (const m of userModules.value) if (!kept.has(m.entry.id)) schedule(KEYS.mod(m.entry.id), () => undefined);
+    for (const m of mods) schedule(KEYS.mod(m.entry.id), () => storedModule(m.module));
+    userModules.value = mods;
+  });
+}
+
+/** A game that waits to be continued (marked on the menu). */
+export const hasUnfinished = (): boolean => !!play.value && play.value.game.phase !== 'finale';

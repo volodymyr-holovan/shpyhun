@@ -244,7 +244,7 @@ async function run() {
   check('tapping shows the card', openMid && cardMid === 1, `role-open=${openMid} card=${cardMid}`);
   // Deal v2: the card stays until «Передати»; the opening tap itself never passes.
   check('the card stays after the tap', (await count('.role-card:not(.role-card--cover)')) === 1);
-  check('the opening tap did not pass the phone on', /^\s*1\s*з\s/.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
+  check('the opening tap did not pass the phone on', /^\s*1\s*із\s/.test(await ev(() => document.querySelector('.deal__count')?.textContent ?? '')));
   await sleep(400);
   check('«Передати» arms after the release', await ev(() => !!document.querySelector('.pass.is-armed')));
 
@@ -266,7 +266,7 @@ async function run() {
   check('back again closes the question, game stays', !(await isVisible(dlg, 800)) && (await count('.reveal-pad')) > 0);
 
   // Deal everyone with real touches.
-  const total = Number(((await ev(() => document.querySelector('.deal__count')?.textContent ?? '')).split(' з ')[1] ?? '0').replace(/\D/g, ''));
+  const total = Number(((await ev(() => document.querySelector('.deal__count')?.textContent ?? '')).split('із')[1] ?? '0').replace(/\D/g, ''));
   let dealt = 0;
   for (let i = 0; i < total; i++) {
     await sleep(500);
@@ -281,11 +281,8 @@ async function run() {
   }
   check(`dealt all ${total} cards with touches`, dealt === total, `${dealt}/${total}`);
   await sleep(600);
-  await cdpShot('04-ready');
-  const startBtn = btn('Почати раунд');
-  check('ready screen', await isVisible(startBtn));
-  await tap(startBtn);
-  check('round screen', await isVisible(L('[class*="round"]')));
+  // The last «Сховати» leads straight into the round.
+  check('round screen', await isVisible(L('.round__starter')));
   await cdpShot('05-round');
 
   // Kill & relaunch: the game is offered back.
@@ -307,7 +304,7 @@ async function run() {
   await tap(L('.game-tile--spy'));
   check('the unfinished game is still offered', await isVisible(text('Продовжити')));
 
-  // Settings (on the game menu): theme toggle + backup through the system "save as".
+  // Settings (on the game menu): backup through the system "save as".
   await key('KEYCODE_BACK');
   await tap(L('.menu__settings'));
   check('settings open', await isVisible(text('Резервна копія')));
@@ -356,7 +353,7 @@ async function run() {
   await tap(L('.game-tile--spy'));
 
   // Library: export a module via the share sheet and the clipboard.
-  await tap(text('Модулі'));
+  await tap(text('Набори'));
   await sleep(500);
   await screenshot('10-library');
   check('library opens', await isVisible(L('.screen')));
@@ -378,6 +375,35 @@ async function run() {
   check('no page errors recorded', !errors, errors);
 }
 
+/** The phone's own bars wear the colour of the game, on its bright ground and on the dark one. */
+async function bars() {
+  // Raw screencap: width, height, format and colour space (4 bytes each), then RGBA.
+  const pixel = (x, y) => {
+    const raw = adbBin('exec-out', 'screencap');
+    const w = raw.readUInt32LE(0);
+    const h = raw.readUInt32LE(4);
+    const at = 16 + ((y < 0 ? h + y : y) * w + x) * 4;
+    return [...raw.subarray(at, at + 3)];
+  };
+  const wears = async (name) => {
+    await sleep(700);
+    const bg = await ev(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    const want = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+    const got = [pixel(12, 12), pixel(12, -12)];
+    check(`bars: ${name}`, got.every((p) => p.every((c, i) => Math.abs(c - want[i]) <= 3)), `${bg}, on screen ${got.map((p) => p.join(',')).join(' and ')}`);
+  };
+  for (const game of ['spy', 'mafia', 'bunker', 'tlumach']) {
+    await tap(L(`.game-tile--${game}`));
+    await wears(`${game}, its first screen`);
+    await tap(btn('Нова гра'));
+    await wears(`${game}, the setup`);
+    await key('KEYCODE_BACK');
+    await sleep(400);
+    await key('KEYCODE_BACK');
+    await sleep(600);
+  }
+}
+
 /** «Мафія» on the device: the menu, a quick deal with a real finger, secrecy, the narrator's audio. */
 /**
  * Online play on the device over the real public relays: `online [spy|mafia|bunker] [appRoot]`.
@@ -387,9 +413,9 @@ async function run() {
  * hidden, the room survives the app going to the background, no crash.
  */
 const ONLINE = {
-  spy: { joiners: 2, start: ['Роздати'] },
+  spy: { joiners: 2, start: ['Роздати ролі'] },
   mafia: { joiners: 5, start: ['Роздати ролі'] },
-  bunker: { joiners: 3, start: ['Далі', 'Роздати досьє'] },
+  bunker: { joiners: 3, start: ['Почати гру', 'Роздати досьє'] },
 };
 async function online(game = 'spy', appRoot = process.cwd()) {
   const cfg = ONLINE[game];
@@ -400,7 +426,7 @@ async function online(game = 'spy', appRoot = process.cwd()) {
   await connect();
   await isVisible(L(`.game-tile--${game}`), 8000);
   await tap(L(`.game-tile--${game}`));
-  await tap(btn('Грати онлайн'));
+  await tap(btn('Грати з різних телефонів'));
   await tap(btn('Створити кімнату'));
   check(`${game}: room created on the public relays`, await isVisible(L('.online-code-hero'), 30000));
   const code = (await ev(() => document.querySelector('.online-code-hero')?.textContent ?? '')).trim();
@@ -414,7 +440,8 @@ async function online(game = 'spy', appRoot = process.cwd()) {
     check(`${game}: every phone joined`, rows >= total, `${rows}/${total}`);
     await screenshot(`online-${game}-lobby`);
     for (const label of cfg.start) {
-      await isVisible(btn(label), 10000);
+      await isVisible(btn(label), 40000); // over public relays the last phone may take a while
+      await sleep(1000); // a button that has just come up sleeps for a moment
       await tap(btn(label));
       await sleep(800);
     }
@@ -436,8 +463,15 @@ async function online(game = 'spy', appRoot = process.cwd()) {
     await sleep(3000);
     await connect();
     const txt = await ev(() => document.querySelector('main')?.innerText ?? '');
-    check(`${game}: back in the same game after the background`, /\S/.test(txt) && !/Грати онлайн|Кімнату не знайдено/.test(txt), txt.slice(0, 100).replace(/\s+/g, ' '));
-    check(`${game}: connected again`, await isVisible(L('.conn--ok'), 40000));
+    check(`${game}: back in the same game after the background`, /\S/.test(txt) && !/Грати з різних|Кімнату не знайдено/.test(txt), txt.slice(0, 100).replace(/\s+/g, ' '));
+    // Bunker shows its host the badge only when something is wrong; the other games always show one.
+    const connected = async () => {
+      if (await count('.conn--ok')) return true;
+      return game === 'bunker' && !(await count('.conn'));
+    };
+    const until = Date.now() + 40_000;
+    while (Date.now() < until && !(await connected())) await sleep(1000);
+    check(`${game}: connected again`, await connected());
     await cdpShot(`online-${game}-after-background`);
     console.log(`(before the background: ${before.slice(0, 80).replace(/\s+/g, ' ')})`);
   } finally {
@@ -446,7 +480,7 @@ async function online(game = 'spy', appRoot = process.cwd()) {
 }
 
 /**
- * «Тлумач» with real touches: a turn is started, answered and interrupted. Screenshots are blocked
+ * «Alias» with real touches: a turn is started, answered and interrupted. Screenshots are blocked
  * while a word can be on screen, leaving the app covers the word, and the time spent in the
  * background is not taken from the turn.
  */
@@ -460,8 +494,8 @@ async function tlumach() {
   await tap(L('.game-tile--tlumach'));
   check('tlumach: no FLAG_SECURE on its home', secureFlag() === false);
   await tap(btn('Нова гра'));
-  await isVisible(btn('Далі'), 8000);
-  await tap(btn('Далі'));
+  await isVisible(btn('Поїхали'), 8000);
+  await tap(btn('Поїхали'));
   check('tlumach: the hand-over names a team', await isVisible(text('Хід команди'), 5000));
   await sleep(500);
   check('tlumach: FLAG_SECURE before the first word', secureFlag() === true);
@@ -502,6 +536,25 @@ async function tlumach() {
   await screenshot('tlumach-end');
 }
 
+const OPEN = '.role-card:not(.role-card--cover)';
+/** A fresh screen ignores taps for its first 900 ms (HANDOVER_GUARD_MS). */
+const awake = () => sleep(950);
+
+async function startMafia() {
+  await awake();
+  await tap(btn('Нова гра'));
+  await isVisible(btn('Роздати ролі'), 5000);
+  await awake();
+  await tap(btn('Роздати ролі'));
+}
+
+/** In the menu that back opens: «Завершити гру», and yes. */
+async function endMafia() {
+  await tap(L('[role="dialog"] button', 'Завершити гру'));
+  await sleep(400);
+  await tap(L('[role="alertdialog"] button', 'Завершити гру'));
+}
+
 async function mafia() {
   adb('shell', 'am', 'force-stop', PKG);
   launcher();
@@ -509,19 +562,19 @@ async function mafia() {
   await connect();
   check('the game menu lists Mafia', await isVisible(L('.game-tile--mafia')));
   await tap(L('.game-tile--mafia'));
-  check('Mafia home opens', await isVisible(text('Як минулого разу')));
+  check('Mafia home opens', await isVisible(btn('Нова гра')));
   await screenshot('20-mafia-home');
-  await tap(text('Як минулого разу'));
-  check('the Mafia deal opens', await isVisible(L('.mg-deal .reveal-pad')));
+  await startMafia();
+  check('the Mafia deal opens', await isVisible(L('.reveal-pad')));
   await sleep(600);
   check('FLAG_SECURE on during the Mafia game', secureFlag() === true, String(secureFlag()));
-  await tap(L('.mg-deal .reveal-pad'));
-  const card = await count('.mcard:not(.mcard--cover)');
+  await tap(L('.reveal-pad'));
+  const card = await count(OPEN);
   await cdpShot('21-mafia-card');
   await sleep(500);
   check('tapping shows the Mafia role card', card === 1, `card=${card}`);
   const art = await ev(() => {
-    const img = document.querySelector('.mcard:not(.mcard--cover) .mcard__art');
+    const img = document.querySelector('.role-card:not(.role-card--cover) .mg-card__art');
     return img ? img.complete && img.naturalWidth > 0 : false;
   });
   check('the role art is loaded', art === true, String(art));
@@ -529,8 +582,8 @@ async function mafia() {
   const audio = await ev(() => new Audio().canPlayType('audio/mp4; codecs="mp4a.40.2"')).catch((e) => 'error: ' + e.message);
   check('the WebView can play the narrator (AAC in MP4)', audio === 'probably' || audio === 'maybe', String(audio));
   await key('KEYCODE_BACK');
-  check('back during the Mafia deal asks first', await isVisible(text('Вийти з гри?')));
-  await tap(btn('Завершити гру'));
+  check('back during the Mafia deal opens the menu', await isVisible(text('Вийти, гра почекає')));
+  await endMafia();
   check('ending the game returns to Mafia home', await isVisible(text('Нова гра')));
 }
 
@@ -569,10 +622,11 @@ async function tour(tag) {
 async function keyboard() {
   await launch(false);
   await tap(text('Нова гра'));
-  const on = await ev(() => document.querySelector('.roster__add input, .roster input') !== null);
-  if (!on) await tap(text('Грати з іменами'));
+  await tap(L('button', 'без імен'));
   await sleep(500);
-  await tap(L('.roster__add input, .roster input'));
+  if ((await count('.roster__add input')) === 0) await tap(text('Грати з іменами'));
+  await sleep(500);
+  await tap(L('.roster__add input'));
   await sleep(1500);
   const ime = /mInputShown=true|isInputViewShown=true/.test(adb('shell', 'dumpsys', 'input_method'));
   const r = await ev(() => {
@@ -586,7 +640,7 @@ async function keyboard() {
   adb('shell', 'input', 'text', 'Olena');
   adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER');
   await sleep(600);
-  check('typed name is added', await isVisible(L('.roster input, .roster li, .person', 'Olena')));
+  check('typed name is added', await isVisible(L('.person', 'Olena')));
   await key('KEYCODE_BACK');
 }
 
@@ -603,12 +657,12 @@ async function mafiaStress() {
   await connect();
   for (let round = 0; round < 3; round++) {
     await tap(L('.game-tile--mafia'));
-    await tap(text('Як минулого разу'));
+    await startMafia();
     for (let i = 0; i < 12; i++) {
       await sleep(600);
-      await tap(L('.mg-deal .reveal-pad'));
+      await tap(L('.reveal-pad'));
       await sleep(900);
-      const ok = await count('.mcard:not(.mcard--cover)');
+      const ok = await count(OPEN);
       if (ok !== 1) {
         check(`round ${round + 1}: card ${i + 1} opens`, false, `card=${ok}`);
         break;
@@ -616,10 +670,10 @@ async function mafiaStress() {
       await tap(L('.pass.is-armed'));
     }
     const mem = adb('shell', 'dumpsys', 'meminfo', PKG).match(/TOTAL PSS:\s+([\d,]+)/)?.[1] ?? '?';
-    check(`round ${round + 1}: all 12 cards dealt`, await isVisible(text('Передайте телефон ведучому')), `pss=${mem}K`);
+    check(`round ${round + 1}: all 12 cards dealt`, await isVisible(text('Віддайте телефон ведучому')), `pss=${mem}K`);
     console.log(`  round ${round + 1} app PSS ${mem} K`);
     await key('KEYCODE_BACK');
-    await tap(btn('Завершити гру'));
+    await endMafia();
     await key('KEYCODE_BACK');
   }
   const crash = adb('logcat', '-d', '-b', 'crash');
@@ -632,7 +686,12 @@ try {
   if (process.argv[2] === 'mafia-stress') await mafiaStress();
   else if (process.argv[2] === 'keyboard') await keyboard();
   else if (process.argv[2] === 'tlumach') await tlumach();
-  else if (process.argv[2] === 'online') await online(process.argv[3] ?? 'spy', process.argv[4]);
+  else if (process.argv[2] === 'bars') {
+    await launch(true);
+    await key('KEYCODE_BACK');
+    await sleep(500);
+    await bars();
+  } else if (process.argv[2] === 'online') await online(process.argv[3] ?? 'spy', process.argv[4]);
   else if (process.argv[2] === 'tour') await tour(process.argv[3] ?? 'tour');
   else await run();
 } catch (e) {

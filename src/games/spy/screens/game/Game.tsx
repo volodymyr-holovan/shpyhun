@@ -1,30 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { game, setGame, startGame, endGame, GameError, library, showDealNews, markDealNewsSeen } from '../../state/store';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { game, setGame, startGame, endGame, GameError, library, setup, writeName } from '../../state/store';
 import {
-  cardFor,
-  dealNext,
-  recordOpen,
-  startRound,
-  timeLeft,
-  pauseTimer,
-  resumeTimer,
   addMinute,
-  reveal,
-  recordCheck,
+  backToTalk,
+  callVote,
+  cardFor,
+  clockWaits,
+  comeBack,
+  countAbsence,
+  dealNext,
   extraOpens,
-  rechecks,
+  goAway,
   isTimerRunning,
+  openAnswer,
+  pauseTimer,
+  rechecks,
+  recordCheck,
+  recordOpen,
+  renameSeat,
+  resumeTimer,
+  timeLeft,
   type Game as GameState,
 } from '../../logic/engine';
 import { buildPool, sortUk, searchKey } from '../../logic/pool';
+import { cleanLine } from '../../../../core/logic/text';
+import { NAME_MAX } from '../../../../core/state/roster';
 import { Button, Dialog, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
-import { Folder, RoleCard, RoleCardCover, RevealPad, useReveal, useSlab } from './RoleCard';
-import { Icon } from '../../../../core/ui/icons';
+import { keyboardUser } from '../../../../core/ui/taps';
+import { PeopleSheet } from '../../../../core/ui/people';
+import { noteRoom, RoleCard, RoleCardCover, RevealPad, useReveal, useSlab } from './RoleCard';
+import { CountingWire } from '../../drawings';
+import { usePeople } from '../Setup';
 import { resetTo, route } from '../../../../core/ui/nav';
-import { HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS, PassButton, keyboardUser } from '../../../../core/ui/deal';
+import { GuardedButton, HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS, PassButton } from '../../../../core/ui/deal';
 import { signal } from '@preact/signals';
-import { chime, haptic, primeAudio, useWakeLock } from '../../../../core/ui/device';
-import { locale, t, tn, type TextKey } from '../../../../core/i18n';
+import { haptic, primeAudio, useClockSounds, useWakeLock } from '../../../../core/ui/device';
+import { formatClock, useNow } from '../../../../core/ui/clock';
+import { locale, t } from '../../../../core/i18n';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -47,25 +60,50 @@ export function gameBackGuard(): boolean {
   return false;
 }
 
+const update = (fn: (x: GameState, now: number) => GameState) => {
+  const cur = game.value;
+  if (cur) setGame(fn(cur, Date.now()));
+};
+
+/** The app leaves the screen and comes back: the clock must not run out for an empty table. */
+function useAway(): void {
+  useEffect(() => {
+    const vis = () => update(document.visibilityState === 'visible' ? comeBack : goAway);
+    const hide = () => update(goAway);
+    vis();
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('pagehide', hide);
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('pagehide', hide);
+    };
+  }, []);
+}
+
 export function GameScreen() {
   const g = game.value;
   const leave = leaveAsk.value;
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const people = usePeople();
   const setLeave = (v: Leave) => {
     leaveAsk.value = v;
   };
   useWakeLock(!!g && g.phase !== 'reveal');
+  useAway();
   useEffect(() => () => {
     leaveAsk.value = null;
   }, []);
 
   if (!g) {
     return (
-      <Screen name="game" dark>
-        <div class="stage stage--center">
-          <p class="stage__lead">{t('spy.game.ended')}</p>
-          <Button kind="primary" size="lg" block onClick={() => resetTo({ name: 'spy/home' })}>
-            {t('spy.game.toHome')}
-          </Button>
+      <Screen name="game" game="spy" stage>
+        <div class="play">
+          <h1 class="big">{t('spy.game.ended')}</h1>
+          <div class="dock">
+            <Button kind="primary" size="lg" block onClick={() => resetTo({ name: 'spy/home' })}>
+              {t('spy.game.toHome')}
+            </Button>
+          </div>
         </div>
       </Screen>
     );
@@ -73,6 +111,7 @@ export function GameScreen() {
 
   const redeal = () => {
     setLeave(null);
+    setPeopleOpen(false);
     try {
       startGame();
       toast(t('spy.game.leave.redealt'));
@@ -80,18 +119,12 @@ export function GameScreen() {
       toast(e instanceof GameError ? e.message : t('spy.game.leave.redealFailed'));
     }
   };
-  const quit = () => {
-    setLeave(null);
-    endGame();
-    resetTo({ name: 'spy/home' });
-  };
 
   return (
-    <Screen name="game" dark>
+    <Screen name="game" game="spy" stage bright={g.phase === 'reveal'}>
       {g.phase === 'deal' && <Deal g={g} key={`${g.id}-${g.dealIdx}`} onMenu={() => setLeave('deal')} />}
-      {g.phase === 'ready' && <Ready g={g} />}
-      {g.phase === 'round' && <Round g={g} onMenu={() => setLeave('round')} />}
-      {g.phase === 'reveal' && <Reveal g={g} />}
+      {(g.phase === 'round' || g.phase === 'ready') && <Round g={g} onMenu={() => setLeave('round')} />}
+      {(g.phase === 'vote' || g.phase === 'reveal') && <Vote g={g} onMenu={() => setLeave('round')} />}
       <Dialog
         open={leave !== null}
         title={leave === 'deal' ? t('spy.game.leave.dealTitle') : t('spy.game.leave.roundTitle')}
@@ -99,15 +132,29 @@ export function GameScreen() {
         actions={[
           { label: t('spy.game.leave.continue'), kind: 'primary', onClick: () => setLeave(null) },
           { label: t('spy.game.leave.redeal'), kind: 'secondary', onClick: redeal },
-          { label: t('spy.game.leave.quit'), kind: 'ghost', onClick: quit },
+          {
+            label: t('spy.game.leave.people'),
+            kind: 'secondary',
+            onClick: () => {
+              setLeave(null);
+              setPeopleOpen(true);
+            },
+          },
+          {
+            label: t('spy.game.leave.quit'),
+            kind: 'secondary',
+            onClick: () => {
+              setLeave(null);
+              endGame();
+              resetTo({ name: 'spy/home' });
+            },
+          },
         ]}
       >
-        <p>
-          {leave === 'deal'
-            ? t('spy.game.leave.dealText')
-            : t('spy.game.leave.roundText')}
-        </p>
+        <p>{leave === 'deal' ? t('spy.game.leave.dealText') : t('spy.game.leave.roundText')}</p>
       </Dialog>
+      {/* From the ⋯ menu a new deal follows; after the reveal the change waits for «Ще раунд». */}
+      <PeopleSheet {...people} open={peopleOpen} onClose={() => setPeopleOpen(false)} action={{ label: t('spy.game.leave.redeal'), onClick: redeal }} />
     </Screen>
   );
 }
@@ -120,14 +167,13 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const name = g.players[i]!;
   const nextName = g.players[i + 1];
   const last = i === n - 1;
-  // The folders still to deal peek out behind this one (the same for spy and civilian).
-  const stack = Math.min(3, n - 1 - i);
   const stageRef = useRef<HTMLDivElement>(null);
   const texts = useRoundList(g);
   const { spec, measure } = useSlab(texts, stageRef, g.id);
+  const room = useNoteRoom(g);
   // Deal is keyed by player: this is the moment the phone reached this player.
-  const [arrivedAt] = useState(() => performance.now());
-  const guardUntil = arrivedAt + HANDOVER_GUARD_MS;
+  const [guardUntil, setGuardUntil] = useState(() => performance.now() + HANDOVER_GUARD_MS);
+  const [naming, setNaming] = useState(false);
   const lang = locale.value; // the card's wording follows the UI language
   const card = useMemo(() => cardFor(g, i), [g.id, i, lang]);
   const r = useReveal({
@@ -136,7 +182,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
       const cur = game.value;
       if (cur) setGame(recordOpen(cur, i));
     },
-    disabledUntil: guardUntil,
+    disabledUntil: naming ? Infinity : guardUntil,
   });
   // Seen: opened at least once (also across a reload). Hidden again = state A′.
   const seen = (g.opens[i] ?? 0) > 0;
@@ -153,15 +199,18 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
     r.hide();
     onMenu();
   };
-  const news = i === 0 && showDealNews.value;
 
   const pass = () => {
     const cur = game.value;
     if (!cur) return;
     r.hide(); // synchronous: the class goes before the next frame
     haptic(8);
-    if (news) markDealNewsSeen();
     setGame(dealNext(cur));
+  };
+  const closeNaming = () => {
+    setNaming(false);
+    // The tap that closed the sheet must not open the card under it.
+    setGuardUntil(performance.now() + HANDOVER_GUARD_MS);
   };
 
   let armAt: number | null = null;
@@ -180,7 +229,7 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
 
   const state = r.shown ? 'open' : seen ? 'seen' : 'cover';
   return (
-    <div class={`deal deal--${state}`}>
+    <div class={`play deal deal--${state}`}>
       <div class="band deal__top">
         <span class="band__meta deal__count" aria-label={t('spy.game.deal.countLabel', { index: i + 1, total: n })}>
           {t('spy.game.deal.count', { index: i + 1, total: n })}
@@ -188,19 +237,25 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
         <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={menu} />
       </div>
 
+      {/* Lands when the player has passed the phone on: while a card is open nothing else moves. */}
+      <CountingWire n={n} landed={g.players.map((_, k) => k < i)} />
+
       <div class="deal__stage" ref={stageRef}>
         {r.shown ? (
           <div class="deal__card" ref={cardRef} tabIndex={-1}>
-            <RoleCard card={card} who={name} spec={spec} measure={measure} stack={stack} />
+            <RoleCard card={card} who={name} spec={spec} measure={measure} room={room} />
           </div>
         ) : (
-          <RoleCardCover stack={stack}>
-            <p class="cover__lead">{seen ? t('spy.game.deal.leadHidden') : i === 0 ? t('spy.game.deal.leadFirst') : t('spy.game.deal.leadNext')}</p>
+          <RoleCardCover room={room}>
             <div class="cover__name">
-              <FitText text={name} max={104} min={36} />
+              <FitText text={name} max={88} min={34} />
             </div>
             <p class="cover__hint">{seen ? t('spy.game.deal.hintHidden') : t('spy.game.deal.hintOthers')}</p>
-            {news && !seen && <p class="deal__news">{t('spy.game.deal.news')}</p>}
+            {!seen && !setup.value.useNames && (
+              <button type="button" class="link cover__write" onClick={() => setNaming(true)}>
+                {t('spy.game.deal.writeName')}
+              </button>
+            )}
           </RoleCardCover>
         )}
       </div>
@@ -218,219 +273,177 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
           <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} />
         )}
       </div>
+
+      <NameSheet
+        open={naming}
+        onClose={closeNaming}
+        onSave={(text) => {
+          const cur = game.value;
+          const clean = cleanLine(text, NAME_MAX);
+          if (cur && clean) {
+            const next = renameSeat(cur, i, clean);
+            setGame(next);
+            writeName(i, next.players[i]!);
+          }
+          closeNaming();
+        }}
+      />
     </div>
   );
 }
 
-/* ─────────────────────────── Ready ─────────────────────────── */
-
-function Ready({ g }: { g: GameState }) {
-  // A double tap on the last «Сховати» must not start the round (and timer) by itself.
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setArmed(true), 450);
-    return () => clearTimeout(t);
-  }, []);
-  const begin = () => {
-    if (!armed) return;
-    primeAudio(); // iOS: audio must be unlocked by a tap before the timer can chime
-    const cur = game.value;
-    if (cur) setGame(startRound(cur, Date.now()));
-  };
+function NameSheet({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (name: string) => void }) {
+  const [text, setText] = useState('');
   return (
-    <div class="stage ready">
-      <div class="stage__body">
-        <h2 class="stage__title">{t('spy.game.ready.title')}</h2>
-        <p class="stage__lead">{g.mode === 'words' ? t('spy.game.ready.leadWords') : t('spy.game.ready.leadQuestions')}</p>
-      </div>
-      <div class="dock">
-        <Button kind="primary" size="lg" block onClick={begin}>
-          {g.timerTotal > 0 ? t('spy.game.ready.startWithTimer') : t('spy.game.ready.start')}
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t('spy.game.deal.nameTitle')}
+      footer={
+        <Button kind="primary" block disabled={!text.trim()} onClick={() => onSave(text)}>
+          {t('spy.game.deal.nameSave')}
         </Button>
-      </div>
-    </div>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) onSave(text);
+        }}
+      >
+        <input
+          class="field"
+          value={text}
+          maxLength={NAME_MAX}
+          aria-label={t('spy.game.deal.nameTitle')}
+          autocomplete="off"
+          autocapitalize="words"
+          enterKeyHint="done"
+          name="shp-seat-name"
+          data-autofocus=""
+          onInput={(e) => setText((e.currentTarget as HTMLInputElement).value)}
+        />
+      </form>
+    </Sheet>
   );
 }
 
 /* ─────────────────────────── Round ─────────────────────────── */
 
-function useNow(active: boolean, ms = 250): number {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => setNow(Date.now()), ms);
-    const vis = () => setNow(Date.now());
-    document.addEventListener('visibilitychange', vis);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener('visibilitychange', vis);
-    };
-  }, [active, ms]);
-  return now;
-}
-
-function formatClock(ms: number): string {
-  const total = Math.ceil(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-/** Spy count in words up to four, so «Один шпигун» and «Два шпигуни» read alike. */
-const SPY_WORDS: Record<number, TextKey> = {
-  1: 'spy.game.round.spies1',
-  2: 'spy.game.round.spies2',
-  3: 'spy.game.round.spies3',
-  4: 'spy.game.round.spies4',
-};
-
 /** "Аня ×2, Богдан ×3" for the round's audit lines. */
 function auditList(items: readonly { name: string; count: number }[]): string {
-  return items.map((o) => t('spy.game.round.auditItem', { name: o.name, count: o.count })).join(t('spy.game.round.auditSeparator'));
+  return items.map((o) => t(o.count > 1 ? 'spy.game.round.auditItem' : 'spy.game.round.auditOnce', { name: o.name, count: o.count })).join(t('spy.game.round.auditSeparator'));
 }
 
 function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const hasTimer = g.timerTotal > 0;
   const running = isTimerRunning(g);
-  const now = useNow(hasTimer && running);
+  const now = useNow(hasTimer && (running || !!g.awayEndsAt)); // away: «лишиться 0:41» goes on counting
   const left = timeLeft(g, now);
   const over = hasTimer && left <= 0;
+  const waits = clockWaits(g);
+  const away = !running && !!g.awayEndsAt && !over;
+  useClockSounds(left, running);
+  const list = useRoundList(g);
+  const audits = extraOpens(g).length + rechecks(g).length;
+  const listed = useRoom(list.length <= TABLE_LIST_MAX ? (hasTimer ? 980 : 780) : Infinity, `${g.id}-${audits}-${away}`);
   const [listOpen, setListOpen] = useState(false);
-  const [finishAsk, setFinishAsk] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
-  const alarmed = useRef(false);
-
-  useEffect(() => {
-    if (over && !alarmed.current) {
-      alarmed.current = true;
-      chime();
-      haptic([200, 100, 200, 100, 400]);
-    }
-    if (!over) alarmed.current = false;
-  }, [over]);
+  const [since] = useState(() => performance.now());
 
   const starter = g.players[g.starter]!;
   const opens = extraOpens(g);
   const checks = rechecks(g);
-  const update = (fn: (x: GameState, t: number) => GameState) => {
-    const cur = game.value;
-    if (cur) setGame(fn(cur, Date.now()));
-  };
-  const frac = hasTimer ? Math.max(0, Math.min(1, left / Math.max(g.timerTotal, 1))) : 0;
   const words = g.mode === 'words';
+  const start = () => {
+    primeAudio(); // iOS: audio must be unlocked by a tap before the clock can sound
+    update(resumeTimer);
+  };
 
   return (
-    <div class={['round', over && 'is-over', !hasTimer && 'round--notimer'].filter(Boolean).join(' ')}>
+    <div class={['play round', over && 'is-over', away && 'is-away', !hasTimer && 'round--notimer', listed && 'round--listed'].filter(Boolean).join(' ')}>
       <div class="band">
-        <span class="band__meta">
-          {words ? t('spy.game.round.modeWords') : t('spy.game.round.modeQuestions')}
-          {t('spy.home.summarySeparator')}
-          {SPY_WORDS[g.spies.length] ? t(SPY_WORDS[g.spies.length]!) : tn('core.units.spy', g.spies.length)}
-        </span>
+        <span class="band__meta" />
         <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={onMenu} />
       </div>
 
       <div class="round__body">
-        {hasTimer ? (
-          <section class={['timer', !running && !over && 'is-paused'].filter(Boolean).join(' ')} role="timer" aria-live="off">
-            <p class="field-label">{over ? t('spy.game.round.timeUpLabel') : running ? t('spy.game.round.timerLabel') : t('spy.game.round.paused')}</p>
+        {hasTimer && (
+          <section class={['timer', !running && !over && 'is-paused', Math.max(left, g.timerTotal) >= 600_000 && 'timer--long'].filter(Boolean).join(' ')} role="timer" aria-live="off" aria-label={t('spy.game.round.clockLabel')}>
             <p class="timer__digits">{formatClock(left)}</p>
-            <div class="timer__bar" aria-hidden="true">
-              <i style={{ transform: `scaleX(${frac})` }} />
-            </div>
-            <div class="timer__controls">
-              {!over &&
-                (running ? (
-                  <button type="button" class="chip" onClick={() => update(pauseTimer)}>
-                    <Icon name="pause" />
-                    {t('spy.game.round.pause')}
+            {away ? (
+              <p class="note">{t('spy.game.round.awayNote')}</p>
+            ) : (
+              !waits &&
+              !over && (
+                <div class="timer__controls">
+                  <button type="button" class="chip" onClick={() => update(running ? pauseTimer : resumeTimer)}>
+                    {running ? t('spy.game.round.pause') : t('spy.game.round.resume')}
                   </button>
-                ) : (
-                  <button type="button" class="chip" onClick={() => update(resumeTimer)}>
-                    <Icon name="play" />
-                    {t('spy.game.round.resume')}
+                  <button type="button" class="chip" aria-label={t('spy.game.round.addMinuteAria')} onClick={() => update(addMinute)}>
+                    {t('spy.game.round.addMinute')}
                   </button>
-                ))}
-              <button type="button" class="chip" aria-label={t('spy.game.round.addMinuteAria')} onClick={() => update(addMinute)}>
-                <Icon name="plus" />
-                {t('spy.game.round.addMinute')}
-              </button>
-            </div>
-          </section>
-        ) : (
-          <section class="timer timer--none">
-            <p class="field-label">{t('spy.game.round.noTimerLabel')}</p>
-            <p class="note">{t('spy.game.round.noTimer')}</p>
+                </div>
+              )
+            )}
           </section>
         )}
 
-        {over ? (
-          <section class="round__lead">
-            <p class="round__name">{t('spy.game.round.timeUpTitle')}</p>
-            <p class="note">{t('spy.game.round.timeUpNote')}</p>
-          </section>
-        ) : (
-          <section class="round__lead">
-            <p class="field-label">{words ? t('spy.game.round.starterWords') : t('spy.game.round.starterQuestions')}</p>
-            <p class="round__name" dir="auto">
-              {starter}
-            </p>
-            <p class="note">{words ? t('spy.game.round.ruleWords') : t('spy.game.round.ruleQuestions')}</p>
-          </section>
-        )}
+        <section class="round__lead">
+          {over ? (
+            <h1 class="big">{t('spy.game.round.timeUpTitle')}</h1>
+          ) : (
+            <>
+              <h1 class="round__starter">
+                {words ? t('spy.game.round.starterWords') : t('spy.game.round.starterQuestions')}{' '}
+                <span class="round__name">
+                  <FitText text={starter} max={!listed ? 92 : window.innerHeight >= 1000 ? 84 : 48} min={34} key={listed ? 'small' : 'large'} />
+                </span>
+              </h1>
+              <p class="lead">{words ? t('spy.game.round.ruleWords') : t('spy.game.round.ruleQuestions')}</p>
+            </>
+          )}
+        </section>
+
+        {listed && <LocationList items={list} />}
 
         {(opens.length > 0 || checks.length > 0) && (
           <div class="round__audit">
-            {opens.length > 0 && (
-              <p>
-                <Icon name="eye" size={20} />
-                <span>{t('spy.game.round.auditOpens', { list: auditList(opens) })}</span>
-              </p>
-            )}
-            {checks.length > 0 && (
-              <p>
-                <Icon name="eye" size={20} />
-                <span>{t('spy.game.round.auditChecks', { list: auditList(checks) })}</span>
-              </p>
-            )}
+            {opens.length > 0 && <p>{t('spy.game.round.auditOpens', { list: auditList(opens) })}</p>}
+            {checks.length > 0 && <p>{t('spy.game.round.auditChecks', { list: auditList(checks) })}</p>}
           </div>
         )}
       </div>
 
+      <CountingWire n={g.players.length} landed={g.players.map(() => true)} />
+
       <div class="dock">
-        <div class="dock__pair">
-          <Button kind="ghost" icon="list" onClick={() => setListOpen(true)}>
-            {t('spy.game.round.locations')}
-          </Button>
-          {g.allowRecheck && (
-            <Button kind="ghost" icon="eye" onClick={() => setCheckOpen(true)}>
-              {t('spy.game.round.myRole')}
-            </Button>
-          )}
+        <div class="pair">
+          {!listed && <Button onClick={() => setListOpen(true)}>{t('spy.game.round.locations')}</Button>}
+          {g.allowRecheck && <Button onClick={() => setCheckOpen(true)}>{t('spy.game.round.myRole')}</Button>}
         </div>
-        {/* Quiet while the round runs; the signal only when time is up. */}
-        <Button kind={over ? 'primary' : 'secondary'} size="lg" block onClick={() => setFinishAsk(true)}>
-          {t('spy.game.round.finish')}
-        </Button>
+        {away ? (
+          <>
+            <Button block onClick={() => update(countAbsence)}>
+              {g.awayEndsAt! > now ? t('spy.game.round.awayCount', { time: formatClock(g.awayEndsAt! - now) }) : t('spy.game.round.awayOver')}
+            </Button>
+            <Button kind="primary" block onClick={start}>
+              {t('spy.game.round.awayResume', { time: formatClock(left) })}
+            </Button>
+          </>
+        ) : waits ? (
+          // Under the last «Сховати»: a double tap there must not start the clock.
+          <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--primary btn--block" onTap={start}>
+            {t('spy.game.round.startClock')}
+          </GuardedButton>
+        ) : (
+          <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--primary btn--block" onTap={() => update(callVote)}>
+            {t('spy.game.round.vote')}
+          </GuardedButton>
+        )}
       </div>
 
-      <Dialog
-        open={finishAsk}
-        title={t('spy.game.round.finishAsk')}
-        onClose={() => setFinishAsk(false)}
-        actions={[
-          {
-            label: t('spy.game.round.finishConfirm'),
-            kind: 'primary',
-            onClick: () => {
-              setFinishAsk(false);
-              update(reveal);
-            },
-          },
-          { label: t('spy.game.round.finishCancel'), kind: 'secondary', onClick: () => setFinishAsk(false) },
-        ]}
-      />
-      <LocationsSheet g={g} open={listOpen} onClose={() => setListOpen(false)} />
+      <LocationsSheet list={list} open={listOpen} onClose={() => setListOpen(false)} />
       {g.allowRecheck && <RecheckSheet g={g} open={checkOpen} onClose={() => setCheckOpen(false)} />}
     </div>
   );
@@ -450,21 +463,58 @@ function useRoundList(g: GameState): string[] {
   }, [g.id, g.list, library.value]);
 }
 
-function LocationsSheet({ g, open, onClose }: { g: GameState; open: boolean; onClose: () => void }) {
-  const list = useRoundList(g);
+/** The room every card keeps when the spies know one another (RoleCard.tsx). */
+function useNoteRoom(g: GameState): string | undefined {
+  return useMemo(() => {
+    if (!g.spiesKnowEachOther || g.spies.length < 2) return undefined;
+    const ids = new Set(g.moduleIds);
+    return noteRoom(g.players, g.spies.length, library.value.filter((m) => ids.has(m.id)).map((m) => m.name));
+  }, [g.id, g.players]);
+}
+
+/** More than this never fits under the starter's name. */
+const TABLE_LIST_MAX = 24;
+
+/**
+ * Is there room on the round's own screen for the list? Then nobody has to ask for it, and asking says
+ * nothing about the one who asks. Tried from `minHeight` up; taken back before the paint if it overflows.
+ */
+function useRoom(minHeight: number, key: string): boolean {
+  const tall = () => window.innerHeight >= minHeight;
+  const [room, setRoom] = useState(tall);
+  useEffect(() => {
+    const again = () => setRoom(tall());
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, [minHeight]);
+  useLayoutEffect(() => {
+    if (room && document.documentElement.scrollHeight > window.innerHeight + 1) setRoom(false);
+  }, [room, key]);
+  return room;
+}
+
+function LocationList({ items }: { items: readonly string[] }) {
+  return (
+    <ul class="loc-grid">
+      {items.map((l) => (
+        <li key={l} dir="auto">
+          {l}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What may have been dealt: the spy guesses from it, everybody else checks against it. */
+export function LocationsSheet({ list, open, onClose }: { list: readonly string[]; open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('');
   const key = searchKey(q);
   const shown = key ? list.filter((l) => searchKey(l).includes(key)) : list;
   return (
-    <Sheet open={open} onClose={onClose} title={t('spy.game.round.locationsTitle', { count: list.length })} wide>
-      {list.length > 12 && <SearchField value={q} onInput={setQ} placeholder={t('spy.game.round.searchLocation')} />}
-      <ul class="loc-grid">
-        {shown.map((l) => (
-          <li key={l} dir="auto">
-            {l}
-          </li>
-        ))}
-      </ul>
+    <Sheet open={open} onClose={onClose} title={t('spy.game.round.locationsTitle')} wide>
+      <p class="muted">{t('spy.game.round.locationsNote')}</p>
+      {list.length > 40 && <SearchField value={q} onInput={setQ} placeholder={t('spy.game.round.searchLocation')} />}
+      <LocationList items={shown} />
       {shown.length === 0 && <p class="muted">{t('spy.game.round.nothingFound')}</p>}
     </Sheet>
   );
@@ -477,7 +527,7 @@ function RecheckSheet({ g, open, onClose }: { g: GameState; open: boolean; onClo
     onClose();
   };
   return (
-    <Sheet open={open} onClose={close} title={who === null ? t('spy.game.round.recheckTitle') : g.players[who]!}>
+    <Sheet open={open} onClose={close} title={who === null ? t('spy.game.round.recheckTitle') : t('spy.game.round.myRole')}>
       {who === null ? (
         <>
           <p class="muted">{t('spy.game.round.recheckNote')}</p>
@@ -501,10 +551,12 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
   const stageRef = useRef<HTMLDivElement>(null);
   const texts = useRoundList(g);
   const { spec, measure } = useSlab(texts, stageRef, g.id);
+  const room = useNoteRoom(g);
   const [guardUntil] = useState(() => performance.now() + 300);
   const lang = locale.value; // the card's wording follows the UI language
   const card = useMemo(() => cardFor(g, idx), [g.id, idx, lang]);
   const r = useReveal({
+    persist: true, // «Сховати» takes the pad's place, and a pad that leaves the page would hide the card
     onShow: () => {
       if (counted.current) return;
       counted.current = true;
@@ -516,34 +568,53 @@ function RecheckView({ g, idx, onDone }: { g: GameState; idx: number; onDone: ()
     disabledUntil: guardUntil,
   });
   const who = g.players[idx]!;
+  const armAt = r.shownAt !== null && r.releasedAt !== null ? Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS) : null;
   return (
-    <div class="recheck" data-stage="dark">
+    <div class="recheck" data-stage="">
       <div class="recheck__stage deal__stage" ref={stageRef}>
         {r.shown ? (
-          <RoleCard card={card} who={who} spec={spec} measure={measure} />
+          <RoleCard card={card} who={who} spec={spec} measure={measure} room={room} />
         ) : (
-          <RoleCardCover>
-            <p class="cover__lead">{t('spy.game.round.recheckLead')}</p>
+          <RoleCardCover room={room}>
             <div class="cover__name">
-              <FitText text={who} max={96} min={32} />
+              <FitText text={who} max={80} min={30} />
             </div>
             <p class="cover__hint" dir="auto">
-              {t('spy.game.round.recheckHint', { name: who })}
+              {t('spy.game.round.recheckHint')}
             </p>
           </RoleCardCover>
         )}
       </div>
-      <RevealPad pad={r.padProps} shown={r.shown} pressing={r.pressing} word={r.shown ? t('spy.game.card.hide') : t('spy.game.card.open')} />
-      <Button kind="ghost" block onClick={onDone}>
-        {t('spy.game.done')}
-      </Button>
+      {r.shown ? (
+        <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={onDone}>
+          {t('spy.game.card.hide')}
+        </GuardedButton>
+      ) : (
+        <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} />
+      )}
     </div>
   );
 }
 
-/* ─────────────────────────── Reveal ─────────────────────────── */
+/* ─────────────────────────── The end ─────────────────────────── */
 
-function Reveal({ g }: { g: GameState }) {
+/**
+ * The two answers. Each lies closed and is turned over by its own guarded button, in any order: the
+ * table caught somebody, or the spy has just named the location, or an innocent was voted out. An
+ * answer is not on the page until it is open. With both open the light comes back.
+ */
+function Vote({ g, onMenu }: { g: GameState; onMenu: () => void }) {
+  const [since] = useState(() => performance.now());
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const people = usePeople();
+  const done = g.phase === 'reveal';
+  const many = g.spies.length > 1;
+  const spy = !!g.shownSpy || done;
+  const place = !!g.shownPlace || done;
+  // The last answer lay where the buttons of the end are now: a second tap on it must not start a new round.
+  const doneAt = useRef<number | null>(null);
+  if (done) doneAt.current ??= performance.now();
+  const endAt = done ? doneAt.current! + HANDOVER_GUARD_MS : null;
   const again = () => {
     try {
       startGame();
@@ -552,55 +623,124 @@ function Reveal({ g }: { g: GameState }) {
       resetTo({ name: 'spy/setup' });
     }
   };
-  const spies = g.spies.map((i) => g.players[i]!);
+  const leaveTo = (name: 'spy/home' | 'spy/setup') => {
+    endGame();
+    resetTo({ name });
+  };
+  const open = (which: 'spy' | 'place') => {
+    haptic(18);
+    update((x) => openAnswer(x, which));
+  };
+  const heading = spy ? t(many ? 'spy.game.vote.canGuessMany' : 'spy.game.vote.canGuess') : place ? t('spy.game.vote.placeFirst') : t(many ? 'spy.game.vote.titleMany' : 'spy.game.vote.title');
+
   return (
-    <div class="stage reveal">
+    <div class={done ? 'play finale is-done' : 'play finale'}>
       <div class="band">
-        <IconButton
-          icon="back"
-          label={t('spy.game.toHome')}
-          class="band__start"
-          onClick={() => {
-            endGame();
-            resetTo({ name: 'spy/home' });
-          }}
-        />
-        <span class="band__meta">{t('spy.game.reveal.classified')}</span>
+        {done && <IconButton icon="back" label={t('spy.game.toHome')} class="band__start" onClick={() => leaveTo('spy/home')} />}
+        <span class="band__meta" />
+        {!done && <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={onMenu} />}
       </div>
-      <div class="stage__body">
-        <Folder tab={t('spy.game.reveal.closed')} class="reveal__folder">
-          <p class="folder__label">{t('spy.game.reveal.location')}</p>
-          <div class="reveal__location">
-            <FitText text={g.location} max={72} min={28} />
-          </div>
-          {g.moduleName && <p class="reveal__module">{g.moduleName}</p>}
-          <div class="reveal__spies">
-            <p class="folder__label">{spies.length > 1 ? t('spy.game.reveal.spies') : t('spy.game.reveal.spy')}</p>
-            <ul>
-              {spies.map((s) => (
-                <li key={s} dir="auto">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Folder>
+
+      {/* The title keeps its place when the answers are open, so the cards never move under a finger. */}
+      <div class="finale__title">
+        {!done && <h1 class="big">{heading}</h1>}
+        {!spy && !place && <p class="lead">{t('spy.game.vote.pointAll')}</p>}
       </div>
+      <CountingWire n={g.players.length} landed={g.players.map(() => true)} white={spy ? g.spies : []} />
+
+      <div class="answers">
+        <SpyAnswer names={g.spies.map((i) => g.players[i]!)} shown={spy} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('spy')} />
+        <PlaceAnswer location={g.location} set={g.moduleName} shown={place} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('place')} />
+      </div>
+
       <div class="dock">
-        <Button
-          kind="ghost"
-          block
-          onClick={() => {
-            endGame();
-            resetTo({ name: 'spy/setup' });
-          }}
-        >
-          {t('spy.game.reveal.setup')}
-        </Button>
-        <Button kind="primary" size="lg" block onClick={again}>
-          {t('spy.game.reveal.again')}
-        </Button>
+        {done ? (
+          <>
+            <div class="pair">
+              <GuardedButton armAt={endAt} class="btn btn--secondary" onTap={() => setPeopleOpen(true)}>
+                {t('spy.game.reveal.people')}
+              </GuardedButton>
+              <GuardedButton armAt={endAt} class="btn btn--secondary" onTap={() => leaveTo('spy/setup')}>
+                {t('spy.game.reveal.setup')}
+              </GuardedButton>
+            </div>
+            <GuardedButton armAt={endAt} class="btn btn--primary btn--lg btn--block" onTap={again}>
+              {t('spy.game.reveal.again')}
+            </GuardedButton>
+          </>
+        ) : (
+          !spy &&
+          !place && (
+            <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--secondary btn--block" onTap={() => update(backToTalk)}>
+              {t('spy.game.vote.back')}
+            </GuardedButton>
+          )
+        )}
       </div>
+      <PeopleSheet {...people} open={peopleOpen} onClose={() => setPeopleOpen(false)} />
     </div>
+  );
+}
+
+interface AnswerProps {
+  shown: boolean;
+  armAt?: number;
+  onOpen?: () => void;
+}
+
+export function SpyAnswer({ names, ...p }: AnswerProps & { names: readonly string[] }) {
+  const many = names.length > 1;
+  return (
+    <Answer {...p} word={many ? t('spy.game.vote.spies') : t('spy.game.vote.spy')} aria={t('spy.game.vote.openSpy')}>
+      {p.shown && (
+        <ul class={['answer__names', names.length > 1 && 'answer__names--some', names.length > 2 && 'answer__names--grid', names.length > 4 && 'answer__names--many'].filter(Boolean).join(' ')}>
+          {names.map((name) => (
+            <li key={name} dir="auto">
+              <FitText text={name} max={names.length > 4 ? 26 : many ? 40 : 72} min={20} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Answer>
+  );
+}
+
+export function PlaceAnswer({ location, set, ...p }: AnswerProps & { location: string; set: string }) {
+  return (
+    <Answer {...p} word={t('spy.game.vote.place')} note={set && t('spy.game.reveal.fromSet', { name: set })} aria={t('spy.game.vote.openPlace')}>
+      {p.shown && (
+        <div class="answer__place">
+          <FitText text={location} max={60} min={20} />
+        </div>
+      )}
+    </Answer>
+  );
+}
+
+function Answer({ word, note, aria, shown, armAt = 0, onOpen, children }: AnswerProps & { word: string; note?: string; aria: string; children: ComponentChildren }) {
+  if (!shown)
+    return (
+      <GuardedButton armAt={armAt} class="answer answer--closed" aria={aria} onTap={() => onOpen?.()}>
+        <span class="answer__what">{word}</span>
+        <span class="answer__open">{t('spy.game.vote.open')}</span>
+      </GuardedButton>
+    );
+  return <OpenAnswer word={word} note={note} children={children} />;
+}
+
+function OpenAnswer({ word, note, children }: { word: string; note?: string; children: ComponentChildren }) {
+  const ref = useRef<HTMLElement>(null);
+  // The button that was here is gone: a keyboard or screen-reader user goes on from the answer.
+  useEffect(() => {
+    if (keyboardUser()) ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section class="answer" ref={ref} tabIndex={-1}>
+      <p class="answer__what">
+        {word}
+        {note && <span class="answer__set">{note}</span>}
+      </p>
+      {children}
+    </section>
   );
 }

@@ -64,7 +64,6 @@ even before the name.
 | Камікадзе | close-up in a dark bar, a man lights a cigarette from a match cupped in his hands, a calm half-smile; the flame is the only light; no explosives, no weapons | the match head at the flame's root |
 | Сержант | a young patrolman (peaked cap, belted greatcoat) shines his torch down a wet street beside a cast-iron police call post (no text) | the lamp on the call post |
 | Журналіст | a reporter in a trench coat raises a press camera; the flash bulb is the light and freezes the rain; his hard shadow on the wall | a pencil behind his ear |
-| Card back | the city skyline, one window lit | — |
 
 ## Quality gate (each card)
 1. Read at 120 px wide: the role is still recognisable by silhouette.

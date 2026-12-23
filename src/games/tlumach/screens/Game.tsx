@@ -1,14 +1,16 @@
 /**
- * «Тлумач» in play (route tlumach/game): the shell around the phases, the ⋯ menu, leaving, and the
+ * Alias in play (route tlumach/game): the shell around the phases, the ⋯ menu, leaving, and the
  * rule that the word is covered the moment anything takes the attention away from it.
  */
 import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Button, Dialog, Screen, Sheet } from '../../../core/ui/components';
 import { useWakeLock } from '../../../core/ui/device';
-import { resetTo, route } from '../../../core/ui/nav';
+import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
-import { endGame, finishGame, loadWords, pause, play, reopenList } from '../state/store';
+import { changeSquads, endGame, finishGame, loadWords, pause, play, playWithoutNames, presentCount, reopenList } from '../state/store';
+import { MIN_SQUAD } from '../logic/squads';
+import { SquadPeople } from './People';
 import { flash, LastWord, Ready, TurnView } from './Turn';
 import { End, Review } from './Review';
 
@@ -26,7 +28,7 @@ export function tlumachBackGuard(): boolean {
 
 export function GameScreen() {
   const g = play.value;
-  const [menu, setMenu] = useState<null | 'menu' | 'finish'>(null);
+  const [menu, setMenu] = useState<null | 'menu' | 'people' | 'finish'>(null);
   useWakeLock(!!g && g.phase !== 'end');
 
   useEffect(() => {
@@ -63,14 +65,13 @@ export function GameScreen() {
 
   if (!g) {
     return (
-      <Screen name="tlumach-game" game="tlumach" dark>
-        <div class="tl-screen tl-covered">
-          <div class="tl-covered__body">
-            <p class="tl-big">{t('tlumach.menu.ended')}</p>
-          </div>
-          <div class="tl-dock">
-            <Button kind="primary" size="lg" block onClick={exit}>
-              {t('tlumach.menu.exit')}
+      <Screen name="tlumach-game" game="tlumach" stage>
+        <div class="play">
+          <div class="band" />
+          <h1 class="big">{t('tlumach.menu.ended')}</h1>
+          <div class="dock">
+            <Button kind="primary" block onClick={exit}>
+              {t('tlumach.menu.toMenu')}
             </Button>
           </div>
         </div>
@@ -78,6 +79,15 @@ export function GameScreen() {
     );
   }
 
+  /** From the end back to the setup, with the same teams in it. */
+  const setUp = () => {
+    resetTo({ name: 'tlumach/home' });
+    navigate({ name: 'tlumach/setup' });
+  };
+  const seatNow = () => {
+    if (presentCount() >= g.teams.length * MIN_SQUAD) changeSquads();
+    setMenu(null);
+  };
   const openMenu = () => setMenu('menu');
   let view;
   switch (g.phase) {
@@ -94,12 +104,12 @@ export function GameScreen() {
       view = <Review g={g} onMenu={openMenu} key={stepKey} />;
       break;
     case 'end':
-      view = <End g={g} onExit={exit} key={stepKey} />;
+      view = <End g={g} onExit={exit} onSetup={setUp} key={stepKey} />;
       break;
   }
 
   return (
-    <Screen name="tlumach-game" game="tlumach" dark>
+    <Screen name="tlumach-game" game="tlumach" stage bright={g.phase === 'end'}>
       {view}
       {/* The end of the time, for a screen reader. Never the word: the team would hear it. */}
       <div class="visually-hidden" role="status" aria-live="assertive">
@@ -108,27 +118,44 @@ export function GameScreen() {
       {flash.value > 0 && <div class="tl-flash" key={flash.value} aria-hidden="true" />}
 
       <Sheet open={menu === 'menu'} onClose={() => setMenu(null)} title={t('tlumach.menu.title')}>
-        <div class="tl-menu">
+        <div class="menu-list">
           {g.phase === 'ready' && g.back && (
-            <button
-              type="button"
-              class="tl-menu__item"
+            <Button
+              block
               onClick={() => {
                 setMenu(null);
                 reopenList();
               }}
             >
               {t('tlumach.menu.list')}
-            </button>
+            </Button>
           )}
-          <button type="button" class="tl-menu__item" onClick={() => setMenu('finish')}>
+          {g.phase === 'ready' && g.squads && (
+            <Button block onClick={() => setMenu('people')}>
+              {t('tlumach.menu.people')}
+            </Button>
+          )}
+          <Button block onClick={() => setMenu('finish')}>
             {t('tlumach.menu.finish')}
-          </button>
-          <button type="button" class="tl-menu__item" onClick={exit}>
+          </Button>
+          <Button block onClick={exit}>
             {t('tlumach.menu.exit')}
-          </button>
+          </Button>
         </div>
       </Sheet>
+
+      <SquadPeople
+        open={menu === 'people'}
+        teams={g.teams.length}
+        note={t('tlumach.menu.peopleNote')}
+        action={t('tlumach.setup.done')}
+        onAction={seatNow}
+        onNoNames={() => {
+          playWithoutNames();
+          setMenu(null);
+        }}
+        onClose={seatNow}
+      />
 
       <Dialog
         open={menu === 'finish'}

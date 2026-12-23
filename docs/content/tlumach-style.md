@@ -1,6 +1,6 @@
-# «Тлумач» word style guide
+# «Alias» word style guide
 
-For everyone who writes or reviews the words of «Тлумач» (`src/games/tlumach/content/uk/*.json`, one JSON list of strings per level). The rules come from `docs/concepts/11-tlumach.md` §4; `npm run check:content` enforces what a machine can check, and `node scripts/check-content.mjs starts` lists words that begin alike. Every word is chosen by us: never copy a list from another game or app.
+For everyone who writes or reviews the words of «Alias» (`src/games/tlumach/content/uk/*.json`, one JSON list of strings per level). The rules come from `docs/concepts/11-tlumach.md` §4; `npm run check:content` enforces what a machine can check, and `node scripts/check-content.mjs starts` lists words that begin alike. Every word is chosen by us: never copy a list from another game or app.
 
 ## What makes a good word
 

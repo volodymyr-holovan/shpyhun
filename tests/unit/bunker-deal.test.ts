@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { MINIMUMS, TRAIT_CATS } from '../../src/games/bunker/content/lint';
 import type { BunkerModule, Trait, Value } from '../../src/games/bunker/logic/content';
-import { buildPool, deal, DealError, drawAge, healthCap, meetsTargets, RELAX, shortfall, type Pool } from '../../src/games/bunker/logic/deal';
+import { buildPool, deal, DealError, drawAge, healthCap, meetsTargets, RELAX, KEY_LETTERS, shortfall, unseen, type Pool } from '../../src/games/bunker/logic/deal';
+import { HISTORY_GAMES, parseHistory, pushHistory, type BunkerHistory } from '../../src/games/bunker/logic/persist';
 import { FEATURES_TOTAL, THREATS } from '../../src/games/bunker/logic/rules';
 import { ADULT, BASE, body, seeded } from './bunker-helpers';
 
@@ -166,7 +167,7 @@ describe('pool, policy and forms', () => {
         const prof = p[0]!;
         const sex = r.game.sex[s]!;
         expect(r.game.d[s]![0]).toBe(prof.common ? prof.t : sex === 'm' ? prof.m : prof.f);
-        expect(r.game.d[s]![1]!.startsWith(sex === 'm' ? 'Чоловік · ' : 'Жінка · ')).toBe(true);
+        expect(r.game.d[s]![1]!.startsWith(sex === 'm' ? 'Чоловік, ' : 'Жінка, ')).toBe(true);
       });
     }
   });
@@ -184,21 +185,86 @@ describe('pool, policy and forms', () => {
     expect(mid / 20_000).toBeLessThan(0.73);
   });
 
-  it('weights recent catastrophes down without making them impossible', () => {
-    const mod = { ...MIN, catastrophe: [0, 1, 2, 3].map((i) => ({ title: `Кат ${i}`, text: 'Т', years: 1, tags: ['природа' as const] })) };
-    const pool = buildPool([mod]);
-    const recent = { cat: [pool.catastrophe[0]!.hkey], feat: [] };
-    let hits = 0;
-    for (let seed = 0; seed < 2000; seed++) if (deal({ n: 4, kind: 'quick', pool, body, recent, rng: seeded(seed) }).game.cat.title === 'Кат 0') hits++;
-    expect(hits).toBeGreaterThan(0);
-    expect(hits).toBeLessThan(2000 / 4);
-  });
-
   it('freezes every text into the game and starts at the briefing', () => {
     const r = deal({ n: 6, kind: 'quick', pool: buildPool([BASE]), body, rng: seeded(3) });
     expect(r.game).toMatchObject({ v: 1, n: 6, places: 3, plan: [0, 0, 1, 2], phase: 'briefing', featShown: 0, round: 0 });
     expect(r.game.feat).toHaveLength(FEATURES_TOTAL);
     expect(r.game.threat).toHaveLength(THREATS);
-    expect(r.keys.feat).toHaveLength(FEATURES_TOTAL);
+    expect(r.keys).toHaveLength((1 + FEATURES_TOTAL + THREATS + 6 * TRAIT_CATS.length) * KEY_LETTERS);
+  });
+});
+
+describe('the cards of the last games stay in the box', () => {
+  /** `games` deals in a row, each with the history the app would keep. */
+  function evening(pool: Pool, n: number, games: number, seed: number) {
+    let h: BunkerHistory = { games: [] };
+    const rng = seeded(seed);
+    return Array.from({ length: games }, () => {
+      const r = deal({ n, kind: 'quick', pool, body, recent: h.games, rng });
+      h = pushHistory(h, r.keys);
+      return { cat: r.game.cat.title, feat: r.game.feat, threat: r.game.threat, traits: r.picks.flat().map((x) => x.key) };
+    });
+  }
+  const common = (a: readonly string[], b: readonly string[]) => a.filter((x) => b.includes(x));
+
+  it('six players never meet a card of the last three games', () => {
+    const pool = buildPool([BASE]);
+    for (let seed = 0; seed < 25; seed++) {
+      const all = evening(pool, 6, 6, seed);
+      all.forEach((g, i) => {
+        for (const old of all.slice(Math.max(0, i - HISTORY_GAMES), i)) {
+          expect(common(g.traits, old.traits)).toEqual([]);
+          expect(common(g.feat, old.feat)).toEqual([]);
+          expect(common(g.threat, old.threat)).toEqual([]);
+          expect(g.cat).not.toBe(old.cat);
+        }
+      });
+    }
+  });
+
+  it('the largest table never meets a card of the game before', () => {
+    const pool = buildPool([BASE]);
+    for (let seed = 0; seed < 10; seed++) {
+      const all = evening(pool, 16, 4, seed);
+      all.slice(1).forEach((g, i) => expect(common(g.traits, all[i]!.traits)).toEqual([]));
+    }
+  });
+
+  it('a pool too small for that still deals, as many games back as it can', () => {
+    const pool = buildPool([MIN]);
+    for (let seed = 0; seed < 20; seed++) {
+      // One catastrophe, five features, two threats: they simply come again.
+      for (const g of evening(pool, 16, 5, seed)) expect(new Set(g.traits).size).toBe(16 * TRAIT_CATS.length);
+    }
+    const items = ['a', 'b', 'c', 'd', 'e'].map((hkey) => ({ hkey }));
+    const keys = (recent: string[][], need: number) => unseen(items, recent, need).map((x) => x.hkey).join('');
+    expect(keys([['a'], ['b'], ['c']], 2)).toBe('de');
+    expect(keys([['a'], ['b'], ['c']], 3)).toBe('cde'); // the oldest game is forgotten first
+    expect(keys([['a'], ['b'], ['c']], 4)).toBe('bcde');
+    expect(keys([['a', 'b'], ['c']], 4)).toBe('abcde'); // not even the last game can be spared
+  });
+
+  it('keeps the balance while it avoids them', () => {
+    const pool = buildPool([BASE]);
+    let strict = 0;
+    let total = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      let h: BunkerHistory = { games: [] };
+      const rng = seeded(seed);
+      for (let i = 0; i < 4; i++) {
+        const r = deal({ n: 9, kind: 'full', pool, body, recent: h.games, rng });
+        h = pushHistory(h, r.keys);
+        strict += r.relax.filter((x) => x === RELAX.strict).length;
+        total += r.relax.length;
+        expect(r.picks.map((d) => d[2]!).filter((x) => (x.sev ?? 1) >= 2).length).toBeLessThanOrEqual(healthCap(9));
+      }
+    }
+    expect(strict / total).toBeGreaterThan(0.99);
+  });
+
+  it('a history without the traits (1.5.0) keeps its catastrophe away and deals', () => {
+    const pool = buildPool([BASE]);
+    const h = parseHistory({ games: [pool.catastrophe[0]!.hkey] })!;
+    for (let seed = 0; seed < 300; seed++) expect(deal({ n: 4, kind: 'quick', pool, body, recent: h.games, rng: seeded(seed) }).game.cat.title).not.toBe(pool.catastrophe[0]!.title);
   });
 });

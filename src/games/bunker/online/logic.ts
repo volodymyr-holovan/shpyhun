@@ -8,7 +8,7 @@
  * are blank) plus this phone's own dossier. Secret ballots appear only as counts after the close.
  *
  * Compact on the wire (§3.6): players are indexes into the room's append-only member list
- * (`GameCtx.roster`), ballots and readiness are by seat, history is 8-hex keys.
+ * (`GameCtx.roster`), ballots and readiness are by seat, history is a string of short keys per game.
  *
  * `step` grows with every change of scene. Game intents carry the step they were made at and are
  * dropped when it has passed, so a double tap or a late resend never acts on the next screen.
@@ -21,6 +21,7 @@ import { t } from '../../../core/i18n';
 import type { U32Source } from '../../../core/logic/random';
 import {
   afterExclusion,
+  backToTalk,
   committed,
   countBallots,
   drawLot,
@@ -28,6 +29,7 @@ import {
   exclude,
   exclusionsLeft,
   finaleNext,
+  finaleScene,
   finaleSteps,
   finishNow,
   inSeats,
@@ -36,7 +38,6 @@ import {
   leave,
   nextRound,
   openVote,
-  openWord,
   recordTally,
   recount,
   reveal,
@@ -47,15 +48,15 @@ import {
   startCircle,
   startDeal,
   startGame,
+  takeThreat,
   undoExclude,
   voters,
-  votedOut,
   zeroBallots,
   type BunkerGame,
   type Phase,
 } from '../logic/engine';
 import { deal, type BodyFormat, type Pool } from '../logic/deal';
-import { DISCUSSION_OPTIONS, parseGame, parseHistory, pushHistory, recentKeys, SPEECH_OPTIONS, type BunkerHistory, type PlanSetting } from '../logic/persist';
+import { DISCUSSION_OPTIONS, parseGame, parseHistory, pushHistory, SPEECH_OPTIONS, type BunkerHistory, type PlanSetting } from '../logic/persist';
 import { defaultPlan, MAX_PLAYERS, MIN_PLAYERS } from '../logic/rules';
 
 export const ONLINE_MIN = MIN_PLAYERS;
@@ -74,7 +75,7 @@ export interface BunkerOnlineSettings {
   /** Seconds, 0 = off. */
   speech: number;
   discussion: number;
-  /** «Базовий + 16+». */
+  /** «Базовий, 16+». */
   modules: string;
 }
 
@@ -85,9 +86,22 @@ export interface RoomTimer {
   ends: number | null;
 }
 
+/**
+ * The game tag of a room: a Bunker code typed into another game ends with 'wrong-game'. It names the
+ * rules too, because every phone runs them: version 1.5.0 knows only 'bunker' (another vote, another
+ * finale), so its phones and these never sit in one room. Change it whenever a room of the last
+ * release could not be played on.
+ */
+export const ROOM_TAG = 'bunker-2';
+/** A room of ours; one of another version of the app; a room of another game. */
+export function roomKind(raw: unknown): 'ours' | 'other-version' | 'other-game' {
+  const g = isObj(raw) ? own(raw, 'g') : undefined;
+  if (g === ROOM_TAG) return 'ours';
+  return typeof g === 'string' && /^bunker(-|$)/.test(g) ? 'other-version' : 'other-game';
+}
+
 export interface BunkerRoom {
-  /** The game tag: a Bunker code typed into another game fails with 'wrong-game'. */
-  g: 'bunker';
+  g: typeof ROOM_TAG;
   v: 1;
   /** Deals in this room so far. */
   no: number;
@@ -105,13 +119,13 @@ export interface BunkerRoom {
   timer: RoomTimer | null;
   /** The defence in a tie: −1 = the tied list, then the index of the tied player who speaks. */
   def: number;
-  /** The exclusion that ended the game: its dossier is shown once before the finale. */
-  last: number | null;
+  /** What was left of the discussion when the vote opened, for the way back to it (−1: no clock). */
+  talk: number;
   history: BunkerHistory;
 }
 
 export const EMPTY_ROOM: BunkerRoom = {
-  g: 'bunker',
+  g: ROOM_TAG,
   v: 1,
   no: 0,
   step: 0,
@@ -123,16 +137,13 @@ export const EMPTY_ROOM: BunkerRoom = {
   ballots: null,
   timer: null,
   def: -1,
-  last: null,
+  talk: -1,
   history: { games: [] },
 };
 
 export type RoomPhase = 'lobby' | Phase;
 
-export function phaseOf(r: BunkerRoom): RoomPhase {
-  if (!r.game) return 'lobby';
-  return r.last !== null ? 'excluded' : r.game.phase;
-}
+export const phaseOf = (r: BunkerRoom): RoomPhase => r.game?.phase ?? 'lobby';
 
 const rosterOf = (c: { roster?: Pid[]; members: Pid[] }): readonly Pid[] => c.roster ?? c.members;
 
@@ -157,7 +168,7 @@ export interface DealData {
 export function createDeal(i: { settings: BunkerOnlineSettings; seats: Pid[]; room: BunkerRoom; pool: Pool; body: BodyFormat; rng?: U32Source }): DealData {
   const n = i.seats.length;
   const kind = i.settings.plan === 'auto' ? defaultPlan(n) : i.settings.plan;
-  const res = deal({ n, kind, pool: i.pool, body: i.body, recent: recentKeys(i.room.history), rng: i.rng });
+  const res = deal({ n, kind, pool: i.pool, body: i.body, recent: i.room.history.games, rng: i.rng });
   return { seats: i.seats, game: res.game, history: pushHistory(i.room.history, res.keys) };
 }
 
@@ -188,7 +199,7 @@ function scene(r: BunkerRoom): string {
   const g = r.game;
   if (!g) return 'lobby';
   const v = g.vote;
-  return [r.no, g.phase, g.round, g.phase === 'turn' ? g.turn : '', v ? `${v.k}/${v.cand.join('.')}/${v.tally ? 1 : 0}/${v.tie?.join('.') ?? ''}/${committed(g)}` : '', r.def, g.finale?.step ?? '', r.last ?? ''].join('|');
+  return [r.no, g.phase, g.round, g.phase === 'turn' ? g.turn : '', v ? `${v.k}/${v.cand.join('.')}/${v.tally ? 1 : 0}/${v.tie?.join('.') ?? ''}/${committed(g)}` : '', r.def, g.finale?.step ?? ''].join('|');
 }
 
 /** Follow-ups of a change of game: ballots fit the vote, the step grows, the scene's timer starts. */
@@ -202,11 +213,19 @@ function settleRoom(prev: BunkerRoom, next: BunkerRoom, now: number): BunkerRoom
   if (g?.phase !== 'tie' && r.def !== -1) r = { ...r, def: -1 };
   if (scene(r) === scene(prev)) return r;
   const speech = r.settings?.speech ?? 0;
+  const was = prev.game?.phase;
   let timer: RoomTimer | null = null;
+  let talk = -1;
   if (g?.phase === 'turn' && g.round === 1) timer = startTimer(speech, now);
-  else if (g?.phase === 'discussion') timer = startTimer(r.settings?.discussion ?? 0, now);
-  else if (g?.phase === 'tie' && r.def >= 0 && r.def < (g.vote?.tie?.length ?? 0)) timer = startTimer(speech, now);
-  return { ...r, step: r.step + 1, timer };
+  else if (g?.phase === 'discussion') {
+    timer = startTimer(r.settings?.discussion ?? 0, now);
+    // Back from a vote: the clock goes on from where the vote stopped it.
+    if (timer && prev.talk >= 0 && (was === 'vote' || was === 'tie')) timer = { ...timer, left: prev.talk, ends: now + prev.talk };
+  } else if (g?.phase === 'vote' || g?.phase === 'tie' || (g?.phase === 'excluded' && !committed(g))) {
+    talk = was === 'discussion' ? (prev.timer ? timerLeft(prev.timer, now) : -1) : prev.talk;
+  }
+  if (g?.phase === 'tie' && r.def >= 0 && r.def < (g.vote?.tie?.length ?? 0)) timer = startTimer(speech, now);
+  return { ...r, step: r.step + 1, timer, talk };
 }
 
 const withGame = (r: BunkerRoom, game: BunkerGame): BunkerRoom => (game === r.game ? r : { ...r, game });
@@ -242,7 +261,6 @@ function startIfReady(r: BunkerRoom, c: Pick<GameCtx, 'members' | 'roster'>): Bu
 /** The admin's «Далі» in each phase. */
 function advance(r: BunkerRoom): BunkerRoom {
   const g = r.game!;
-  if (r.last !== null) return { ...r, last: null };
   switch (g.phase) {
     case 'briefing':
       return withGame(r, startDeal(g));
@@ -253,10 +271,7 @@ function advance(r: BunkerRoom): BunkerRoom {
     case 'turn':
       return spoken(g) ? withGame(r, endTurn(g)) : r;
     case 'discussion':
-      if (exclusionsLeft(g) === 0) return withGame(r, nextRound(g));
-      return withGame(r, votedOut(g).length > 0 ? openWord(g) : openVote(g));
-    case 'word':
-      return withGame(r, openVote(g));
+      return withGame(r, exclusionsLeft(g) === 0 ? nextRound(g) : openVote(g));
     case 'tie':
       if (g.vote!.k !== 0) return r;
       // «Захист», each tied player in turn, then the re-vote among them.
@@ -305,7 +320,7 @@ function applyDeal(r: BunkerRoom, d: Record<string, unknown>, c: GameCtx): Bunke
     ready: [],
     ballots: null,
     def: -1,
-    last: null,
+    talk: -1,
     history,
   };
 }
@@ -347,6 +362,15 @@ function applyIntent(r: BunkerRoom, i: Intent, c: GameCtx): BunkerRoom {
       if (typeof target !== 'number' || !g.vote!.cand.includes(target) || r.ballots[seat] === target) return r;
       return { ...r, ballots: r.ballots.map((b, x) => (x === seat ? target : b)) };
     }
+    case 'bunker:took': {
+      // A survivor speaks for themselves, on a threat nobody has taken yet; the admin writes down any answer.
+      const at = finaleScene(g);
+      const who = own(d, 'seat');
+      if (at.k !== 'threat' || (typeof who !== 'number' && who !== null)) return r;
+      const now = g.finale!.took[at.i]!;
+      const mine = seat >= 0 && (who === seat ? now === null || now < 0 : who === null && now === seat);
+      return c.admin || mine ? withGame(r, takeThreat(g, who)) : r;
+    }
     default:
       break;
   }
@@ -374,38 +398,31 @@ function applyIntent(r: BunkerRoom, i: Intent, c: GameCtx): BunkerRoom {
       return zeroBallots(g.vote) ? withGame(r, recount(g)) : r;
     case 'bunker:lot': {
       // Drawn on the admin's phone; the host only checks it and records it (no randomness here).
+      // Nothing is asked after it: the lot has decided, as in the game on one phone.
       const pick = own(d, 'seat');
-      return typeof pick === 'number' ? withGame(r, drawLot(g, pick)) : r;
+      return typeof pick === 'number' ? withGame(r, exclude(drawLot(g, pick), pick)) : r;
     }
     case 'bunker:exclude': {
       const pick = own(d, 'seat');
       if (typeof pick !== 'number') return r;
       // The counted leader, the lot, or (nobody voted) the admin's own pick.
       const ok = g.phase === 'tie' || (g.phase === 'vote' && (leader(g.vote) === pick || zeroBallots(g.vote)));
-      return ok ? withGame(r, exclude(g, pick, c.now)) : r;
+      return ok ? withGame(r, exclude(g, pick)) : r;
     }
     case 'bunker:undo':
-      return withGame(r, undoExclude(g, c.now));
+      return withGame(r, undoExclude(g));
+    case 'bunker:open':
+      return withGame(r, settle(g));
+    case 'bunker:back':
+      return withGame(r, backToTalk(g));
     case 'bunker:finale':
       return withGame(r, finishNow(g));
     case 'bunker:lobby':
       // «До кімнати»: before the first round, or once the finale is reached.
-      return g.phase === 'briefing' || g.phase === 'deal' || g.phase === 'finale' ? { ...r, game: null, seats: [], ready: [], ballots: null, timer: null, def: -1, last: null } : r;
+      return g.phase === 'briefing' || g.phase === 'deal' || g.phase === 'finale' ? { ...r, game: null, seats: [], ready: [], ballots: null, timer: null, def: -1, talk: -1 } : r;
     default:
       return r;
   }
-}
-
-/** Changes that follow from who is here and what time it is. */
-function follow(r: BunkerRoom, c: Pick<GameCtx, 'members' | 'roster' | 'now'>): BunkerRoom {
-  let next = dropGone(startIfReady(r, c), c);
-  const g = next.game;
-  if (g?.phase === 'excluded') {
-    const seat = g.vote?.pending?.seat ?? null;
-    const game = settle(g, c.now);
-    if (game !== g) next = { ...next, game, last: game.phase === 'finale' ? seat : null };
-  }
-  return next;
 }
 
 export const bunkerRules: GameRules<BunkerRoom> = {
@@ -413,7 +430,7 @@ export const bunkerRules: GameRules<BunkerRoom> = {
     const next = applyIntent(r, i, c);
     return next === r ? r : settleRoom(r, startIfReady(next, c), c.now);
   },
-  tick: (r, c) => settleRoom(r, follow(r, c), c.now),
+  tick: (r, c) => settleRoom(r, dropGone(startIfReady(r, c), c), c.now),
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */
@@ -421,7 +438,7 @@ export const bunkerRules: GameRules<BunkerRoom> = {
 const isInt = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
 
 export function parseBunkerRoom(raw: unknown): BunkerRoom | null {
-  if (!isObj(raw) || own(raw, 'g') !== 'bunker' || own(raw, 'v') !== 1) return null;
+  if (!isObj(raw) || own(raw, 'g') !== ROOM_TAG || own(raw, 'v') !== 1) return null;
   const gameRaw = own(raw, 'game');
   const game = gameRaw === null || gameRaw === undefined ? null : parseGame(gameRaw);
   if (gameRaw && !game) return null;
@@ -439,9 +456,8 @@ export function parseBunkerRoom(raw: unknown): BunkerRoom | null {
     const ends = own(tm, 'ends');
     timer = { total: own(tm, 'total') as number, left: int(own(tm, 'left'), 0, TIMER_MAX, 0), ends: typeof ends === 'number' && Number.isFinite(ends) ? ends : null };
   }
-  const last = own(raw, 'last');
   return {
-    g: 'bunker',
+    g: ROOM_TAG,
     v: 1,
     no: int(own(raw, 'no'), 0, 1_000_000, 0),
     step: int(own(raw, 'step'), 0, 1e9, 0),
@@ -453,7 +469,7 @@ export function parseBunkerRoom(raw: unknown): BunkerRoom | null {
     ballots: open ? (b as number[]).slice() : null,
     timer,
     def: game?.phase === 'tie' ? int(own(raw, 'def'), -1, n, -1) : -1,
-    last: game?.phase === 'finale' && isInt(last, 0, n - 1) && game.out[last] ? last : null,
+    talk: game?.vote ? int(own(raw, 'talk'), -1, TIMER_MAX, -1) : -1,
     history: parseHistory(own(raw, 'history')) ?? EMPTY_ROOM.history,
   };
 }
@@ -494,8 +510,8 @@ export interface BunkerView {
     /** Open ballot only, while the vote runs: voter seats per candidate (aligned with `game.vote.cand`). */
     by: number[][] | null;
   } | null;
-  /** The exclusion on screen: in its undo window (ms left) or committed (0). */
-  excluded: { seat: number; left: number } | null;
+  /** The player who goes out: named, or with the dossier already open. */
+  excluded: { seat: number; open: boolean } | null;
 }
 
 /** One masked copy per game value: the view is rebuilt four times a second, the screens compare by identity. */
@@ -526,7 +542,7 @@ export function viewFor(r: BunkerRoom, me: Pid, roster: readonly Pid[], now: num
   const g = r.game;
   const mySeat = seatOf(r, me, roster);
   const open = voteOpen(g) && r.ballots !== null;
-  const pending = r.last === null ? (g?.phase === 'excluded' ? (g.vote?.pending ?? null) : null) : null;
+  const pending = g?.phase === 'excluded' ? (g.vote?.pending ?? null) : null;
   const canVote = g ? voters(g) : [];
   return {
     phase: phaseOf(r),
@@ -552,6 +568,6 @@ export function viewFor(r: BunkerRoom, me: Pid, roster: readonly Pid[], now: num
       : g?.vote
         ? { open: false, mine: null, voted: 0, total: canVote.length, by: null }
         : null,
-    excluded: r.last !== null ? { seat: r.last, left: 0 } : pending ? { seat: pending.seat, left: committed(g!) ? 0 : Math.max(1, pending.until - now) } : null,
+    excluded: pending ? { seat: pending.seat, open: committed(g!) } : null,
   };
 }

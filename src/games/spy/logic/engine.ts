@@ -7,8 +7,17 @@ import { type PoolItem, sortUk } from './pool';
 import { t, tn } from '../../../core/i18n';
 
 export type Mode = 'words' | 'questions';
-export type Phase = 'deal' | 'ready' | 'round' | 'reveal';
+/**
+ * `ready`: everybody has a role and the round has not begun. Since 1.6 one phone never stops there (the
+ * last «Сховати» opens the round); online rooms still pass through it, and versions before 1.6 sent it.
+ * `vote`: the table points at somebody, and the two answers lie closed on the screen (one phone only).
+ */
+export type Phase = 'deal' | 'ready' | 'round' | 'vote' | 'reveal';
 export type ListSize = 0 | 20 | 30;
+/** Locations on the table when the sets hold more: enough to hide in, few enough to guess from. */
+export const TABLE_LIST = 24;
+/** The app was away longer than this while the clock ran: the round is stopped at the moment it was left. */
+export const AWAY_MS = 20_000;
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 99;
@@ -44,7 +53,8 @@ export interface GameConfig {
   spyCount: number;
   pool: readonly PoolItem[];
   moduleName: (id: string) => string;
-  rules: Rules;
+  /** `listSize`: any number here; the setup only ever stores 0, 20 or 30. */
+  rules: Omit<Rules, 'listSize'> & { listSize: number };
   /** 0 = no timer. */
   timerMs: number;
 }
@@ -78,6 +88,17 @@ export interface Game {
   timerEndsAt: number | null;
   /** Remaining ms while paused / not started. */
   timerLeft: number;
+  /** Somebody has started the clock (it waits for a tap after the deal). */
+  clockStarted: boolean;
+  /** When the app went to the background with the clock running (null: it is on screen). */
+  awayAt: number | null;
+  /** The clock was stopped because nobody was there; when it would have run out otherwise. */
+  awayEndsAt: number | null;
+  /** The clock ran when the vote was called: it goes on if the table returns to talking. */
+  voteResume: boolean;
+  /** The two answers of the last screen, opened in any order. */
+  shownSpy: boolean;
+  shownPlace: boolean;
 }
 
 export class GameError extends Error {}
@@ -139,6 +160,8 @@ const W_RECENT = 15;
 const W_SPY_LAST = 50;
 const W_SPY_TWICE = 25;
 const W_STARTER_LAST = 30;
+/** In associations the first word leans on nothing, so a spy opens the round half as often. Not never: that would clear the starter. */
+const STARTER_SPY = 0.5;
 
 /** Weight per pool item: the most recent ⌊pool/2⌋ played locations get W_RECENT. */
 export function locationWeights(pool: readonly PoolItem[], recent: readonly string[]): number[] {
@@ -176,7 +199,7 @@ export function createGame(
   const moduleName = cfg.moduleName(moduleId);
   const spies = weightedSample(spyWeights(cfg.players, history.spyRounds), spyCount, rng).sort((a, b) => a - b);
   const starter = weightedIndex(
-    cfg.players.map((p) => (p === history.lastStarter ? W_STARTER_LAST : W_NORMAL)),
+    cfg.players.map((p, i) => (p === history.lastStarter ? W_STARTER_LAST : W_NORMAL) * (cfg.mode === 'words' && spies.includes(i) ? STARTER_SPY : 1)),
     rng,
   );
 
@@ -218,6 +241,12 @@ export function createGame(
     timerTotal: cfg.timerMs,
     timerEndsAt: null,
     timerLeft: cfg.timerMs,
+    clockStarted: false,
+    awayAt: null,
+    awayEndsAt: null,
+    voteResume: false,
+    shownSpy: false,
+    shownPlace: false,
   };
 
   const nextHistory: History = {
@@ -249,26 +278,21 @@ export function spyTitle(): string {
 }
 
 /**
- * Ukrainian spy-card title, fixed at load time.
- * @deprecated Use spyTitle(): this constant does not follow a language change.
- */
-export const SPY_TITLE = 'Ти шпигун';
-
-/**
  * The card wording is built here on every call from what the saved game stores (location,
  * module name, theme hint, player names). So after a language change mid-game the wording
- * ("Тема: …", the spy title) follows the new language, while the location and module names
+ * ("Набір «…»", the spy title) follows the new language, while the location and module names
  * keep the language they were dealt in. That is acceptable: nothing about the roles changes.
  */
 export function cardFor(g: Game, i: number): Card {
-  // Civilians and spies get the same "Тема: …" line, so the small line's shape leaks nothing.
-  if (!isSpy(g, i)) return { title: g.location, note: t('spy.logic.card.theme', { theme: g.moduleName || t('spy.logic.card.themeUnknown') }), spy: false };
+  // Civilians and spies get the same line about the set, so the small print's shape leaks nothing.
+  const set = (name: string | null) => (name ? t('spy.logic.card.theme', { theme: name }) : t('spy.logic.card.themeUnknown'));
+  if (!isSpy(g, i)) return { title: g.location, note: set(g.moduleName), spy: false };
   const others = g.spies.filter((s) => s !== i).map((s) => g.players[s]!);
-  const parts: string[] = [t('spy.logic.card.theme', { theme: g.themeHint || t('spy.logic.card.themeUnknown') })];
+  const parts = [set(g.themeHint)];
   if (g.spiesKnowEachOther && others.length > 0) {
     parts.push(t(others.length > 1 ? 'spy.logic.card.otherSpies' : 'spy.logic.card.anotherSpy', { names: others.join(', ') }));
   }
-  return { title: spyTitle(), note: parts.join(' · '), spy: true };
+  return { title: spyTitle(), note: parts.join('. '), spy: true };
 }
 
 /* ─────────────────────────── Transitions ─────────────────────────── */
@@ -280,23 +304,30 @@ export function recordOpen(g: Game, i: number): Game {
   return { ...g, opens };
 }
 
-/** Next player, or the "everyone has a role" screen after the last one. */
+/** Next player; after the last one the round begins (its clock waits for a tap). */
 export function dealNext(g: Game): Game {
   if (g.phase !== 'deal') return g;
   if ((g.opens[g.dealIdx] ?? 0) === 0) return g; // nobody skips their card
-  if (g.dealIdx >= g.players.length - 1) return { ...g, phase: 'ready' };
+  if (g.dealIdx >= g.players.length - 1) return { ...g, phase: 'round', timerEndsAt: null };
   return { ...g, dealIdx: g.dealIdx + 1 };
 }
 
+/** The round with its clock running at once (online: everybody has looked at their card). */
 export function startRound(g: Game, now: number): Game {
   if (g.phase !== 'ready') return g;
-  return { ...g, phase: 'round', timerEndsAt: g.timerTotal > 0 ? now + g.timerLeft : null };
+  return { ...g, phase: 'round', clockStarted: true, timerEndsAt: g.timerTotal > 0 ? now + g.timerLeft : null };
+}
+
+/** The round is open but its clock has not been started yet. */
+export function clockWaits(g: Game): boolean {
+  return g.phase === 'round' && g.timerTotal > 0 && !g.clockStarted;
 }
 
 export function timeLeft(g: Game, now: number): number {
   if (g.timerTotal <= 0) return 0;
   if (g.timerEndsAt === null) return Math.max(0, g.timerLeft);
-  return Math.max(0, g.timerEndsAt - now);
+  // Never more than the round has, whatever happened to the phone's own clock.
+  return Math.min(g.timerTotal, Math.max(0, g.timerEndsAt - now));
 }
 
 export function isTimerRunning(g: Game): boolean {
@@ -310,7 +341,7 @@ export function pauseTimer(g: Game, now: number): Game {
 
 export function resumeTimer(g: Game, now: number): Game {
   if (g.phase !== 'round' || g.timerTotal <= 0 || g.timerEndsAt !== null || g.timerLeft <= 0) return g;
-  return { ...g, timerEndsAt: now + g.timerLeft };
+  return { ...g, clockStarted: true, timerEndsAt: now + g.timerLeft, awayEndsAt: null };
 }
 
 export function addMinute(g: Game, now: number): Game {
@@ -327,9 +358,64 @@ export function recordCheck(g: Game, i: number): Game {
   return { ...g, checks };
 }
 
+/* A phone that was put away does not eat the round. */
+
+/** The app left the screen. */
+export function goAway(g: Game, now: number): Game {
+  return isTimerRunning(g) && !g.awayAt ? { ...g, awayAt: now } : g;
+}
+
+/** It is back: after a short glance the clock has simply gone on, after a long absence it stands where it was left. */
+export function comeBack(g: Game, now: number): Game {
+  if (!g.awayAt) return g;
+  const back = { ...g, awayAt: null };
+  if (!isTimerRunning(g) || now - g.awayAt < AWAY_MS) return back;
+  const left = Math.max(0, g.timerEndsAt! - g.awayAt);
+  return left > 0 ? { ...back, timerEndsAt: null, timerLeft: left, awayEndsAt: g.timerEndsAt } : back;
+}
+
+/** «Час ішов»: the table played on without the phone, so the clock is taken as if it had never stopped. */
+export function countAbsence(g: Game, now: number): Game {
+  if (g.phase !== 'round' || !g.awayEndsAt) return g;
+  const left = Math.max(0, g.awayEndsAt - now);
+  return { ...g, awayEndsAt: null, timerLeft: left, timerEndsAt: left > 0 ? g.awayEndsAt : null };
+}
+
+/* The end of a round. The app does not judge: it holds the two answers until somebody turns them over. */
+
+export function callVote(g: Game, now: number): Game {
+  if (g.phase !== 'round') return g;
+  return { ...g, phase: 'vote', voteResume: isTimerRunning(g) && timeLeft(g, now) > 0, timerLeft: timeLeft(g, now), timerEndsAt: null, awayAt: null, awayEndsAt: null, shownSpy: false, shownPlace: false };
+}
+
+/** «Ще поговоримо»: possible only while both answers are closed. */
+export function backToTalk(g: Game, now: number): Game {
+  if (g.phase !== 'vote' || g.shownSpy || g.shownPlace) return g;
+  return { ...g, phase: 'round', timerEndsAt: g.voteResume && g.timerLeft > 0 ? now + g.timerLeft : null };
+}
+
+/** Turn an answer over; with both open the round is finished. */
+export function openAnswer(g: Game, which: 'spy' | 'place'): Game {
+  if (g.phase !== 'vote') return g;
+  const next = which === 'spy' ? { ...g, shownSpy: true } : { ...g, shownPlace: true };
+  return next.shownSpy && next.shownPlace ? { ...next, phase: 'reveal' } : next;
+}
+
+/** Everything open at once (online: every phone shows the end together). */
 export function reveal(g: Game, now: number): Game {
-  if (g.phase !== 'round' && g.phase !== 'ready') return g;
+  if (g.phase !== 'round' && g.phase !== 'ready' && g.phase !== 'vote') return g;
   return { ...g, phase: 'reveal', timerLeft: timeLeft(g, now), timerEndsAt: null };
+}
+
+/** A player without a name writes it on the cover, before the card is opened. Names stay unique. */
+export function renameSeat(g: Game, i: number, name: string): Game {
+  if (g.phase !== 'deal' || i !== g.dealIdx || (g.opens[i] ?? 0) > 0 || !name) return g;
+  const taken = new Set(g.players.filter((_, k) => k !== i).map((p) => p.toLocaleLowerCase('uk')));
+  let unique = name;
+  for (let k = 2; taken.has(unique.toLocaleLowerCase('uk')); k++) unique = `${name} ${k}`;
+  const players = g.players.slice();
+  players[i] = unique;
+  return { ...g, players };
 }
 
 /** Players whose card was opened more than once during the deal, e.g. "Гравець 3 ×2". */

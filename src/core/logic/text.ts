@@ -132,7 +132,7 @@ export const FORMS = {
   location: ['локація', 'локації', 'локацій'],
   player: ['гравець', 'гравці', 'гравців'],
   spy: ['шпигун', 'шпигуни', 'шпигунів'],
-  module: ['модуль', 'модулі', 'модулів'],
+  module: ['набір', 'набори', 'наборів'],
   minute: ['хвилина', 'хвилини', 'хвилин'],
   second: ['секунда', 'секунди', 'секунд'],
 } as const satisfies Record<string, readonly [string, string, string]>;

@@ -25,7 +25,8 @@ import {
   type MafiaGame,
   type Rules,
 } from '../../src/games/mafia/logic/engine';
-import type { RoleId } from '../../src/games/mafia/logic/roles';
+import { ROLE_IDS, type RoleId } from '../../src/games/mafia/logic/roles';
+import { artUrl } from '../../src/games/mafia/art';
 
 /** A game with roles in seat order (no shuffle), already past the deal, on an acting night. */
 function table(roles: RoleId[], rules: Partial<Rules> = {}, host: 'host' | 'phone' = 'phone'): MafiaGame {
@@ -243,12 +244,6 @@ describe('lovers, kamikaze, suicide, sergeant', () => {
     expect(g.suicideWon).toBe(1);
     expect(g.phase).toBe('morning');
   });
-  it('the Suicide voted out ends the game with the variant on', () => {
-    let g = table(['mafia', 'suicide', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian'], { suicideEnds: true });
-    g = eliminateByVote(g, [1]);
-    expect(g.phase).toBe('end');
-    expect(g.winner).toBe('suicide');
-  });
   it('the sergeant takes over when the commissar dies', () => {
     let g = table(['mafia', 'mafia', 'commissar', 'sergeant', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian']);
     g = kill(kill(g, 0, 2), 1, 2);
@@ -348,13 +343,34 @@ describe('win (research §1.9)', () => {
 });
 
 describe('night plan', () => {
-  it('calls a dead role with the same lines and window, but nobody answers', async () => {
+  const acts = (g: MafiaGame) => script(g).map((s) => s.role);
+  const without = (g: MafiaGame, seat: number, out?: { at: number; day: boolean }): MafiaGame => ({
+    ...g,
+    players: g.players.map((p, i) => (i === seat ? { ...p, alive: false, ...(out ? { out: { ...out, cause: 'mafia' as const } } : {}) } : p)),
+  });
+  it('an open game does not call a role that is out', () => {
+    const g = table(['mafia', 'doctor', 'commissar', 'civilian', 'civilian']);
+    expect(acts(g)).toEqual(['mafia', 'doctor', 'commissar']);
+    expect(acts(without(g, 1, { at: 1, day: true }))).toEqual(['mafia', 'commissar']);
+  });
+  it('the mafia are called while the Don is alive, the commissar while the sergeant is', () => {
+    const g = table(['mafia', 'don', 'commissar', 'sergeant', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian', 'civilian']);
+    expect(acts(without(without(g, 0), 2))).toEqual(['mafia', 'don', 'commissar']);
+  });
+  it('somebody who leaves in the middle of a night is called until dawn, so the steps keep their places', () => {
+    const g = table(['mafia', 'doctor', 'commissar', 'civilian', 'civilian']);
+    expect(acts(without(g, 1, { at: g.night, day: false }))).toEqual(acts(g));
+  });
+  it('a closed game calls a dead role with the same lines and window, and nobody answers', async () => {
     const { planStep } = await import('../../src/games/mafia/logic/night');
-    let g = table(['mafia', 'doctor', 'commissar', 'civilian', 'civilian']);
+    let g = table(['mafia', 'doctor', 'commissar', 'civilian', 'civilian'], { closed: true });
     const live = planStep(g, { kind: 'act', role: 'doctor' });
-    g = { ...g, players: g.players.map((p, i) => (i === 1 ? { ...p, alive: false } : p)) };
+    const before = acts(g);
+    g = without(g, 1, { at: 1, day: true });
     const dead = planStep(g, { kind: 'act', role: 'doctor' });
+    expect(acts(g)).toEqual(before);
     expect(dead.before).toEqual(live.before);
+    expect(dead.after).toEqual(live.after);
     expect(dead.windowMs).toBe(live.windowMs);
     expect(live.actor).toBe(1);
     expect(dead.actor).toBe(-1);
@@ -378,5 +394,11 @@ describe('night plan', () => {
         }
       }
     }
+  });
+});
+
+describe('portraits', () => {
+  it('every role has its two pictures', () => {
+    for (const id of ROLE_IDS) for (const small of [false, true]) expect(artUrl(id, small), id).toMatch(new RegExp(`/${id}${small ? '-sm' : ''}\\.webp$`));
   });
 });

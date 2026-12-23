@@ -130,8 +130,8 @@ export async function shareText(title: string, text: string): Promise<ShareResul
   return (await copyText(text)) ? 'copied' : 'failed';
 }
 
-// A full backup at the library limits is ~1.8 MB; allow headroom.
-export const MAX_FILE_BYTES = 3_000_000;
+// A backup with every library at its limits: Spy's is ~1.8 MB, Bunker's and Mafia's add to it.
+export const MAX_FILE_BYTES = 8_000_000;
 
 export type PickResult = { ok: true; name: string; text: string } | { ok: false; reason: 'cancelled' | 'too-big' | 'unreadable' };
 

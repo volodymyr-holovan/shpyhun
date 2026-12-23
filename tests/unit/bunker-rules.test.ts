@@ -8,13 +8,13 @@ import {
   featuresThrough,
   FEATURES_TOTAL,
   nextSpeaker,
+  isLong,
   nextStarter,
   places,
   replan,
   revealsIn,
   ROUNDS,
   speakingOrder,
-  suggestQuick,
   voteRounds,
 } from '../../src/games/bunker/logic/rules';
 
@@ -57,12 +57,14 @@ describe('places and plans', () => {
     }
   });
 
-  it('defaults to the quick plan for N ≤ 6 and hints at it from 12 on the full plan', () => {
-    expect([4, 5, 6].map(defaultPlan)).toEqual(['quick', 'quick', 'quick']);
-    expect([7, 12, 16].map(defaultPlan)).toEqual(['full', 'full', 'full']);
-    expect(suggestQuick(11, 'full')).toBe(false);
-    expect(suggestQuick(12, 'full')).toBe(true);
-    expect(suggestQuick(16, 'quick')).toBe(false);
+  it('defaults to five rounds for 7–9 players only: a small and a large table get three', () => {
+    for (let n = 4; n <= 16; n++) expect(defaultPlan(n)).toBe(n >= 7 && n <= 9 ? 'full' : 'quick');
+  });
+
+  it('warns that five rounds are long from the same size on', () => {
+    expect(isLong(9, 'full')).toBe(false);
+    expect(isLong(10, 'full')).toBe(true);
+    expect(isLong(16, 'quick')).toBe(false);
   });
 });
 

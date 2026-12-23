@@ -1,5 +1,5 @@
 /**
- * Hand-drawn-for-this-app icon set: 24×24, 1.75px round strokes, slightly
+ * Hand-drawn-for-this-app icon set: 24×24, 2.4px round strokes, as heavy as the type beside them, slightly
  * irregular where it helps character. Inline SVG — no icon font, no requests.
  */
 const P: Record<string, string> = {
@@ -17,7 +17,7 @@ const P: Record<string, string> = {
   copy: 'M9 9h10v10H9zM15 9V5H5v10h4',
   download: 'M12 4v11M8 11l4 4 4-4M5 19h14',
   upload: 'M12 15V4M8 8l4-4 4 4M5 19h14',
-  gear: 'M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8ZM10.4 3h3.2l.5 2.4 1.6.9 2.3-.8 1.6 2.8-1.8 1.6v1.9l1.8 1.6-1.6 2.8-2.3-.8-1.6.9-.5 2.4h-3.2l-.5-2.4-1.6-.9-2.3.8-1.6-2.8 1.8-1.6v-1.9L4.4 8.3 6 5.5l2.3.8 1.6-.9Z',
+  sliders: 'M4 8h7.5M18.5 8H20M4 16.5h2.5M13.5 16.5H20M15 10.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6ZM10 19.3a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6Z',
   book: 'M5 4.5h5.5a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H5V4.5ZM19 4.5h-4.5a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2H19V4.5Z',
   list: 'M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01',
   play: 'M8 5.5v13l10-6.5-10-6.5Z',
@@ -34,6 +34,9 @@ const P: Record<string, string> = {
   dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',
 };
 
+/** Dots are drawn as round caps, so they need a heavier stroke than the lines do. */
+const WEIGHT: Partial<Record<string, number>> = { more: 4.4 };
+
 export type IconName = keyof typeof P;
 
 export function Icon({ name, size = 24, class: cls }: { name: IconName; size?: number; class?: string }) {
@@ -45,7 +48,7 @@ export function Icon({ name, size = 24, class: cls }: { name: IconName; size?: n
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.75"
+      stroke-width={WEIGHT[name] ?? 2.4}
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"

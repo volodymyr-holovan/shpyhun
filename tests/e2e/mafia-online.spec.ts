@@ -16,6 +16,7 @@ test.afterAll(async () => {
 });
 
 const SLOW = { timeout: 30_000 };
+const OPEN_CARD = '.role-card:not(.role-card--cover)';
 const ROLE_NAMES = ['Мирний житель', 'Мафія', 'Лікар', 'Комісар'];
 
 async function phone(browser: Browser, project: { use: Record<string, unknown> }, name: string): Promise<Page> {
@@ -24,20 +25,25 @@ async function phone(browser: Browser, project: { use: Record<string, unknown> }
   const page = await context.newPage();
   await page.goto('/');
   await page.locator('.game-tile--mafia').click();
-  await page.getByRole('button', { name: 'Грати онлайн' }).click();
+  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
   await page.locator('#online-name').fill(name);
   return page;
 }
+
+/** A player's name on the list of the day or of the vote. */
+const tile = (page: Page, name: string) => page.locator('.mo-day .pick, .mo-vote .pick', { hasText: name });
 
 async function join(page: Page, code: string): Promise<void> {
   await page.locator('#online-code').fill(code);
   await page.getByRole('button', { name: 'Приєднатися' }).click();
 }
 
-/** Look at the own card once: «Показати», read it, «Сховати». Returns the role name. */
+/** Look at the own card once: open it, read it, «Сховати». Returns the role name. */
 async function look(page: Page): Promise<string> {
-  await page.waitForTimeout(400); // the opening guard
+  await expect(page.locator('.reveal-pad')).toBeEnabled(); // the opening guard
+  // Nothing of the card is in the page while it is covered.
+  await expect(page.locator('.role-card__title')).toHaveCount(0);
   // A touchscreen tap in one step: the click lands after the card opened, on whatever is under the
   // finger then («Сховати» sits where the pad was). It must not hide the card.
   await page.evaluate(async () => {
@@ -52,14 +58,15 @@ async function look(page: Page): Promise<string> {
     (document.elementFromPoint(x, y) as HTMLElement | null)?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x, clientY: y }));
   });
   await page.waitForTimeout(300);
-  const title = page.locator('.mcard:not(.mcard--cover) .mcard__name');
+  const title = page.locator(`${OPEN_CARD} .role-card__title`);
   await expect(title).toBeVisible();
   const text = ((await title.textContent()) ?? '').trim();
   // Only one card on the page: this phone's own.
-  await expect(page.locator('.mcard:not(.mcard--cover)')).toHaveCount(1);
-  await expect(page.locator('.online__hide')).toHaveClass(/is-armed/);
-  await page.getByRole('button', { name: 'Сховати' }).click();
-  await expect(page.locator('.mcard:not(.mcard--cover)')).toHaveCount(0);
+  await expect(page.locator(OPEN_CARD)).toHaveCount(1);
+  const hide = page.getByRole('button', { name: 'Сховати' });
+  await expect(hide).toHaveClass(/is-armed/);
+  await hide.click();
+  await expect(page.locator(OPEN_CARD)).toHaveCount(0);
   return text;
 }
 
@@ -73,8 +80,9 @@ test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late
   const hero = a.locator('.online-code-hero');
   await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
-  // The lobby shows the lineup for the current member count.
-  await expect(a.getByText('Ролі в грі')).toBeVisible();
+  // The lobby says the lineup for the current member count, and where the roles will be kept.
+  await expect(a.locator('.says')).toContainText('У грі лікар, комісар');
+  await expect(a.locator('.mo-holders')).toBeVisible();
 
   const others: Page[] = [];
   for (const n of names.slice(1)) {
@@ -94,14 +102,14 @@ test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late
     await expect(p.locator('.reveal-pad')).toBeVisible(SLOW);
     await expect(p.locator('.pass')).toHaveCount(0);
     roles.push(await look(p));
-    if (i < phones.length - 1) await expect(a.getByText(`Ролі подивилися: ${i + 1}/5`)).toBeVisible(SLOW);
+    if (i < phones.length - 1) await expect(a.getByRole('heading', { name: `Подивилися ${i + 1} із 5` })).toBeVisible(SLOW);
   }
   expect(roles.every((r) => ROLE_NAMES.includes(r))).toBe(true);
   expect(roles.filter((r) => r === 'Мафія')).toHaveLength(1);
 
   // Everyone looked: Day 1 starts by itself. No living player's role is on any screen.
-  for (const p of phones) await expect(p.getByText('Кандидати')).toBeVisible(SLOW);
-  for (const p of phones) for (const r of ROLE_NAMES) await expect(p.locator('.mg-dead__role', { hasText: r })).toHaveCount(0);
+  for (const p of phones) await expect(p.locator('.mo-day')).toBeVisible(SLOW);
+  for (const p of phones) for (const r of ROLE_NAMES) await expect(p.getByText(r, { exact: true })).toHaveCount(0);
 
   // A late joiner asks; the admin lets it in; it watches as a spectator.
   const late = await phone(browser, project, 'Марія');
@@ -109,23 +117,33 @@ test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late
   await expect(late.getByText(/Чекаємо, поки адмін пустить/)).toBeVisible(SLOW);
   await expect(a.getByText('Марія хоче приєднатися')).toBeVisible(SLOW);
   await a.getByRole('alertdialog').getByRole('button', { name: 'Пустити' }).click();
-  await expect(late.getByText('Ти глядач — зайдеш у наступній грі')).toBeVisible(SLOW);
+  await expect(late.getByRole('heading', { name: 'Ти глядач' })).toBeVisible(SLOW);
+  await expect(late.locator('.pick, .mo-myrole')).toHaveCount(0);
 
-  // Тарас nominates Іван (one cannot nominate oneself: the own tile is disabled).
+  // Тарас puts Петро up, thinks better of it, and puts Іван up: one tap each, and a player has one
+  // name. (One cannot nominate oneself: the own tile is disabled.) Who did it is on no other phone.
   const victim = names[2]!;
   const b = others[0]!;
-  await expect(b.locator('.online-vote__pick', { hasText: names[1]! })).toBeDisabled();
-  await b.locator('.online-vote__pick', { hasText: victim }).click();
-  await b.locator('.sheet').getByRole('button', { name: 'Висунути' }).click();
-  for (const p of phones) await expect(p.locator('.mo-chip', { hasText: victim })).toBeVisible(SLOW);
+  await expect(tile(b, names[1]!)).toBeDisabled();
+  await tile(b, names[3]!).click();
+  for (const p of phones) await expect(tile(p, names[3]!)).toContainText('висунуто', SLOW);
+  await tile(b, victim).click();
+  for (const p of phones) {
+    await expect(tile(p, victim)).toContainText('висунуто', SLOW);
+    await expect(tile(p, names[3]!)).not.toContainText('висунуто', SLOW);
+    if (p !== b) await expect(p.locator('.mo-day .pick.is-on')).toHaveCount(0);
+  }
+  await expect(b.locator('.mo-day .pick.is-on')).toHaveCount(1);
 
   // The admin closes the day; everyone votes for Іван in secret.
-  await a.getByRole('button', { name: 'До голосування' }).click();
+  await a.getByRole('button', { name: 'Голосуємо' }).click();
   for (const [i, p] of phones.entries()) {
-    await expect(p.getByText('Голосування', { exact: true })).toBeVisible(SLOW);
-    await p.locator('.online-vote__pick', { hasText: victim }).click();
-    await expect(p.locator('.online-vote__pick.is-on', { hasText: victim })).toBeVisible(SLOW);
-    if (i < phones.length - 1) await expect(a.getByText(`Проголосували ${i + 1}/5`)).toBeVisible(SLOW);
+    await expect(p.locator('.mo-vote')).toBeVisible(SLOW);
+    // Only those who were put up, and «Ніхто».
+    await expect(p.locator('.mo-vote .pick')).toHaveText([victim, 'Ніхто']);
+    await tile(p, victim).click();
+    await expect(p.locator('.mo-vote .pick.is-on', { hasText: victim })).toBeVisible(SLOW);
+    if (i < phones.length - 1) await expect(a.getByText(`Проголосували ${i + 1} із 5`)).toBeVisible(SLOW);
   }
   // Everyone voted: the vote closes by itself; Іван leaves (or the game ends if he was the mafioso).
   const ended = roles[2] === 'Мафія';
@@ -133,12 +151,15 @@ test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late
   // checking them one by one could miss the window; the result itself is the same on each).
   await Promise.all(
     phones.map(async (p) => {
-      await expect(p.locator('.mg-paper__head')).toHaveText(ended ? 'Перемогли мирні жителі' : 'Гру залишає', SLOW);
-      await expect(p.locator('.mg-dead__name', { hasText: victim }).first()).toBeVisible();
-      // Every ballot is public after the close.
-      await expect(p.locator('.mo-ballots li')).toHaveCount(5);
+      await expect(p.locator('h1.big')).toHaveText(ended ? 'Перемогли мирні жителі' : 'Гру залишає', SLOW);
+      const gone = p.locator(ended ? '.mg-people li' : '.mg-gone', { hasText: victim });
+      await expect(gone).toBeVisible();
+      // Every ballot is public after the close: all five for one player.
+      await expect(p.locator('.mo-ballots li')).toHaveCount(1);
+      await expect(p.locator('.mo-ballots li')).toContainText(`${victim}5`);
+      for (const n of names) await expect(p.locator('.mo-ballots li span')).toContainText(n);
       // The open game shows the role of the one who left.
-      await expect(p.locator('.mg-dead', { hasText: victim }).locator('.mg-dead__role').first()).toHaveText(roles[2]!);
+      await expect(gone).toContainText(roles[2]!);
     }),
   );
 
@@ -162,12 +183,21 @@ async function nightSkeleton(page: Page): Promise<string> {
       const live = e.getAttribute('aria-live') === 'polite' ? `"${(e.textContent ?? '').trim()}"` : '';
       return `${e.tagName.toLowerCase()}${cls ? '.' + cls : ''}[${attrs}]${live}(${[...e.children].map(walk).join('')})`;
     };
-    const body = document.querySelector('.mo-night .online__body');
-    const dock = document.querySelector('.mo-night .dock');
-    const r = body?.getBoundingClientRect();
-    return `${body ? walk(body) : 'none'}|${dock ? walk(dock) : 'none'}|${r ? Math.round(r.height) : 0}`;
+    // Everything but the band: its ⋯ belongs to the room, and the admin's opens another sheet.
+    const parts = [...document.querySelectorAll('.mo-night > :not(.band)')];
+    return parts.map((e) => `${walk(e)}|${Math.round(e.getBoundingClientRect().height)}`).join('|') || 'none';
   });
 }
+
+/** The night looks the same on every phone. Read again on a difference: a second may tick, and be said aloud, between two of them. */
+const sameNight = (phones: readonly Page[]) =>
+  expect(async () => {
+    const seen = await Promise.all(phones.map(nightSkeleton));
+    expect(new Set(seen).size, seen.join('\n')).toBe(1);
+  }).toPass({ timeout: 4000 });
+
+/** What a phone knows about its owner, on the covered night screen: nothing. */
+const SECRET = /Мафія|Лікар|Комісар|Мирний|Ціль|вибір|Кого/;
 
 /** A tap on the covered form (the pad opens on release; the click that follows lands on the grid and must not pick). */
 async function openForm(page: Page): Promise<void> {
@@ -176,7 +206,7 @@ async function openForm(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
-const pickBtn = (page: Page, name: string) => page.locator('.mo-pick', { hasText: new RegExp(`^${name}$`) });
+const pickBtn = (page: Page, name: string) => page.locator('.mo-form .pick', { hasText: new RegExp(`^${name}$`) });
 
 test('online Mafia: a full game with a night — equal forms, the shooter, the dawn, results, last word, the win, «Ще раз»', async ({ browser }, info) => {
   // Five WebKit pages under a full parallel run are slow: the night is 45 s of room time regardless.
@@ -190,7 +220,10 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
   // 60 s: five scripted WebKit pages need the time to make every pick before the forms lock.
+  await a.locator('.says button', { hasText: 'Ніч триває' }).click();
   await a.getByRole('radio', { name: '60 с' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Готово' }).click();
+  await expect(a.locator('.says')).toContainText('Ніч триває 60 секунд');
   const others: Page[] = [];
   for (const n of names.slice(1)) {
     const p = await phone(browser, project, n);
@@ -214,28 +247,30 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   expect(roles).toContain('Комісар');
 
   // Day 1: nobody is nominated; the admin moves on to the night.
-  for (const p of phones) await expect(p.getByText('Кандидати')).toBeVisible(SLOW);
-  await a.getByRole('button', { name: 'До голосування' }).click();
-  for (const p of phones) await expect(p.locator('.mg-paper__head')).toHaveText('Сьогодні ніхто не залишає гру', SLOW);
-  await a.locator('.dock').getByRole('button', { name: 'Ніч' }).click();
+  for (const p of phones) await expect(p.locator('.mo-day')).toBeVisible(SLOW);
+  await a.getByRole('button', { name: 'Голосуємо' }).click();
+  for (const p of phones) await expect(p.locator('h1.big')).toHaveText('Місто нікого не вигнало', SLOW);
+  await a.locator('.dock').getByRole('button', { name: 'Настає ніч' }).click();
 
   // Night 1: every phone shows the same covered form, then the same open form.
   for (const p of phones) await expect(p.locator('.mo-night .reveal-pad')).toBeVisible(SLOW);
-  for (const p of phones) await expect(p.getByText('Тримайте екран до себе', { exact: false })).toBeVisible();
-  const covered = await Promise.all(phones.map(nightSkeleton));
-  expect(new Set(covered).size).toBe(1);
+  for (const p of phones) await expect(p.getByText('Тримай екран до себе.', { exact: false })).toBeVisible();
+  for (const p of phones) await expect(p.locator('.mo-night .reveal-pad')).toBeEnabled();
+  await sameNight(phones);
   // The question is not on the screen until the tap.
-  for (const p of phones) await expect(p.locator('.mo-form__q')).toHaveCount(0);
+  for (const p of phones) {
+    await expect(p.locator('.mo-form, .mg-ask, .pick')).toHaveCount(0);
+    expect(await p.locator('.mo-night').evaluate((e) => e.textContent ?? '')).not.toMatch(SECRET);
+  }
   for (const p of phones) await openForm(p);
   // The opening tap picked nobody.
-  for (const p of phones) await expect(p.locator('.mo-pick.is-on')).toHaveCount(0);
-  const open = await Promise.all(phones.map(nightSkeleton));
-  expect(new Set(open).size, open.join('\n')).toBe(1);
+  for (const p of phones) await expect(p.locator('.mo-form .pick.is-on')).toHaveCount(0);
+  await sameNight(phones);
   // Every living player on every list, oneself included; nothing greyed out; no progress.
   for (const p of phones) {
-    await expect(p.locator('.mo-pick')).toHaveCount(5);
-    await expect(p.locator('.mo-pick:disabled')).toHaveCount(0);
-    await expect(p.getByText(/Зробили вибір|\d\/5/)).toHaveCount(0);
+    await expect(p.locator('.mo-form .pick')).toHaveCount(5);
+    await expect(p.locator('.mo-form .pick:disabled')).toHaveCount(0);
+    await expect(p.getByText(/Зробили вибір|\d (із|з) 5|\d\/5/)).toHaveCount(0);
   }
 
   // A refused tap (oneself) shows the same line in the same place and changes nothing — for every
@@ -244,45 +279,55 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   await Promise.all(
     refusing.map(async (p) => {
       await pickBtn(p, names[phones.indexOf(p)]!).click();
-      await expect(p.locator('.mo-form__refuse')).toHaveText('Цього гравця обрати не можна');
-      await expect(p.locator('.mo-pick.is-on')).toHaveCount(0);
+      await expect(p.locator('.mo-night__refused')).toHaveText('Цього гравця не можна');
+      await expect(p.locator('.mo-form .pick.is-on')).toHaveCount(0);
     }),
   );
-  const refused = await Promise.all(refusing.map(nightSkeleton));
-  expect(new Set(refused).size, refused.join('\n')).toBe(1);
+  await sameNight(refusing);
 
   // The picks: the mafioso (the shooter) kills a civilian; the doctor heals himself; the commissar checks the mafioso.
   const victimIdx = roles.findIndex((r) => r === 'Мирний житель');
   const victim = names[victimIdx]!;
   const maf = who('Мафія');
   await pickBtn(maf, victim).click();
-  await expect(maf.locator('.mo-form__change')).toContainText(`Твій вибір: ${victim}`);
-  await expect(maf.locator('.mo-form__shared')).toContainText(`Ціль: ${victim}`);
+  await expect(maf.locator('.mg-ask')).toHaveText(`Твій вибір: ${victim}`);
+  await expect(maf.locator('.mo-night__shared')).toContainText(`Ціль: ${victim}`);
   await pickBtn(who('Лікар'), nameOf('Лікар')).click();
   await pickBtn(who('Комісар'), nameOf('Мафія')).click();
   for (const [i, p] of phones.entries()) {
     if (['Мафія', 'Лікар', 'Комісар'].includes(roles[i]!)) continue;
     await pickBtn(p, names[(i + 1) % 5]!).click();
   }
-  // Every form collapsed to the own pick, with «змінити»; the family line is on the mafia's form only.
-  for (const p of phones) await expect(p.locator('.mo-form__change')).toContainText('змінити');
-  for (const [i, p] of phones.entries()) if (roles[i] !== 'Мафія') await expect(p.locator('.mo-form__shared')).not.toContainText('Ціль');
-  // «змінити» reopens the question with the pick kept.
+  // Every form is now the own pick with «Змінити», of the same shape; the family line is on the mafia's form only.
+  for (const p of phones) await expect(p.locator('.mo-form__change')).toHaveText('Змінити');
+  await sameNight(phones);
+  for (const [i, p] of phones.entries()) if (roles[i] !== 'Мафія') await expect(p.locator('.mo-night__shared')).not.toContainText('Ціль');
+  // Put away, the open form is gone at once, with the pick on it.
+  await maf.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(maf.locator('.mo-form')).toHaveCount(0);
+  expect(await maf.locator('.mo-night').evaluate((e) => e.textContent ?? '')).not.toMatch(SECRET);
+  await openForm(maf);
+  // «Змінити» reopens the question with the pick kept.
   const civ = phones[victimIdx]!;
   await civ.locator('.mo-form__change').click();
-  await expect(civ.locator('.mo-pick.is-on')).toHaveCount(1);
-  await civ.locator('.mo-pick.is-on').click();
+  await expect(civ.locator('.mo-form .pick.is-on')).toHaveCount(1);
+  await civ.locator('.mo-form .pick.is-on').click();
   await expect(civ.locator('.mo-form__change')).toBeVisible();
 
   // The countdown is there for everyone; the forms lock 8 s before the dawn.
-  for (const p of phones) await expect(p.locator('.mo-form__shared')).toContainText(/Ще \d+ с|Вибір зафіксовано/);
-  for (const p of phones) await expect(p.locator('.mo-form__q')).toHaveText('Вибір зафіксовано', { timeout: 60_000 });
+  for (const p of phones) await expect(p.locator('.mo-night__shared')).toContainText(/Ще \d+ с|Вибір зафіксовано/);
+  for (const p of phones) await expect(p.locator('.mo-form .mg-ask')).toHaveText('Вибір зафіксовано', { timeout: 60_000 });
 
-  // The dawn: the private result first (the commissar learns «мафія»), then the paper.
-  await expect(who('Комісар').locator('.mo-result__line')).toHaveText(`${nameOf('Мафія')} — мафія`, { timeout: 30_000 });
-  for (const [i, p] of phones.entries()) if (i !== victimIdx && roles[i] !== 'Комісар') await expect(p.locator('.mo-result__line, .mg-paper__head').first()).toBeVisible(SLOW);
-  for (const p of phones) await expect(p.locator('.mg-paper__head')).toHaveText('Цієї ночі місто втратило', SLOW);
-  for (const p of phones) await expect(p.locator('.mg-dead__name', { hasText: victim })).toBeVisible();
+  // The dawn: the private result first, under a cover (the commissar learns «мафія»), then the news.
+  const com = who('Комісар');
+  await expect(com.locator('.role-card--cover')).toContainText('Що дала ніч', { timeout: 30_000 });
+  await expect(com.locator('.mo-result')).toHaveCount(0);
+  await expect(async () => {
+    if (await com.locator('.reveal-pad').isVisible()) await com.locator('.reveal-pad').click({ timeout: 3000 });
+    await expect(com.locator('.mo-result')).toHaveText(`${nameOf('Мафія')} — мафія`, { timeout: 700 });
+  }).toPass({ timeout: 12_000 });
+  for (const p of phones) await expect(p.locator('h1.big')).toHaveText('Цієї ночі гине', SLOW);
+  for (const p of phones) await expect(p.locator('.mg-gone__name', { hasText: victim })).toBeVisible();
 
   // The last word: the victim ends it with «Далі».
   await expect(civ.getByText('Твоє останнє слово')).toBeVisible(SLOW);
@@ -290,23 +335,33 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
 
   // Day 2: the town votes the mafioso out.
   const living = phones.filter((_, i) => i !== victimIdx);
-  for (const p of living) await expect(p.getByText('Кандидати')).toBeVisible(SLOW);
-  await expect(civ.getByText('Кандидати')).toBeVisible(SLOW);
+  for (const p of living) await expect(p.locator('.mo-day')).toBeVisible(SLOW);
+  // Whoever is out watches: no names to tap.
+  await expect(civ.locator('.mo-day')).toBeVisible(SLOW);
+  await expect(civ.locator('.mo-day .pick')).toHaveCount(0);
+  // What the commissar has learned is on the card, and nowhere until it is open.
+  await com.getByRole('button', { name: 'Моя роль' }).click();
+  await expect(com.locator('.mo-notes')).toHaveCount(0);
+  await com.locator('.mg-over .reveal-pad').click();
+  await expect(com.locator('.mo-notes')).toContainText(`${nameOf('Мафія')} — мафія`);
+  await com.locator('.mg-over').getByRole('button', { name: 'Сховати' }).click();
+  await expect(com.locator('.mg-over')).toHaveCount(0);
   const nominator = who('Комісар');
-  await nominator.locator('.online-vote__pick', { hasText: nameOf('Мафія') }).click();
-  await nominator.locator('.sheet').getByRole('button', { name: 'Висунути' }).click();
-  for (const p of phones) await expect(p.locator('.mo-chip', { hasText: nameOf('Мафія') })).toBeVisible(SLOW);
-  await a.getByRole('button', { name: 'До голосування' }).click();
+  await tile(nominator, nameOf('Мафія')).click();
+  for (const p of living) await expect(tile(p, nameOf('Мафія'))).toContainText('висунуто', SLOW);
+  await expect(civ.getByText(`Висунуто: ${nameOf('Мафія')}`)).toBeVisible(SLOW);
+  await a.getByRole('button', { name: 'Голосуємо' }).click();
   for (const p of living) {
-    await expect(p.getByText('Голосування', { exact: true })).toBeVisible(SLOW);
-    await p.locator('.online-vote__pick', { hasText: nameOf('Мафія') }).click();
+    await expect(p.locator('.mo-vote')).toBeVisible(SLOW);
+    await tile(p, nameOf('Мафія')).click();
   }
-  for (const p of phones) await expect(p.locator('.mg-paper__head')).toHaveText('Перемогли мирні жителі', SLOW);
+  for (const p of phones) await expect(p.locator('h1.big')).toHaveText('Перемогли мирні жителі', SLOW);
   // The end shows every role.
-  await expect(a.locator('.mg-dead', { hasText: nameOf('Мафія') }).locator('.mg-dead__role')).toHaveText('Мафія');
+  await expect(a.locator('.mg-people li')).toHaveCount(5);
+  await expect(a.locator('.mg-people li', { hasText: nameOf('Мафія') }).locator('.mg-people__role')).toHaveText('Мафія');
 
   // «Ще раз»: back to the lobby, the same members.
-  await a.getByRole('button', { name: 'Ще раз' }).click();
+  await a.getByRole('button', { name: 'Ще гра' }).click();
   for (const p of phones) await expect(p.locator('.online-code-hero')).toBeVisible(SLOW);
   await expect(a.locator('.people__row')).toHaveCount(5);
 

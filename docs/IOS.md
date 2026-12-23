@@ -9,7 +9,7 @@ The iOS app is prepared but not yet released. Everything that can be done withou
 | Xcode project (Capacitor 8, Swift Package Manager) | `ios/App/` |
 | Bundle id `com.volodymyrholovan.shpyhun`, iOS 15+, iPhone and iPad, all orientations | `ios/App/App.xcodeproj` |
 | Version sync from `package.json` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`) | `scripts/sync-native-version.mjs` (run by `npm run ios:sync`) |
-| App icon 1024² (opaque, as App Store requires) and dark launch screen | `ios/App/App/Assets.xcassets`, `Base.lproj/LaunchScreen.storyboard`, `scripts/render-ios-assets.mjs` |
+| App icon 1024² (opaque, as App Store requires) and launch screen | `ios/App/App/Assets.xcassets`, `Base.lproj/LaunchScreen.storyboard`, `scripts/render-icons.mjs` |
 | Native `Device` plugin (same JS API as Android) | `ios/App/App/DevicePlugin.swift`, registered in `MainViewController` |
 | Platform branches in the web layer | `src/core/platform/native.ts` |
 | CI simulator build | `.github/workflows/ci.yml` → job `ios` |

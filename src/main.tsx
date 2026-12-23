@@ -3,13 +3,15 @@ import './core/styles/fonts.css';
 import './core/styles/tokens.css';
 import './core/styles/base.css';
 import './core/styles/components.css';
+import './core/styles/pages.css';
+import './core/styles/stage.css';
 import './core/styles/menu.css';
+import './core/styles/home.css';
 import { render } from 'preact';
 import { App } from './app';
 import { initNav, route, setBackGuard, setRootRoute } from './core/ui/nav';
-import { backGuardFor, START_ROUTE } from './games/registry';
+import { backGuardFor, GAMES, START_ROUTE } from './games/registry';
 import { bootApp } from './boot';
-import { applyTheme } from './core/ui/theme';
 import { registerServiceWorker } from './core/ui/sw-register';
 import { inNativeShell, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
@@ -25,7 +27,6 @@ async function start(): Promise<void> {
     await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
   }
   await bootApp();
-  applyTheme();
   // An unfinished game is offered on its home screen ("Продовжити"), never
   // reopened straight onto a card.
   setRootRoute(START_ROUTE);
@@ -34,7 +35,9 @@ async function start(): Promise<void> {
   watchRoomLinks();
   if (link) await openRoomLink(link);
   render(<App />, document.getElementById('app')!);
+  void loadGames();
   if (import.meta.env.DEV) {
+    await Promise.all(GAMES.map((g) => g.load()));
     // Test hook for scripts/layout-sweep.mjs (dev server only): the app's own module instances.
     const [nav, store, engine, mstore, mengine] = await Promise.all([
       import('./core/ui/nav'),
@@ -48,6 +51,19 @@ async function start(): Promise<void> {
   }
   requestPersistence();
   registerServiceWorker();
+}
+
+/** The games' screens (core/ui/lazy-game.tsx), one at a time while the phone has nothing else to do. */
+async function loadGames(): Promise<void> {
+  const idle = () =>
+    new Promise<void>((r) => {
+      if (window.requestIdleCallback) window.requestIdleCallback(() => r(), { timeout: 1500 });
+      else setTimeout(r, 200); // Safari
+    });
+  for (const g of GAMES) {
+    await idle();
+    await g.load();
+  }
 }
 
 /** Last resort: never leave a blank screen. Built with DOM APIs, no innerHTML. */

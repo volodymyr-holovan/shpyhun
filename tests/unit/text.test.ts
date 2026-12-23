@@ -355,7 +355,7 @@ describe('plural', () => {
     expect(countLabel(1, FORMS.player)).toBe('1 гравець');
     expect(countLabel(3, FORMS.player)).toBe('3 гравці');
     expect(countLabel(5, FORMS.spy)).toBe('5 шпигунів');
-    expect(countLabel(2, FORMS.module)).toBe('2 модулі');
+    expect(countLabel(2, FORMS.module)).toBe('2 набори');
     expect(countLabel(21, FORMS.minute)).toBe('21 хвилина');
     expect(countLabel(14, FORMS.second)).toBe('14 секунд');
     expect(countLabel(5, FORMS.location)).toBe('5 локацій');

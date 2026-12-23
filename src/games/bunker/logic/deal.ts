@@ -14,15 +14,18 @@ import type { BunkerGame, Sex } from './engine';
 /** A trait in the pool, with its duplicate key. */
 export interface PoolTrait extends Trait {
   key: string;
+  /** Its history key. */
+  hkey: string;
 }
 export interface PoolCatastrophe extends Catastrophe {
   key: string;
-  /** historyKey of the title. */
+  /** Its history key. */
   hkey: string;
 }
 export interface PoolLine {
   t: string;
   key: string;
+  /** Its history key. */
   hkey: string;
 }
 
@@ -57,7 +60,7 @@ export function buildPool(modules: readonly BunkerModule[], excluded: readonly s
         const fs = forms(x);
         if (fs.length === 0 || !clean(...fs)) continue;
         const keys = fs.map(dedupeKey);
-        if (fresh(c, keys)) traits[c].push({ ...x, key: keys[0]! });
+        if (fresh(c, keys)) traits[c].push({ ...x, key: keys[0]!, hkey: historyKey(fs[0]!) });
       }
     }
     for (const x of m.catastrophe) {
@@ -90,26 +93,42 @@ export function shortfall(pool: Pool, n: number): Shortfall[] {
 }
 
 /**
- * A short, stable history key for a text: FNV-1a over its duplicate key, 8 hex digits. History
- * travels in the online room (§3.6), so it holds these instead of the texts.
+ * A stable history key for a text: two base64url letters with the top 12 bits of the FNV-1a hash of
+ * its duplicate key. A game deals up to 104 cards and three games of them travel in the online room
+ * (§3.6), so every byte counts. Now and then two cards share a key, and one stays in the box for nothing.
  */
-export function historyKey(text: string): string {
+export function historyKey(text: string): UsedKeys {
   const k = dedupeKey(text);
   let h = 0x811c9dc5;
   for (let i = 0; i < k.length; i++) {
     h ^= k.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return h.toString(16).padStart(8, '0');
+  return packKey(h);
+}
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+export const packKey = (hash: number): UsedKeys => LETTERS[hash >>> 26]! + LETTERS[(hash >>> 20) & 63]!;
+export const KEY_LETTERS = 2;
+
+/**
+ * The cards one game used, as history keys written one after another: the catastrophe, the features,
+ * the threats, then the dossiers by seat, each in category order.
+ */
+export type UsedKeys = string;
+export const USED_MAX = (1 + FEATURES_TOTAL + THREATS + MAX_PLAYERS * TRAITS) * KEY_LETTERS;
+
+function unpack(used: UsedKeys): { cat: string[]; feat: string[]; threat: string[]; traits: string[][] } {
+  const keys = used.match(/../g) ?? [];
+  const dossiers = keys.slice(1 + FEATURES_TOTAL + THREATS);
+  return {
+    cat: keys.slice(0, 1),
+    feat: keys.slice(1, 1 + FEATURES_TOTAL),
+    threat: keys.slice(1 + FEATURES_TOTAL, 1 + FEATURES_TOTAL + THREATS),
+    traits: TRAIT_CATS.map((_, c) => dossiers.filter((_, i) => i % TRAITS === c)),
+  };
 }
 
-/** History keys (historyKey) of catastrophes and features used in the last games (weighted down, never impossible). */
-export interface RecentKeys {
-  cat: readonly string[];
-  feat: readonly string[];
-}
-
-/** Formats «Вік і тіло»: «Жінка · 34 роки · лівша». Injected so the text goes through i18n. */
+/** Formats «Вік і тіло»: «Жінка, 34 роки, лівша». Injected so the text goes through i18n. */
 export type BodyFormat = (sex: Sex, age: number, detail: string) => string;
 
 export interface DealInput {
@@ -117,7 +136,8 @@ export interface DealInput {
   kind: PlanKind;
   pool: Pool;
   body: BodyFormat;
-  recent?: RecentKeys;
+  /** The last games, newest first: their cards stay in the box while the pool can spare them. */
+  recent?: readonly UsedKeys[];
   rng?: U32Source;
 }
 
@@ -127,8 +147,8 @@ export interface DealResult {
   relax: number[];
   /** The pool items behind each dossier, in category order. For tests only; never stored. */
   picks: PoolTrait[][];
-  /** History keys of this game's catastrophe and features. */
-  keys: { cat: string; feat: string[] };
+  /** What this game used, for the history. */
+  keys: UsedKeys;
 }
 
 export class DealError extends Error {
@@ -176,18 +196,29 @@ function weighted(weights: readonly number[], rng: U32Source): number {
   return weights.length - 1;
 }
 
-/** k distinct items, recently used ones weighted 1 against 4. */
-function pickRecentAware<T extends { hkey: string }>(items: readonly T[], k: number, recent: readonly string[], rng: U32Source): T[] {
+/**
+ * The items without the cards of the last games: as many games back as still leave `need` items, so a
+ * small pool (one short own set, a full table) forgets the oldest game first and always deals.
+ */
+export function unseen<T extends { hkey: string }>(items: readonly T[], recent: readonly (readonly string[])[], need: number): T[] {
+  for (let games = recent.length; games > 0; games--) {
+    const old = new Set(recent.slice(0, games).flat());
+    const left = items.filter((x) => !old.has(x.hkey));
+    if (left.length >= need) return left;
+  }
+  return items.slice();
+}
+
+/** k distinct items at random. */
+function draw<T>(items: readonly T[], k: number, rng: U32Source): T[] {
   const left = items.slice();
   const out: T[] = [];
-  const old = new Set(recent);
-  for (let i = 0; i < k && left.length > 0; i++) {
-    const j = weighted(left.map((x) => (old.has(x.hkey) ? 1 : 4)), rng);
-    out.push(left[j]!);
-    left.splice(j, 1);
-  }
+  while (out.length < k && left.length > 0) out.push(left.splice(randInt(left.length, rng), 1)[0]!);
   return out;
 }
+
+/** Traits kept per player: a little more than one each, so a dossier can still mix strong and weak cards. */
+const spare = (n: number): number => Math.ceil(n * 1.25);
 
 /** The remaining items of one category, bucketed by value. */
 type Buckets = Record<'-1' | '0' | '1', PoolTrait[]>;
@@ -286,16 +317,19 @@ export function deal(input: DealInput): DealResult {
   const short = shortfall(pool, n);
   if (short.length) throw new DealError(short);
 
+  const seen = (input.recent ?? []).map(unpack);
   const state: DealState = {
     buckets: Object.fromEntries(
-      TRAIT_CATS.map((c) => [c, { '-1': pool.traits[c].filter((x) => x.v === -1), '0': pool.traits[c].filter((x) => x.v === 0), '1': pool.traits[c].filter((x) => x.v === 1) }]),
+      TRAIT_CATS.map((c, i) => {
+        const items = unseen(pool.traits[c], seen.map((g) => g.traits[i]!), spare(n));
+        return [c, { '-1': items.filter((x) => x.v === -1), '0': items.filter((x) => x.v === 0), '1': items.filter((x) => x.v === 1) }];
+      }),
     ) as Record<TraitCat, Buckets>,
     severeLeft: healthCap(n),
   };
-  const recent = input.recent ?? { cat: [], feat: [] };
-  const cat = pickRecentAware(pool.catastrophe, 1, recent.cat, rng)[0]!;
-  const feat = pickRecentAware(pool.feature, FEATURES_TOTAL, recent.feat, rng);
-  const threat = pickRecentAware(pool.threat, THREATS, [], rng);
+  const cat = draw(unseen(pool.catastrophe, seen.map((g) => g.cat), 1), 1, rng)[0]!;
+  const feat = draw(unseen(pool.feature, seen.map((g) => g.feat), FEATURES_TOTAL), FEATURES_TOTAL, rng);
+  const threat = draw(unseen(pool.threat, seen.map((g) => g.threat), THREATS), THREATS, rng);
 
   const sex: Sex[] = [];
   const d: string[][] = [];
@@ -331,7 +365,7 @@ export function deal(input: DealInput): DealResult {
     vote: null,
     finale: null,
   };
-  return { game, relax, picks, keys: { cat: cat.hkey, feat: feat.map((f) => f.hkey) } };
+  return { game, relax, picks, keys: [cat, ...feat, ...threat, ...picks.flat()].map((x) => x.hkey).join('') };
 }
 
 /** Did a dossier meet every target? (For tests and the property check.) */

@@ -2,20 +2,23 @@
 import { Screen, TopBar } from '../../../core/ui/components';
 import { t, type TextKey } from '../../../core/i18n';
 
-const SECTIONS = ['core', 'start', 'rounds', 'vote', 'secret', 'finale'] as const;
+/** Sections and how many paragraphs each has. */
+const SECTIONS = { core: 2, deal: 2, rounds: 2, vote: 3, finale: 2, fair: 2 } as const;
 
 export function RulesScreen() {
   return (
-    <Screen name="bunker-rules" game="bunker" night>
+    <Screen name="rules" game="bunker">
       <TopBar title={t('bunker.rules.title')} />
-      <div class="bk-rules">
-        {SECTIONS.map((k) => (
-          <section key={k} class="bk-rules__sec">
-            <h2 class="bk-rules__h">{t(`bunker.rules.sections.${k}.h` as TextKey)}</h2>
-            <p class="bk-rules__p">{t(`bunker.rules.sections.${k}.p` as TextKey)}</p>
+      <article class="rules">
+        {Object.entries(SECTIONS).map(([k, n]) => (
+          <section key={k}>
+            <h2>{t(`bunker.rules.sections.${k}.h` as TextKey)}</h2>
+            {Array.from({ length: n }, (_, i) => (
+              <p key={i}>{t(`bunker.rules.sections.${k}.p${i + 1}` as TextKey)}</p>
+            ))}
           </section>
         ))}
-      </div>
+      </article>
     </Screen>
   );
 }

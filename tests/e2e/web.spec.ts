@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { redirectRelays, startRelay, type FakeRelay } from './relay';
-import { openSpy } from './helpers';
+import { breathe, openSpy } from './helpers';
 
 const SLOW = { timeout: 30_000 };
 const CODE = '482109375512';
@@ -27,7 +27,10 @@ interface Host {
   close(): void;
 }
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-async function pagesHost(dir = 'dist'): Promise<Host> {
+/** The folder playwright.config.ts builds into. */
+const BUILD = process.env.E2E_PORT ? `node_modules/.tmp/dist-${process.env.E2E_PORT}` : 'dist';
+
+async function pagesHost(dir = BUILD): Promise<Host> {
   const log: string[] = [];
   const patch: Host['patch'] = new Map();
   const server: Server = createServer((req, res) => {
@@ -94,7 +97,7 @@ for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункер
     const a = await (await phone(browser, info)).newPage();
     await a.goto(host.url);
     await a.locator(`.game-tile--${game}`).click();
-    await a.getByRole('button', { name: 'Грати онлайн' }).click();
+    await a.getByRole('button', { name: 'Грати з різних телефонів' }).click();
     await a.locator('#online-name').fill('Секретна Олена');
     await a.getByRole('button', { name: 'Створити кімнату' }).click();
     const code = ((await a.locator('.online-code-hero').textContent(SLOW)) ?? '').trim();
@@ -142,7 +145,7 @@ test('damaged links show the normal join errors', async ({ page }) => {
   for (const bad of ['123', '4821093755121234', SHOWN]) {
     await page.goto('about:blank');
     await page.goto(`/#r=${bad}&g=bunker`);
-    await expect(page.getByRole('alert')).toHaveText('Код — це 12 цифр.');
+    await expect(page.getByRole('alert')).toHaveText('У коді має бути 12 цифр.');
     await expect(page.locator('#online-code')).toHaveValue('');
     await expectStripped(page);
   }
@@ -188,7 +191,7 @@ test('a link to another room asks before the room this phone is in is left', asy
   const page = await context.newPage();
   await page.goto('/');
   await openSpy(page);
-  await page.getByRole('button', { name: 'Грати онлайн' }).click();
+  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
   await page.getByRole('button', { name: 'Створити кімнату' }).click();
   await expect(page.locator('.people__row')).toHaveCount(1, SLOW);
   const mine = ((await page.locator('.online-code-hero').textContent()) ?? '').trim();
@@ -233,9 +236,9 @@ test('phones get one quiet home-screen line in Settings; iPhones a note by their
   await expect(page.getByText('у меню Chrome')).toHaveCount(android ? 1 : 0);
   await page.goBack();
   await openSpy(page);
-  await page.getByRole('button', { name: /^Модулі/ }).click();
+  await page.getByRole('button', { name: /^Набори/ }).click();
   await expect(page.locator('.lib-home__note')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Створити модуль' }).click();
+  await page.getByRole('button', { name: 'Створити набір' }).click();
   await page.locator('.ed-add__input').fill('Дача');
   await page.locator('.ed-add__input').press('Enter');
   await page.goBack();
@@ -297,7 +300,7 @@ test('a build with online Mafia turned off: a Mafia link ends in the normal erro
   await expect(page.locator('.screen--menu')).toBeVisible();
   await page.locator('.game-tile--mafia').click();
   await expect(page.locator('.screen--mafia-home')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Грати онлайн' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Грати з різних телефонів' })).toHaveCount(0);
   await page.goto('about:blank');
   await page.goto(`${host.url}#r=${CODE}&g=spy`);
   await expect(page.locator('#online-code')).toHaveValue(SHOWN);
@@ -318,6 +321,7 @@ test('after a link was answered, back still walks through the app and never leav
   await expect(page.locator('#online-code')).toHaveValue(SHOWN);
   for (let i = 0; i < 2; i++) {
     // Twice more over the running app: each link replaces the screen, none piles up.
+    await breathe(page);
     await page.evaluate((h) => (location.hash = h), `r=${CODE}&g=bunker`);
     await page.getByRole('alertdialog').getByRole('button', { name: 'Приєднатися' }).click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);

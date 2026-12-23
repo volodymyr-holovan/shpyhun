@@ -1,0 +1,218 @@
+/* ───────────── Who plays (core/ui/people.tsx) ───────────── */
+
+.people-count {
+  padding: 4px 0 14px;
+  text-align: center;
+}
+.people-count__n {
+  font: 900 clamp(6rem, 37vw, 9.25rem)/0.8 var(--face-text);
+  letter-spacing: -0.01em;
+  padding-bottom: 0.06em;
+}
+.people-count__unit {
+  margin-top: 10px;
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+/* In the sheet the count is one control among others. */
+.sheet .people-count .stepper--lg {
+  padding: 0;
+}
+.sheet .people-count .stepper__value {
+  font-size: 5.5rem;
+}
+@media (max-height: 640px) {
+  .people-count {
+    padding: 0 0 6px;
+  }
+  .people-count__n {
+    font-size: clamp(4.5rem, 17vh, 7rem);
+  }
+  .people-count__unit {
+    margin-top: 4px;
+    font-size: 1.125rem;
+  }
+}
+
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roster__add {
+  display: flex;
+  gap: 8px;
+}
+.icon-btn--tone {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--cut);
+  background: var(--tone);
+}
+.roster__list {
+  list-style: none;
+  counter-reset: seat;
+}
+.person {
+  counter-increment: seat;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+}
+.person::before {
+  content: counter(seat);
+  flex: none;
+  width: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.person__check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  cursor: pointer;
+}
+.person__name {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 4px 0 6px;
+  font-weight: 800;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.person__input {
+  flex: 1;
+  min-width: 0;
+}
+.person.is-off .person__name {
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+.roster__order {
+  align-self: flex-start;
+}
+
+/* A square that is ticked: the input itself lies invisible before it. */
+.checkbox {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px 8px 6px 9px;
+  box-shadow: inset 0 0 0 2px var(--edge);
+  color: transparent;
+}
+.checkbox .icon {
+  stroke-width: 3.4;
+}
+.check-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+input:checked + .checkbox {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--ground);
+}
+input:focus-visible + .checkbox {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ───────────── The setup screen ───────────── */
+
+.setup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0 12px;
+}
+/* On a phone lying on its side the number and the button stand on the left, all the clauses on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen--setup {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-width: 900px;
+  }
+  .screen--setup > .topbar {
+    grid-column: 1 / -1;
+  }
+  .screen--setup > .setup {
+    display: contents;
+  }
+  .screen--setup .people-count {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .screen--setup .says {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    padding-bottom: calc(var(--safe-b) + 8px);
+  }
+  .screen--setup > .bottombar {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+/* A lone stepper under a choice in a sheet. */
+.block__stepper {
+  padding: 4px 0;
+}
+
+/* ───────────── Settings ───────────── */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(24px + var(--safe-b));
+}
+.about {
+  padding: 18px var(--pad) 8px;
+  color: var(--ink-2);
+}
+.about p + p {
+  margin-top: 6px;
+}
+
+/* ───────────── Rules: a page to read ───────────── */
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  padding: 10px var(--pad) calc(40px + var(--safe-b));
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.rules h2 {
+  margin-bottom: 8px;
+  font: 900 1.75rem/1.1 var(--face-display);
+  letter-spacing: -0.01em;
+}
+.rules p + p,
+.rules ol + p,
+.rules ul + p {
+  margin-top: 10px;
+}
+.rules ol,
+.rules ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 1.2em;
+}
+.rules b {
+  font-weight: 800;
+}

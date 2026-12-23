@@ -12,16 +12,16 @@ export const logic = {
     playerRange: 'Потрібно від {min} до {players}.',
     /** {players} is tn('core.units.player', MIN_PLAYERS), e.g. "3 гравці". */
     tooFewPlayers: 'Потрібно щонайменше {players}.',
-    tooFewLocations: 'Замало локацій: виберіть модулі, де разом щонайменше дві локації.',
+    tooFewLocations: 'Замало локацій: виберіть набори, де разом щонайменше дві локації.',
   },
   card: {
     /** Title of every spy card. A location with this text is never dealt (logic/pool.ts). */
     spyTitle: 'Ти шпигун',
     /** The role's name on its own; also reserved (no location may be called this). */
     spyRole: 'Шпигун',
-    /** Small line of every card; {theme} is the module name, or themeUnknown. */
-    theme: 'Тема: {theme}',
-    themeUnknown: 'невідома',
+    /** Small line of every card: which set the location came from. */
+    theme: 'Набір «{theme}»',
+    themeUnknown: 'Набір невідомий',
     /** Spy card, one other spy; {names} is the list of names. */
     anotherSpy: 'Ще один шпигун: {names}',
     /** Spy card, two or more other spies. */
@@ -31,8 +31,8 @@ export const logic = {
     /** Default player label; {n} is 1-based. */
     player: 'Гравець {n}',
     untitledModule: 'Без назви',
-    newModule: 'Новий модуль',
-    importedModule: 'Імпортований модуль',
+    newModule: 'Новий набір',
+    importedModule: 'Імпортований набір',
     /** Appended to a duplicated module's name (leading space included). */
     copySuffix: ' (копія)',
   },
@@ -43,17 +43,17 @@ export const logic = {
     countries: 'Країни й міста',
     food: 'Їжа',
     other: 'Різне',
-    own: 'Ваші модулі',
+    own: 'Ваші набори',
   },
   import: {
     tooLarge: 'Текст завеликий: можна до мільйона знаків за раз.',
     empty: 'Порожньо — нема чого імпортувати.',
-    brokenJson: 'Не вдалося прочитати JSON: файл пошкоджений або це не модуль.',
+    brokenJson: 'Не вдалося прочитати JSON: файл пошкоджений або це не набір.',
     noLocations: 'Не знайшлося жодної локації. Один рядок — одна локація.',
-    noModules: 'У файлі не знайшлося жодного модуля з локаціями.',
-    /** {modules} is tn('core.units.module', LIMITS.modules), e.g. "300 модулів". */
+    noModules: 'У файлі не знайшлося жодного набору з локаціями.',
+    /** {modules} is tn('core.units.module', LIMITS.modules), e.g. "300 наборів". */
     truncated: 'Узято лише перші {modules}.',
     skipped: 'Пропущено записів без локацій: {count}.',
-    emptyModule: 'Модуль «{name}» без локацій — пропущено.',
+    emptyModule: 'Набір «{name}» без локацій — пропущено.',
   },
 };

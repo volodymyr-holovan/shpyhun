@@ -1,5 +1,5 @@
 /**
- * «Тлумач» on one phone (docs/concepts/11-tlumach.md §10). The page's clock is Playwright's, so a
+ * Alias on one phone (docs/concepts/11-tlumach.md §10). The page's clock is Playwright's, so a
  * 60-second turn takes no time: `runFor` ticks every timer, `fastForward` jumps like a frozen page.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -29,7 +29,7 @@ async function open(page: Page, seed: Record<string, unknown> = {}): Promise<voi
 /** From the home screen to the first hand-over. */
 async function newGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Нова гра' }).click();
-  await page.getByRole('button', { name: 'Далі' }).click();
+  await page.getByRole('button', { name: 'Поїхали' }).click();
   await expect(page.getByText('Хід команди')).toBeVisible();
 }
 
@@ -92,15 +92,15 @@ test('the shortest way to play: nothing to type, a whole turn, the shared last w
   await untilTimeUp(page);
   await expect(word(page)).toHaveText(last);
   // The other team takes it.
-  const other = page.locator('.tl-taker:not(.is-own):not(.tl-taker--none)');
+  const other = page.locator('.taker:not(.is-own):not(.taker--none)');
   const rival = (await other.textContent())!.trim();
   await other.click();
   await expect(page.locator('.tl-review__total')).toHaveText('+2');
-  await expect(page.locator('.tl-list__word')).toHaveText([...said, last]);
+  await expect(page.locator('.slip__word')).toHaveText([...said, last]);
   await page.clock.runFor(800);
-  await page.getByRole('button', { name: `Далі: ${rival}` }).click();
+  await page.getByRole('button', { name: `Далі ${rival}` }).click();
   await expect(page.locator('.tl-ready__name')).toHaveText(rival);
-  const row = (name: string) => page.locator('.tl-scores__row', { hasText: name }).locator('.tl-scores__n');
+  const row = (name: string) => page.locator('.lane', { hasText: name }).locator('> .lane__n');
   await expect(row(team)).toHaveText('2');
   await expect(row(rival)).toHaveText('1');
 });
@@ -139,9 +139,9 @@ test('pause, blur and reload cover the word and keep the seconds; the same word 
   await page.clock.runFor(20_000);
   await page.getByRole('button', { name: 'Пауза' }).click();
   await expect(word(page)).toHaveCount(0);
-  const left = await page.getByText(/^Ще \d+ с$/).textContent();
+  const left = (await page.locator('.timer__digits').textContent())!;
   await page.clock.runFor(120_000);
-  await expect(page.getByText(left!)).toBeVisible();
+  await expect(page.locator('.timer__digits')).toHaveText(left);
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await expect(word(page)).toHaveText(w);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -167,7 +167,7 @@ test('time the page was frozen for is not charged', async ({ page }) => {
   await page.clock.runFor(5000);
   await page.clock.fastForward(90_000);
   await expect(page.getByRole('heading', { name: 'Пауза' })).toBeVisible();
-  const left = Number((await page.getByText(/^Ще \d+ с$/).textContent())!.match(/\d+/)![0]);
+  const left = Number(await page.locator('.timer__digits').textContent());
   expect(left).toBeGreaterThanOrEqual(52);
   expect(left).toBeLessThanOrEqual(56);
 });
@@ -182,11 +182,11 @@ test('with the last word off, a late tap neither scores nor skips the list', asy
   while (!(await page.locator('.tl-review').isVisible())) await page.clock.runFor(100);
   // «Далі» is now where «Вгадали» was.
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page.locator('.tl-list__row').last()).toContainText('не встигли');
+  await expect(page.locator('.slip').last()).toContainText('не встигли');
   await expect(page.locator('.tl-review__total')).toHaveText('+2');
   // It was called in time after all.
   await page.clock.runFor(800);
-  await page.locator('.tl-list__row').last().click();
+  await page.locator('.slip').last().click();
   await expect(page.locator('.tl-review__total')).toHaveText('+3');
 });
 
@@ -210,7 +210,7 @@ test('the list corrects itself: +1, −1, 0, the last word, and once more after 
   await open(page, { game: review() });
   await page.getByRole('button', { name: 'Продовжити' }).click();
   const total = page.locator('.tl-review__total');
-  const row = page.locator('.tl-list__row').first();
+  const row = page.locator('.slip').first();
   await page.clock.runFor(800);
   await expect(total).toHaveText('+1');
   await row.click();
@@ -221,11 +221,11 @@ test('the list corrects itself: +1, −1, 0, the last word, and once more after 
   await expect(total).toHaveText('0');
   await row.click();
   await expect(total).toHaveText('+1');
-  await page.locator('.tl-list__row').last().click();
+  await page.locator('.slip').last().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Їжаки' }).click();
   await expect(total).toHaveText('+2');
   await page.clock.runFor(800);
-  await page.getByRole('button', { name: 'Далі: Комети' }).click();
+  await page.getByRole('button', { name: 'Далі Комети' }).click();
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Назад до списку слів' }).click();
   await expect(total).toHaveText('+2');
@@ -236,28 +236,30 @@ test('the circle is finished, a tie plays on, the winner is named, the rematch s
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await page.clock.runFor(800);
   // 19 + 1 + 1 = 21: a tie.
-  await page.getByRole('button', { name: 'Далі: Комети' }).click();
-  await expect(page.getByText('Додаткове коло')).toBeVisible();
+  await page.getByRole('button', { name: 'Далі Комети' }).click();
+  await expect(page.getByText('Нічия! Додаткове коло')).toBeVisible();
   await begin(page);
   await answer(page, 2);
   await page.clock.runFor(60_000);
   await page.clock.runFor(700);
   await page.getByRole('button', { name: 'Ніхто' }).click();
   await page.clock.runFor(800);
-  await page.getByRole('button', { name: 'Далі: Їжаки' }).click();
+  await page.getByRole('button', { name: 'Далі Їжаки' }).click();
   await begin(page);
   await page.clock.runFor(61_000);
   await page.getByRole('button', { name: 'Ніхто' }).click();
   await page.clock.runFor(800);
-  // A double tap on «Підсумок» must not land on «Ще раз».
-  await page.getByRole('button', { name: 'Підсумок' }).dblclick();
-  await expect(page.getByText('Перемога')).toBeVisible();
-  await expect(page.locator('.tl-ready__name')).toHaveText('Комети');
-  await expect(page.locator('.tl-scores__row').first()).toContainText('23');
+  // A double tap on «Хто переміг?» must not land on «Ще гра».
+  await page.getByRole('button', { name: 'Хто переміг?' }).dblclick();
+  await expect(page.getByText('Перемога!')).toBeVisible();
+  await expect(page.locator('.tl-end__name')).toHaveText('Комети');
+  await expect(page.locator('.lane').first().locator('> .lane__n')).toHaveText('23');
   await page.clock.runFor(800);
-  await page.getByRole('button', { name: 'Ще раз' }).click();
+  await page.getByRole('button', { name: 'Ще гра' }).click();
   await expect(page.locator('.tl-ready__name')).toHaveText('Їжаки');
-  await expect(page.locator('.tl-scores__n')).toHaveText(['0', '0']);
+  await expect(page.locator('.lane > .lane__n')).toHaveText(['0', '0']);
+  // «Ще гра» keeps the settings.
+  expect((await stored(page)).cfg).toMatchObject({ sec: 60, target: 20 });
 });
 
 test('ending by hand shows the score without a winner; leaving asks and keeps the game', async ({ page }) => {
@@ -267,7 +269,7 @@ test('ending by hand shows the score without a winner; leaving asks and keeps th
   await page.goBack();
   await expect(page.getByRole('alertdialog')).toContainText('Вийти з гри?');
   await expect(word(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'До меню' }).click();
+  await page.getByRole('button', { name: 'Вийти з гри' }).click();
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Завершити зараз' }).click();
@@ -284,7 +286,7 @@ test('a thumb that is still tapping changes nothing in the list', async ({ page 
   await open(page, { game: game({ phase: 'last', turn: last }) });
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await page.clock.runFor(700);
-  const taker = page.locator('.tl-taker').first();
+  const taker = page.locator('.taker').first();
   const box = (await taker.boundingBox())!;
   await taker.dblclick();
   await expect(page.locator('.tl-review__total')).toHaveText('+12');
@@ -293,7 +295,7 @@ test('a thumb that is still tapping changes nothing in the list', async ({ page 
   await expect(page.locator('.tl-review__total')).toHaveText('+12');
   // The sheet closes under the thumb as well.
   await page.clock.runFor(800);
-  await page.locator('.tl-list__row').last().click();
+  await page.locator('.slip').last().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ніхто' }).dblclick();
   await expect(page.locator('.tl-review__total')).toHaveText('+11');
   await expect(page.getByText('змінено')).toHaveCount(1);
@@ -352,26 +354,116 @@ test('a turn dropped by «Завершити зараз» still remembers its wo
   expect(seen).toEqual(expect.arrayContaining(said));
 });
 
-test('setup: teams, names and levels; the last level stays on', async ({ page }) => {
+const say = (p: Page, name: RegExp) => p.locator('.says').getByRole('button', { name });
+const done = async (p: Page) => {
+  await p.getByRole('dialog').getByRole('button', { name: 'Готово' }).click();
+  await p.clock.runFor(500); // a person's pause: quicker would be a double tap (helpers.ts, `breathe`)
+};
+
+test('setup: every line opens its sheet, every choice stays for the next time', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await page.getByRole('button', { name: 'Більше: команди' }).click();
   await page.getByRole('button', { name: 'Більше: команди' }).click();
-  await expect(page.locator('.tl-names__one')).toHaveCount(4);
-  await expect(page.getByRole('button', { name: /^Час і бали/ })).toContainText('до 20');
-  const second = (await page.locator('.tl-names__one').nth(1).textContent())!.trim();
-  await page.locator('.tl-names__one').first().click();
+  // Four teams: the target comes closer by itself.
+  await expect(say(page, /^Граємо до/)).toHaveText('Граємо до 20 балів');
+  await say(page, /^Грають/).click();
+  const names = page.locator('.squad__name');
+  await expect(names).toHaveCount(4);
+  const second = (await names.nth(1).textContent())!.trim();
+  await names.first().click();
   // The old name is selected: typing replaces it.
-  await page.getByLabel('Назва команди').last().pressSequentially(second);
-  await page.getByRole('button', { name: 'Готово' }).click();
-  await expect(page.locator('.tl-names__one').first()).toHaveText(`${second} 2`);
+  await page.getByLabel('Назва команди').pressSequentially(second);
+  await page.keyboard.press('Enter');
+  await expect(names.first()).toHaveText(`${second} 2`);
+  // A name written by hand survives «Інші назви».
+  await page.getByRole('button', { name: 'Інші назви' }).click();
+  await expect(names.first()).toHaveText(`${second} 2`);
+  await expect(names.nth(1)).not.toHaveText(second);
+  await done(page);
+  await say(page, /^Слова/).click();
   await page.getByRole('switch', { name: /^Звичайні/ }).click({ force: true });
   await expect(page.getByRole('switch', { name: /^Легкі/ })).toBeDisabled();
+  await expect(page.getByText('Хоч якісь слова мають лишитися.')).toBeVisible();
+  await done(page);
+  await say(page, /^На хід/).click();
+  await page.getByRole('radio', { name: '45 с' }).click({ force: true });
+  await done(page);
+  await say(page, /^Граємо до/).click();
+  await page.getByRole('radio', { name: '50' }).click({ force: true });
+  await page.getByRole('switch', { name: /^Пропуск коштує бал/ }).click({ force: true });
+  await page.getByRole('switch', { name: /^Останнє слово/ }).click({ force: true });
+  await done(page);
+  const all = [/^Грають .+ 2, .+ та ще 2$/, /^Хто з ким, вирішуєте самі$/, /^Слова легкі$/, /^На хід 45 секунд$/, /^Граємо до 50 балів$/, /^Пропуск нічого не коштує$/, /^Останнє слово лише для своєї команди$/];
+  await expect(page.locator('.say')).toHaveText(all);
+  await page.clock.runFor(1000);
   await page.reload();
   await page.locator('.game-tile--tlumach').click();
   await page.getByRole('button', { name: 'Нова гра' }).click();
-  await expect(page.locator('.tl-names__one').first()).toHaveText(`${second} 2`);
-  await expect(page.getByRole('switch', { name: /^Легкі/ })).toBeDisabled();
+  await expect(page.locator('.say')).toHaveText(all);
+});
+
+const ROSTER = ['Оля', 'Тарас', 'Ліза', 'Іван', 'Юрко'].map((name, i) => ({ id: `p${i}`, name, on: true }));
+
+test('the phone splits the players and says who explains, in turn', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Нова гра' }).click();
+  await say(page, /^Хто з ким/).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: 'Поділити' })).toBeDisabled();
+  for (const { name } of ROSTER) {
+    await sheet.getByRole('textbox').first().fill(name);
+    await page.keyboard.press('Enter');
+  }
+  await sheet.getByRole('button', { name: 'Поділити' }).click();
+  const chips = page.locator('.squad .chip');
+  await expect(chips).toHaveCount(5);
+  // Somebody is moved to the other team, and back it goes when that leaves one alone.
+  const small = page.locator('.squad').filter({ has: page.locator('.chip:nth-child(2):last-child') });
+  await small.locator('.chip').first().click();
+  await expect(page.getByText('У кожній команді має бути хоча б двоє.').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Перемішати' }).click();
+  await done(page);
+  await expect(say(page, /^Хто з ким/)).toHaveText('Хто з ким, вирішив телефон');
+  // Two teams of five people is all there is.
+  await expect(page.getByRole('button', { name: 'Більше: команди' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Поїхали' }).click();
+
+  const person = page.locator('.tl-ready__person');
+  const who = async () => (await person.locator('b').textContent())!;
+  const passed = await who();
+  await person.click();
+  const first = await who();
+  expect(first).not.toBe(passed);
+  const g = await stored(page);
+  expect(g.squads.flat().map((m: { name: string }) => m.name).sort()).toEqual(ROSTER.map((r) => r.name).sort());
+  const team = g.squads[g.order[0]].map((m: { name: string }) => m.name);
+  expect(team).toContain(first);
+
+  // The turn is over: the next team, and in the circle after it the one who was passed over.
+  const pass = async () => {
+    await begin(page);
+    await page.clock.runFor(61_000);
+    await page.getByRole('button', { name: 'Ніхто' }).click();
+    await page.clock.runFor(800);
+    await page.getByRole('button', { name: /^Далі / }).click();
+  };
+  await pass();
+  expect(team).not.toContain(await who());
+  await page.clock.runFor(1000);
+  await page.reload();
+  await page.locator('.game-tile--tlumach').click();
+  await expect(page.locator('.home__state')).toContainText(/Далі .+\.$/);
+  await page.getByRole('button', { name: 'Продовжити' }).click();
+  await pass();
+  expect(await who()).toBe(passed);
+
+  // The names are switched off in the middle of the game: it goes on without them.
+  await page.getByRole('button', { name: 'Меню гри' }).click();
+  await page.getByRole('button', { name: 'Хто грає' }).click();
+  await page.getByRole('switch', { name: /^Грати з іменами/ }).click({ force: true });
+  await expect(person).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Почати хід' })).toBeVisible();
 });
 
 test('words that do not load are reported, and the second try works', async ({ page }) => {
@@ -380,16 +472,16 @@ test('words that do not load are reported, and the second try works', async ({ p
   await open(page);
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await expect(page.getByText('Слова не завантажилися.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Далі' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Поїхали' })).toHaveCount(0);
   block = false;
   await page.getByRole('button', { name: 'Спробувати ще' }).click();
   // Some browsers keep refusing a module that failed once: then the second tap reloads the page.
   const retry = page.getByRole('button', { name: 'Спробувати ще' });
-  await expect(retry.or(page.getByRole('button', { name: 'Далі' }))).toBeVisible();
+  await expect(retry.or(page.getByRole('button', { name: 'Поїхали' }))).toBeVisible();
   if (await retry.isVisible()) {
     await retry.click();
     await page.locator('.game-tile--tlumach').click();
     await page.getByRole('button', { name: 'Нова гра' }).click();
   }
-  await expect(page.getByRole('button', { name: 'Далі' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Поїхали' })).toBeEnabled();
 });

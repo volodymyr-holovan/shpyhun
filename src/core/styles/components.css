@@ -1,6 +1,6 @@
 /* ───────────── Buttons ─────────────
- * Sentence case in the text face. ONE primary (the signal fill) per screen; secondary is an
- * outline; ghost is a quiet text button. Labels are one line, ellipsis as a last resort.
+ * Flat blocks of colour. ONE primary (the yolk) per screen, at the bottom; a secondary button is a
+ * step of tone; a ghost is an underlined word. Labels are sentences, never capitals.
  */
 
 .btn {
@@ -8,19 +8,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   min-height: var(--bar-h);
   min-width: var(--tap);
-  padding: 0 20px;
-  border: var(--line) solid var(--edge);
+  padding: 6px 16px 8px;
   border-radius: var(--cut);
-  background: transparent;
+  background: var(--tone);
   color: var(--ink);
-  font: 650 1.125rem/1.1 var(--face-text);
-  white-space: nowrap;
+  font: 800 1.1875rem/1.12 var(--face-text);
+  text-align: center;
   -webkit-user-select: none;
   user-select: none;
-  transition: transform 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+  transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
 .btn .icon {
   width: 22px;
@@ -28,77 +27,80 @@
 }
 .btn__label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 2px 0 1px;
+  overflow-wrap: anywhere;
 }
-/* A side note inside a button: «Роздати ролі · 6 гравців». */
+/* A side note inside a button: «Вгадали, +1». */
 .btn__count {
   margin-left: 8px;
   font-weight: 500;
-  font-size: 0.9375rem;
-  opacity: 0.8;
 }
 .btn--block {
   display: flex;
   width: 100%;
 }
-.btn--lg {
-  min-height: var(--bar-h);
-}
-
 .btn--primary {
-  background: var(--fluoro);
-  border-color: var(--fluoro);
-  color: var(--on-fluoro);
-}
-:root[data-theme='light']:not(.stage-dark) .btn--primary {
-  border-color: var(--ink); /* the signal on cream needs an ink edge for 3:1 */
+  min-height: var(--bar-tall);
+  border-radius: var(--cut-lg);
+  background: var(--act);
+  color: var(--on-act);
+  font-weight: 900;
+  font-size: 1.375rem;
 }
 .btn--ghost {
-  border-color: transparent;
   min-height: var(--tap);
-  padding: 0 12px;
-  color: var(--ink-half);
-  font-size: 1rem;
-  font-weight: 600;
+  padding: 4px 12px 6px;
+  background: transparent;
+  font-size: 1.125rem;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 .btn--danger {
-  border-color: var(--ink);
+  background: #ee5b3d;
+  color: #2b0a03;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.98);
+  background: var(--pressed);
 }
 .btn--primary:active:not(:disabled) {
-  background: var(--fluoro-press);
-  border-color: var(--fluoro-press);
+  background: var(--act-press);
 }
-.btn--secondary:active:not(:disabled),
-.btn--danger:active:not(:disabled),
-.btn--ghost:active:not(:disabled) {
-  background: var(--lift);
+.btn--danger:active:not(:disabled) {
+  background: #d64a2d;
 }
 
-/* Disabled: no fill, a dashed edge, secondary text. The reason is printed nearby. */
+/* Disabled: no fill, secondary text. The reason is printed nearby. */
 .btn:disabled,
 .btn[aria-disabled='true'] {
   background: transparent;
-  border: var(--line) dashed var(--edge);
-  color: var(--ink-half);
+  box-shadow: inset 0 0 0 2px var(--tone);
+  color: var(--ink-2);
   transform: none;
 }
+/* Asleep for a moment after a hand-over: a quiet shape, then it takes its colour. */
+.btn[aria-disabled='true'] {
+  background: var(--tone);
+  box-shadow: none;
+}
 .btn--ghost:disabled {
-  border-color: transparent;
+  box-shadow: none;
 }
 
 @media (hover: hover) {
-  .btn--secondary:hover:not(:disabled),
-  .btn--ghost:hover:not(:disabled) {
-    background: var(--lift);
+  .btn:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--pressed);
   }
-  .btn--primary:hover:not(:disabled) {
-    background: var(--fluoro-press);
+  .btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--act-press);
+  }
+  .btn--danger:hover:not(:disabled) {
+    background: #d64a2d;
+  }
+  .btn--ghost:hover:not(:disabled) {
+    background: transparent;
+    text-decoration-thickness: 3px;
   }
 }
 
@@ -109,25 +111,22 @@
   flex: none;
   width: var(--tap);
   height: var(--tap);
-  border-radius: var(--cut);
-  color: var(--ink-half);
+  border-radius: 50%;
+  color: var(--ink);
 }
 .icon-btn:disabled {
-  color: var(--hairline);
+  opacity: 0.35;
 }
 .icon-btn:active:not(:disabled) {
-  background: var(--lift);
+  background: var(--tone);
 }
 @media (hover: hover) {
   .icon-btn:hover:not(:disabled) {
-    background: var(--lift);
+    background: var(--tone);
   }
 }
-.icon-btn--menu {
-  color: var(--ink-half);
-}
 
-/* ───────────── Top band: status, never the action ───────────── */
+/* ───────────── The top: where you are, never the action ───────────── */
 
 .topbar {
   position: sticky;
@@ -135,18 +134,19 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   min-height: calc(var(--topbar-h) + var(--safe-t));
-  padding: var(--safe-t) calc(var(--pad) - 12px) 0 calc(var(--pad) - 12px);
-  background-color: var(--stock);
+  padding: var(--safe-t) calc(var(--pad) - 12px) 0;
+  background-color: var(--ground);
 }
 .topbar__title {
   flex: 1;
   min-width: 0;
-  font: 600 1.0625rem/1.2 var(--face-text);
-  white-space: nowrap;
+  font: 900 1.6875rem/1.1 var(--face-display);
+  letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .topbar__spacer {
   width: 12px;
@@ -154,33 +154,126 @@
 .topbar__actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  margin-left: auto;
 }
 
-/* ───────────── Bottom dock: the thumb zone ───────────── */
+/* The strip of a game screen: a plain fact on the left, the menu on the right. */
+.band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(var(--topbar-h) + var(--safe-t));
+  padding: var(--safe-t) calc(var(--pad) - 12px) 0 var(--pad);
+  font-weight: 800;
+}
+.band__meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.band__start {
+  margin-left: -12px;
+}
+.band__end {
+  margin-left: auto;
+}
 
+/* ───────────── The bottom: the thumb zone ───────────── */
+
+.bottombar,
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding: 14px var(--pad) max(18px, calc(var(--safe-b) + 8px));
+}
 .bottombar {
   position: sticky;
   bottom: 0;
   z-index: 20;
-  margin-top: auto;
-  padding: 12px var(--pad) max(16px, var(--safe-b));
-  background-color: var(--stock);
-}
-.bottombar__note {
-  margin-bottom: 10px;
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  color: var(--ink);
+  background-color: var(--ground);
 }
 .bottombar__row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
+.dock > .btn,
 .bottombar__row > .btn {
   width: 100%;
   min-width: 0;
+}
+/* Two quiet actions side by side; a lone one takes the row. */
+.pair {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .pair--rows {
+    grid-auto-flow: row;
+  }
+}
+
+/* ───────────── The setup, said ─────────────
+ * «Серед нас один шпигун», «Граємо без таймера»: one clause to a line. The whole line is the button
+ * that opens its sheet; what can be changed in it is underlined.
+ */
+
+.says {
+  display: flex;
+  flex-direction: column;
+  padding: 0 calc(var(--pad) - 10px);
+}
+.say {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 7px 10px 9px;
+  border-radius: var(--cut);
+  font: 500 clamp(1.3125rem, 6.2vw, 1.625rem)/1.22 var(--face-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.say b {
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 0.2em;
+}
+.say--plain b {
+  text-decoration: none;
+}
+button.say:active {
+  background: var(--tone);
+}
+@media (hover: hover) {
+  button.say:hover {
+    background: var(--tone);
+  }
+}
+.say__note {
+  display: block;
+  font-size: 1.125rem;
+  color: var(--ink-2);
+}
+@media (max-height: 700px) {
+  .say {
+    font-size: clamp(1.25rem, 5.6vw, 1.4375rem);
+    padding: 5px 10px 7px;
+  }
+}
+@media (max-height: 580px) {
+  .say {
+    min-height: 44px;
+    padding: 3px 10px 5px;
+    line-height: 1.15;
+  }
 }
 
 /* ───────────── Blocks (sections of a form) ───────────── */
@@ -189,56 +282,22 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px var(--pad) 20px;
-  border-top: var(--rule) solid var(--hairline);
-}
-.block:first-child {
-  border-top: 0;
-}
-.block__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  padding: 14px var(--pad);
 }
 .block__title,
 .pick-group__head h3,
 .lib-home__title,
 .ed-field__label,
 .paste__opt-label {
-  font: 600 0.75rem/1.25 var(--face-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.block__count {
-  font-size: 0.9375rem;
-  color: var(--ink-half);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.block__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.block__label {
-  font-size: 1.0625rem;
+  font: 900 1.3125rem/1.15 var(--face-text);
 }
 .block__hint {
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-half);
-}
-.block__warn {
-  font-size: 0.9375rem;
-  color: var(--ink);
+  color: var(--ink-2);
 }
 .block__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 .block__buttons > .btn {
   flex: 1 1 auto;
@@ -248,55 +307,85 @@
     flex-basis: 100%;
   }
 }
-.block--rows {
-  padding: 0;
-  gap: 0;
-}
 
 /* ───────────── Stepper ───────────── */
 
 .stepper {
   display: grid;
-  grid-template-columns: var(--tap) minmax(56px, 1fr) var(--tap);
+  grid-template-columns: 52px minmax(56px, 1fr) 52px;
   align-items: center;
   gap: 8px;
 }
 .stepper__btn {
   display: grid;
   place-items: center;
-  height: var(--tap);
-  border: var(--line) solid var(--edge);
-  border-radius: var(--cut);
+  height: 52px;
+  border-radius: 50% 48% 51% 49%;
+  background: var(--tone);
   color: var(--ink);
+  transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
 .stepper__btn .icon {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+  stroke-width: 3;
 }
 .stepper__btn:active:not(:disabled) {
-  background: var(--lift);
+  background: var(--pressed);
+  transform: scale(0.94);
 }
 .stepper__btn:disabled {
-  border-style: dashed;
-  color: var(--hairline);
+  opacity: 0.4;
 }
 .stepper__value {
   display: grid;
   place-items: center;
-  font: 900 2.25rem/1 var(--face-poster);
+  font: 900 2.25rem/1 var(--face-text);
   font-variant-numeric: tabular-nums;
 }
-/* The player count: the one big number of the setup screen. */
+.stepper__mid {
+  position: relative;
+}
+.stepper__type {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: var(--cut-lg);
+  background: transparent;
+  color: transparent;
+  font: 900 4.5rem/1 var(--face-text);
+  text-align: center;
+  cursor: text;
+}
+.stepper__type:focus {
+  outline: 3px solid var(--focus);
+  background: var(--ground);
+  color: var(--ink);
+}
+/* The player count: the one required thing on a setup screen, and the biggest. */
 .stepper--lg {
-  grid-template-columns: var(--bar-tall) 1fr var(--bar-tall);
+  grid-template-columns: 72px 1fr 72px;
+  padding: 0 var(--pad);
 }
 .stepper--lg .stepper__btn {
-  height: var(--bar-tall);
+  height: 72px;
+}
+.stepper--lg .stepper__btn .icon {
+  width: 34px;
+  height: 34px;
 }
 .stepper--lg .stepper__value {
-  font-size: clamp(4.5rem, 24vw, 7rem);
-  line-height: 0.9;
-  padding-top: 0.05em;
+  font-size: clamp(6rem, 37vw, 9.25rem);
+  line-height: 0.8;
+  letter-spacing: -0.01em;
+  font-variant-numeric: normal;
+  padding-bottom: 0.06em;
+}
+@media (max-height: 640px) {
+  .stepper--lg .stepper__value {
+    font-size: clamp(4.5rem, 17vh, 7rem);
+  }
 }
 
 /* ───────────── Toggle: a real switch, nothing written inside ───────────── */
@@ -315,17 +404,16 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 .toggle__label {
-  font-size: 1.0625rem;
-  line-height: 1.3;
+  font-weight: 800;
+  font-size: 1.1875rem;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .toggle__hint {
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--ink-half);
+  line-height: 1.3;
+  color: var(--ink-2);
 }
 .toggle__input {
   position: absolute;
@@ -337,80 +425,111 @@
 .toggle__track {
   position: relative;
   flex: none;
-  width: 52px;
-  height: 32px;
-  border: var(--line) solid var(--edge);
-  border-radius: 16px;
-  transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+  width: 56px;
+  height: 34px;
+  border-radius: 17px 16px 18px 16px;
+  box-shadow: inset 0 0 0 2px var(--edge);
+  transition: background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 .toggle__thumb {
   position: absolute;
-  top: 4.5px;
-  left: 4.5px;
-  width: 20px;
-  height: 20px;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--ink-half);
-  transition: transform 140ms var(--ease), background-color 140ms var(--ease);
+  background: var(--edge);
+  transition: transform 180ms var(--spring), background-color 140ms var(--ease);
 }
 .toggle__input:checked + .toggle__track {
   background: var(--ink);
-  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .toggle__input:checked + .toggle__track .toggle__thumb {
-  transform: translateX(20px);
-  background-color: var(--stock);
+  transform: translateX(22px);
+  background-color: var(--ground);
 }
 .toggle__input:focus-visible + .toggle__track {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .toggle.is-disabled {
   cursor: not-allowed;
 }
-.toggle.is-disabled .toggle__label {
-  color: var(--ink-half);
-}
 .toggle.is-disabled .toggle__track {
-  border-style: dashed;
-  background: transparent;
+  opacity: 0.45;
 }
 
-/* ───────────── Segmented: the choice is outlined, not flooded ───────────── */
+/* ───────────── Segmented: the chosen one is filled with ink ───────────── */
 
 .segmented {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 .segmented__opt {
   display: grid;
   place-items: center;
   min-width: 0;
-  min-height: var(--tap);
-  padding: 6px 8px;
-  border: var(--line) solid var(--edge);
+  min-height: var(--bar-h);
+  padding: 6px 8px 8px;
   border-radius: var(--cut);
-  font: 550 1rem/1.15 var(--face-text);
-  color: var(--ink-half);
+  background: var(--tone);
+  font: 800 1.125rem/1.1 var(--face-text);
   text-align: center;
   overflow-wrap: anywhere;
 }
 .segmented__opt.is-on {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-  background: var(--folder);
-  color: var(--ink);
-  font-weight: 700;
+  background: var(--ink);
+  color: var(--ground);
 }
 .segmented__opt:active:not(.is-on) {
-  background: var(--lift);
+  background: var(--pressed);
 }
 /* Four or more options wrap into two columns instead of clipping their labels. */
 .segmented--wrap {
   grid-auto-flow: row;
   grid-template-columns: 1fr 1fr;
+}
+
+/* A choice that needs a sentence to explain itself. */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px 12px;
+  border-radius: var(--cut-lg);
+  background: var(--tone);
+}
+.choice__text {
+  flex: 1;
+  min-width: 0;
+}
+.choice__title {
+  display: block;
+  font-weight: 900;
+  font-size: 1.3125rem;
+  line-height: 1.15;
+}
+.choice__hint {
+  display: block;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.choice.is-on {
+  background: var(--ink);
+  color: var(--ground);
+}
+.choice.is-on .choice__hint {
+  color: inherit;
 }
 
 /* ───────────── Chips ───────────── */
@@ -427,72 +546,76 @@
   gap: 6px;
   min-height: var(--tap);
   min-width: var(--tap);
-  padding: 0 14px;
-  border: var(--line) solid var(--edge);
+  padding: 4px 15px 6px;
   border-radius: var(--cut);
-  font: 550 1rem/1 var(--face-text);
+  background: var(--tone);
+  font: 800 1.125rem/1.1 var(--face-text);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .chip .icon {
   width: 20px;
   height: 20px;
 }
 .chip.is-on {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-  font-weight: 700;
+  background: var(--ink);
+  color: var(--ground);
 }
 .chip:active:not(.is-on) {
-  background: var(--lift);
+  background: var(--pressed);
 }
 
-/* ───────────── Rows: «Label — value ›» ───────────── */
+/* ───────────── A game's ⋯ menu: buttons one under another ───────────── */
+
+.menu-list {
+  display: grid;
+  gap: 8px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .menu-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ───────────── Rows: a line that leads somewhere ───────────── */
 
 .row {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 8px var(--pad);
-  border-bottom: var(--rule) solid var(--hairline);
+  min-height: 56px;
+  padding: 8px 12px 10px 16px;
+  border-radius: var(--cut);
+  background: var(--tone);
   text-align: left;
 }
 .row:active {
-  background: var(--lift);
+  background: var(--pressed);
 }
 @media (hover: hover) {
   .row:hover {
-    background: var(--lift);
+    background: var(--pressed);
   }
-}
-.row__icon {
-  color: var(--ink-half);
 }
 .row__main {
   flex: 0 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 .row__label {
-  font-size: 1.0625rem;
-  font-weight: 550;
-  line-height: 1.3;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .row__warn {
-  font-size: 0.8125rem;
-  line-height: 1.35;
-  font-weight: 450;
+  line-height: 1.3;
 }
 .row__value {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 0.9375rem;
-  color: var(--ink-half);
+  color: var(--ink-2);
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -501,8 +624,7 @@
 }
 .row__chev {
   flex: none;
-  margin-right: -4px;
-  color: var(--ink-3);
+  margin-left: auto;
 }
 
 /* ───────────── Fields ───────────── */
@@ -516,13 +638,14 @@
 .paste__input,
 .exp__manual {
   width: 100%;
-  min-height: 52px;
-  padding: 12px 14px;
-  border: var(--line) solid var(--edge);
+  min-height: 54px;
+  padding: 10px 15px 12px;
+  border: 0;
   border-radius: var(--cut);
-  background: transparent;
+  background: var(--tone);
+  box-shadow: inset 0 -3px 0 var(--edge);
   color: var(--ink);
-  font: var(--text-wght) 1.0625rem/1.35 var(--face-text);
+  font: 500 1.1875rem/1.3 var(--face-text);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -534,12 +657,12 @@
 .paste__input:focus,
 .exp__manual:focus,
 .search__input:focus {
-  border-color: var(--ink);
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+  box-shadow: none;
 }
 ::placeholder {
-  color: var(--ink-3);
+  color: var(--ink-2);
   opacity: 1;
 }
 textarea {
@@ -555,12 +678,11 @@ textarea {
 }
 .search__icon {
   position: absolute;
-  left: 12px;
-  color: var(--ink-3);
+  left: 14px;
   pointer-events: none;
 }
 .search__input {
-  padding-left: 46px;
+  padding-left: 48px;
   padding-right: 48px;
 }
 .search__input::-webkit-search-cancel-button {
@@ -573,7 +695,6 @@ textarea {
   place-items: center;
   width: var(--tap);
   height: var(--tap);
-  color: var(--ink-half);
 }
 
 /* ───────────── Notice ───────────── */
@@ -582,15 +703,13 @@ textarea {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 6px 12px 16px;
+  padding: 12px 6px 14px 16px;
   border-radius: var(--cut);
-  background: var(--folder);
-  font-size: 0.9375rem;
-  line-height: 1.45;
+  background: var(--tone);
+  line-height: 1.35;
 }
 .notice > p {
   flex: 1;
-  padding-top: 2px;
 }
 .notice--update {
   align-items: center;
@@ -604,14 +723,11 @@ textarea {
   flex: 1;
   min-width: 0;
 }
-.upd > p {
-  padding-top: 2px;
-}
 .upd__bar {
-  height: 4px;
+  height: 8px;
   margin-top: 8px;
-  background: var(--hairline);
-  border-radius: 2px;
+  background: var(--tone);
+  border-radius: 4px;
   overflow: hidden;
 }
 .upd__fill {
@@ -622,8 +738,6 @@ textarea {
 }
 .upd__state {
   margin-top: 10px;
-  font-size: 0.9375rem;
-  line-height: 1.45;
 }
 .block .upd__bar {
   margin-bottom: 4px;
@@ -635,71 +749,71 @@ textarea {
   width: var(--tap);
   height: var(--tap);
   margin: -10px 0;
-  color: var(--ink-half);
 }
 
 /* ───────────── Empty state ───────────── */
 
 .empty {
   padding: 40px var(--pad);
-  text-align: left;
 }
 .empty__title {
-  font: 650 1.25rem/1.25 var(--face-text);
+  font: 900 1.6875rem/1.1 var(--face-display);
 }
 .empty__body {
   margin-top: 8px;
-  color: var(--ink-half);
-  font-size: 0.9375rem;
+  color: var(--ink-2);
 }
 
-/* ───────────── Layers: sheet & dialog ───────────── */
+/* ───────────── Layers: sheet & dialog ─────────────
+ * .layer carries the deep palette of the game (theme.css), so a sheet over a bright screen is still
+ * easy to read; it slides up from the thumb.
+ */
 
 .layer {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: flex;
+  align-items: flex-end;
+  justify-content: center;
   padding-left: var(--safe-l);
   padding-right: var(--safe-r);
   background: var(--scrim);
-  animation: fade-in 160ms linear;
-}
-.layer--sheet {
-  align-items: flex-end;
-  justify-content: center;
-}
-.layer--dialog {
-  align-items: flex-end;
-  justify-content: center;
+  color: var(--ink);
+  animation: fade-in 140ms linear;
 }
 
 .sheet,
 .dialog {
+  --tone: var(--sheet-tone);
+  --pressed: var(--sheet-pressed);
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: var(--col);
+  max-height: calc(100vh - 24px - var(--safe-t));
   max-height: calc(100dvh - 24px - var(--safe-t));
-  background-color: var(--folder);
+  background-color: var(--raised);
   color: var(--ink);
-  border-radius: 12px 12px 0 0;
-  animation: sheet-in 180ms var(--ease);
+  border-radius: 20px 24px 0 0;
+  animation: sheet-in 200ms var(--ease);
   outline: none;
 }
 .sheet__head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 60px;
-  padding: 8px 8px 0 var(--pad);
+  min-height: 66px;
+  padding: 10px 8px 0 var(--pad);
 }
 .sheet__title,
 .dialog__title {
   flex: 1;
   min-width: 0;
-  font: 650 1.25rem/1.25 var(--face-text);
+  font: 900 1.75rem/1.08 var(--face-display);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .sheet__body {
   flex: 1;
@@ -725,16 +839,14 @@ textarea {
   padding-right: 0;
 }
 .sheet__foot {
-  padding: 12px var(--pad) max(16px, var(--safe-b));
-  border-top: var(--rule) solid var(--hairline);
+  padding: 12px var(--pad) max(18px, calc(var(--safe-b) + 8px));
 }
 .sheet-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.9375rem;
-  color: var(--ink-half);
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .sheet-total .btn {
@@ -744,24 +856,24 @@ textarea {
 
 .dialog {
   overflow-y: auto;
-  padding: 24px var(--pad) max(16px, var(--safe-b));
+  padding: 26px var(--pad) max(18px, calc(var(--safe-b) + 8px));
+}
+.dialog__title {
+  flex: none;
 }
 .dialog__body {
   margin-top: 8px;
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .dialog__actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin-top: 24px;
 }
 
 @media (min-width: 700px) {
-  .layer--sheet,
-  .layer--dialog {
+  .layer {
     align-items: center;
     padding: calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + var(--safe-b)) calc(24px + var(--safe-l));
   }
@@ -769,7 +881,7 @@ textarea {
   .dialog {
     max-width: 560px;
     max-height: calc(100vh - 48px - var(--safe-t) - var(--safe-b));
-    border-radius: 12px;
+    border-radius: 22px 20px 23px 19px;
   }
   .dialog {
     max-width: 440px;
@@ -786,8 +898,9 @@ textarea {
     padding: calc(8px + var(--safe-t)) calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l));
   }
   .layer--sheet .sheet {
+    max-height: calc(100vh - 8px - var(--safe-t));
     max-height: calc(100dvh - 8px - var(--safe-t));
-    border-radius: 12px 12px 0 0;
+    border-radius: 20px 24px 0 0;
   }
 }
 
@@ -822,14 +935,14 @@ html.has-layer .toasts {
   gap: 8px;
   width: 100%;
   max-width: calc(var(--col) - 24px);
-  min-height: 52px;
-  padding: 8px 8px 8px 16px;
+  min-height: 54px;
+  padding: 8px 8px 10px 16px;
   background: var(--ink);
-  color: var(--stock);
-  border-radius: var(--cut);
-  font: 500 0.9375rem/1.35 var(--face-text);
+  color: var(--ground);
+  border-radius: var(--cut-lg);
+  font: 800 1.0625rem/1.25 var(--face-text);
   pointer-events: auto;
-  animation: sheet-in 160ms var(--ease);
+  animation: sheet-in 180ms var(--ease);
 }
 .toast__text {
   flex: 1;
@@ -840,7 +953,7 @@ html.has-layer .toasts {
   flex: none;
   min-height: var(--tap);
   padding: 0 10px;
-  font-weight: 750;
+  font-weight: 900;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
@@ -860,15 +973,15 @@ html.has-layer .toasts {
     max-width: 1040px;
     --pad: max(20px, calc((100% - 640px) / 2));
   }
-  .screen[data-stage='dark'] {
+  .screen[data-stage] {
     --pad: 28px;
   }
 }
 
 /* ───────────── The secret deal's controls (core/ui/deal.tsx), shared by every game ─────────────
- * .reveal-pad: «Відкрити роль», a plain tap (the primary action of a cover).
- * .reveal-pad--strip: «Глянути ще раз», a quiet text button above the pass button.
- * .pass: «Передати · далі: …», outlined while disarmed, the signal once armed.
+ * .reveal-pad: «Відкрити картку», a plain tap (the primary action of a cover).
+ * .reveal-pad--strip: «Глянути ще раз», a quiet button above the pass button.
+ * .pass: «Передати», a block of tone while disarmed, the yolk once armed.
  */
 
 .reveal-pad,
@@ -877,79 +990,71 @@ html.has-layer .toasts {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 0 10px;
   width: 100%;
   min-height: var(--bar-tall);
-  padding: 0 20px;
-  border: var(--line) solid var(--fluoro);
-  border-radius: var(--cut);
-  text-align: left;
+  padding: 6px 16px 8px;
+  border-radius: var(--cut-lg);
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease);
+  transition: background-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease);
 }
 .reveal-pad {
   flex: none;
-  background: var(--fluoro);
-  color: var(--on-fluoro);
+  background: var(--act);
+  color: var(--on-act);
+}
+.reveal-pad[aria-disabled='true'] {
+  background: var(--tone);
+  color: var(--ink-2);
 }
 .reveal-pad.is-pressing {
-  background: var(--fluoro-press);
-  border-color: var(--fluoro-press);
-  transform: translateY(1px);
+  background: var(--act-press);
+  transform: scale(0.98);
 }
-.reveal-pad__fill {
-  display: none;
-}
-.reveal-pad__word {
-  font: 650 1.1875rem/1.1 var(--face-text);
+.reveal-pad__word,
+.pass__word {
+  font: 900 1.375rem/1.1 var(--face-text);
 }
 .reveal-pad__label {
-  font: 500 0.9375rem/1.2 var(--face-text);
-  opacity: 0.8;
+  font: 500 1.0625rem/1.2 var(--face-text);
 }
-.reveal-pad--strip {
-  min-height: var(--tap);
-  border-color: transparent;
-  background: transparent;
-  color: var(--ink-half);
+.reveal-pad--strip,
+.reveal-pad.is-active {
+  min-height: var(--bar-h);
+  border-radius: var(--cut);
+  background: var(--tone);
+  color: var(--ink);
 }
 .reveal-pad--strip .reveal-pad__word {
-  font-size: 1rem;
-  font-weight: 600;
+  font-weight: 800;
+  font-size: 1.1875rem;
 }
 .reveal-pad--strip.is-pressing {
-  background: var(--lift);
-  border-color: transparent;
+  background: var(--pressed);
 }
 
 .pass {
   flex: none;
-  justify-content: space-between;
-  border-color: var(--edge);
-  background: transparent;
-  color: var(--ink-half);
+  flex-wrap: wrap;
+  background: var(--tone);
+  color: var(--ink-2);
 }
 .pass.is-armed {
-  background: var(--fluoro);
-  border-color: var(--fluoro);
-  color: var(--on-fluoro);
+  background: var(--act);
+  color: var(--on-act);
 }
 .pass.is-armed:active {
-  background: var(--fluoro-press);
-  border-color: var(--fluoro-press);
-}
-.pass__word {
-  flex: none;
-  font: 650 1.1875rem/1.1 var(--face-text);
+  background: var(--act-press);
+  transform: scale(0.98);
 }
 .pass__sub {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
-  font: 500 0.9375rem/1.2 var(--face-text);
+  font: 800 1.0625rem/1.2 var(--face-text);
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.85;
 }

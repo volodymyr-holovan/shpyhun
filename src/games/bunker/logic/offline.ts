@@ -1,12 +1,12 @@
 /**
  * «Бункер» offline state (`bunker:game`, docs/concepts/09-bunker.md §2.4–§2.14, §4.2): the shared
- * game plus the one-phone fields (names, deal progress, the turn sub-state, public re-check counters),
- * the pure steps of the deal and the turn, and the resume rules of the reload table (§2.14).
+ * game plus the one-phone fields (names, deal progress, the turn sub-state, public re-check counters,
+ * the clock), the pure steps of the deal and the turn, and the resume rules of the reload table (§2.14).
  *
  * The dossier on screen is a view state, persisted with an immediate flush, so a reload never shows
  * a private dossier: an open one resumes hidden (A′), and a committed turn only ever on its public card.
  */
-import { endTurn, leave, reveal, revealsDue, settle, startCircle, startGame, type BunkerGame } from './engine';
+import { endTurn, leave, reveal, revealsDue, startCircle, startGame, type BunkerGame } from './engine';
 
 /** Deal: the cover (A), the open dossier (B), or seen and hidden (A′). */
 export type DealView = 'cover' | 'open' | 'hidden';
@@ -27,9 +27,27 @@ export interface OfflineState {
   checks: number[];
   /** When the state was last saved (ms), so a stale game is not offered forever. */
   saved: number;
-  /** Hands typed on the open vote so far (aligned with `game.vote.cand`); a draft until recorded. */
-  hands?: number[];
+  clock?: Clock;
 }
+
+/**
+ * The clock on the table. It belongs to one scene (`key`), so whoever comes back to that scene (from
+ * a dossier, from a vote opened too early, after a reload) finds the time that was left.
+ */
+export interface Clock {
+  key: string;
+  /** Milliseconds left while it stands. */
+  left: number;
+  /** When it runs out, while it runs. */
+  ends: number | null;
+  /** Stopped because its screen was covered, not by a tap: it goes on by itself. */
+  held?: true;
+  /** When the app went out of sight, while the clock runs. */
+  away?: number;
+}
+/** Shorter than this away from the app is a glance: the clock has simply gone on. */
+export const AWAY_MS = 20_000;
+export const CLOCK_MAX = 60 * 60_000;
 
 export function createOffline(game: BunkerGame, names: readonly string[], now: number): OfflineState {
   return {
@@ -92,7 +110,7 @@ export function turnCommit(s: OfflineState, cats: readonly number[]): OfflineSta
 }
 
 /**
- * «Далі: № 04» / «До обговорення» from the public card (round 1: straight from the card), or
+ * «Далі № 4» / «До обговорення» from the public card (round 1: straight from the card), or
  * «Пропустити хід» from the cover. A turn cannot be left from the picker.
  */
 export function turnNext(s: OfflineState): OfflineState {
@@ -128,19 +146,63 @@ export function recheck(s: OfflineState, seat: number): OfflineState {
 /** Public audit counts per dossier: deal re-opens plus later re-checks. */
 export const auditCounts = (s: OfflineState): number[] => s.checks.map((c, i) => c + (s.opens[i] ?? 0));
 
+/* ─────────────────────────── The clock ─────────────────────────── */
+
+/** Never more than it was started with, whatever happens to the time of the phone. */
+export const clockLeft = (c: Clock, now: number): number => (c.ends === null ? c.left : Math.max(0, Math.min(c.left, c.ends - now)));
+
+/** A scene with a clock comes on screen: its own clock goes on, any other gives way to a new one. */
+export function clockEnter(s: OfflineState, key: string, seconds: number, now: number): OfflineState {
+  const c = s.clock;
+  if (c?.key !== key) return { ...s, clock: { key, left: seconds * 1000, ends: now + seconds * 1000 } };
+  return c.held ? { ...s, clock: { key, left: c.left, ends: now + c.left } } : s;
+}
+
+/** The scene is covered or left: the time does not run while nobody sees it. */
+export function clockHold(s: OfflineState, key: string, now: number): OfflineState {
+  const c = s.clock;
+  return c?.key === key && c.ends !== null ? { ...s, clock: { key, left: clockLeft(c, now), ends: null, held: true } } : s;
+}
+
+export function clockAway(s: OfflineState, now: number): OfflineState {
+  const c = s.clock;
+  return c && c.ends !== null && c.away === undefined ? { ...s, clock: { ...c, away: now } } : s;
+}
+
+/** After a long absence the clock stands where the table last saw it. */
+export function clockBack(s: OfflineState, now: number): OfflineState {
+  const c = s.clock;
+  if (!c || c.away === undefined) return s;
+  const { away, ...clock } = c;
+  return { ...s, clock: clock.ends === null || now - away < AWAY_MS ? clock : { key: c.key, left: clockLeft(c, away), ends: null } };
+}
+
+/** «Пауза» and «Далі». */
+export function clockToggle(s: OfflineState, now: number): OfflineState {
+  const c = s.clock;
+  if (!c) return s;
+  return { ...s, clock: { key: c.key, left: clockLeft(c, now), ends: c.ends === null ? now + c.left : null } };
+}
+
+/** «+1 хв»: after the end it starts the clock again. */
+export function clockAdd(s: OfflineState, now: number): OfflineState {
+  const c = s.clock;
+  if (!c) return s;
+  const before = clockLeft(c, now);
+  const left = Math.min(CLOCK_MAX, before + 60_000);
+  return { ...s, clock: { key: c.key, left, ends: c.ends !== null || before === 0 ? now + left : null } };
+}
+
 /* ─────────────────────────── Reload (§2.14) ─────────────────────────── */
 
 /**
  * Where a saved state resumes:
  * - deal, card open → A′ of that player;
  * - turn cover → the same cover; private → A′ (nothing committed); public → the public card;
- * - vote counts and the lot are part of the game and stay;
- * - the undo window commits if its deadline has passed, otherwise it keeps the remaining time.
+ * - everything else (the vote, the lot, a player named to go out) stands as it was.
  */
-export function resume(s: OfflineState, now: number): OfflineState {
-  let next = s;
-  if (s.game.phase === 'deal' && s.dealView === 'open') next = { ...next, dealView: 'hidden' };
-  if (s.game.phase === 'turn' && s.turnView === 'private') next = { ...next, turnView: 'hidden' };
-  const game = settle(next.game, now);
-  return game === next.game ? next : { ...next, game };
+export function resume(s: OfflineState): OfflineState {
+  if (s.game.phase === 'deal' && s.dealView === 'open') return { ...s, dealView: 'hidden' };
+  if (s.game.phase === 'turn' && s.turnView === 'private') return { ...s, turnView: 'hidden' };
+  return s;
 }

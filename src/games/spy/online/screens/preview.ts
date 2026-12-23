@@ -25,6 +25,7 @@ export interface PreviewState {
   timerLeft?: number | null;
   voted?: string | null;
   lost?: boolean;
+  tie?: boolean;
 }
 
 const NAMES = ['Олена', 'Тарас', 'Марія-Анастасія Довгоіменна', 'Іван', 'Петро', 'Оксана', 'Богдан', 'Ярина'];
@@ -57,7 +58,7 @@ export function showOnline(o: PreviewState): void {
     round: 1,
     settings: { mode: 'words', spies: 0, timer: 300, modules: ['Класика', 'Місто зблизька'], rules: DEFAULT_RULES, allowGuess: true },
     seated: o.seated !== false,
-    card: o.spy ? { title: 'Ти шпигун', note: 'Тема: невідома', spy: true } : { title: 'Набережна', note: 'Тема: Місто зблизька', spy: false },
+    card: o.spy ? { title: 'Ти шпигун', note: 'Набір невідомий', spy: true } : { title: 'Набережна', note: 'Набір «Місто зблизька»', spy: false },
     canGuess: !!o.spy && (phase === 'round' || phase === 'vote' || phase === 'results'),
     players,
     starter: phase === 'lobby' || phase === 'deal' ? null : NAMES[1]!,
@@ -70,12 +71,12 @@ export function showOnline(o: PreviewState): void {
             mine: o.voted ?? null,
             voted: 3,
             total: n,
-            tally: phase === 'results' ? [{ pid: pids[1]!, name: NAMES[1]!, votes: 3 }, { pid: pids[3]!, name: NAMES[3]!, votes: 1 }] : null,
+            tally: phase === 'results' ? [{ pid: pids[1]!, name: NAMES[1]!, votes: 3 }, { pid: pids[3]!, name: NAMES[3]!, votes: o.tie ? 3 : 1 }] : null,
             missing: phase === 'results' ? 1 : n - 3,
           }
         : null,
     guess: null,
-    reveal: phase === 'reveal' ? { location: 'Набережна', spies: [NAMES[1]!], theme: 'Місто зблизька' } : null,
+    reveal: phase === 'reveal' ? { location: 'Набережна', spies: [NAMES[1]!], spyPids: [pids[1]!], theme: 'Місто зблизька' } : null,
   };
   const noop = () => {};
   const net = {
@@ -131,6 +132,7 @@ export function showOnline(o: PreviewState): void {
     continueRound: noop,
     guess: noop,
     reveal: noop,
+    toLobby: noop,
   } as unknown as SpyOnline;
   onlinePreview.value = () => h(OnlineScreen, { spy });
   resetTo({ name: 'spy/home' });

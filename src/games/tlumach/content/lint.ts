@@ -1,5 +1,5 @@
 /**
- * «Тлумач» rules for the built-in words (docs/concepts/11-tlumach.md §4, docs/content/tlumach-style.md),
+ * Alias rules for the built-in words (docs/concepts/11-tlumach.md §4, docs/content/tlumach-style.md),
  * read by scripts/check-content.mjs and the unit tests. The war policy is Bunker's
  * (src/games/bunker/content/policy.ts), applied by the script; this file holds the rest.
  *

@@ -1,42 +1,58 @@
 /**
- * The game screen: the secret deal, the hand-off to the host, then the night / morning / day /
- * vote / end flow. Concept: docs/concepts/06-mafia.md (§11 resolutions).
+ * The game on one phone: the secret deal, then night, morning, day and vote until somebody has won
+ * (docs/concepts/06-mafia.md, docs/concepts/12-redesign.md). This file is the frame: which screen, the
+ * ⋯ menu, and the private screens that lie over the game.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { Button, Dialog, FitText, IconButton, Screen, Sheet } from '../../../../core/ui/components';
-import { haptic, useWakeLock } from '../../../../core/ui/device';
+import { Button, Dialog, IconButton, Screen, Sheet, toast } from '../../../../core/ui/components';
+import { NextButton } from '../../../../core/ui/deal';
+import { useWakeLock } from '../../../../core/ui/device';
 import { resetTo, route } from '../../../../core/ui/nav';
-import { HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, keyboardUser, useReveal } from '../../../../core/ui/deal';
 import { t } from '../../../../core/i18n';
-import { dealNext, dayNumber, recordOpen, startFirst, type MafiaGame } from '../../logic/engine';
-import { commit, endGame, game, setGame, undo, undoStack, clearUndo } from '../../state/store';
-import { artUrl } from '../../art';
-import { MafiaCard, MafiaCover, Rechecks } from './MafiaCard';
-import { Night, nightTitle } from './Night';
-import { DayView, End, Morning, Vote } from './Day';
-import { stopVoice, unlockVoice } from '../../voice';
+import type { MafiaGame } from '../../logic/engine';
+import { begin, leaveGame } from '../../logic/story';
+import { endGame, game, isOver, SetupError, startGame, undo, undoStack } from '../../state/store';
+import { Town } from '../../drawings';
+import { stopVoice } from '../../voice';
+import { useNightfall } from '../nightfall';
+import { PlayersSheet } from '../Setup';
+import { Rechecks } from './Card';
+import { DayView, Morning, step } from './Day';
+import { canRecheck, Deal, MyRole, TakeOver } from './Deal';
+import { End } from './End';
+import { Night } from './Night';
+import { PickGrid } from './Picks';
+import { HostTable } from './Table';
+import { nightOnAir } from './timeline';
+import { Vote } from './Vote';
 
-/* ─────────────────────────── Shell ─────────────────────────── */
+const menuOpen = signal(false);
 
-const leaveAsk = signal(false);
-
-/** Installed at boot: the back gesture during a game asks first (the game stays resumable). */
+/** Installed at boot. Back pauses a narrated night; anywhere else in a game it opens the ⋯ menu. */
 export function mafiaBackGuard(): boolean {
   const g = game.value;
-  if (route.value.name !== 'mafia/game' || !g || g.phase === 'end') return true;
+  if (route.value.name !== 'mafia/game' || !g || isOver(g)) return true;
+  if (nightOnAir.pause) {
+    nightOnAir.pause();
+    return false;
+  }
   document.documentElement.classList.remove('role-open');
+  // Also cancels a press still inside the reveal delay, so a card cannot open under the menu.
   window.dispatchEvent(new Event('blur'));
-  leaveAsk.value = true;
+  menuOpen.value = true;
   return false;
 }
 
 export function GameScreen() {
   const g = game.value;
-  useWakeLock(!!g && g.phase !== 'end');
+  const [over, setOver] = useState<null | 'role' | 'takeover'>(null);
+  const [table, setTable] = useState<false | 'ask' | 'show'>(false);
+  useWakeLock(!!g && !isOver(g));
+  useNightfall(g?.phase === 'night');
   useEffect(
     () => () => {
-      leaveAsk.value = false;
+      menuOpen.value = false;
       stopVoice();
     },
     [],
@@ -44,254 +60,201 @@ export function GameScreen() {
 
   if (!g) {
     return (
-      <Screen name="mafia-game" game="mafia" dark>
-        <div class="mg-stage mg-stage--center">
-          <p class="mg-lead">{t('mafia.game.ended')}</p>
-          <Button kind="primary" size="lg" block onClick={() => resetTo({ name: 'mafia/home' })}>
-            {t('mafia.game.toHome')}
-          </Button>
+      <Screen name="game" game="mafia" stage>
+        <div class="play">
+          <div class="band" />
+          <h1 class="big">{t('mafia.game.ended')}</h1>
+          <div class="dock">
+            <Button kind="primary" size="lg" block onClick={() => resetTo({ name: 'mafia/home' })}>
+              {t('mafia.game.toHome')}
+            </Button>
+          </div>
         </div>
       </Screen>
     );
   }
 
-  // Night screens in «Телефон» mode stay black and bare; the bar would only get in the way.
-  const bar = g.phase !== 'deal' && !(g.phase === 'night' && g.host === 'phone');
-  const canUndo = undoStack.value.length > 0 && g.phase !== 'deal' && !(g.phase === 'night' && g.host === 'phone');
-
-  return (
-    <Screen name="mafia-game" game="mafia" dark>
-      {bar && (
-        <div class="mg-bar">
-          <span class="mg-bar__day">{g.phase === 'night' ? nightTitle(g) : t('mafia.game.day.title', { n: dayNumber(g) })}</span>
-          {canUndo && (
-            <IconButton icon="undo" label={t('mafia.game.undo')} class="mg-bar__btn" onClick={undo} />
-          )}
-          {g.host === 'host' && g.phase === 'night' && <TableButton g={g} />}
-          <IconButton icon="more" label={t('mafia.game.menu')} class="mg-bar__btn icon-btn--menu" onClick={() => (leaveAsk.value = true)} />
-        </div>
+  const openMenu = () => (menuOpen.value = true);
+  const hostNight = g.host === 'host' && g.phase === 'night';
+  const tools = (
+    <>
+      {undoStack.value.length > 0 && <IconButton icon="undo" label={t('mafia.game.undo')} onClick={undo} />}
+      {hostNight && (
+        <button type="button" class="chip" onClick={() => setTable('ask')}>
+          {t('mafia.game.table.open')}
+        </button>
       )}
-      {g.phase === 'deal' && <Deal g={g} key={`${g.id}-${g.dealIdx}`} />}
-      {g.phase === 'handoff' && <Handoff g={g} />}
-      {g.phase === 'night' && <Night g={g} />}
-      {g.phase === 'morning' && <Morning g={g} />}
-      {g.phase === 'day' && <DayView g={g} key={`${g.id}-day-${g.night}`} />}
-      {g.phase === 'vote' && g.vote && <Vote g={g} />}
-      {g.phase === 'end' && <End g={g} />}
-      <Dialog
-        open={leaveAsk.value}
-        title={t('mafia.game.leave.title')}
-        onClose={() => (leaveAsk.value = false)}
-        actions={[
-          { label: t('mafia.game.leave.continue'), kind: 'primary', onClick: () => (leaveAsk.value = false) },
-          {
-            label: t('mafia.game.leave.pause'),
-            kind: 'secondary',
-            onClick: () => {
-              leaveAsk.value = false;
-              resetTo({ name: 'mafia/home' });
-            },
-          },
-          {
-            label: t('mafia.game.leave.quit'),
-            kind: 'ghost',
-            onClick: () => {
-              leaveAsk.value = false;
-              endGame();
-              resetTo({ name: 'mafia/home' });
-            },
-          },
-        ]}
-      >
-        <p>{t('mafia.game.leave.text')}</p>
-      </Dialog>
+      <IconButton icon="more" label={t('mafia.game.menu')} class="icon-btn--menu" onClick={openMenu} />
+    </>
+  );
+  const done = isOver(g);
+  return (
+    <Screen name="game" game="mafia" stage bright={done}>
+      {g.phase === 'deal' && <Deal g={g} key={`${g.id}-${g.dealIdx}`} onMenu={openMenu} />}
+      {g.phase === 'handoff' && <Handoff g={g} onMenu={openMenu} />}
+      {g.phase === 'night' && <Night g={g} key={`${g.id}-night-${g.night}`} tools={tools} />}
+      {(g.phase === 'morning' || (g.phase === 'end' && !done)) && <Morning g={g} key={`${g.id}-${g.report}-${g.night}`} tools={tools} />}
+      {g.phase === 'day' && <DayView g={g} key={`${g.id}-day-${g.night}`} tools={tools} />}
+      {g.phase === 'vote' && g.vote && <Vote g={g} tools={tools} />}
+      {done && <End g={g} />}
+
+      {over === 'role' && canRecheck(g) && <MyRole g={g} onClose={() => setOver(null)} />}
+      {over === 'takeover' && (
+        <TakeOver
+          g={g}
+          onClose={() => setOver(null)}
+          onTaken={() => {
+            setOver(null);
+            setTable('show');
+          }}
+        />
+      )}
+      <HostTable g={g} open={g.host === 'host' ? table : false} onOpen={setTable} />
+      <Menu g={g} onRole={() => setOver('role')} onTakeOver={() => setOver('takeover')} onTable={() => setTable('ask')} />
     </Screen>
   );
 }
 
-/* ─────────────────────────── The host's table (secret) ─────────────────────────── */
+/* ─────────────────────────── The ⋯ menu ─────────────────────────── */
 
-/** «Стіл»: every role, behind a hold; it closes on blur and after 15 s untouched (critique B3). */
-function TableButton({ g }: { g: MafiaGame }) {
-  const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    let tm = setTimeout(close, 15_000);
-    // «Untouched» means untouched: a tap in the sheet restarts the 15 s.
-    const touch = () => {
-      clearTimeout(tm);
-      tm = setTimeout(close, 15_000);
-    };
-    window.addEventListener('pointerdown', touch, true);
-    window.addEventListener('blur', close);
-    document.addEventListener('visibilitychange', close);
-    return () => {
-      clearTimeout(tm);
-      window.removeEventListener('pointerdown', touch, true);
-      window.removeEventListener('blur', close);
-      document.removeEventListener('visibilitychange', close);
-    };
-  }, [open]);
+type Ask = null | 'left' | 'redeal' | 'people' | 'quit';
+
+function Menu({ g, onRole, onTakeOver, onTable }: { g: MafiaGame; onRole: () => void; onTakeOver: () => void; onTable: () => void }) {
+  const [ask, setAsk] = useState<Ask>(null);
+  const close = () => (menuOpen.value = false);
+  const go = (f: () => void) => () => {
+    close();
+    f();
+  };
+  const dealt = g.phase !== 'deal' && g.phase !== 'handoff';
+  const someoneOut = g.players.some((p) => !p.alive);
+  const redeal = () => {
+    setAsk(null);
+    try {
+      startGame();
+      toast(t('mafia.game.more.redealt'));
+    } catch (e) {
+      toast(e instanceof SetupError ? e.message : t('mafia.game.more.redealFailed'));
+    }
+  };
   return (
     <>
-      <Button kind="ghost" onClick={() => setAsk(true)}>
-        {t('mafia.game.table.open')}
-      </Button>
+      <Sheet
+        open={menuOpen.value}
+        onClose={close}
+        title={t('mafia.game.more.title')}
+        footer={
+          <Button kind="primary" block onClick={close}>
+            {t('mafia.game.more.go')}
+          </Button>
+        }
+      >
+        <div class="menu-list">
+          {canRecheck(g) && <Button block onClick={go(onRole)}>{t('mafia.game.more.myRole')}</Button>}
+          {dealt && g.phase !== 'end' && <Button block onClick={go(() => setAsk('left'))}>{t('mafia.game.more.left')}</Button>}
+          {dealt && g.host === 'host' && <Button block onClick={go(onTable)}>{t('mafia.game.more.table')}</Button>}
+          {dealt && g.host === 'phone' && someoneOut && g.phase !== 'end' && <Button block onClick={go(onTakeOver)}>{t('mafia.game.more.takeover')}</Button>}
+          <Button block onClick={go(() => setAsk('redeal'))}>{t('mafia.game.more.redeal')}</Button>
+          <Button block onClick={go(() => setAsk('people'))}>{t('mafia.game.more.people')}</Button>
+          <Button block onClick={go(() => resetTo({ name: 'mafia/home' }))}>{t('mafia.game.more.pause')}</Button>
+          <Button block onClick={go(() => setAsk('quit'))}>{t('mafia.game.more.quit')}</Button>
+        </div>
+      </Sheet>
+      <SomebodyLeft g={g} open={ask === 'left'} onClose={() => setAsk(null)} />
+      {/* A new deal with other people starts from the same sheet; closing it changes nothing in this game. */}
+      <PlayersSheet open={ask === 'people'} onClose={() => setAsk(null)} action={{ label: t('mafia.game.more.redeal'), onClick: redeal }} />
       <Dialog
-        open={ask}
-        title={t('mafia.game.table.ask')}
-        onClose={() => setAsk(false)}
+        open={ask === 'redeal'}
+        title={t('mafia.game.more.redealTitle')}
+        onClose={() => setAsk(null)}
         actions={[
-          { label: t('mafia.game.table.cancel'), kind: 'secondary', onClick: () => setAsk(false) },
+          { label: t('mafia.game.more.redeal'), kind: 'danger', onClick: redeal },
+          { label: t('mafia.game.more.no'), kind: 'secondary', onClick: () => setAsk(null) },
+        ]}
+      >
+        <p>{t('mafia.game.more.redealBody')}</p>
+      </Dialog>
+      <Dialog
+        open={ask === 'quit'}
+        title={t('mafia.game.more.quitTitle')}
+        onClose={() => setAsk(null)}
+        actions={[
           {
-            label: t('mafia.game.table.show'),
-            kind: 'primary',
+            label: t('mafia.game.more.quit'),
+            kind: 'danger',
             onClick: () => {
-              setAsk(false);
-              setOpen(true);
+              setAsk(null);
+              endGame();
+              resetTo({ name: 'mafia/home' });
             },
           },
+          { label: t('mafia.game.more.no'), kind: 'secondary', onClick: () => setAsk(null) },
         ]}
-      />
-      <Sheet open={open} title={t('mafia.game.table.title')} onClose={() => setOpen(false)}>
-        <ul class="mg-table">
-          {g.players.map((p, i) => (
-            <li key={i} class={p.alive ? '' : 'is-out'}>
-              {artUrl(p.role, true) && <img class="mg-table__art" src={artUrl(p.role, true)} alt="" />}
-              <span class="mg-table__name">{p.name}</span>
-              <span class="mg-table__role">
-                {t(`mafia.roles.${p.role}.name`)}
-                {g.lovers?.includes(i) ? ` · ${t('mafia.game.table.lover')}` : ''}
-                {g.alibi === i ? ` · ${t('mafia.game.table.alibi')}` : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+      >
+        <p>{t('mafia.game.more.quitBody')}</p>
+      </Dialog>
     </>
   );
 }
 
-/* ─────────────────────────── Deal ─────────────────────────── */
-
-function Deal({ g }: { g: MafiaGame }) {
-  const i = g.dealIdx;
-  const n = g.players.length;
-  const name = g.players[i]!.name;
-  const nextName = g.players[i + 1]?.name;
-  const last = i === n - 1;
-  const [arrivedAt] = useState(() => performance.now());
-  const r = useReveal({
-    persist: true,
-    onShow: () => {
-      const cur = game.value;
-      if (cur) setGame(recordOpen(cur, i));
-    },
-    disabledUntil: arrivedAt + HANDOVER_GUARD_MS,
-  });
-  const seen = (g.opens[i] ?? 0) > 0;
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!keyboardUser()) return;
-    if (r.shown) cardRef.current?.focus({ preventScroll: true });
-    else (document.querySelector('.mg-deal__controls .reveal-pad') as HTMLElement | null)?.focus({ preventScroll: true });
-  }, [r.shown]);
-
-  const pass = () => {
-    const cur = game.value;
-    if (!cur) return;
-    r.hide();
-    haptic(8);
-    clearUndo();
-    setGame(dealNext(cur));
+/** «Гравець пішов»: who, are you sure, and in an open game the role, as with everybody who is out. */
+function SomebodyLeft({ g, open, onClose }: { g: MafiaGame; open: boolean; onClose: () => void }) {
+  const [who, setWho] = useState<number | null>(null);
+  const [gone, setGone] = useState<{ name: string; role: string }[] | null>(null);
+  const name = who === null ? '' : (g.players[who]?.name ?? '');
+  const leave = () => {
+    if (who === null) return;
+    const before = g.players;
+    step((x) => leaveGame(x, who));
+    const after = game.value;
+    const left = after ? after.players.flatMap((p, i) => (before[i]!.alive && !p.alive ? [{ name: p.name, role: t(`mafia.roles.${p.role}.name`) }] : [])) : [];
+    setWho(null);
+    onClose();
+    if (after && !after.rules.closed && after.phase !== 'end') setGone(left);
   };
-
-  let armAt: number | null = null;
-  if (r.shown && r.shownAt !== null && r.releasedAt !== null) armAt = Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS);
-  else if (!r.shown && seen) armAt = r.hiddenAt + HANDOVER_GUARD_MS;
-
-  const toHost = last && g.host === 'host';
-  const passButton = (
-    <PassButton
-      armAt={armAt}
-      word={last ? t('mafia.game.deal.hideWord') : t('mafia.game.deal.passWord')}
-      sub={last ? (toHost ? t('mafia.game.deal.toHostSub') : t('mafia.game.deal.lastSub')) : t('mafia.game.deal.passSub', { name: nextName ?? '' })}
-      aria={last ? t('mafia.game.deal.hideAria') : t('mafia.game.deal.passAria', { name: nextName ?? '' })}
-      onPass={pass}
-    />
-  );
-  const seats = g.seats;
-  const state = r.shown ? 'open' : seen ? 'seen' : 'cover';
   return (
-    <div class={`mg-deal mg-deal--${state}`}>
-      <div class="mg-deal__top">
-        <span class="mg-deal__count" aria-label={t('mafia.game.deal.countLabel', { index: i + 1, total: n })}>
-          <b>{i + 1}</b>/{n}
-        </span>
-        <IconButton
-          icon="more"
-          label={t('mafia.game.menu')}
-          class="icon-btn--menu"
-          onClick={() => {
-            r.hide();
-            leaveAsk.value = true;
-          }}
-        />
-      </div>
-      <div class="mg-deal__stage">
-        {r.shown ? (
-          <div class="mg-deal__card" ref={cardRef} tabIndex={-1}>
-            <MafiaCard g={g} seat={i} />
-          </div>
-        ) : (
-          <MafiaCover>
-            <p class="mcard__lead">{seen ? t('mafia.game.deal.leadHidden') : i === 0 ? t('mafia.game.deal.leadFirst') : t('mafia.game.deal.leadNext')}</p>
-            <div class="mcard__holder">
-              <FitText text={name} max={110} min={34} />
-            </div>
-            <p class="mcard__hint">{seen ? t('mafia.game.deal.hintHidden') : i === 0 && seats ? t('mafia.game.deal.seatsHint') : t('mafia.game.deal.hintOthers')}</p>
-          </MafiaCover>
-        )}
-      </div>
-      <div class="mg-deal__controls">
-        {r.shown ? (
-          passButton
-        ) : seen ? (
-          <>
-            <RevealPad strip pad={r.padProps} shown={false} pressing={r.pressing} word={t('mafia.game.deal.again')} />
-            {passButton}
-          </>
-        ) : (
-          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('mafia.game.deal.hold')} />
-        )}
-      </div>
-    </div>
+    <>
+      <Sheet open={open && who === null} onClose={onClose} title={t('mafia.game.left.who')}>
+        <PickGrid g={g} sel={[]} label={t('mafia.game.left.who')} onPick={setWho} />
+      </Sheet>
+      <Dialog
+        open={open && who !== null}
+        title={t('mafia.game.left.ask', { name })}
+        onClose={() => setWho(null)}
+        actions={[
+          { label: t('mafia.game.left.yes'), kind: 'danger', onClick: leave },
+          { label: t('mafia.game.more.no'), kind: 'secondary', onClick: () => setWho(null) },
+        ]}
+      >
+        <p>{t(g.rules.closed ? 'mafia.game.left.bodyClosed' : 'mafia.game.left.body')}</p>
+      </Dialog>
+      <Dialog
+        open={gone !== null}
+        title={gone && gone.length > 1 ? t('mafia.game.left.goneMany', { names: gone.map((p) => p.name).join(', ') }) : t('mafia.game.left.gone', { name: gone?.[0]?.name ?? '' })}
+        onClose={() => setGone(null)}
+        actions={[{ label: t('mafia.game.left.ok'), kind: 'primary', onClick: () => setGone(null) }]}
+      >
+        <p class="mg-left__role">{gone?.map((p) => p.role).join(', ')}</p>
+      </Dialog>
+    </>
   );
 }
 
 /* ─────────────────────────── Hand-off to the host ─────────────────────────── */
 
-function Handoff({ g }: { g: MafiaGame }) {
+function Handoff({ g, onMenu }: { g: MafiaGame; onMenu: () => void }) {
   return (
-    <div class="mg-stage mg-stage--center mg-handoff">
-      <p class="mg-kicker">{t('mafia.game.handoff.kicker')}</p>
-      <h2 class="mg-title">{t('mafia.game.handoff.title')}</h2>
-      <p class="mg-lead">{t('mafia.game.handoff.lead')}</p>
+    <div class="play mg-handoff">
+      <div class="band">
+        <span class="band__meta" />
+        <IconButton icon="more" label={t('mafia.game.menu')} class="icon-btn--menu band__end" onClick={onMenu} />
+      </div>
+      <h1 class="big">{t('mafia.game.handoff.title')}</h1>
+      <p class="lead">{t('mafia.game.handoff.lead')}</p>
       <Rechecks g={g} />
-      <div class="mg-actions">
-        <Button
-          kind="primary"
-          block
-          onClick={() => {
-            unlockVoice();
-            const cur = game.value;
-            if (cur) commit(startFirst(cur));
-          }}
-        >
-          {t('mafia.game.handoff.start')}
-        </Button>
+      <Town lit={g.players.map(() => true)} />
+      <div class="dock">
+        <NextButton onTap={() => step(begin)}>{t('mafia.game.handoff.start')}</NextButton>
       </div>
     </div>
   );

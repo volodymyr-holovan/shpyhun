@@ -20,6 +20,8 @@ import {
   totalsOf,
   type BunkerModule,
 } from '../../src/games/bunker/logic/content';
+import { dedupeKey } from '../../src/core/logic/text';
+import { historyKey, USED_MAX } from '../../src/games/bunker/logic/deal';
 import {
   DEFAULT_SETUP,
   parseBuiltinPrefs,
@@ -28,7 +30,6 @@ import {
   parseSetup,
   parseUserModule,
   pushHistory,
-  recentKeys,
   storedModule,
 } from '../../src/games/bunker/logic/persist';
 import { BASE } from './bunker-helpers';
@@ -269,14 +270,32 @@ describe('stored values', () => {
     expect(parseBuiltinPrefs(null)).toBeNull();
   });
 
-  it('history keeps the last 3 games', () => {
+  it('history keeps the last 3 games, each as one bounded string of keys', () => {
     let h = parseHistory({ games: [] })!;
-    for (let i = 0; i < 5; i++) h = pushHistory(h, { cat: `0000000${i}`, feat: [`a000000${i}`] });
-    expect(h.games.map((g) => g.cat)).toEqual(['00000004', '00000003', '00000002']);
+    for (let i = 0; i < 5; i++) h = pushHistory(h, `k${i}-_`);
+    expect(h.games).toEqual(['k4-_', 'k3-_', 'k2-_']);
     expect(parseHistory(JSON.parse(JSON.stringify(h)))).toEqual(h);
-    expect(recentKeys(h).feat).toEqual(['a0000004', 'a0000003', 'a0000002']);
-    expect(parseHistory({ games: [{ cat: 'Не ключ', feat: ['zz', '0123abcd'] }] })).toEqual({ games: [{ cat: '', feat: ['0123abcd'] }] });
+    expect(parseHistory({ games: ['aa', 'bb', 'cc', 'dd'] })!.games).toHaveLength(3);
     expect(parseHistory({ games: 'x' })).toBeNull();
+    const used = (x: unknown) => parseHistory({ games: [x] })!.games[0];
+    expect(used('a'.repeat(USED_MAX))).toHaveLength(USED_MAX);
+    for (const bad of [undefined, null, 7, ['ab'], 'abc', 'Не', 'a b ', 'ab\n', 'a'.repeat(USED_MAX + 2)]) expect(used(bad)).toBe('');
+  });
+
+  it('a history written by 1.5.0 still counts: its catastrophe and features', () => {
+    const used = (x: unknown) => parseHistory({ games: [x] })!.games[0];
+    // Two whole hashes become the keys of the same texts.
+    const hash = (s: string) => {
+      let v = 0x811c9dc5;
+      for (const c of dedupeKey(s)) v = Math.imul(v ^ c.charCodeAt(0), 0x01000193) >>> 0;
+      return v.toString(16).padStart(8, '0');
+    };
+    const [a, b] = [BASE.catastrophe[0]!.title, BASE.feature[0]!.t];
+    expect(used({ cat: hash(a), feat: [hash(b)] })).toBe(historyKey(a) + historyKey(b));
+    expect(used({ cat: 'Не ключ', feat: [hash(b)] })).toBe('');
+    expect(used({ cat: hash(a), feat: ['zz', hash(b)] })).toBe(historyKey(a));
+    expect(used({ cat: hash(a) })).toBe(historyKey(a));
+    expect(used({ cat: hash(a), feat: new Array(500).fill(hash(b)) })).toHaveLength(12);
   });
 
   it('module index: unique, valid ids, never a built-in id, at most 50', () => {

@@ -272,6 +272,26 @@ describe('day, vote, elimination', () => {
     }
   });
 
+  it('a closed game does not tell that the Suicide got what they wanted, until the end', () => {
+    for (const closed of [false, true]) {
+      let r = apply(lobby(), A, 'mafia:settings', { round: 0, settings: { ...settings, rules: { ...settings.rules, closed } } });
+      r = apply(r, A, 'mafia:deal', { round: 0 });
+      for (const p of members) r = step(r, p, 'mafia:seen');
+      const victim = roles(r).findIndex((x, i) => i > 0 && !isMafia(x));
+      const g = r.secret!.game!;
+      const players = g.players.map((p, i) => (i === victim ? { ...p, role: 'suicide' as const } : p));
+      r = { ...r, secret: { ...r.secret!, game: { ...g, players } } };
+      r = step(r, members[0]!, 'mafia:nominate', { seat: victim });
+      r = step(r, A, 'mafia:next');
+      for (const p of members) r = step(r, p, 'mafia:ballot', { target: victim });
+      r = step(r, A, 'mafia:vote-close');
+      const v = viewFor(r, members[1]!, members, members, NOW);
+      expect(r.secret!.game!.suicideWon).toBe(victim);
+      expect(v.suicideWon).toBe(closed ? null : victim);
+      expect(narration(v, 'vote').includes('win_suicide')).toBe(!closed);
+    }
+  });
+
   it('the end reveals every role; «Ще раз» returns to the lobby with no secret', () => {
     let r = day1();
     const m = roles(r).indexOf('mafia');

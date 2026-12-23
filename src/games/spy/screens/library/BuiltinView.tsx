@@ -4,7 +4,6 @@
  *
  * Class names introduced here (for the stylist):
  *   lib-builtin             – screen body wrapper
- *   lib-builtin__kicker     – small caption above the name ("Вбудований модуль · Місця")
  *   lib-builtin__name       – module name heading
  *   lib-builtin__desc       – description
  *   lib-builtin__hidden     – notice shown when the module is hidden (+ «Повернути»)
@@ -28,7 +27,6 @@ import {
   undoDelete,
   unhideBuiltin,
 } from '../../state/store';
-import { TAG_LABELS } from '../../data/builtin';
 import { dedupeKey } from '../../../../core/logic/text';
 import { Button, Screen, TopBar, toast } from '../../../../core/ui/components';
 import { Icon } from '../../../../core/ui/icons';
@@ -74,18 +72,14 @@ export function BuiltinView({ id }: { id: string }) {
     goBack();
   };
 
-  const tag = TAG_LABELS[orig.tag] ?? orig.tag;
-
   return (
-    <Screen name="module">
+    <Screen name="module" game="spy">
       <TopBar title={orig.name} />
       <div class="lib-builtin">
-        <p class="lib-builtin__kicker">{t('spy.library.builtin.kicker', { tag })}</p>
+        {orig.description && <p class="lib-builtin__desc">{orig.description}</p>}
         <p class="lib-builtin__difficulty">
           <span>{t('spy.library.difficulty.label')}:</span> <DifficultyMark level={orig.difficulty} word />
         </p>
-        <h2 class="lib-builtin__name">{orig.name}</h2>
-        {orig.description && <p class="lib-builtin__desc">{orig.description}</p>}
 
         {hidden ? (
           <div class="lib-builtin__hidden">
@@ -115,9 +109,9 @@ export function BuiltinView({ id }: { id: string }) {
           {orig.locations.map((loc) => (
             <li class="lib-builtin__loc" key={loc}>
               <label class={['mod-pick', 'lib-builtin__check', isOn(loc) && 'is-on'].filter(Boolean).join(' ')}>
-                <input type="checkbox" checked={isOn(loc)} disabled={hidden} onChange={(e) => toggleBuiltinLocation(id, loc, (e.currentTarget as HTMLInputElement).checked)} />
-                <span class="mod-pick__box" aria-hidden="true">
-                  <Icon name="check" size={16} />
+                <input type="checkbox" class="check-input" checked={isOn(loc)} disabled={hidden} onChange={(e) => toggleBuiltinLocation(id, loc, (e.currentTarget as HTMLInputElement).checked)} />
+                <span class="checkbox" aria-hidden="true">
+                  <Icon name="check" size={18} />
                 </span>
                 <span class="mod-pick__name" dir="auto">
                   {loc}
@@ -128,7 +122,7 @@ export function BuiltinView({ id }: { id: string }) {
         </ul>
 
         <div class="lib-builtin__actions">
-          <Button kind="primary" block icon="copy" onClick={duplicate}>
+          <Button kind="secondary" block icon="copy" onClick={duplicate}>
             {t('spy.library.builtin.duplicate')}
           </Button>
           <p class="lib-builtin__hint">

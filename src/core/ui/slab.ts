@@ -9,13 +9,13 @@
  * Measured with canvas after the display font has loaded (no container queries).
  */
 
-export const SLAB_FAMILY = '"Sofia Sans Extra Condensed Variable"';
-const WEIGHT = 1000;
+export const SLAB_FAMILY = '"Alegreya Sans"';
+const WEIGHT = 900;
 const REF = 100; // reference px size for measuring
 /** Measured widths run a little wide of the rendered text (negative tracking); keep a safety margin. */
 const SAFETY = 0.97;
-const FLOOR = 44;
-const HARD_FLOOR = 30;
+const FLOOR = 34;
+const HARD_FLOOR = 26;
 const MAX_LINES = 3;
 
 let ctx: CanvasRenderingContext2D | null | undefined;
@@ -26,11 +26,9 @@ function canvas(): CanvasRenderingContext2D | null {
   return ctx;
 }
 
-const upper = (s: string) => s.toLocaleUpperCase('uk');
-
-/** Width of `s` (rendered uppercase) at 1px font size. */
+/** Width of `s` at 1px font size. */
 export function unitWidth(s: string): number {
-  const k = upper(s.endsWith(CUT) ? s.slice(0, -1) + '-' : s);
+  const k = s.endsWith(CUT) ? s.slice(0, -1) + '-' : s;
   const hit = cache.get(k);
   if (hit !== undefined) return hit;
   const c = canvas();
@@ -38,7 +36,7 @@ export function unitWidth(s: string): number {
   if (c) {
     c.font = `${WEIGHT} ${REF}px ${SLAB_FAMILY}`;
     w = c.measureText(k).width / REF;
-  } else w = k.length * 0.42; // non-DOM fallback (tests)
+  } else w = k.length * 0.54; // non-DOM fallback (tests)
   if (cache.size > 5000) cache.clear();
   cache.set(k, w);
   return w;
@@ -46,7 +44,7 @@ export function unitWidth(s: string): number {
 
 export function fontReady(): boolean {
   try {
-    return document.fonts ? document.fonts.check(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'ШПИГУН') : true;
+    return document.fonts ? document.fonts.check(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'Шпигун') : true;
   } catch {
     return true;
   }
@@ -54,7 +52,7 @@ export function fontReady(): boolean {
 
 export function loadFont(): Promise<unknown> {
   if (!document.fonts) return Promise.resolve();
-  return document.fonts.load(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'ШПИГУН').catch(() => undefined);
+  return document.fonts.load(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'Шпигун').catch(() => undefined);
 }
 
 /** Split into breakable tokens: at spaces, and after real hyphens ("Кам’янець-" / "Подільський"). */
@@ -80,8 +78,8 @@ export function tokens(text: string): string[] {
 /** Internal marker on a piece of a word that continues on the next line (shown with a CSS hyphen). */
 const CUT = String.fromCharCode(1);
 const join = (a: string, b: string) => (a.endsWith('-') || a.endsWith(CUT) ? a + b : `${a} ${b}`);
-/** Words longer than this may be split across lines (with a hyphen) instead of shrinking every card (10: the role word stays large on a phone). */
-const LONG_WORD = 10;
+/** Words longer than this may be split across lines (with a hyphen) instead of shrinking every card (a broken word reads worse than a smaller one, so only monsters are broken). */
+const LONG_WORD = 14;
 
 const VOWELS = 'аеєиіїоуюяАЕЄИІЇОУЮЯaeiouyAEIOUY';
 const NO_START = "ьЬйЙ’'ʼ-";
@@ -152,7 +150,7 @@ export interface SlabSpec {
 
 /**
  * One size + line count for a whole deal.
- * base = min(92, 0.24 * measure); size = min(base, measure / widest word); floor 44 (30 for monsters).
+ * base = min(92, 0.24 * measure); size = min(base, measure / widest word); floor 34 (26 for monsters).
  */
 export function slabSpec(texts: readonly string[], measure: number, extra: readonly string[] = []): SlabSpec {
   const all = [...texts, ...extra];

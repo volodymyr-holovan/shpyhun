@@ -30,7 +30,7 @@ function dealt(seats = members, now = 1_000_000): SpyRoom {
   let r = apply(EMPTY_ROOM, A, 'spy:settings', { settings });
   let x = 7;
   const rng = () => (x = (x * 1103515245 + 12345) >>> 0);
-  const { game, history } = createDeal({ settings, seats, room: r, members, pool, moduleName: () => 'Модуль', now, rng });
+  const { game, history } = createDeal({ settings, seats, room: r, members, pool, moduleName: () => 'Набір', now, rng });
   r = apply(r, A, 'spy:deal', { seats, game, history });
   return r;
 }
@@ -123,6 +123,30 @@ describe('round', () => {
     expect(phaseOf(t)).toBe('vote');
   });
 
+  it('an admin who was not dealt in still leads the round, without a card of their own', () => {
+    let r = dealt([B, C, D]);
+    expect(viewFor(r, A, members, 1_000_000).seated).toBe(false);
+    r = apply(r, A, 'spy:ready');
+    r = apply(r, A, 'spy:check');
+    expect(viewFor(r, A, members, 1_000_000).card).toBeNull();
+    r = apply(r, A, 'spy:start');
+    expect(phaseOf(r)).toBe('round');
+    r = apply(r, A, 'spy:reveal');
+    expect(phaseOf(r)).toBe('reveal');
+    // The white crows stand where the spies sit, whatever they are called.
+    expect(viewFor(r, A, members, 1_000_000).reveal!.spyPids).toEqual(r.game!.spies.map((s) => r.seats[s]));
+  });
+
+  it('a second look while the others still look at their cards counts too', () => {
+    let r = dealt();
+    r = apply(r, C, 'spy:check'); // the first look is no second look
+    expect(r.game!.checks).toEqual([0, 0, 0, 0]);
+    r = apply(r, C, 'spy:ready');
+    r = apply(r, C, 'spy:check');
+    expect(phaseOf(r)).toBe('deal');
+    expect(viewFor(r, A, members, 1_000_000).players.find((p) => p.pid === C)!.checks).toBe(1);
+  });
+
   it('counts re-checks publicly', () => {
     let r = dealt();
     r = apply(r, A, 'spy:start');
@@ -163,6 +187,30 @@ describe('vote «Хто шпигун?»', () => {
     // The table plays on, or the admin reveals.
     expect(phaseOf(apply(r, A, 'spy:continue'))).toBe('round');
     expect(phaseOf(apply(r, A, 'spy:reveal'))).toBe('reveal');
+  });
+
+  it('after a tie the admin opens a new vote with no ballots in it; nobody else can', () => {
+    let r = apply(inRound(), A, 'spy:vote-open');
+    r = apply(r, A, 'spy:vote', { target: B });
+    r = apply(r, B, 'spy:vote', { target: A });
+    r = apply(r, A, 'spy:vote-close');
+    expect(phaseOf(r)).toBe('results');
+    expect(apply(r, B, 'spy:vote-open')).toBe(r);
+    r = apply(r, A, 'spy:vote-open');
+    expect(phaseOf(r)).toBe('vote');
+    expect(viewFor(r, A, members, 1_000_000).vote).toMatchObject({ mine: null, voted: 0, tally: null });
+  });
+
+  it('«До кімнати» puts the finished round away and keeps the history; only the admin, only after the reveal', () => {
+    let r = inRound();
+    expect(apply(r, A, 'spy:lobby')).toBe(r);
+    r = apply(r, A, 'spy:reveal');
+    expect(apply(r, B, 'spy:lobby')).toBe(r);
+    const { history, round } = r;
+    r = apply(r, A, 'spy:lobby');
+    expect(phaseOf(r)).toBe('lobby');
+    expect(r).toMatchObject({ game: null, seats: [], vote: null, guess: null, round, history });
+    expect(parseSpyRoom(JSON.parse(JSON.stringify(r)), 1_000_000)).toEqual(r);
   });
 
   it('the admin closes a vote with missing ballots, which the view counts', () => {

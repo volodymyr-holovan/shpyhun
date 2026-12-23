@@ -6,8 +6,6 @@
 import { signal } from '@preact/signals';
 import { t } from '../i18n';
 
-export const RELEASES_URL = 'https://github.com/volodymyr-holovan/shpyhun/releases';
-
 export interface Release {
   version: string;
   url: string;

@@ -1,62 +1,22 @@
-/* ═════════════ Online «Шпигун» (concept 08 §5): the same archive, own phone ═════════════
- * Builds on the game screens (styles/game.css): .stage/.deal/.round, .band, .dock, .folder.
- * The shared parts (band, people, connection, vote grid) are in src/core/screens/online/online.css.
- */
+/* Online «Шпигун»: what the shared room (core/screens/online/online.css) and the game screens do not have. */
 
-.online__guess {
-  margin-top: 8px;
-  color: var(--ink);
-}
+/* «Моя роль» in a sheet: the card, then its buttons. */
 .online-recheck .deal__stage {
   min-height: 300px;
+  padding: 0;
 }
 .online-recheck .deal__controls {
-  padding-bottom: 0;
+  height: auto;
+  min-height: var(--bar-tall);
+  padding: 0;
 }
-
 .online__guessline {
-  margin-top: 14px;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+  padding: 2px 4px 0;
+  font-weight: 800;
+  line-height: 1.25;
 }
-
-/* The spy's guess: a two-column grid of the public list. */
-.online-guess {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.online-guess__loc {
-  min-height: var(--tap);
-  padding: 8px 12px;
-  border-radius: var(--cut);
-  background: var(--lift);
-  font-size: 0.9375rem;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.online-guess__loc.is-on {
-  box-shadow: inset 0 0 0 2px var(--ink);
-  font-weight: 650;
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-  /* «Моя роль» in a sheet: the card and its buttons in one scrolling column. */
+@media (orientation: landscape) and (max-height: 560px) {
   .online-recheck .deal__stage {
-    min-height: 0;
-    overflow: visible;
-    padding: 0;
-  }
-  .online-recheck .cover__name {
-    max-height: 18vh;
-  }
-  .online-recheck .cover__hint {
-    display: none;
-  }
-  .online-recheck .deal__controls {
-    align-self: stretch;
-  }
-  .online-recheck .deal__controls {
-    height: auto;
+    min-height: 190px;
   }
 }

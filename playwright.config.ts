@@ -1,9 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4174;
+// Another port (E2E_PORT=4175) gets its own build folder, so two runs can go side by side.
+const PORT = Number(process.env.E2E_PORT ?? 4174);
+const OUT = PORT === 4174 ? 'dist' : `node_modules/.tmp/dist-${PORT}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  outputDir: PORT === 4174 ? 'test-results' : `test-results-${PORT}`,
   timeout: 60_000,
   // An upper bound only: several online phones run at once, and a loaded machine answers late.
   expect: { timeout: 10_000 },
@@ -18,7 +21,7 @@ export default defineConfig({
   },
   // The production build is what users get: CSP, service worker, one chunk.
   webServer: {
-    command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
+    command: `npx vite build --outDir ${OUT} --emptyOutDir && npx vite preview --outDir ${OUT} --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     // A made-up public address: what shared links start with.

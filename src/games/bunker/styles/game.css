@@ -1,1201 +1,1192 @@
-/* ═════════════ «Бункер» game screens: always night, the record card ═════════════
- * Every screen: a status band at the top, the content, a dock in the thumb zone.
- * The private dossier exists only while <html> has .role-open (dropped synchronously on hide).
+/* ───────────── «Бункер»: a section through the ground ─────────────
+ * Every game screen has sand above and earth below. Where something is told to everybody (what
+ * happened, a new round, who got a place) the sand is a page and the burrow is drawn under it
+ * (.bk-top); everywhere else it is a strip with the band on it. The shared shapes (card, controls,
+ * dock) are in core/styles/stage.css.
+ *
+ *   .bk-sky / .bk-below   the page of sand, and the lines under the burrow
+ *   .bk-card              what is open to everybody; .bk-dossier is one's own, on a .role-card
+ *   .bk-prof, .bk-traits  a player's cards; --v is the type size that fits (screens/game/parts.tsx)
+ *   .bk-cands             the players of a vote, one, two or four to a row
  */
 
-html:not(.role-open) .bk-secret {
-  visibility: hidden !important;
-}
-
-.screen--bunker-game {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-@media (min-width: 900px) {
-  .screen--bunker-game {
-    max-width: 640px;
-  }
-}
-
-.bk-screen,
-.bk-secretflow {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  max-width: var(--col);
-  margin: 0 auto;
-  padding: var(--safe-t) var(--pad) 0;
-}
-@media (min-width: 700px) and (min-height: 700px) {
-  .bk-screen,
-  .bk-secretflow {
-    max-width: 600px;
-  }
-}
-.bk-secretflow,
-.bk-public,
-.bk-pagerscreen {
-  flex: none;
+/* The sand and the earth run from edge to edge on any screen; the words keep one column. Exactly one
+   screen high: the cards are set at the size that fits it (useFitCards). */
+.screen.screen--bunker-game[data-stage],
+.screen.screen--online[data-game='bunker'][data-stage] {
+  max-width: none;
   height: 100vh;
   height: 100dvh;
+  min-height: 0;
+  overflow: visible;
 }
-.bk-screen--center {
-  justify-content: center;
-  gap: 16px;
-  padding-bottom: calc(24px + var(--safe-b));
+:root.game-bunker.on-stage #app {
+  overflow: hidden;
+  overflow: clip;
 }
-.bk-body {
+[data-game='bunker'][data-stage] > .play {
+  /* From the column to the edges of the glass; a cutout on one side only moves the column off centre. */
+  --edge-l: calc(50% - 50vw - (var(--safe-l) - var(--safe-r)) / 2);
+  --edge-r: calc(50% - 50vw + (var(--safe-l) - var(--safe-r)) / 2);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* All that a screen says, between the band and the buttons: one box, so a phone on its side can put it
+   beside them. */
+.bk-main {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ───────────── The strip of sand ───────────── */
+
+.bk-band {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.bk-band::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 var(--edge-r) -7px var(--edge-l);
+  background: var(--sand);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3px), 91% calc(100% - 6px), 78% calc(100% - 1px), 63% calc(100% - 5px), 47% 100%, 31% calc(100% - 4px), 16% calc(100% - 1px), 7% calc(100% - 6px), 0 calc(100% - 2px));
+}
+.bk-band .icon-btn:active {
+  background: var(--tone);
+}
+
+/* The page of sand: it fills the screen, and the drawn earth covers it from the ground line down. */
+.bk-top {
+  position: relative;
+  z-index: 0;
+}
+.bk-top::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 var(--edge-r) 0 var(--edge-l);
+  background: var(--sand);
+}
+.bk-top .bk-band {
+  margin-bottom: 0;
+}
+.bk-top .bk-band::before {
+  display: none;
+}
+.bk-top > .dock,
+.bk-top > .deal__stage,
+.bk-top > .deal__controls,
+.bk-below {
+  position: relative;
+  z-index: 1;
+}
+.bk-burrow {
+  flex: 0 1 auto;
+  display: block;
+  width: 100%;
+  /* The words never give way, the picture does. */
+  min-height: 24px;
+  max-height: 172px;
+  overflow: visible;
+}
+.bk-burrow__up {
+  animation: bk-come 260ms var(--spring) backwards;
+}
+.bk-burrow__in {
+  animation: bk-in 260ms var(--spring) backwards;
+}
+.bk-burrow__in:nth-of-type(2n) {
+  animation-delay: 70ms;
+}
+@keyframes bk-come {
+  from {
+    transform: translate(0, -10px);
+    opacity: 0;
+  }
+}
+@keyframes bk-in {
+  from {
+    transform: translate(0, -18px);
+    opacity: 0;
+  }
+}
+
+.bk-sky {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px var(--pad) 0;
+  color: var(--ink);
+}
+.bk-sky .big {
+  padding: 0;
+}
+.bk-below {
+  flex: none;
+  padding: 8px var(--pad) 0;
+}
+.bk-tell {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.bk-tell b {
+  font-weight: 800;
+}
+.bk-places {
+  font: 900 1.75rem/1.1 var(--face-display);
+  letter-spacing: -0.012em;
+}
+
+/* ───────────── The briefing and a new round ───────────── */
+
+.bk-cat {
+  max-height: 34vh;
+  overflow: hidden;
+}
+.bk-cat .fit {
+  padding-bottom: 0.08em;
+}
+.bk-found {
+  font: 800 1.25rem/1.2 var(--face-text);
+}
+.bk-feats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  list-style: none;
+}
+.bk-feats li {
+  font: 900 clamp(2.25rem, 12vw, 3.5rem) / 0.98 var(--face-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.bk-feats--two li {
+  font-size: clamp(1.75rem, 8.4vw, 2.75rem);
+}
+
+/* ───────────── The deal ───────────── */
+
+.bk-cover__art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 78%;
+  max-height: 52%;
+}
+.bk-cover > :not(svg) {
+  position: relative;
+}
+.deal .bk-burrow {
+  max-height: 128px;
+}
+
+/* ───────────── A player's cards ───────────── */
+
+.bk-card {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 14px;
   min-height: 0;
-  padding: 4px 0 8px;
-}
-.bk-body > * {
-  flex-shrink: 0;
+  width: 100%;
+  padding: 18px 20px 20px;
+  border-radius: var(--cut-card);
+  background: var(--card);
+  overflow: hidden;
 }
 .bk-stage {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   min-height: 0;
-  padding: 4px 0 8px;
+  padding: 10px var(--pad) 0;
 }
-.bk-dock__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.bk-prof {
+  font: 900 calc(var(--v, 26px) * 1.3) / 1.02 var(--face-text);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-.bk-dock__pair .btn {
-  min-height: var(--tap);
-  padding-left: 8px;
-  padding-right: 8px;
+.bk-body-line {
+  margin-top: 0.3em;
+  font: 800 calc(var(--v, 26px) * 0.8) / 1.18 var(--face-text);
 }
-.bk-dock__pair .btn__label {
-  white-space: normal;
-  text-align: center;
-  line-height: 1.15;
-}
-
-/* ───────────── Type ───────────── */
-
-.bk-title {
-  font: 900 clamp(2.5rem, 12vw, 4rem) / 0.9 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-  overflow-wrap: anywhere;
-}
-.bk-title--sm {
-  font-size: clamp(1.875rem, 9vw, 2.75rem);
-}
-.bk-title--vote {
-  font-size: clamp(2.125rem, 10.5vw, 3.25rem);
-}
-.bk-lead {
-  font-size: 1.0625rem;
-  line-height: 1.45;
-  color: var(--ink-half);
-}
-.bk-kicker {
-  font: 600 0.75rem/1.25 var(--face-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.bk-voteline {
-  font: 600 1rem/1.3 var(--face-text);
-  color: var(--ink-half);
-}
-.bk-voteline.is-vote {
-  color: var(--ink);
-}
-.bk-starts {
-  font-size: 1rem;
-  line-height: 1.35;
-  color: var(--ink-half);
-  overflow-wrap: anywhere;
-}
-.bk-hero-who {
-  font: 900 clamp(2rem, 10vw, 3.25rem) / 0.95 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.bk-hero-who--quiet {
-  color: var(--ink-half);
-}
-.bk-prompt {
-  font: 700 1.25rem/1.3 var(--face-text);
-  color: var(--ink);
-}
-.bk-guide {
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  color: var(--ink-half);
-}
-
-/* ───────────── The places motif ───────────── */
-
-.bk-places {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.bk-places__cell {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-.bk-places__n {
-  font: 900 clamp(4.5rem, min(26vw, 16vh), 8rem) / 0.78 var(--face-poster);
-}
-.bk-places__n--in {
-  color: var(--ink-half);
-}
-.bk-places__k {
-  padding-bottom: 4px;
-  font: 600 0.75rem/1.1 var(--face-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  max-width: 5ch;
-}
-.bk-places__slash {
-  align-self: stretch;
-  width: 2px;
-  background: var(--ink-3);
-  transform: skewX(-16deg);
-}
-.bk-places--small .bk-places__n {
-  font-size: clamp(2.75rem, 13vw, 4rem);
-}
-
-/* ───────────── The record card ───────────── */
-
-.bk-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 10px 14px 8px;
-  border-radius: var(--cut);
-  background: var(--card);
-}
-.bk-card__hole {
-  position: absolute;
-  top: 11px;
-  left: 14px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--stock);
-}
-.bk-card__head {
+.bk-traits {
   flex: none;
-  padding: 0 0 6px 22px;
-  border-bottom: 3px double var(--ink-3);
-  font: 600 0.6875rem/1.25 var(--face-text);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-half);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.bk-card--public .bk-card__head {
-  font: 650 0.9375rem/1.25 var(--face-text);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-/* Dossier rows: a 72 px label column and a value box exactly two lines tall, in every dossier. */
-.bk-rows {
   display: grid;
-}
-.bk-rows dd,
-.bk-pager__rows dd {
-  margin: 0;
-}
-.bk-row {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr); /* or a long word widens the column and the fitting sees no spill */
   gap: 10px;
-  padding: 5px 0 4px;
-  border-bottom: var(--rule) solid var(--card-rule);
+  margin: calc(var(--v, 26px) * 0.6) 0 0;
 }
-.bk-row__label {
-  padding-top: 3px;
-  font: 600 0.6875rem/1.15 var(--face-text);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  overflow-wrap: anywhere;
-}
-.bk-row__value {
-  height: 35px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-}
-.bk-row__text {
-  display: block;
-  width: 100%;
-  font: 500 15px/1.15 var(--face-text);
-  overflow-wrap: anywhere;
-}
-.bk-row__hidden {
-  font: 400 0.875rem/1.2 var(--face-text);
-  font-style: italic;
-  color: var(--ink-3);
-}
-
-/* ───────────── Covers (A, A′) ───────────── */
-
-.bk-cover {
-  flex: 1;
-  max-height: 440px;
-  justify-content: center;
-  padding-bottom: 14px;
-}
-.bk-cover__lead {
-  margin-top: auto;
-  font: 600 1.0625rem/1.3 var(--face-text);
-  color: var(--ink-half);
-}
-.bk-cover__hero {
-  display: flex;
-  align-items: center;
-  height: clamp(84px, 22vh, 150px);
-  margin: 4px 0 6px;
-}
-.bk-cover__hero .fit {
-  display: block;
-  width: 100%;
-  font-family: var(--face-poster);
-  font-weight: 900;
-  line-height: 0.9;
-  text-transform: uppercase;
-  /* No mid-word breaks: a word too wide for the box makes FitText shrink the type instead. */
-  overflow-wrap: normal;
-}
-.bk-cover__note {
-  margin-bottom: auto;
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  color: var(--ink-3);
-}
-
-/* One fixed-height zone in the thumb area for the cover, the open dossier and A′. */
-.bk-controls {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 8px;
-  flex: none;
-  min-height: clamp(104px, 20vh, 150px);
-  padding: 8px 0 max(16px, var(--safe-b));
-}
-.bk-controls__pair {
+.bk-trait {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 8px;
+  grid-template-columns: minmax(4.7rem, 26%) minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: baseline;
 }
-.bk-quiet {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--bar-tall);
-  border: var(--line) solid var(--edge);
-  border-radius: var(--cut);
-  font: 600 1rem/1.1 var(--face-text);
-  color: var(--ink-half);
-  touch-action: manipulation;
-}
-.bk-quiet.is-armed {
-  color: var(--ink);
-}
-.bk-quiet.is-armed:active {
-  background: var(--lift);
-}
-.bk-commit .pass__sub {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bk-exclude,
-.bk-hidebtn {
-  justify-content: center;
-}
-/* «Оберіть, хто вибуває» wraps in the narrow landscape dock instead of running off the screen. */
-.bk-exclude .pass__word {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-align: center;
-}
-
-/* ───────────── The turn picker ───────────── */
-
-.bk-picker__done {
-  margin-top: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.3;
-  color: var(--ink-3);
-}
-.bk-picker__note {
-  margin-top: 6px;
-  font: 650 0.9375rem/1.2 var(--face-text);
-}
-.bk-picker__rows {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-}
-.bk-pick {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  min-height: 48px;
-  padding: 3px 8px;
-  border: var(--line) solid var(--edge);
-  border-radius: var(--cut);
-  text-align: left;
-  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
-}
-.bk-pick.is-on {
-  border-color: var(--ink);
-  background: var(--lift);
-  box-shadow: inset 4px 0 0 var(--ink);
-}
+.bk-trait dt,
 .bk-pick__label {
-  font: 600 0.6875rem/1.15 var(--face-text);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font: 500 1.0625rem/1.15 var(--face-text);
+  color: var(--ink-2);
 }
+.bk-trait dd,
 .bk-pick__value {
-  display: flex;
-  align-items: center;
-  height: 35px;
-  overflow: hidden;
+  margin: 0;
+  font: 800 calc(var(--v, 26px) * 0.86) / 1.12 var(--face-text);
+  overflow-wrap: anywhere;
 }
-
-/* ───────────── The public card ───────────── */
-
-.bk-public__stage .bk-card {
-  flex: 1;
-  max-height: 460px;
-  animation: bk-fade 140ms var(--ease);
-}
-.bk-public__one {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding-top: 10px;
-}
-.bk-public__label {
-  font: 600 0.75rem/1.25 var(--face-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.bk-public__hero {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  min-height: 72px;
-}
-.bk-public__hero .fit,
-.bk-public__value .fit {
-  display: block;
-  width: 100%;
-  font-family: var(--face-poster);
-  font-weight: 900;
-  line-height: 0.92;
-  text-transform: uppercase;
+/* Every word fits on a line of its own at the size that was found (parts.tsx). */
+.is-whole :is(.bk-prof, .bk-body-line, dd, .bk-pick__value) {
   overflow-wrap: normal;
 }
-.bk-public__pairs {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  min-height: 0;
-  padding: 10px 0 6px;
-}
-.bk-public__value {
-  display: flex;
-  align-items: center;
-  height: clamp(52px, 13vh, 96px);
-}
-.bk-public__first {
-  flex: none;
-  padding-top: 8px;
-  border-top: var(--rule) solid var(--card-rule);
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  color: var(--ink-half);
-}
-.bk-speech {
-  flex: none;
-  height: 3px;
-  margin: 0 0 4px;
-  background: var(--hairline);
-  overflow: hidden;
-}
-.bk-speech i {
-  display: block;
-  height: 100%;
-  background: var(--ink);
-  transform-origin: left;
-  transition: transform 200ms linear;
-}
-.bk-speech.is-over i {
-  background: var(--ink-3);
-}
-.bk-speech--inline {
-  margin-top: 8px;
-}
 
-/* ───────────── Briefing, round start ───────────── */
-
-.bk-cat .bk-card__head {
+/* One's own dossier: equal rows whatever is written in them, so a glance from the side learns nothing. */
+.bk-dossier {
+  max-height: 560px;
+}
+.bk-dossier .role-card__who {
+  flex: none;
   margin-bottom: 8px;
 }
-.bk-cat__title {
-  font: 900 clamp(1.75rem, 8.5vw, 2.5rem) / 0.95 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.bk-cat__text {
-  margin-top: 8px;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.bk-cat__years {
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: var(--rule) solid var(--card-rule);
-  font: 650 0.9375rem/1.2 var(--face-text);
-  color: var(--ink-half);
-}
-.bk-facts {
-  display: grid;
-  gap: 2px;
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  color: var(--ink);
-}
-.bk-briefing .bk-body {
-  gap: 12px;
-}
-.bk-found ul {
-  display: grid;
-  gap: 4px;
-  margin-top: 6px;
-}
-.bk-found li {
-  font: 800 clamp(1.375rem, 7vw, 2rem) / 1 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-/* ───────────── The audit line ───────────── */
-
-.bk-audit {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+.bk-dossier .bk-prof {
   flex: none;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  color: var(--ink);
+  min-height: 2.04em;
 }
-.bk-audit__eye {
+.bk-dossier .bk-body-line {
   flex: none;
-  margin-top: 1px;
-  color: var(--ink-half);
 }
-.bk-pagerscreen > .bk-audit {
-  padding-top: 6px;
-}
-
-/* ───────────── The discussion pager ───────────── */
-
-.bk-pager {
-  position: relative;
+.bk-dossier .bk-traits {
   flex: 1;
-  display: flex;
-  flex-direction: column;
   min-height: 0;
-  cursor: pointer;
-  -webkit-user-select: none;
-  user-select: none;
-  touch-action: manipulation;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0;
 }
-.bk-pager__hit {
-  position: absolute;
-  top: 0;
-  width: 1px;
-  height: 1px;
+/* Part of the row, so the fitting counts it and two long rows never touch. */
+.bk-dossier .bk-traits .bk-trait {
+  padding-bottom: 8px;
+}
+
+/* ───────────── A turn: which card to open ───────────── */
+
+.bk-picker {
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.bk-pick {
+  flex: 1 1 0;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  max-height: 104px;
+  padding: 6px 16px 8px;
+  border-radius: var(--cut-lg);
+  background: var(--card);
   overflow: hidden;
-  clip-path: inset(50%);
+  transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
-.bk-pager__hit--prev {
-  left: 0;
+.bk-pick:active {
+  transform: scale(0.985);
 }
-.bk-pager__hit--next {
-  right: 0;
+.bk-pick.is-on {
+  background: var(--ink);
+  color: var(--ground);
 }
-.bk-pager__hit:focus-visible {
-  width: 48px;
-  height: 48px;
-  clip-path: none;
-  outline: 2px solid var(--focus);
+.bk-pick.is-on .bk-pick__label {
+  color: inherit;
 }
-.bk-pager__page {
-  --bk-v: 28px;
-  flex: 1;
+
+/* ───────────── What has just been opened, for the whole table ───────────── */
+
+.bk-open {
+  gap: 4px;
+  padding: 20px 22px 24px;
+  animation: card-turn 200ms var(--spring);
+}
+.bk-open__who {
+  flex: none;
+  font: 900 1.75rem/1.1 var(--face-display);
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+.bk-open__card {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 0;
+}
+.bk-open__what {
+  flex: none;
+  font-size: 1.25rem;
+  color: var(--ink-2);
+}
+.bk-open__value {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
   overflow: hidden;
-  padding: 4px 0;
-  animation: bk-fade 140ms var(--ease);
 }
-.bk-pager__seat {
+.bk-open__value .fit {
+  padding-bottom: 0.12em;
+  text-wrap: balance;
+}
+.bk-open__none,
+.bk-open__first {
+  flex: none;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.bk-open__none {
+  margin: auto 0;
+}
+
+/* ───────────── The clock on the sand ───────────── */
+
+.bk-band--clock {
+  min-height: calc(68px + var(--safe-t));
+}
+.bk-clock {
+  flex: 1;
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  font: 900 calc(var(--bk-v) * 2.3) / 0.85 var(--face-poster);
-  font-variant-numeric: tabular-nums;
-}
-.bk-pager__name {
-  font: 700 calc(var(--bk-v) * 0.75) / 1 var(--face-text);
-  color: var(--ink-half);
-  overflow-wrap: anywhere;
-}
-.bk-pager__prof {
-  margin-top: 4px;
-  font: 900 calc(var(--bk-v) * 1.35) / 0.95 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.bk-pager__out {
-  margin-top: 4px;
-  font: 600 0.875rem/1.2 var(--face-text);
-  color: var(--ink-half);
-}
-.bk-pager.is-out .bk-pager__seat,
-.bk-pager.is-out .bk-pager__prof {
-  color: var(--ink-half);
-}
-.bk-pager__rows {
-  display: grid;
-  gap: calc(var(--bk-v) * 0.3);
-  margin-top: calc(var(--bk-v) * 0.45);
-}
-.bk-prow dt {
-  font: 600 0.6875rem/1.2 var(--face-text);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.bk-prow dd {
-  font: 800 var(--bk-v) / 1.02 var(--face-poster);
-  overflow-wrap: anywhere;
-}
-.bk-prow.is-hidden {
-  display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
 }
-.bk-prow.is-hidden dd {
-  font: 400 0.8125rem/1.2 var(--face-text);
-  font-style: italic;
-  color: var(--ink-3);
+.bk-clock__time {
+  min-width: 5.1rem;
+  font: 900 2.75rem/1 var(--face-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  padding-bottom: 0.06em;
+}
+.bk-clock.is-paused .bk-clock__time {
+  color: var(--ink-2);
 }
 
-/* ───────────── Lists of seats (word, ties, finale) ───────────── */
+/* ───────────── The discussion: a player to a page ───────────── */
 
-.bk-seats {
+.bk-pages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px var(--pad) 0;
+}
+.bk-pages__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bk-pages__who {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.bk-pages__name {
+  display: block;
+  overflow: hidden;
+  font: 900 1.75rem/1.15 var(--face-display);
+  letter-spacing: -0.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-pages__count {
+  display: block;
+  line-height: 1.1;
+  color: var(--ink-2);
+}
+.bk-flip .icon {
+  transform: scaleX(-1);
+}
+.bk-pages__page {
+  cursor: pointer;
+  animation: bk-page 160ms var(--ease);
+}
+@keyframes bk-page {
+  from {
+    opacity: 0.4;
+  }
+}
+.bk-left {
+  margin-top: auto;
+  padding-top: 8px;
+  font: 500 1.25rem/1.2 var(--face-text);
+  color: var(--ink-2);
+}
+.bk-audit {
+  flex: none;
+  padding: 10px var(--pad) 0;
+}
+.bk-below .bk-audit,
+.bk-scroll .bk-audit {
+  padding: 10px 0 0;
+}
+
+/* ───────────── Everything open: the sheet ───────────── */
+
+.bk-board {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.bk-board__feats {
+  font-size: 1.1875rem;
+}
+.bk-board__feats b {
+  font-weight: 800;
+}
+.bk-people {
   display: grid;
-  gap: 6px;
+  gap: 20px;
+  list-style: none;
 }
-.bk-seats li {
-  font: 800 clamp(1.375rem, 7vw, 1.875rem) / 1 var(--face-poster);
-  text-transform: uppercase;
+.bk-person h4 {
+  margin: 0 0 2px;
+  font: 900 1.3125rem/1.15 var(--face-text);
   overflow-wrap: anywhere;
 }
-.bk-seats--two {
-  grid-template-columns: 1fr 1fr;
-  column-gap: 14px;
+.bk-person p {
+  font-size: 1.1875rem;
+  line-height: 1.28;
 }
-.bk-seats--two li {
-  font-size: clamp(1.125rem, 5.4vw, 1.5rem);
+.bk-person p span {
+  color: var(--ink-2);
+}
+@media (min-width: 640px) {
+  .bk-people {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px 28px;
+  }
 }
 
-/* ───────────── The vote ───────────── */
+/* ───────────── Players: to pick, to list, to vote ───────────── */
 
-.bk-vote__body {
-  justify-content: flex-start;
-  gap: 10px;
-  padding-top: 6px;
+.bk-seat__name,
+.bk-seat__prof {
+  display: block;
+}
+.bk-seat__name {
+  font: 900 1.1875rem/1.12 var(--face-text);
+}
+.bk-seat__prof {
+  font: 500 1.0625rem/1.15 var(--face-text);
+  color: var(--ink-2);
+}
+.pick.is-on {
+  background: var(--ink);
+  color: var(--ground);
+}
+.pick.is-on .bk-seat__prof {
+  color: inherit;
+}
+
+/* The only part of a screen that may scroll, when there are more players than room. */
+.bk-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.bk-vote .bk-scroll,
+.bk-tie .bk-scroll,
+.bk-takers {
+  padding: 14px var(--pad) 4px;
+}
+.bk-vote__title {
+  padding-top: 8px;
+}
+.bk-tie .big {
+  padding-top: 8px;
+}
+.bk-vote .lead,
+.bk-tie .lead {
+  margin-top: 6px;
 }
 .bk-cands {
   display: grid;
-  gap: 6px;
-  align-content: start;
+  gap: 8px;
+  list-style: none;
+}
+.bk-cand {
+  min-width: 0;
+  min-height: 58px;
+  overflow-wrap: anywhere;
+}
+.bk-cands:not(.bk-cands--two, .bk-cands--many) .bk-seat__name {
+  font-size: 1.5rem;
+}
+.bk-cands:not(.bk-cands--two, .bk-cands--many) .bk-seat__prof {
+  font-size: 1.1875rem;
 }
 .bk-cands--two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.bk-cands--three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.bk-cands--four {
+.bk-cands--many {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
 }
-.bk-cands--four .bk-cand {
-  padding: 4px 6px;
-}
-.bk-cands--four .bk-cand__hands {
-  top: 4px;
-  right: 5px;
-  transform: none;
-  font-size: 1.125rem;
-}
-.bk-cand {
-  position: relative;
+.bk-cands--many .bk-cand {
   display: grid;
-  align-content: center;
-  min-height: 48px;
-  padding: 4px 34px 4px 10px;
-  border: var(--line) solid var(--edge);
-  border-radius: var(--cut);
-  text-align: left;
-  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), opacity 120ms var(--ease);
-}
-.bk-cands--three .bk-cand {
-  padding-right: 22px;
-}
-.bk-cands.is-idle .bk-cand {
-  opacity: 0.6;
-}
-.bk-cand.is-on {
-  border-color: var(--ink);
-  background: var(--lift);
-  box-shadow: inset 4px 0 0 var(--ink);
-}
-.bk-cand__seat {
-  font: 900 1.375rem/1 var(--face-poster);
-  font-variant-numeric: tabular-nums;
-}
-.bk-cand__prof {
-  font-size: 0.75rem;
-  line-height: 1.2;
-  color: var(--ink-half);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.bk-cand__hands {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  font: 900 1.375rem/1 var(--face-poster);
-  color: var(--ink-half);
-}
-.bk-cand.is-top .bk-cand__hands {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.bk-hands {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-.bk-hands__k {
-  flex: 1;
-  min-width: 0;
-  font: 600 0.875rem/1.2 var(--face-text);
-  color: var(--ink-half);
-}
-.bk-hands__btn {
-  width: var(--tap);
-  height: var(--tap);
-  border: var(--line) solid var(--edge);
-  border-radius: var(--cut);
-  font: 700 1.5rem/1 var(--face-text);
-  touch-action: manipulation;
-}
-.bk-hands__btn:active {
-  background: var(--lift);
-}
-.bk-hands__n {
-  min-width: 2ch;
+  place-items: center;
+  min-height: 58px;
+  padding: 4px;
   text-align: center;
-  font: 900 2rem/1 var(--face-poster);
-  font-variant-numeric: tabular-nums;
 }
+.bk-cands--many .bk-seat__prof {
+  display: none;
+}
+/* A list to read takes only the room of its words, under the heading. */
+.bk-cands > li.bk-cand,
+.bk-cands > .bk-cand--said {
+  justify-items: start;
+  min-height: 0;
+  padding: 6px 0;
+  text-align: left;
+}
+/* Names need more room than numbers. */
+.bk-cands--named.bk-cands--many {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+.bk-cands--named.bk-cands--many > .pick {
+  min-height: 48px;
+}
+
+/* One, two, three. */
 .bk-count {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.bk-count__n {
+  font: 900 min(78vw, 46vh, 24rem) / 0.8 var(--face-text);
+  animation: bk-num 200ms var(--spring);
+}
+@keyframes bk-num {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+.bk-count__note {
+  flex: none;
+  padding: 0 var(--pad) max(34px, calc(var(--safe-b) + 24px));
+  font: 800 1.625rem/1.2 var(--face-text);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* One player for the whole table. */
+.bk-name {
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  min-height: 160px;
+  min-height: 0;
+  padding: 8px var(--pad);
 }
-.bk-count__n {
-  font: 900 clamp(8rem, 46vw, 15rem) / 0.8 var(--face-poster);
-  font-variant-numeric: tabular-nums;
+.bk-name .big {
+  padding: 0;
 }
-.bk-count__n.is-anim {
-  animation: bk-tick 120ms var(--ease);
-}
-.bk-count__note {
-  margin-top: 14px;
-  font-size: 0.9375rem;
-  color: var(--ink-half);
-  text-align: center;
-}
-.bk-lot {
-  animation: bk-fade 240ms var(--ease);
-}
-.bk-lot__k {
-  font: 650 1rem/1.3 var(--face-text);
-  color: var(--ink-half);
-}
-
-/* ───────────── Exclusion ───────────── */
-
-.bk-excluded__body {
-  gap: 8px;
-}
-.bk-excluded__who {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  font: 900 clamp(2.5rem, 13vw, 3.5rem) / 0.9 var(--face-poster);
-  font-variant-numeric: tabular-nums;
-}
-.bk-excluded__name {
-  font: 700 1.125rem/1.1 var(--face-text);
-  color: var(--ink-half);
-  overflow-wrap: anywhere;
-}
-.bk-excluded__out {
-  margin-left: auto;
-  font: 600 0.9375rem/1.25 var(--face-text);
-  color: var(--ink-half);
-}
-.bk-excluded__votes {
-  font-size: 0.9375rem;
-  color: var(--ink-half);
-}
-
-/* ───────────── Finale ───────────── */
-
-.bk-finale__body {
-  gap: 14px;
-}
-.bk-seats--poster li {
-  font-size: clamp(1.5rem, 7.5vw, 2.125rem);
-}
-.bk-seats--poster.bk-seats--two li {
-  font-size: clamp(1.125rem, 5.4vw, 1.75rem);
-}
-.bk-finalcard {
-  min-height: 160px;
-}
-.bk-final__closed {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  padding: 18px 0;
-  font: 600 1rem/1.3 var(--face-text);
-  color: var(--ink-3);
-}
-.bk-final__value {
-  font: 900 clamp(1.75rem, 9vw, 2.75rem) / 0.95 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.bk-threat {
-  padding-top: 10px;
-  font: 700 1.25rem/1.35 var(--face-text);
-  overflow-wrap: anywhere;
-}
-.bk-threat + .bk-prompt {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: var(--rule) solid var(--card-rule);
-}
-.bk-close {
-  font: 800 clamp(1.75rem, 9vw, 2.75rem) / 1 var(--face-poster);
-  text-transform: uppercase;
-}
-.bk-fade {
-  animation: bk-fade 140ms var(--ease);
-}
-
-/* ───────────── Sheets: menu, seat grids, board ───────────── */
-
-.bk-menu {
-  display: grid;
-}
-.bk-menu__item {
-  display: flex;
-  align-items: center;
-  min-height: 52px;
-  border-bottom: var(--rule) solid var(--hairline);
-  font: 600 1.0625rem/1.2 var(--face-text);
-  text-align: left;
-}
-.bk-menu__item:active {
-  background: var(--lift);
-}
-.bk-whogrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.bk-who {
-  min-height: 52px;
-  padding: 6px 10px;
-  border: var(--line) solid var(--edge);
-  border-radius: var(--cut);
-  font: 600 0.9375rem/1.2 var(--face-text);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.bk-who:active {
-  background: var(--lift);
-}
-.bk-who.is-on {
-  border-color: var(--ink);
-  background: var(--lift);
-  box-shadow: inset 4px 0 0 var(--ink);
-}
-.bk-board__head {
-  padding-bottom: 12px;
-  border-bottom: var(--rule) solid var(--hairline);
-}
-.bk-board__cat {
-  font: 900 1.75rem/1 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.bk-board__places {
-  margin-top: 6px;
-  font: 650 0.9375rem/1.2 var(--face-text);
-}
-.bk-board__k {
+.bk-name .lead {
+  padding: 0;
   margin-top: 10px;
-  font: 600 0.75rem/1.25 var(--face-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
 }
-.bk-board__feats,
-.bk-board__none {
-  margin-top: 4px;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+.bk-name__head {
+  font-size: 1.3125rem;
+  line-height: 1.3;
 }
-.bk-board__list {
+.bk-name__who {
+  overflow: hidden;
+}
+.bk-name__who .fit {
+  padding-bottom: 0.1em;
+}
+.bk-name__foot {
+  font: 900 clamp(2.5rem, 13vw, 4rem) / 0.95 var(--face-display);
+  letter-spacing: -0.02em;
+}
+.bk-outname {
+  overflow: hidden;
+  font: 900 clamp(2.25rem, 11vw, 3.25rem) / 1.02 var(--face-display);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-opened {
+  margin-top: 12px;
+}
+
+/* ───────────── The finale ───────────── */
+
+.bk-finale--in .bk-sky {
+  flex: 0 0 auto;
+  padding-bottom: 12px;
+}
+.bk-finale--in .bk-below {
+  flex: 1 1 0;
+}
+.bk-ins {
   display: grid;
-}
-.bk-board__p {
-  padding: 12px 0;
-  border-bottom: var(--rule) solid var(--hairline);
-}
-.bk-board__p.is-out {
-  color: var(--ink-3);
-}
-.bk-board__who {
-  font: 800 1.375rem/1.05 var(--face-poster);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.bk-board__out {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.bk-board__p ul {
-  margin-top: 4px;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.bk-board__p li span {
-  color: var(--ink-3);
-}
-
-/* ───────────── Motion ───────────── */
-
-@keyframes bk-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes bk-tick {
-  from {
-    opacity: 0;
-    transform: scale(0.86);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bk-public__stage .bk-card,
-  .bk-pager__page,
-  .bk-lot,
-  .bk-fade,
-  .bk-count__n.is-anim {
-    animation: none;
-  }
-  .bk-pick,
-  .bk-cand,
-  .bk-speech i {
-    transition: none;
-  }
-}
-
-/* ───────────── Short phones (320 × 515 and the like): a tighter band and dossier ───────────── */
-
-@media (max-height: 560px) and (orientation: portrait) {
-  .bk-band {
-    min-height: 44px;
-  }
-  .bk-stage {
-    padding: 0 0 6px;
-  }
-  .bk-row {
-    padding: 4px 0 3px;
-  }
-  .bk-card__head {
-    padding-bottom: 4px;
-  }
-  .bk-body {
-    gap: 10px;
-  }
-  /* With a status bar and a home bar as well. */
-  .bk-screen .bk-dock {
-    padding-top: 8px;
-  }
-  .bk-briefing .bk-body,
-  .bk-finale .bk-body {
-    gap: 6px;
-    padding: 0 0 4px;
-  }
-}
-
-/* Phones up to 600 px tall: the public screens give up some air. */
-@media (max-height: 600px) and (orientation: portrait) {
-  .bk-places__n {
-    font-size: clamp(3.5rem, 20vw, 4.5rem);
-  }
-  .bk-briefing .bk-body,
-  .bk-excluded__body {
-    gap: 8px;
-  }
-  .bk-cat__text {
-    font-size: 0.875rem;
-    margin-top: 6px;
-  }
-  .bk-excluded__who {
-    font-size: 2.25rem;
-  }
-  .bk-excluded__body .bk-row {
-    padding: 3px 0 2px;
-  }
-}
-@media (max-height: 560px) and (orientation: portrait) {
-  .bk-picker__done {
-    display: none;
-  }
-  /* The heading above already says «№ 02»: on short phones the card's own header line goes. */
-  .bk-excluded__body .bk-card__head,
-  .bk-excluded__body .bk-card__hole {
-    display: none;
-  }
-  .bk-excluded__body .bk-card {
-    padding-top: 0;
-  }
-  .bk-excluded__body .bk-row {
-    padding: 1px 0;
-  }
-}
-
-/* ───────────── Landscape phones: two columns, the dock on the right (as Spy 08 §8) ───────────── */
-
-@media (orientation: landscape) and (max-height: 520px) {
-  .screen--bunker-game {
-    max-width: none;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .bk-screen,
-  .bk-secretflow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 36%);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    column-gap: 28px;
-    max-width: 920px;
-    height: 100%;
-    min-height: 0;
-  }
-  .bk-band {
-    grid-column: 1 / -1;
-    /* Explicit: the speech line shares this row and would push the band below the content. */
-    grid-row: 1;
-    min-height: 44px;
-  }
-  .bk-screen > .bk-body,
-  .bk-screen > .bk-stage,
-  .bk-screen > .bk-pager,
-  .bk-secretflow > .bk-stage {
-    grid-column: 1;
-    grid-row: 2 / 4;
-    min-height: 0;
-    overflow-y: auto;
-    padding-bottom: max(10px, var(--safe-b));
-  }
-  .bk-screen > .bk-speech {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: end;
-  }
-  .bk-screen > .bk-audit {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: end;
-    padding-bottom: 6px;
-  }
-  .bk-screen > .bk-dock,
-  .bk-secretflow > .bk-controls {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: end;
-    min-height: 0;
-    padding-bottom: max(12px, var(--safe-b));
-  }
-  .bk-body,
-  .bk-stage,
-  .bk-pager__page {
-    gap: 8px;
-    /* A scrolling column must never centre its top out of reach. */
-    justify-content: flex-start;
-    justify-content: safe center;
-  }
-  .bk-picker__rows {
-    gap: 4px;
-  }
-  .bk-picker__done,
-  .bk-picker__note {
-    margin-top: 4px;
-  }
-  /* The dossier: label above value, two columns of three rows. */
-  .bk-rows {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    column-gap: 16px;
-  }
-  .bk-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding: 3px 0 2px;
-  }
-  .bk-row__label {
-    padding-top: 0;
-  }
-  .bk-cover {
-    max-height: none;
-  }
-  .bk-cover__hero {
-    height: clamp(56px, 22vh, 110px);
-  }
-  .bk-places__n {
-    font-size: clamp(2.75rem, 15vh, 4.5rem);
-  }
-  .bk-title {
-    font-size: clamp(2rem, 11vh, 3rem);
-  }
-  .bk-pick {
-    min-height: 40px;
-    padding-top: 2px;
-    padding-bottom: 2px;
-  }
-  .bk-public__stage .bk-card {
-    max-height: none;
-  }
-  .bk-public__value {
-    height: clamp(44px, 14vh, 72px);
-  }
-  .bk-cands,
-  .bk-cands--two,
-  .bk-cands--three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .bk-cands--four {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .bk-cand {
-    min-height: 44px;
-  }
-  .bk-cat__text {
-    font-size: 0.875rem;
-  }
-  .bk-seats--two,
-  .bk-seats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 14px;
-  }
-}
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 760px) {
-  .bk-picker__rows {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Lists are typeset, not bulleted. */
-.bk-facts,
-.bk-found ul,
-.bk-seats,
-.bk-board__feats,
-.bk-board__list,
-.bk-board__p ul {
+  gap: 12px 16px;
   list-style: none;
 }
-.bk-facts li + li {
-  padding-top: 2px;
+.bk-ins--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bk-ins .bk-seat__name {
+  font-size: 1.5rem;
+}
+.bk-ins:not(.bk-ins--two) .bk-seat__name {
+  font-size: 1.75rem;
+}
+.bk-ins .bk-seat__prof {
+  font-size: 1.1875rem;
+}
+.bk-all {
+  padding: 14px var(--pad) 10px;
+}
+.bk-all .bk-ins {
+  gap: 16px;
+}
+/* Here the profession is the news. */
+.bk-all .bk-seat__prof {
+  font-size: 1.3125rem;
+}
+.bk-all .bk-ins:not(.bk-ins--two) .bk-seat__prof {
+  font-size: 1.5rem;
+}
+.bk-threat {
+  flex: none;
+  max-height: 34vh;
+  padding: 8px 0 0;
+  margin: 0 var(--pad);
+  overflow: hidden;
+}
+.bk-threat .fit {
+  padding-bottom: 0.1em;
+}
+.bk-have {
+  font-size: 1.125rem;
+}
+.bk-ask {
+  margin: 14px 0 8px;
+  font: 900 1.3125rem/1.15 var(--face-text);
+}
+/* Long threats and long names together may ask for more than a short phone has. */
+.bk-sky.bk-story {
+  flex: 1 1 0;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.bk-story > * {
+  flex: none;
+}
+.bk-story__threats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  font-size: 1.25rem;
+  line-height: 1.26;
+}
+.bk-story__threats b {
+  display: block;
+  font-weight: 900;
+}
+.bk-story__out {
+  margin-top: auto;
+  font: 900 1.3125rem/1.2 var(--face-text);
 }
 
-/* Long fixed copy («Слово тим, хто поза бункером») wraps instead of being cut. */
-.bk-dock .btn__label {
-  white-space: normal;
-  text-align: center;
-  line-height: 1.15;
+/* ───────────── Tablets: the same screens for a table that sits further away ───────────── */
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .bk-tell,
+  .bk-story__threats,
+  .bk-found,
+  .bk-left,
+  .bk-ask,
+  .bk-story__out,
+  .bk-name__head {
+    font-size: 1.5rem;
+  }
+  .bk-places,
+  .bk-open__who,
+  .bk-pages__name {
+    font-size: 2.125rem;
+  }
+  .bk-have,
+  .bk-audit,
+  .bk-trait dt,
+  .bk-pick__label,
+  .bk-cand .bk-seat__prof,
+  .bk-cands:not(.bk-cands--two, .bk-cands--many) .bk-seat__prof,
+  .bk-ins .bk-seat__prof {
+    font-size: 1.25rem;
+  }
+  .bk-cand .bk-seat__name,
+  .bk-ins .bk-seat__name,
+  .bk-ins:not(.bk-ins--two) .bk-seat__name {
+    font-size: 1.75rem;
+  }
+  .bk-cands--many .bk-seat__name {
+    font-size: 1.5rem;
+  }
+  .bk-cand {
+    min-height: 78px;
+    padding: 12px 18px 14px;
+  }
+  .bk-cands > li.bk-cand,
+  .bk-cands > .bk-cand--said {
+    padding: 10px 0;
+  }
+  .deal .role-card {
+    max-height: 640px;
+  }
+  .bk-pick {
+    max-height: 120px;
+  }
+}
+
+/* ───────────── Short phones ───────────── */
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .bk-band {
+    margin-bottom: 4px;
+  }
+  /* The ground line may run behind the buttons: their tone, mixed with the earth. */
+  .bk-top > .dock {
+    --tone: #674c32;
+  }
+  .bk-band--clock {
+    min-height: calc(56px + var(--safe-t));
+  }
+  .bk-clock__time {
+    min-width: 4.2rem;
+    font-size: 2.25rem;
+  }
+  .bk-clock .chip {
+    padding: 4px 11px 6px;
+  }
+  .bk-burrow {
+    max-height: 72px;
+  }
+  .bk-feats {
+    gap: 8px;
+  }
+  .bk-feats li {
+    font-size: 1.875rem;
+  }
+  .bk-feats--two li {
+    font-size: 1.4375rem;
+  }
+  .bk-cover__art {
+    width: 64%;
+    max-height: 44%;
+  }
+  .bk-cover--long .bk-cover__art {
+    max-height: 30%;
+  }
+  .bk-sky {
+    gap: 6px;
+  }
+  .bk-cat {
+    max-height: 17vh;
+  }
+  .bk-tell,
+  .bk-story__threats {
+    font-size: 1.125rem;
+    line-height: 1.24;
+  }
+  .bk-places {
+    font-size: 1.4375rem;
+  }
+  .bk-below {
+    padding-top: 4px;
+  }
+  .bk-card {
+    padding: 12px 16px 14px;
+  }
+  .bk-open__who,
+  .bk-pages__name {
+    font-size: 1.4375rem;
+  }
+  .bk-open__what,
+  .bk-open__first,
+  .bk-left {
+    font-size: 1.0625rem;
+  }
+  .bk-traits {
+    gap: 5px;
+  }
+  .bk-dossier .role-card__who {
+    margin-bottom: 2px;
+  }
+  .bk-stage,
+  .bk-pages {
+    padding-top: 4px;
+  }
+  .bk-pages {
+    gap: 6px;
+  }
+  .bk-sky.bk-story {
+    gap: 7px;
+  }
+  .bk-threat {
+    max-height: 20vh;
+    padding-top: 2px;
+  }
+  .bk-takers {
+    padding-top: 8px;
+  }
+  .bk-have {
+    font-size: 1.0625rem;
+    line-height: 1.24;
+  }
+  .bk-ins {
+    gap: 8px 14px;
+  }
+  .bk-ins .bk-seat__name,
+  .bk-ins:not(.bk-ins--two) .bk-seat__name {
+    font-size: 1.1875rem;
+  }
+  .bk-ins .bk-seat__prof {
+    font-size: 1.0625rem;
+  }
+  .play > .dock {
+    gap: 8px;
+    padding-top: 10px;
+  }
+}
+@media (orientation: portrait) and (max-height: 580px) {
+  .deal .bk-burrow {
+    display: none;
+  }
+  .deal.bk-top::before {
+    display: none;
+  }
+  .deal.bk-top .bk-band::before {
+    display: block;
+  }
+  .deal .role-card__who {
+    display: none;
+  }
+  .bk-aim {
+    display: none;
+  }
+  .bk-story .big {
+    font-size: 1.875rem;
+  }
+  .bk-finale--story .bk-burrow {
+    max-height: 44px;
+  }
+  .bk-below > .bk-audit {
+    margin-top: 2px;
+    padding: 0;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  /* The two buttons share a line, so the card gets the height of one of them. */
+  [data-game='bunker'] .deal__controls {
+    flex-direction: row;
+    align-items: flex-end;
+    height: var(--bar-tall);
+  }
+  [data-game='bunker'] .deal__controls > * {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: var(--bar-tall);
+    padding-inline: 8px;
+    font-size: 1.1875rem;
+    text-align: center;
+  }
+  [data-game='bunker'] .deal__controls .reveal-pad--strip {
+    font-size: 1.0625rem;
+  }
+  [data-game='bunker'] .deal__controls > :first-child:not(:last-child) {
+    flex: 0 0 40%;
+  }
+  [data-game='bunker'] .deal__controls .pass:not(:first-child) {
+    flex-direction: column;
+    gap: 0;
+  }
+  .bk-turn .bk-commit .pass__word {
+    font-size: 1.1875rem;
+  }
+  /* The label goes into the line: a long value gets the whole width of the card. */
+  .bk-traits .bk-trait {
+    display: block;
+    line-height: 1.12;
+  }
+  .bk-traits .bk-trait dt,
+  .bk-traits .bk-trait dd {
+    display: inline;
+    line-height: inherit;
+  }
+  .bk-traits .bk-trait dt {
+    margin-right: 0.35em;
+    font-size: calc(var(--v, 26px) * 0.76);
+  }
+  .bk-dossier .bk-traits .bk-trait {
+    padding-bottom: 7px;
+  }
+  .bk-picker {
+    gap: 5px;
+  }
+  .bk-pick {
+    padding: 3px 12px 5px;
+  }
+  .bk-cand {
+    min-height: 50px;
+    padding: 4px 12px 6px;
+  }
+  .bk-cands--many .bk-cand {
+    min-height: 48px;
+  }
+  .bk-cands > li.bk-cand,
+  .bk-cands > .bk-cand--said {
+    padding: 2px 0;
+  }
+  .bk-cands--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ───────────── Landscape phones ───────────── */
+
+@media (orientation: landscape) and (max-height: 560px) {
+  [data-game='bunker'][data-stage] > .play {
+    max-width: 940px;
+  }
+  .bk-band {
+    margin-bottom: 4px;
+  }
+  .bk-band--clock {
+    min-height: calc(56px + var(--safe-t));
+  }
+  .bk-clock__time {
+    min-width: 4.2rem;
+    font-size: 2.25rem;
+  }
+  .bk-main,
+  .bk-stage,
+  .bk-name {
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .bk-main > .bk-pages,
+  .bk-main > .bk-scroll {
+    padding-bottom: 0;
+  }
+  .bk-main--wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+  }
+  .bk-main--wide > * {
+    flex: 1 1 0;
+    padding-bottom: 0;
+    text-align: left;
+  }
+  .bk-stage,
+  .bk-pages {
+    padding-top: 4px;
+    padding-right: 12px;
+  }
+  .bk-pages__name {
+    display: inline;
+    margin-right: 10px;
+  }
+  .bk-pages__count {
+    display: inline;
+  }
+  .bk-scroll > .bk-cands,
+  .bk-scroll > p {
+    padding-right: 12px;
+  }
+
+  .bk-finale--in > .bk-band {
+    min-height: 12px;
+  }
+  .bk-story .big,
+  .bk-vote__title {
+    font-size: 2rem;
+  }
+  .bk-finale--story .bk-burrow {
+    max-height: 60px;
+  }
+  .bk-story__threats {
+    font-size: 1.125rem;
+    line-height: 1.24;
+  }
+  .bk-top > .dock {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .bk-burrow {
+    max-height: 84px;
+  }
+  .bk-sky {
+    gap: 5px;
+    padding-top: 0;
+  }
+  .bk-cat {
+    max-height: 26vh;
+  }
+  .bk-tell {
+    font-size: 1.125rem;
+    line-height: 1.24;
+  }
+  .bk-aim {
+    display: none;
+  }
+  .bk-below {
+    padding-top: 2px;
+  }
+  .bk-places {
+    font-size: 1.4375rem;
+  }
+  .bk-feats {
+    gap: 6px;
+  }
+  .bk-feats li,
+  .bk-feats--two li {
+    font-size: 1.5rem;
+  }
+  .bk-below > .bk-audit {
+    margin-top: 2px;
+    padding: 0;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .bk-ins {
+    gap: 6px 14px;
+  }
+  .bk-ins .bk-seat__name,
+  .bk-ins:not(.bk-ins--two) .bk-seat__name {
+    font-size: 1.1875rem;
+  }
+  .bk-ins .bk-seat__prof {
+    font-size: 1.0625rem;
+  }
+  .bk-cands--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bk-cands > li.bk-cand,
+  .bk-cands > .bk-cand--said {
+    padding: 3px 0;
+  }
+  .bk-cand {
+    min-height: 50px;
+    padding-block: 4px 6px;
+  }
+  .bk-cands--many {
+    gap: 6px;
+  }
+  .bk-cands--many .bk-cand {
+    min-height: 48px;
+  }
+  .bk-threat {
+    max-height: 26vh;
+    padding-top: 0;
+  }
+  /* The threat across the screen; under it who takes it on, and beside them, over the button, what is at hand. */
+  .bk-finale--threat > .bk-main {
+    grid-area: 2 / 1 / -1 / -1;
+    padding-bottom: 0;
+  }
+  .bk-finale--threat .bk-takers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(max(250px, 37%) - var(--pad) - 8px);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 var(--pad);
+    padding-top: 8px;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+  .bk-takers .bk-have {
+    grid-area: 1 / 2 / -1 / 3;
+    margin-bottom: calc(var(--bar-tall) + max(14px, var(--safe-b)) + 10px);
+    padding-right: 0;
+    overflow-y: auto;
+  }
+  .bk-takers .bk-ask {
+    margin-top: 0;
+  }
+  .bk-takers .bk-cands {
+    align-content: start;
+    padding: 0 0 max(14px, var(--safe-b));
+    overflow-y: auto;
+  }
+
+  /* The card gets the whole height: the burrow of the deal is only a counter. */
+  .deal .bk-burrow,
+  .deal.bk-top::before {
+    display: none;
+  }
+  .deal.bk-top .bk-band::before {
+    display: block;
+  }
+  .bk-cover__art {
+    width: 46%;
+  }
+  .bk-cover--long .bk-cover__art {
+    width: 32%;
+  }
+  .bk-dossier .bk-prof {
+    min-height: 0;
+  }
+  .bk-card {
+    padding: 12px 20px 14px;
+  }
+  .bk-opened {
+    margin-top: 8px;
+  }
+  .bk-outname {
+    font-size: 1.75rem;
+  }
+  .bk-traits {
+    gap: 5px;
+  }
+  .bk-trait dt {
+    font-size: min(1.0625rem, calc(var(--v, 26px) * 0.8));
+  }
+  .bk-count__n {
+    font-size: 70vh;
+  }
+}
+
+/* «Патологоанатомка» stands on one line in half of a small phone. */
+@media (max-width: 389px) {
+  .pick-grid .pick,
+  .bk-cands--two .pick {
+    padding-inline: 8px;
+  }
+  .pick-grid .bk-seat__prof,
+  .bk-cands--two .bk-seat__prof {
+    font-size: clamp(0.9375rem, 4.6vw, 1.0625rem);
+  }
 }

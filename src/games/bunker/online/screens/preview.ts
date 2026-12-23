@@ -9,10 +9,10 @@ import type { Member } from '../../../../core/net/store';
 import type { GameCtx, Pid } from '../../../../core/net/types';
 import { navigate, resetTo } from '../../../../core/ui/nav';
 import { hiddenCats, revealsDue } from '../../logic/engine';
-import { activePool, bodyFormat, loadBuiltins, modulesLine } from '../../state/store';
+import { activePool, bodyFormat, loadBuiltins } from '../../state/store';
 import { onlinePreview } from '../../screens/OnlineLazy';
 import { bunkerRules, createDeal, EMPTY_ROOM, nameOf, viewFor, type BunkerOnlineSettings, type BunkerRoom } from '../logic';
-import type { BunkerOnline, VoteMode } from '../store';
+import { setsLine, type BunkerOnline, type VoteMode } from '../store';
 import { OnlineScreen } from './Online';
 
 export interface PreviewState {
@@ -24,7 +24,7 @@ export interface PreviewState {
   seat?: number;
   open?: boolean;
   timers?: boolean;
-  at?: 'lobby' | 'briefing' | 'deal' | 'ready' | 'round' | 'public' | 'picker' | 'picking' | 'public2' | 'discussion' | 'ballot' | 'result' | 'zero' | 'tie' | 'defence' | 'lot' | 'pending' | 'excluded' | 'word' | 'finale' | 'trait' | 'threat' | 'close';
+  at?: 'lobby' | 'briefing' | 'deal' | 'ready' | 'round' | 'public' | 'picker' | 'picking' | 'public2' | 'discussion' | 'ballot' | 'result' | 'zero' | 'tie' | 'defence' | 'lot' | 'pending' | 'excluded' | 'finale' | 'trait' | 'threat' | 'took' | 'close';
 }
 
 const NAMES = ['Олена', 'Тарас', 'Марія-Анастасія Довга', '', 'Петро', 'Оксана', 'Богдан', 'Ярина'];
@@ -38,8 +38,8 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
   const roster = o.seated === false ? [...pids, P(n)] : pids;
   const me = roster[o.seated === false ? n : (o.seat ?? 0)]!;
   const admin = o.admin ? me : roster.find((p) => p !== me)!;
-  const settings: BunkerOnlineSettings = { plan: 'auto', vote: o.open ? 'open' : 'secret', speech: o.timers ? 45 : 0, discussion: o.timers ? 120 : 0, modules: modulesLine() };
-  let now = Date.now();
+  const settings: BunkerOnlineSettings = { plan: 'auto', vote: o.open ? 'open' : 'secret', speech: o.timers ? 45 : 0, discussion: o.timers ? 120 : 0, modules: setsLine() };
+  const now = Date.now();
   let room: BunkerRoom = EMPTY_ROOM;
   const ctx = (isAdmin: boolean): GameCtx => ({ admin: isAdmin, now, members: roster, roster, online: roster });
   const act = (pid: Pid, kind: string, data: Record<string, unknown> = {}) => {
@@ -122,36 +122,33 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
           }
           if (at === 'pending' || at === 'excluded') {
             voteOut();
-            if (at === 'excluded') {
-              now += 6000;
-              room = bunkerRules.tick!(room, ctx(false));
-            }
+            if (at === 'excluded') act(admin, 'open');
           }
-          if (at === 'word' || at === 'finale' || at === 'trait' || at === 'threat' || at === 'close') {
-            voteOut();
-            now += 6000;
-            room = bunkerRules.tick!(room, ctx(false));
-            if (at === 'word') {
-              for (let k = 0; k < 12 && g().phase !== 'word' && g().phase !== 'finale'; k++) {
-                if (g().phase === 'roundStart') circle();
-                else if (g().phase === 'vote') {
-                  voteOut();
-                  now += 6000;
-                  room = bunkerRules.tick!(room, ctx(false));
-                } else next();
-              }
-            } else {
-              act(admin, 'finale');
-              const ins = g().out.filter((x) => !x).length;
-              const steps = at === 'trait' ? 1 : at === 'threat' ? ins + 1 : at === 'close' ? 99 : 0;
-              for (let k = 0; k < steps; k++) next();
+          if (at === 'finale' || at === 'trait' || at === 'threat' || at === 'took' || at === 'close') {
+            for (let k = 0; k < 60 && g().phase !== 'finale'; k++) {
+              if (g().phase === 'roundStart') circle();
+              else if (g().phase === 'vote') {
+                voteOut();
+                act(admin, 'open');
+              } else next();
+            }
+            const ins = g().out.flatMap((x, seat) => (x ? [] : [seat]));
+            const to = (step: number) => {
+              for (let k = 0; k < 40 && g().finale!.step < step; k++) next();
+            };
+            if (at === 'trait') to(1);
+            if (at === 'threat' || at === 'took' || at === 'close') to(ins.length + 1);
+            if (at === 'took' || at === 'close') act(admin, 'took', { seat: ins[1]! });
+            if (at === 'close') {
+              to(ins.length + 2);
+              act(admin, 'took', { seat: -1 });
+              next();
             }
           }
         }
       }
     }
   }
-  if (at === 'pending') room = { ...room, game: { ...g(), vote: { ...g().vote!, pending: { ...g().vote!.pending!, until: now + 600_000 } } } };
 
   const members: Member[] = roster.map((pid, i) => ({ pid, presence: i === 4 ? 'offline' : i === 3 ? 'unstable' : 'online', host: pid === admin, admin: pid === admin, acting: false, me: pid === me }));
   const noop = () => {};
@@ -186,7 +183,7 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
     modules: signal(settings.modules),
     pushSettings: noop,
     deal: () => true,
-    ...Object.fromEntries(['ready', 'reveal', 'done', 'vote', 'next', 'skip', 'pause', 'resume', 'minute', 'closeVote', 'recount', 'lot', 'exclude', 'undo', 'finish', 'toLobby', 'setName'].map((k) => [k, noop])),
+    ...Object.fromEntries(['ready', 'reveal', 'done', 'vote', 'next', 'skip', 'pause', 'resume', 'minute', 'closeVote', 'recount', 'lot', 'exclude', 'undo', 'open', 'back', 'took', 'finish', 'toLobby', 'setName'].map((k) => [k, noop])),
   } as unknown as BunkerOnline;
   onlinePreview.value = () => h(OnlineScreen, { b });
   resetTo({ name: 'bunker/home' });

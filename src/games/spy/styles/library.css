@@ -1,7 +1,4 @@
-/* ═════════════ Library, built-in view, editor, sheets: quiet print mode ═════════════
- * One condensed display word per screen (the top bar title). Rows in Geologica 17px,
- * 56px tall, hairline separators, no boxes or cards.
- */
+/* ───────────── The sets of «Шпигун»: the library, a built-in set, the editor, import and export ───────────── */
 
 /* ───────────── Library home ───────────── */
 
@@ -25,7 +22,6 @@
   gap: 8px;
   min-height: 44px;
   margin: 0 var(--pad);
-  border-bottom: var(--rule) solid var(--hairline);
 }
 .lib-home__head .btn {
   margin-right: -12px;
@@ -33,55 +29,56 @@
 .lib-home__note {
   margin: 0 var(--pad);
   padding: 10px 0 4px;
-  font-size: 0.9375rem;
   line-height: 1.45;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .lib-home__list {
   list-style: none;
 }
 .lib-item {
   content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
+  contain-intrinsic-size: auto 52px;
 }
 .lib-item .row {
-  min-height: 64px;
+  min-height: 52px;
+  /* The chevron's own margin inside its box: its tip lines up with the column. */
+  padding-inline: var(--pad) calc(var(--pad) - 5px);
+  border-radius: 0;
+  background: transparent;
+}
+.lib-item .row:active {
+  background: var(--tone);
+}
+@media (hover: hover) {
+  .lib-item .row:hover {
+    background: var(--tone);
+  }
 }
 .lib-item .row__icon {
   display: none;
 }
 .lib-item__name {
   display: block;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
-}
-.lib-item__desc {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  color: var(--ink-half);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .lib-item__match {
   display: block;
   margin-top: 3px;
-  font-size: 0.875rem;
   line-height: 1.35;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.lib-item__count {
-  font-variant-numeric: tabular-nums;
+.set-meta {
+  display: inline-flex;
+  flex: none;
+  gap: 14px;
   white-space: nowrap;
+  color: var(--ink-2);
 }
-.lib-item__count--partial {
+.set-meta .is-partial {
   color: var(--ink);
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
 }
 .lib-home__empty {
   padding-top: 8px;
@@ -90,27 +87,23 @@
   align-self: flex-start;
   min-height: var(--tap);
   margin: 12px var(--pad) 0;
-  font-weight: 600;
-  font-size: 0.9375rem;
+  font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 4px;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 
 .lib-hidden__hint {
-  font-size: 0.9375rem;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .lib-hidden {
   list-style: none;
-  border-top: var(--rule) solid var(--hairline);
 }
 .lib-hidden__item {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  border-bottom: var(--rule) solid var(--hairline);
 }
 .lib-hidden__text {
   flex: 1;
@@ -119,23 +112,18 @@
   flex-direction: column;
 }
 .lib-hidden__name {
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   overflow-wrap: anywhere;
 }
 .lib-hidden__count {
-  font-size: 0.875rem;
-  color: var(--ink-half);
-}
-.lib-hidden__item .btn {
-  min-height: var(--tap);
-  font-size: 1.25rem;
+  color: var(--ink-2);
 }
 
 .lib-missing {
   padding-bottom: 24px;
 }
 .lib-missing__action {
-  padding: 0 var(--pad);
+  margin-top: 20px;
 }
 
 /* ───────────── Built-in module (read-only) ───────────── */
@@ -145,21 +133,9 @@
   flex-direction: column;
   padding: 16px var(--pad) calc(28px + var(--safe-b));
 }
-.lib-builtin__kicker {
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-  color: var(--ink-half);
-}
-.lib-builtin__name {
-  margin-top: 8px;
-  font: 900 clamp(2.5rem, 12vw, 3.25rem) / 0.9 var(--face-poster);
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-  overflow-wrap: anywhere;
-}
 .lib-builtin__desc {
   margin-top: 10px;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   line-height: 1.45;
 }
 .lib-builtin__hidden {
@@ -168,7 +144,6 @@
   gap: 12px;
   margin-top: 18px;
   padding: 14px 16px;
-  border: var(--line) dashed var(--edge);
 }
 .lib-builtin__bar {
   position: sticky;
@@ -180,25 +155,22 @@
   gap: 8px;
   min-height: 56px;
   margin-top: 18px;
-  background-color: var(--stock);
-  border-bottom: var(--rule) solid var(--hairline);
+  background-color: var(--ground);
 }
 .lib-builtin__bar .btn {
   margin-right: -12px;
 }
 .lib-builtin__count {
-  font-weight: 650;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .lib-builtin__warn {
   margin-top: 10px;
-  font-size: 0.9375rem;
 }
 .lib-builtin__list {
   list-style: none;
 }
 .lib-builtin__loc {
-  border-bottom: var(--rule) solid var(--hairline);
   content-visibility: auto;
   contain-intrinsic-size: auto 57px;
 }
@@ -210,9 +182,8 @@
 }
 .lib-builtin__hint {
   margin: -2px 0 10px;
-  font-size: 0.875rem;
   line-height: 1.4;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 
 /* ───────────── Editor ───────────── */
@@ -237,15 +208,14 @@
 .ed-field__count,
 .ed-add__count {
   align-self: flex-end;
-  font: 500 0.8125rem/1 var(--face-text);
+  font: 500 1.0625rem/1 var(--face-text);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .ed-field__count--full {
   color: var(--ink);
 }
 .ed-field__hint {
-  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink);
 }
@@ -259,9 +229,6 @@ textarea.ed-field__input {
   gap: 0 4px;
   margin: 4px -12px 0;
 }
-.ed-tools .btn {
-  font-size: 1rem;
-}
 
 /* Sticky count line, so «24 локації» stays in view over a long list. */
 .ed-summary {
@@ -273,19 +240,15 @@ textarea.ed-field__input {
   min-height: 52px;
   margin: 6px calc(-1 * var(--pad)) 0;
   padding: 0 var(--pad);
-  background-color: var(--stock);
-  border-bottom: var(--rule) solid var(--hairline);
-  font: 600 0.75rem/1.25 var(--face-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  background-color: var(--ground);
+  font: 800 1.125rem/1.25 var(--face-text);
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .ed-note {
   margin-top: 10px;
-  font-size: 0.9375rem;
   line-height: 1.45;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .ed-note--warn {
   color: var(--ink);
@@ -308,7 +271,6 @@ textarea.ed-field__input {
 .ed-add__input {
   flex: 1;
   min-width: 0;
-  border-color: var(--ink);
 }
 /* «+ Додати»: the editor's one fluoro thing. */
 .ed-add__btn {
@@ -317,8 +279,8 @@ textarea.ed-field__input {
   flex: none;
   width: 56px;
   min-height: 52px;
-  background: var(--fluoro);
-  color: var(--on-fluoro);
+  background: var(--act);
+  color: var(--on-act);
   border-radius: var(--cut);
 }
 .ed-add__btn .icon {
@@ -327,17 +289,13 @@ textarea.ed-field__input {
   stroke-width: 2.6;
 }
 .ed-add__btn:active {
-  background: var(--fluoro-press);
+  background: var(--act-press);
   transform: translateY(1px);
-}
-:root[data-theme='light']:not(.stage-dark) .ed-add__btn {
-  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .ed-add__msg {
   min-height: 1.35em;
-  font-size: 0.875rem;
   line-height: 1.35;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .ed-add__msg--error {
   color: var(--ink);
@@ -345,14 +303,12 @@ textarea.ed-field__input {
 
 .ed-list {
   list-style: none;
-  border-top: var(--rule) solid var(--hairline);
 }
 .ed-row {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 56px;
-  border-bottom: var(--rule) solid var(--hairline);
   content-visibility: auto;
   contain-intrinsic-size: auto 57px;
 }
@@ -361,17 +317,17 @@ textarea.ed-field__input {
   min-width: 0;
   min-height: 56px;
   padding: 14px 0;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .ed-row__del {
-  color: var(--ink-half);
+  color: var(--ink-2);
   margin-right: -10px;
 }
 /* A duplicate the user just tried to add again: the wavy "spell-check" line under the word. */
 .ed-row--flash {
-  background: var(--lift);
+  background: var(--pressed);
 }
 .ed-row--flash .ed-row__text {
   text-decoration: underline wavy currentColor;
@@ -390,30 +346,23 @@ textarea.ed-field__input {
 .ed-row__input {
   flex: 1;
   min-width: 0;
-  border-color: var(--ink);
 }
 .ed-row__err {
   flex-basis: 100%;
   padding: 4px 0 6px;
-  font-size: 0.875rem;
 }
 .ed-empty {
   padding: 18px 0;
-  font-size: 0.9375rem;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .ed-menu {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.ed-menu .btn {
-  font-size: 1.375rem;
-}
 .ed-menu__danger {
   margin-top: 12px;
   padding-top: 18px;
-  border-top: var(--rule) solid var(--hairline);
 }
 
 /* ───────────── Paste, import, export sheets ───────────── */
@@ -428,15 +377,13 @@ textarea.ed-field__input {
 .paste__input,
 .imp__input {
   min-height: 168px;
-  border-color: var(--ink);
 }
 .paste__hint,
 .exp__hint,
 .imp__status,
 .imp__or {
-  font-size: 0.875rem;
   line-height: 1.45;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .paste__opts {
   display: flex;
@@ -451,21 +398,17 @@ textarea.ed-field__input {
 .paste__stats,
 .imp__summary {
   padding: 10px 0;
-  border-top: var(--rule) solid var(--hairline);
-  border-bottom: var(--rule) solid var(--hairline);
-  font-weight: 650;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .paste__note {
-  font-size: 0.875rem;
   line-height: 1.45;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .paste__note--warn,
 .imp__limit,
 .imp__error {
   color: var(--ink);
-  font-size: 0.9375rem;
 }
 .paste__preview {
   list-style: none;
@@ -476,7 +419,6 @@ textarea.ed-field__input {
   display: flex;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: var(--rule) solid var(--hairline);
   overflow-wrap: anywhere;
 }
 .paste__item::before {
@@ -484,12 +426,11 @@ textarea.ed-field__input {
   flex: none;
   width: 26px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .paste__more,
 .exp__more {
-  font-size: 0.875rem;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 
 .imp__pick {
@@ -498,12 +439,8 @@ textarea.ed-field__input {
   flex-wrap: wrap;
   gap: 10px;
 }
-.imp__pick .btn {
-  font-size: 1.25rem;
-}
 .imp__file {
   min-width: 0;
-  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 .imp__errors {
@@ -514,11 +451,9 @@ textarea.ed-field__input {
 }
 .imp__preview {
   list-style: none;
-  border-top: var(--rule) solid var(--hairline);
 }
 .imp-mod {
   padding: 10px 0;
-  border-bottom: var(--rule) solid var(--hairline);
 }
 .imp-mod__check {
   position: relative;
@@ -535,39 +470,35 @@ textarea.ed-field__input {
   height: 26px;
   flex: none;
   margin: 0;
-  border: var(--line) solid var(--edge);
   border-radius: var(--cut);
   background: transparent;
 }
 .imp-mod__box:checked {
-  border-color: var(--ink);
   background: var(--ink);
-  box-shadow: inset 0 0 0 5px var(--stock);
+  box-shadow: inset 0 0 0 5px var(--ground);
 }
 .imp-mod__name {
   flex: 1;
   min-width: 0;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   overflow-wrap: anywhere;
 }
 .imp-mod__count {
-  font-size: 0.875rem;
-  color: var(--ink-half);
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .imp-mod__desc,
 .imp-mod__note {
   margin: 2px 0 0 38px;
-  font-size: 0.875rem;
   line-height: 1.4;
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 .imp-mod__conflict {
   margin: 8px 0 0 38px;
 }
 .imp-mod--off .imp-mod__name {
-  color: var(--ink-half);
+  color: var(--ink-2);
   text-decoration: line-through;
 }
 
@@ -576,19 +507,14 @@ textarea.ed-field__input {
   flex-direction: column;
   gap: 10px;
 }
-.exp__actions .btn {
-  font-size: 1.375rem;
-}
 .exp__label {
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
+  font: 800 1.125rem/1.25 var(--face-text);
 }
 .exp__preview {
   margin: 0;
   max-height: 220px;
   overflow: auto;
   padding: 12px 14px;
-  border: var(--rule) solid var(--ink-half);
   border-radius: var(--cut);
   font: 400 0.9375rem/1.45 var(--face-text);
   white-space: pre-wrap;
@@ -598,37 +524,14 @@ textarea.ed-field__input {
   min-height: 160px;
 }
 
-/* Library dock: «Створити модуль» takes the room, «Імпорт» shrinks to its word. */
-.screen--library .bottombar__row > .btn {
-  font-size: 1.375rem;
-  padding: 0 14px;
-}
-.screen--library .bottombar__row > .btn--secondary {
-  flex: 0 0 auto;
-}
-@media (max-width: 400px) {
-  .screen--library .bottombar__row > .btn {
-    font-size: 1.25rem;
-    padding: 0 12px;
-  }
-  .screen--library .bottombar__row > .btn--secondary .icon {
-    display: none;
-  }
-}
 
-/* ═════════════ Review 1 fixes ═════════════ */
 
-/* m6: the top bar already names the module; the page starts with the kicker and description. */
-.lib-builtin__name {
-  display: none;
-}
 /* Locations of a built-in module: checkmarks, not a column of switches. */
 .lib-builtin__check {
   min-height: 52px;
-  border-bottom: 0;
 }
 .lib-builtin__check:not(.is-on) .mod-pick__name {
-  color: var(--ink-half);
+  color: var(--ink-2);
 }
 
 /* m7: one tidy tool line; «Поділитися» already lives in the top bar. */
@@ -656,7 +559,7 @@ textarea.ed-field__input {
 .diff__bar {
   width: 4px;
   height: 5px;
-  box-shadow: inset 0 0 0 1.5px var(--ink-half);
+  box-shadow: inset 0 0 0 1.5px var(--ink-2);
 }
 .diff__bar:nth-child(2) {
   height: 9px;
@@ -669,11 +572,9 @@ textarea.ed-field__input {
   box-shadow: none;
 }
 .diff__word {
-  font: 700 0.9375rem/1 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
+  font: 800 1.125rem/1.25 var(--face-text);
   color: var(--ink);
 }
-.lib-item__meta,
 .mod-pick__meta {
   display: inline-flex;
   align-items: center;
@@ -685,16 +586,15 @@ textarea.ed-field__input {
   align-items: center;
   gap: 8px;
   margin-top: 6px;
-  font: 700 0.9375rem/1.25 var(--face-text);
-  font-variation-settings: 'SHRP' 100;
-  color: var(--ink-half);
+  font: 800 1.125rem/1.25 var(--face-text);
+  color: var(--ink-2);
 }
 .ed-field--difficulty .segmented {
   margin-top: 6px;
 }
 .ed-field__hint--quiet {
   margin-top: 6px;
-  color: var(--ink-half);
+  color: var(--ink-2);
   text-decoration: none;
 }
 

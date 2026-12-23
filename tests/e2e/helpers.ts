@@ -1,26 +1,20 @@
 import { expect, type Page } from '@playwright/test';
 
-/**
- * Tap «Відкрити роль» and read the card. Returns {title, note, box}.
- * `persist` (the deal): the card stays until «Передати»; otherwise (the round's «Моя роль»)
- * a second tap hides it.
- */
-export async function tapAndRead(page: Page, persist = true): Promise<{ title: string; note: string; box: { width: number; height: number } }> {
+/** Tap «Відкрити роль» and read the card; it stays open. Returns {title, note, box}. */
+export async function tapAndRead(page: Page): Promise<{ title: string; note: string; box: { width: number; height: number } }> {
   const pad = page.locator('.reveal-pad').first();
   await expect(pad).toBeVisible();
-  // The pad ignores input for a moment after each hand-over (double-tap guard); a person
-  // never taps that fast, so wait it out instead of racing it.
-  await page.waitForTimeout(500);
+  // The pad sleeps for a moment after each hand-over (aria-disabled); click() waits for it.
   await pad.click();
   const card = page.locator('.role-card:not(.role-card--cover)');
   await expect(card).toBeVisible();
-  // textContent, not innerText: the slab is set in uppercase by CSS and split into lines.
+  // textContent, not innerText: the word is split into lines.
   const title = ((await card.locator('.role-card__title').textContent()) ?? '').trim();
   const note = ((await card.locator('.role-card__note').textContent()) ?? '').trim();
-  const cb = (await card.boundingBox())!;
-  if (!persist) await page.locator('.reveal-pad').first().click();
-  await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(persist ? 1 : 0);
-  return { title, note, box: { width: Math.round(cb.width), height: Math.round(cb.height) } };
+  // The laid-out size, not the box on screen: the card is still turning when it is read.
+  const box = await card.evaluate((e: HTMLElement) => ({ width: e.offsetWidth, height: e.offsetHeight }));
+  await expect(card).toHaveCount(1);
+  return { title, note, box };
 }
 
 /** A swipe across the pad: moves too far to be a tap, so it must reveal nothing. */
@@ -47,6 +41,12 @@ export async function clearStorage(page: Page): Promise<void> {
   await openSpy(page);
 }
 
+/**
+ * A person's pause between two taps on one spot, or after a sheet has closed: anything quicker is taken
+ * for a double tap (core/ui/taps.ts, LAYER_GUARD_MS in core/ui/deal.tsx).
+ */
+export const breathe = (page: Page) => page.waitForTimeout(500);
+
 /** From the game menu (the start screen) into Spy's home. */
 export async function openSpy(page: Page): Promise<void> {
   await page.locator('.game-tile--spy').click();
@@ -68,11 +68,23 @@ export async function setPlayers(page: Page, n: number): Promise<void> {
 export async function dealAll(page: Page, n: number) {
   const cards = [];
   for (let i = 0; i < n; i++) {
-    await expect(page.locator('.deal__count')).toContainText(`${i + 1} з ${n}`);
+    await expect(page.locator('.deal__count')).toContainText(`${i + 1} із ${n}`);
     cards.push(await tapAndRead(page));
     await passOn(page);
   }
   return cards;
+}
+
+/** After the last card: the round is open. Call the vote and turn both answers over. */
+export async function openAnswers(page: Page): Promise<{ location: string; spies: string }> {
+  await page.getByRole('button', { name: 'Голосуємо' }).click();
+  await expect(page.locator('.answer--closed')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Відкрити, хто шпигун' }).click();
+  await page.getByRole('button', { name: 'Відкрити локацію' }).click();
+  await expect(page.locator('.answer--closed')).toHaveCount(0);
+  // A default name is kept on one line with a no-break space.
+  const text = async (sel: string) => ((await page.locator(sel).textContent()) ?? '').replace(/\u00a0/g, ' ').trim();
+  return { location: await text('.answer__place'), spies: await text('.answer__names') };
 }
 
 /** A button that asks first: tap it, then the dialog's confirm button. */

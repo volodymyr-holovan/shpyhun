@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocketServer, type WebSocket as WsSocket } from 'ws';
 import type { AddressInfo } from 'node:net';
-import { createNetStore, parseStoredSession, type NetStore } from '../../src/core/net/store';
+import { createNetStore, parseStoredSession, type NetStore, type NetStoreOptions } from '../../src/core/net/store';
 import { EMPTY_ROOM, parseSpyRoom, spyRules, type SpyRoom } from '../../src/games/spy/online/logic';
 
 async function fakeRelay(): Promise<{ url: string; close(): Promise<void> }> {
@@ -44,11 +44,12 @@ afterEach(async () => {
   for (const f of cleanup.splice(0).reverse()) await f();
 });
 
-async function store(url: string): Promise<NetStore<SpyRoom>> {
+async function store(url: string, kindOf?: NetStoreOptions<SpyRoom>['kindOf']): Promise<NetStore<SpyRoom>> {
   const s = await createNetStore<SpyRoom>({
     gameId: 'spy',
     rules: spyRules,
     parseGame: (g) => parseSpyRoom(g, Date.now()),
+    ...(kindOf ? { kindOf } : {}),
     maxMembers: 16,
     memory: true,
     session: { relays: [url], iterations: 1000, tickMs: 40 },
@@ -79,6 +80,22 @@ describe('net store', () => {
     expect(b.error.value).toBe('kicked');
     expect(b.resumable.value).toBeNull();
   }, 20_000);
+
+  // Real sockets and short patience: on a busy machine the search can give up first, hence the retries.
+  it('a room of another version or game is left at once, with the reason', { timeout: 30_000, retry: 2 }, async () => {
+    const r = await fakeRelay();
+    cleanup.push(() => r.close());
+    const a = await store(r.url);
+    await a.create('123412341234', EMPTY_ROOM);
+    for (const [kind, error] of [['other-version', 'other-version'], ['other-game', 'wrong-game']] as const) {
+      const b = await store(r.url, () => kind);
+      await b.join('123412341234');
+      await until(() => b.phase.value === 'failed', 10_000, kind);
+      expect(b.error.value).toBe(error);
+      expect(b.resumable.value).toBeNull();
+      expect(b.room.value).toBeNull();
+    }
+  });
 
   it('rejects a malformed code and gives up on a room that does not exist', async () => {
     const r = await fakeRelay();

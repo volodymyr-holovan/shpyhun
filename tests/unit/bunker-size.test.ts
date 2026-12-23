@@ -3,7 +3,7 @@
  * players, every text at its cap in two-byte letters, every key filled — as the real `BunkerRoom`
  * through the real `encodeMsg` must stay ≤ 19,000 UTF-8 bytes, and with an admin chain of 15 under the
  * wire cap (MAX_BODY_BYTES = 21,000). The room is compact for this: players are indexes into the member list,
- * ballots and readiness go by seat, history is 8-hex keys.
+ * ballots and readiness go by seat, history is short keys, a string per game.
  */
 import { describe, expect, it } from 'vitest';
 import { encodeMsg, MAX_BODY_BYTES } from '../../src/core/net/protocol';
@@ -12,7 +12,9 @@ import { CAPS } from '../../src/games/bunker/content/lint';
 import type { BunkerGame } from '../../src/games/bunker/logic/engine';
 import { exclusionPlan, FEATURES_TOTAL, MAX_PLAYERS, THREATS } from '../../src/games/bunker/logic/rules';
 import { NAME_MAX } from '../../src/core/state/roster';
-import { MODULES_MAX, parseBunkerRoom, type BunkerRoom } from '../../src/games/bunker/online/logic';
+import { USED_MAX } from '../../src/games/bunker/logic/deal';
+import { HISTORY_GAMES } from '../../src/games/bunker/logic/persist';
+import { MODULES_MAX, parseBunkerRoom, ROOM_TAG, type BunkerRoom } from '../../src/games/bunker/online/logic';
 
 const W = 'Ж'; // two bytes in UTF-8
 const txt = (n: number) => W.repeat(n);
@@ -21,7 +23,7 @@ const BUDGET = 19_000;
 
 function worstGame(): BunkerGame {
   const n = MAX_PLAYERS;
-  const bodyLine = `Чоловік · 80 років · ${txt(CAPS.body)}`;
+  const bodyLine = `Чоловік, 80 років, ${txt(CAPS.body)}`;
   return {
     v: 1,
     n,
@@ -45,7 +47,7 @@ function worstGame(): BunkerGame {
       tally: [16, 16, 16, 16, 16, 16, 16, 16],
       tie: [8, 9, 10, 11, 12, 13, 14, 15],
       lot: 15,
-      pending: { seat: 15, until: 1_765_000_000_000 },
+      pending: { seat: 15 },
     },
     finale: null,
   };
@@ -55,7 +57,7 @@ function worstGame(): BunkerGame {
 function worstRoom(left = 0): BunkerRoom {
   const seats = Array.from({ length: MAX_PLAYERS }, (_, i) => i);
   return {
-    g: 'bunker',
+    g: ROOM_TAG,
     v: 1,
     no: 999,
     step: 999_999,
@@ -67,8 +69,8 @@ function worstRoom(left = 0): BunkerRoom {
     ballots: new Array<number>(MAX_PLAYERS).fill(15),
     timer: { total: 180_000, left: 179_999, ends: 1_765_000_000_000 },
     def: 15,
-    last: 15,
-    history: { games: Array.from({ length: 3 }, () => ({ cat: 'ffffffff', feat: Array.from({ length: FEATURES_TOTAL }, () => 'ffffffff') })) },
+    talk: 3_599_999,
+    history: { games: new Array<string>(HISTORY_GAMES).fill('f'.repeat(USED_MAX)) },
   };
 }
 

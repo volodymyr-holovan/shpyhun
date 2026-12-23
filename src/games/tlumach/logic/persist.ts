@@ -1,11 +1,12 @@
 /**
- * Parsers for every stored «Тлумач» value (`tlumach:` keys, docs/concepts/11-tlumach.md §3). Each
+ * Parsers for every stored Alias value (`tlumach:` keys, docs/concepts/11-tlumach.md §3). Each
  * returns a clean value built only from own, known fields, or null when it is unusable, so the reader
  * keeps a copy and reports it (core/state/data.ts). A game is never half-loaded: one inconsistency
  * rejects the whole `tlumach:game`.
  */
 import { bool, isObj, oneOf, own } from '../../../core/state/data';
 import { cleanLine } from '../../../core/logic/text';
+import { NAME_MAX } from '../../../core/state/roster';
 import { LEVELS, PHRASE_MAX, type Level } from '../content/lint';
 import {
   LAST_MS,
@@ -18,11 +19,13 @@ import {
   type Config,
   type Game,
   type Mark,
+  type Member,
   type Phase,
   type Turn,
   type TurnWord,
 } from './engine';
 import { randomNames, renameTeam, TEAM_NAME_MAX } from './names';
+import { MAX_PEOPLE, MIN_SQUAD, type Squads } from './squads';
 import { emptySeen, type Seen } from './words';
 
 export const KEYS = { setup: 'tlumach:setup', game: 'tlumach:game', seen: 'tlumach:seen' } as const;
@@ -36,11 +39,32 @@ const MAX_ROUND = 999;
 const MAX_SCORE = 99_999;
 /** Remembered words per level: far above the largest list. */
 const MAX_SEEN = 5000;
+/** «Оля 2»: the list adds a number to a repeated name. */
+const PERSON_MAX = NAME_MAX + 4;
+
+/** Names dealt into `teams` teams: every one there, all different, at least `least` in a team. */
+function parseSquads(raw: unknown, teams: number, least: number): Squads | null {
+  if (!Array.isArray(raw) || raw.length !== teams) return null;
+  const out: Squads = [];
+  const seen = new Set<string>();
+  for (const s of raw) {
+    if (!Array.isArray(s) || s.length < least || s.length > MAX_PEOPLE) return null;
+    const names = s.map((x) => cleanLine(x, PERSON_MAX));
+    for (const n of names) {
+      if (!n || seen.has(n)) return null;
+      seen.add(n);
+    }
+    out.push(names);
+  }
+  return seen.size <= MAX_PEOPLE ? out : null;
+}
 
 /* ─────────────────────────── tlumach:setup ─────────────────────────── */
 
 export interface TlumachSetup {
   teams: string[];
+  /** The players split into those teams, or null: the table sits down as it likes. */
+  squads: Squads | null;
   levels: Level[];
   sec: number;
   target: number | 'auto';
@@ -50,6 +74,7 @@ export interface TlumachSetup {
 
 export const defaultSetup = (): TlumachSetup => ({
   teams: randomNames(MIN_TEAMS),
+  squads: null,
   levels: ['easy', 'normal'],
   sec: 60,
   target: 'auto',
@@ -73,6 +98,7 @@ export function parseSetup(raw: unknown): TlumachSetup | null {
   const levels = parseLevels(own(raw, 'levels'));
   return {
     teams,
+    squads: parseSquads(own(raw, 'squads'), teams.length, 1),
     levels: levels.length ? levels : d.levels,
     sec: oneOf<number>(own(raw, 'sec'), SECONDS, d.sec),
     target: oneOf<number | 'auto'>(own(raw, 'target'), ['auto', ...TARGETS], d.target),
@@ -182,6 +208,19 @@ export function parseGame(raw: unknown, nested = false): Game | null {
     turn = parseTurn(own(raw, 'turn'), phase, cfg);
     if (!turn) return null;
   } else if (own(raw, 'turn') !== null) return null;
+  // Both fields are newer than the first saved games: absent means nobody was split.
+  const people = own(raw, 'squads');
+  let squads: Member[][] | null = null;
+  if (people !== null && people !== undefined) {
+    if (!Array.isArray(people) || !people.every((s) => Array.isArray(s) && s.every(isObj))) return null;
+    const list = people as Record<string, unknown>[][];
+    const names = parseSquads(list.map((s) => s.map((m) => own(m, 'name'))), n, MIN_SQUAD);
+    if (!names || !list.every((s) => s.every((m) => isInt(own(m, 'turns'), 0, MAX_ROUND)))) return null;
+    squads = names.map((s, i) => s.map((name, k) => ({ name, turns: own(list[i]![k]!, 'turns') as number })));
+  }
+  const who = own(raw, 'who') ?? 0;
+  const squad = squads?.[order[pos] as number];
+  if (!isInt(who, 0, squad && phase !== 'end' ? squad.length - 1 : 0)) return null;
   const back = own(raw, 'back');
   let kept: Game['back'] = null;
   if (back !== null && back !== undefined) {
@@ -195,6 +234,8 @@ export function parseGame(raw: unknown, nested = false): Game | null {
     v: 1,
     teams: teams as string[],
     scores: scores as number[],
+    squads,
+    who,
     cfg,
     round,
     order: order as number[],

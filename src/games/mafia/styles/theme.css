@@ -1,75 +1,51 @@
 /*
- * «Місто після опівночі»: Mafia's look. Night: cream type on wet-asphalt stock, sodium-lamp
- * light, ONE act colour — blood red. Always night, in both phone themes. Playfair Display for names and titles, Geologica for small text.
- *
- * Every rule is scoped to :root.game-mafia (set by <Screen game="mafia">), so sheets and
- * dialogs rendered outside <main> wear the look too, and Spy is never touched.
+ * «Мафія»: wine. Bright for everybody (home, the ending), deep during the game. Names and headings
+ * speak in Alegreya, the serif sibling of the app's face.
  */
 
 @font-face {
-  font-family: 'Playfair Mafia';
-  font-style: normal;
-  font-weight: 600 900;
+  font-family: 'Alegreya';
+  font-weight: 900;
   font-display: block;
-  src: url('../assets/fonts/playfair-cyr.woff2') format('woff2');
-  unicode-range: U+0400-045F, U+0490-0491, U+2116;
+  src: url('../assets/fonts/alegreya-900-cyr.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
 }
 @font-face {
-  font-family: 'Playfair Mafia';
-  font-style: normal;
-  font-weight: 600 900;
+  font-family: 'Alegreya';
+  font-weight: 900;
   font-display: block;
-  src: url('../assets/fonts/playfair-lat.woff2') format('woff2');
-  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2192, U+2212, U+2265;
+  src: url('../assets/fonts/alegreya-900-lat.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00D7, U+2013-2014, U+2018-2019, U+201C-201E, U+2026, U+2212;
 }
 
-/* NIGHT (dark theme, and every game screen in both themes). */
 :root.game-mafia,
-:root.game-mafia[data-theme='dark'],
-:root.game-mafia.stage-dark,
-:root.game-mafia [data-stage='dark'] {
-  --face-display: 'Playfair Mafia', 'Georgia', 'Times New Roman', serif;
-  --stock: #0b0f14;
-  --wall: #06080b;
-  --lift: #161d26;
-  --ink: #e9dfca;
-  --ink-half: #9aa3ad;     /* 7.4:1 on stock */
-  --hairline: #27313c;
-  --folder: #121821;
-  --edge: #66707b;       /* control borders, 3.6:1 */
-  --ink-3: #8f98a2;
-  --fluoro: #c8202f;       /* the act colour: blood red, 3.4:1 on the stock */
-  --fluoro-press: #a51826;
-  --on-fluoro: #f6eedf;    /* 4.6:1 on the red */
-  --focus: #e39a3a;
-  --scrim: rgba(3, 5, 8, 0.78);
-  --bg: #0b0f14;
-  --grain: none;
-  --sodium: #e39a3a;
-  --sodium-hi: #ffd596;
-  --brass: #8a6a3a;
-  --steel: #263443;
-  color-scheme: dark;
+:root.game-mafia .layer,
+.game-tile--mafia {
+  --face-display: 'Alegreya', 'Georgia', 'Times New Roman', serif;
+  --ground: #4c1226;
+  --raised: #5c2637;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.25);
+  --ink: #fbf5e6;
+  --ink-2: #e2d5cb;
+  --edge: #a7888a;
+  --shade: #2a0b18;
+  --card: #2a0b18;       /* the face of a role card, the night */
+  --card-back: #7d1d3b;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(22, 4, 11, 0.72);
+  --bg: #4c1226;
 }
-
-/* No day theme: Mafia is always night, whatever the phone's theme (every Mafia screen is dark). */
-
-/* Core components in the Mafia voice: serif titles in sentence case, letter-spaced caps on buttons. */
-:root.game-mafia .btn {
-  font: 700 1.0625rem/1 var(--face-display);
-  letter-spacing: 0.09em;
-}
-:root.game-mafia .btn--lg {
-  font-size: 1.1875rem;
-}
-:root.game-mafia .topbar__title,
-:root.game-mafia .sheet__title,
-:root.game-mafia .dialog__title,
-:root.game-mafia .empty__title {
-  font: 800 1.75rem/1.1 var(--face-display);
-  text-transform: none;
-  letter-spacing: -0.005em;
-}
-:root.game-mafia .topbar {
-  border-bottom: var(--rule) solid var(--brass);
+:root.game-mafia.is-bright,
+:root.game-mafia .screen--bright,
+.game-tile--mafia {
+  --ground: #7d1d3b;
+  --tone: rgba(42, 11, 24, 0.36);
+  --pressed: rgba(42, 11, 24, 0.55);
+  --ink-2: #ecdcd2;
+  --edge: #bc8990;
+  --bg: #7d1d3b;
 }

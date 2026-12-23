@@ -78,7 +78,7 @@ function randomSettings(rand: () => number): MafiaOnlineSettings {
   return {
     mafia: 0,
     roles,
-    rules: { firstNightKill: rand() < 0.5, closed: rand() < 0.5, lastWord: rand() < 0.5, raiseAll: false, suicideEnds: false, daySeconds: 0 },
+    rules: { firstNightKill: rand() < 0.5, closed: rand() < 0.5, lastWord: rand() < 0.5, daySeconds: 0 },
     nightSec: 60,
     voice: 'off',
   };
@@ -204,7 +204,7 @@ describe('questions: the same number for every living player, from public data',
   });
 
   it('Cupid links only on his night: no second chance later', () => {
-    const st: MafiaOnlineSettings = { mafia: 0, roles: ['cupid', 'doctor'], rules: { firstNightKill: false, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
+    const st: MafiaOnlineSettings = { mafia: 0, roles: ['cupid', 'doctor'], rules: { firstNightKill: false, closed: false, lastWord: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
     const t = dealtRoom(8, st, 3);
     expect(t.r.pub!.phase).toBe('night');
     expect(t.r.pub!.night).toBe(0);
@@ -222,7 +222,7 @@ describe('questions: the same number for every living player, from public data',
 });
 
 describe('slots: judged by index, not by arrival', () => {
-  const st: MafiaOnlineSettings = { mafia: 0, roles: ['doctor', 'commissar'], rules: { firstNightKill: true, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
+  const st: MafiaOnlineSettings = { mafia: 0, roles: ['doctor', 'commissar'], rules: { firstNightKill: true, closed: false, lastWord: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
 
   it('slot times: T − 8 s − 15 s × k, never before 10 s', () => {
     expect(slotOffsets(60_000)).toEqual([22_000, 37_000, 52_000]);
@@ -320,7 +320,7 @@ describe('results: frozen with the dawn, private, the same pipeline for every ro
     const seen = new Set<number>();
     for (let seed = 1; seed <= 200; seed++) {
       const rand = rng(seed * 13);
-      const st: MafiaOnlineSettings = { mafia: 0, roles: ['don', 'commissar', 'sergeant', 'journalist', 'cupid', 'doctor'], rules: { firstNightKill: true, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
+      const st: MafiaOnlineSettings = { mafia: 0, roles: ['don', 'commissar', 'sergeant', 'journalist', 'cupid', 'doctor'], rules: { firstNightKill: true, closed: false, lastWord: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
       const t = dealtRoom(12 + Math.floor(rand() * 5), st, seed);
       t.step(t.pids[0]!, 'mafia:next');
       const g = t.r.secret!.game;
@@ -372,7 +372,7 @@ describe('results: frozen with the dawn, private, the same pipeline for every ro
   });
 
   it('the family: the shooter decides, the others suggest; the suggestions reach the teammates', () => {
-    const st: MafiaOnlineSettings = { mafia: 3, roles: ['doctor', 'commissar'], rules: { firstNightKill: true, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
+    const st: MafiaOnlineSettings = { mafia: 3, roles: ['doctor', 'commissar'], rules: { firstNightKill: true, closed: false, lastWord: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
     const t = dealtRoom(10, st, 21);
     t.step(t.pids[0]!, 'mafia:next');
     const g = t.r.secret!.game;
@@ -439,7 +439,7 @@ function simRoom(n: number, seed: number, loss: number) {
   sim.run(25_000);
   for (const p of pids) expect(sim.node(p).joined).toBe(true);
   pids.forEach((p, i) => sim.act(p, 'mafia:name', { name: `Гравець ${i}`, v: MAFIA_ONLINE_V }));
-  const st: MafiaOnlineSettings = { mafia: 0, roles: ['doctor', 'commissar', 'don'], rules: { firstNightKill: true, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
+  const st: MafiaOnlineSettings = { mafia: 0, roles: ['doctor', 'commissar', 'don'], rules: { firstNightKill: true, closed: false, lastWord: false, daySeconds: 0 }, nightSec: 60, voice: 'off' };
   sim.act(pids[0]!, 'mafia:settings', { round: 0, settings: st });
   sim.run(10_000);
   sim.act(pids[0]!, 'mafia:deal', { round: 0 });

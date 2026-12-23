@@ -1,145 +1,252 @@
-/* ═════════════ «Тлумач» in play ═════════════ */
+/* ═════════════ Alias in play ═════════════
+ *   .race     the score between turns: a lane per team, the goal at the end
+ *   .tide     the time of a turn, a level that sinks behind the word
+ *   .taker    «who got the last word»: a button per team
+ *   .slip     a word after the turn, a slip of paper to turn over
+ */
 
-.tl-screen {
+/* Everything between the band and the buttons shares what height there is. */
+.screen--tlumach-game {
+  height: 100vh;
+  height: 100dvh;
+}
+.tl-main {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: var(--safe-t) var(--pad) 0;
+  min-height: 0;
 }
-.tl-big {
-  margin: 0;
-  font: 900 clamp(3.25rem, 17vw, 5.5rem) / 0.9 var(--face-poster);
-  letter-spacing: -0.01em;
-}
-
-/* The wide stage of the other games is for two columns; here one column reads better on a big screen. */
-@media (min-width: 900px) and (min-height: 521px) {
-  .screen--tlumach-game {
-    max-width: var(--col);
-  }
+.tl-main > :not(.race) {
+  flex: none;
 }
 
 /* ───────────── Before a turn ───────────── */
 
-.tl-ready__body,
-.tl-end__body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 0;
-  padding: 4px 0 8px;
+.tl-ready__h {
+  padding: 4px var(--pad) 0;
+  font: 900 1.75rem/1.05 var(--face-display);
 }
 .tl-ready__name {
-  margin: 4px 0 0;
+  display: block;
 }
-/* Team names keep their own capitals. */
 .tl-ready__name .fit,
 .tl-review__name .fit,
-.tl-word .fit {
-  text-transform: none;
-  line-height: 0.92;
-}
-/* A name stays on one line and shrinks to it. */
-.tl-ready__name .fit,
-.tl-review__name .fit {
+.tl-end__name .fit {
   white-space: nowrap;
+  /* Room for the dots of a capital Ї and the tail of a щ. */
+  padding: 0.17em 0 0.08em;
 }
-.tl-ready__take {
-  margin-top: 12px;
-  font-size: 1.0625rem;
-  line-height: 1.35;
+.tl-ready__person {
+  width: auto;
+  max-width: 100%;
+  margin: 2px 0 0 calc(var(--pad) - 10px);
 }
-.tl-ready__who .tl-note {
-  margin-top: 6px;
+.tl-ready__rule {
+  margin-top: 10px;
+}
+/* The race stands on the button; what is left over goes between it and the name. */
+.tl-ready .dock,
+.tl-end .dock {
+  margin-top: 0;
+  padding-top: 22px;
 }
 
-/* The score, set like a dictionary column. */
-.tl-scores {
+/* ───────────── The race ───────────── */
+
+.race {
+  --lane: 76px;
+  --gap: 7px;
+  --bird: 78px;
+  --strip: 20px;
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: auto var(--pad) 0;
+  --over: calc(var(--bird) * 0.86);
+  padding-top: var(--over);
+  overflow: hidden;
+}
+.race--over {
+  --over: 34px;
+}
+.race--many {
+  --lane: 48px;
+  --gap: 6px;
+  --bird: 66px;
+  --strip: 16px;
+}
+.race__lanes {
+  flex: 0 1 calc(var(--n) * (var(--lane) + var(--gap)) - var(--gap));
   display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  margin-right: calc(var(--strip) + 6px);
   list-style: none;
 }
-.tl-scores__row {
+.lane {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 34px;
-  padding: 3px 0;
-  color: var(--ink-half);
+  align-items: center;
+  min-height: 0;
+  border-radius: var(--cut);
+  background: var(--card);
+  overflow: hidden;
 }
-.tl-scores__name {
-  min-width: 0;
-  font: 800 1.5rem/1.1 var(--face-poster);
-  overflow-wrap: anywhere;
+.lane__name,
+.lane__n {
+  font: 900 1.75rem/1.1 var(--face-display);
+  white-space: nowrap;
+  /* The name is cut off at the end of the lane, so the dots of a Ї need room inside the box. */
+  padding-block: 0.16em 0.26em;
 }
-.tl-scores__dots {
+.race--many .lane__name,
+.race--many .lane__n {
+  font-size: 1.3125rem;
+}
+.lane__name {
   flex: 1;
-  min-width: 16px;
-  height: 0;
-  border-bottom: 2px dotted var(--edge);
-  opacity: 0.6;
+  min-width: 0;
+  padding-left: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.tl-scores__n {
-  font: 900 1.75rem/1 var(--face-poster);
+.lane__n {
+  flex: none;
+  padding-inline: 10px 14px;
   font-variant-numeric: tabular-nums;
 }
-.tl-scores__row.is-now {
-  color: var(--ink);
+.lane [data-text]::before {
+  content: attr(data-text);
 }
-.tl-scores__row.is-now .tl-scores__name {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+.lane__bar {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--run);
+  transform: translateX(calc((var(--p) - 1) * 101%));
+  transition: transform 250ms var(--ease);
 }
-.tl-scores__row.is-out {
-  color: var(--ink-3);
+/* The words on the bar stand still while it slides under them. */
+.lane__over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  transform: translateX(calc((1 - var(--p)) * 101%));
+  transition: transform 250ms var(--ease);
+}
+.lane.is-lit .lane__bar {
+  background: var(--paper);
+  color: var(--deep);
+}
+.lane.is-out {
+  opacity: 0.65;
+}
+/* The finish: the number over a strip of paper squares. */
+.race__goal {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--strip);
+  display: flex;
+  justify-content: flex-end;
+  font: 900 1.75rem/1 var(--face-display);
+  font-variant-numeric: tabular-nums;
+}
+.race__goal::after {
+  content: '';
+  position: absolute;
+  inset: var(--over) 0 0;
+  background: conic-gradient(var(--paper) 25%, transparent 0 50%, var(--paper) 0 75%, transparent 0) 0 0 / var(--strip) var(--strip);
+}
+/* As wide as a lane, so a share of its own width is a share of the way. */
+.race__run {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: calc(var(--strip) + 6px);
+  height: var(--bird);
+  transform: translateX(clamp(var(--bird), var(--head) * 100%, 100% - 16px));
+  transition: transform 250ms var(--ease);
+  pointer-events: none;
+}
+.race__bird {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--bird));
+  width: var(--bird);
+  height: calc(var(--bird) * 0.88);
+  overflow: visible;
 }
 
 /* ───────────── The count: no word yet, only what to do with the phone ───────────── */
 
-.tl-counting {
-  padding-bottom: var(--safe-b);
-}
 .tl-count {
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 0;
+  margin: var(--safe-t) 0 var(--safe-b);
+  padding: 28px var(--pad) 24px;
+  text-align: left;
+  overflow: hidden;
 }
 .tl-count__what {
-  max-width: 14ch;
-  font: 800 2rem/1.05 var(--face-poster);
+  max-width: 9ch;
+  font: 900 clamp(2.25rem, 11.5vw, 3.75rem) / 0.98 var(--face-display);
+  letter-spacing: -0.02em;
 }
 .tl-count__n {
-  font: 900 clamp(9rem, 32vh, 16rem) / 0.9 var(--face-poster);
+  align-self: flex-end;
+  font: 900 min(78vw, 46vh, 30rem) / 0.78 var(--face-display);
   font-variant-numeric: tabular-nums;
-  animation: tl-beat 240ms var(--ease);
-}
-.tl-count__cancel {
-  font-size: 0.9375rem;
-  color: var(--ink-half);
+  animation: tl-beat 220ms var(--spring);
 }
 @keyframes tl-beat {
   from {
-    transform: scale(1.12);
-    opacity: 0.2;
+    transform: scale(1.14);
   }
 }
 
 /* ───────────── The word ───────────── */
 
+.tide {
+  position: fixed;
+  inset: -2vh 0 0;
+  z-index: 0;
+  background: var(--card-back);
+  clip-path: polygon(0 1.6%, 100% 0, 100% 100%, 0 100%);
+  transition: transform 1s linear;
+  pointer-events: none;
+}
+.tl-turn > :not(.tide),
+.tl-covered > :not(.tide),
+.tl-last > :not(.tide) {
+  position: relative;
+  z-index: 1;
+}
+.tl-pause {
+  margin-left: -4px;
+}
 .tl-clock {
   margin-left: auto;
-  font: 900 3rem/1 var(--face-poster);
+  padding-right: 12px;
+  font: 900 2.875rem/1 var(--face-display);
   font-variant-numeric: tabular-nums;
 }
-.tl-clock.is-last {
+.tl-clock > span {
+  display: inline-block;
+}
+.tl-clock.is-last > span {
+  transform-origin: 100% 50%;
   animation: tl-beat 200ms var(--ease);
 }
 .tl-word {
@@ -147,218 +254,237 @@
   display: grid;
   /* A definite width, or a long word would widen the box it is fitted to. */
   grid-template-columns: minmax(0, 1fr);
-  place-items: center;
   min-height: 0;
+  padding: 6px var(--pad);
   overflow: hidden;
+  outline: none;
 }
 .tl-word__box {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  place-items: center;
+  align-items: center;
   width: 100%;
   height: 100%;
   min-height: 0;
-  text-align: center;
-  animation: tl-in 120ms var(--ease);
+  animation: tl-in 140ms var(--ease);
 }
 .tl-word .fit {
-  max-width: 100%;
-  letter-spacing: 0;
+  line-height: 0.96;
+  padding-bottom: 0.1em;
+}
+.tl-word__pair {
+  white-space: nowrap;
+}
+/* The longest words of the list («передражнювати») keep a size that is read at arm's length. */
+@media (max-width: 359px) {
+  .tl-word {
+    padding-inline: 10px;
+  }
+  .tl-word .fit {
+    letter-spacing: -0.02em;
+  }
 }
 @keyframes tl-in {
   from {
-    transform: translateY(14px);
+    transform: translateY(26px);
     opacity: 0;
   }
 }
-/* Stacked and full width: either thumb finds both without looking. */
-.tl-answers {
-  display: grid;
-  gap: 16px;
-  flex: none;
-  padding: 8px 0 max(16px, var(--safe-b));
+/* One is a slab of yolk at the very bottom, the other a quiet strip above it: a thumb tells them apart by place and size. */
+.dock.tl-answers {
+  gap: 14px;
 }
-.tl-answer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  border-radius: var(--cut);
-  text-align: center;
+.tl-answers .btn {
   touch-action: manipulation;
 }
 .tl-answer--skip {
-  height: 64px;
-  border: var(--line) solid var(--edge);
-  font: 600 1.125rem/1 var(--face-text);
-}
-.tl-answer--skip:active {
-  background: var(--lift);
-}
-.tl-answer__minus {
-  color: var(--ink-half);
-  font-variant-numeric: tabular-nums;
+  min-height: 72px;
+  font-size: 1.375rem;
 }
 .tl-answer--ok {
-  height: 96px;
-  background: var(--fluoro);
-  color: var(--on-fluoro);
-  font: 700 1.375rem/1 var(--face-text);
-}
-.tl-answer--ok:active {
-  background: var(--fluoro-press);
+  min-height: clamp(88px, 17vh, 148px);
+  border-radius: var(--cut-card);
+  font-size: 2.125rem;
 }
 
 .tl-covered__body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 10px;
+  gap: 6px;
+  min-height: 0;
+}
+.tl-covered .timer__digits {
+  margin: auto 0 0 calc(var(--pad) - 0.03em);
 }
 
 /* ───────────── The shared last word ───────────── */
 
 .tl-last__title {
+  flex: 1;
   min-width: 0;
-  margin: 0;
-  font: 800 1.75rem/1.05 var(--face-poster);
+  font: 900 1.75rem/1.05 var(--face-display);
 }
-.tl-takers {
+.tl-last__who {
+  margin-top: auto;
+}
+.tl-last.is-who .takers {
+  margin-top: 0;
+}
+.takers {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  flex: none;
-  padding: 8px 0 max(16px, var(--safe-b));
 }
-.tl-takers--sheet {
-  padding: 0;
-}
-.tl-taker {
+.taker {
   min-width: 0;
-  min-height: 56px;
-  padding: 4px 10px;
-  border: var(--line) solid var(--edge);
+  min-height: 64px;
+  padding: 6px 14px 9px;
   border-radius: var(--cut);
-  font: 800 1.375rem/1 var(--face-poster);
-  text-align: center;
+  background: var(--tone);
+  font: 900 1.375rem/1.02 var(--face-display);
   overflow-wrap: anywhere;
   transition: opacity 140ms var(--ease);
 }
-.tl-last .tl-taker:not(.is-armed) {
-  opacity: 0.45;
+.tl-last .taker:not(.is-armed) {
+  opacity: 0.5;
 }
-.tl-taker:active {
-  background: var(--lift);
+.taker:active {
+  background: var(--pressed);
 }
-.tl-taker.is-own {
-  border: var(--rule-bold) solid var(--ink);
+.taker.is-on {
+  background: var(--paper);
+  color: var(--deep);
 }
-.tl-taker--none {
-  color: var(--ink-half);
+.taker--none {
+  min-height: 56px;
+  background: var(--card);
+  color: var(--ink-2);
 }
-/* An odd number of teams: «Ніхто» fills the row; an even one: it takes a row of its own. */
-.tl-taker--none:nth-child(odd) {
+/* An odd number of teams: «Ніхто» stands beside the last; an even one: it takes a row of its own. */
+.taker--none:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
 /* ───────────── After a turn ───────────── */
 
-.tl-review {
-  height: 100vh;
-  height: 100dvh;
-}
-.tl-review .tl-band__meta {
-  color: var(--ink-half);
-}
 .tl-review__head {
   display: flex;
   align-items: baseline;
   gap: 16px;
   flex: none;
-  padding-bottom: 10px;
-  border-bottom: var(--rule-bold) solid var(--ink);
+  padding: 0 var(--pad);
 }
 .tl-review__name {
   flex: 1;
   min-width: 0;
-  margin: 0;
 }
 .tl-review__total {
   flex: none;
-  font: 900 3rem/0.92 var(--face-poster);
+  font: 900 5.5rem/0.78 var(--face-display);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  padding-bottom: 0.08em;
 }
-.tl-review__empty {
-  flex: 1;
-  padding-top: 16px;
-}
-.tl-list {
+.tl-review__body {
   flex: 1;
   min-height: 0;
+  padding: 12px var(--pad) 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.slips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  margin-top: 10px;
   list-style: none;
 }
-.tl-list__row {
-  display: flex;
+.slips > li {
+  max-width: 100%;
+}
+.slip {
+  display: inline-flex;
   align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  min-height: var(--tap);
-  padding: 9px 0;
-  border-bottom: var(--rule) solid var(--hairline);
+  gap: 9px;
+  max-width: 100%;
+  min-height: 54px;
+  padding: 13px 14px 15px;
+  border-radius: var(--cut);
+  font: 900 1.5rem/1.1 var(--face-display);
   text-align: left;
+  transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
-.tl-list__row:active {
-  background: var(--lift);
+.slips--many .slip {
+  min-height: 48px;
+  padding: 12px 12px 14px;
+  font-size: 1.25rem;
 }
-.tl-list__word {
-  flex: 1;
+.slip:active {
+  transform: scale(0.97);
+}
+.slip.is-ok {
+  background: var(--paper);
+  color: var(--deep);
+}
+.slip.is-skip {
+  background: var(--tone);
+}
+.slip.is-none {
+  background: var(--card);
+  color: var(--ink-2);
+}
+.slip__word {
   min-width: 0;
-  font-size: 1.1875rem;
-  line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.tl-list__note {
+.slip__mark {
   flex: none;
-  max-width: 45%;
-  font-size: 0.875rem;
-  color: var(--ink-3);
-}
-.tl-list__mark {
-  flex: none;
-  min-width: 2ch;
-  font: 700 1.125rem/1.3 var(--face-text);
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
-.tl-list__row.is-skip,
-.tl-list__row.is-none {
-  color: var(--ink-half);
+.slip__mark,
+.slip__note {
+  font-weight: 500;
+  font-size: 1.125rem;
+}
+.slip.is-skip .slip__mark {
+  font-weight: 900;
 }
 
-/* ───────────── Menu sheet, the end signal ───────────── */
+/* ───────────── The end ───────────── */
 
-.tl-menu {
-  display: grid;
+
+/* What a small screen has left after the name, the race and the buttons is the drawing's. */
+.tl-main > .tl-end__art {
+  flex: 0 1000 clamp(240px, 38vh, 420px);
+  min-height: 0;
+  pointer-events: none;
 }
-.tl-menu__item {
-  min-height: 56px;
-  border-bottom: var(--rule) solid var(--hairline);
-  font-size: 1.0625rem;
-  text-align: left;
+.tl-end__art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.tl-menu__item:active {
-  background: var(--lift);
+.tl-end__h {
+  padding: 0 var(--pad);
+  font: 900 1.75rem/1.05 var(--face-display);
 }
-/* The time is up: the whole screen turns cream for a moment, for a table that cannot hear it. */
+.tl-end__name {
+  display: block;
+}
+/* ───────────── The menu, the end signal ───────────── */
+
+/* The time is up: the whole screen turns to paper for a moment, for a table that cannot hear it. */
 .tl-flash {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: #efe8d6;
+  background: var(--paper);
   pointer-events: none;
   animation: tl-flash 460ms linear both;
 }
@@ -380,148 +506,286 @@
 
 /* ───────────── Short phones ───────────── */
 
-@media (orientation: portrait) and (max-height: 600px) {
-  .tl-ready .tl-band,
-  .tl-end .tl-band,
-  .tl-turn .tl-band,
-  .tl-last .tl-band {
-    min-height: 48px;
+@media (orientation: portrait) and (max-height: 640px) {
+  .race {
+    --lane: 46px;
+    --gap: 5px;
+    --bird: 50px;
+    --strip: 14px;
   }
-  .tl-ready__body,
-  .tl-end__body {
-    gap: 8px;
-    padding: 0;
+  .race--many {
+    --lane: 34px;
+    --gap: 4px;
   }
-  .tl-ready .tl-dock,
-  .tl-end .tl-dock {
-    gap: 4px;
-    padding-top: 8px;
+  .race--over {
+    --over: 26px;
   }
-  .tl-ready__take {
+  .lane__name,
+  .lane__n,
+  .race__goal {
+    font-size: 1.3125rem;
+  }
+  .race--many .lane__name,
+  .race--many .lane__n {
+    font-size: 1.125rem;
+  }
+  .tl-ready__h,
+  .tl-end__h {
+    padding-top: 0;
+    font-size: 1.5rem;
+  }
+  .tl-ready .dock,
+  .tl-end .dock {
+    padding-top: 12px;
+  }
+  .tl-ready__rule {
     margin-top: 6px;
-    font-size: 1rem;
-  }
-  .tl-ready__who .tl-note {
-    margin-top: 4px;
-    font-size: 0.875rem;
-    line-height: 1.35;
-  }
-  .tl-scores__row {
-    min-height: 25px;
-    padding: 0;
-  }
-  .tl-scores__name {
-    font-size: 1.25rem;
-  }
-  .tl-scores__n {
-    font-size: 1.375rem;
-  }
-  .tl-answer--ok {
-    height: 88px;
   }
   .tl-answer--skip {
-    height: 56px;
+    min-height: 60px;
   }
-  .tl-taker {
+  .takers {
+    gap: 8px;
+  }
+  .taker,
+  .taker--none {
     min-height: 48px;
   }
-  .tl-takers {
-    gap: 8px;
+  .tl-review__total {
+    font-size: 4.25rem;
+  }
+}
+/* No room for both: before the first turn of a game the rule, afterwards the race. */
+@media (max-height: 640px) {
+  .tl-ready.is-start .race,
+  .tl-ready:not(.is-start) .tl-ready__rule {
+    display: none;
+  }
+}
+/* The smallest: every pixel of height goes to the names and the scores. */
+@media (max-height: 560px) {
+  .tl-main > .tl-end__art {
+    display: none;
+  }
+  .race--many {
+    --bird: 42px;
+  }
+  .race--over {
+    --over: 0px;
+  }
+  .race--over .race__goal {
+    font-size: 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .race--many .lane__name,
+  .race--many .lane__n {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 359px) {
+  .taker {
+    padding-inline: 10px;
+    font-size: 1.1875rem;
   }
 }
 
 /* ───────────── Landscape phones: what to read on the left, what to tap on the right ───────────── */
 
-@media (orientation: landscape) and (max-height: 520px) {
-  .screen--tlumach-game {
-    max-width: none;
+@media (orientation: landscape) and (max-height: 560px) {
+  /* The line of the last picture runs under the camera cutouts; everything else keeps to its own height. */
+  .screen--tlumach-game[data-stage] {
+    overflow: visible;
   }
-  .tl-screen:not(.tl-counting) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 40%);
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 28px;
-    height: 100vh;
-    height: 100dvh;
-    max-width: 920px;
-    margin: 0 auto;
+  .tl-main {
+    padding-bottom: max(14px, var(--safe-b));
   }
-  .tl-screen > .tl-band {
-    grid-column: 1 / -1;
-    min-height: 48px;
-  }
-  .tl-word,
-  .tl-list,
-  .tl-review__empty,
-  .tl-covered__body {
-    grid-column: 1;
-    grid-row: 2;
-    overflow-y: auto;
-  }
-  /* The team on the left; the score over the button on the right. */
-  .tl-screen.tl-ready,
-  .tl-screen.tl-end {
+  /* The race has the whole height on the left; whose turn it is, or who has won, stands over the button. */
+  .tl-ready:not(.is-start),
+  .tl-end {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  .tl-ready__body,
-  .tl-end__body {
+  .tl-ready:not(.is-start) .tl-main,
+  .tl-end .tl-main {
     display: contents;
   }
-  .tl-ready__body > :first-child,
-  .tl-end__body > :first-child {
+  .play .race {
     grid-column: 1;
-    grid-row: 2 / 4;
-    align-self: center;
-    min-width: 0;
+    grid-row: 3;
+    margin-bottom: max(14px, var(--safe-b));
   }
-  .tl-ready .tl-scores,
-  .tl-end .tl-scores {
+  .tl-ready:not(.is-start) .tl-ready__who,
+  .tl-end .tl-end__h,
+  .tl-end .big {
     grid-column: 2;
-    grid-row: 2;
-    align-self: end;
+    grid-row: 2 / 4;
+    align-self: start;
+    min-width: 0;
+    padding-left: 8px;
   }
-  .tl-scores__row {
-    min-height: 25px;
+  .tl-ready:not(.is-start) .tl-ready__h {
+    padding-left: 0;
+  }
+  .tl-ready:not(.is-start) .tl-ready__person {
+    margin-left: -10px;
+  }
+  .tl-ready:not(.is-start) .lead {
     padding: 0;
   }
-  .tl-scores__name {
-    font-size: 1.25rem;
-  }
-  .tl-scores__n {
-    font-size: 1.375rem;
-  }
-  .tl-word {
-    overflow: hidden;
-  }
-  .tl-dock,
-  .tl-answers,
-  .tl-last .tl-takers {
+  .tl-end .lead {
     grid-column: 2;
-    grid-row: 2;
-    align-self: end;
+    grid-row: 2 / 4;
+    align-self: start;
+    margin-top: calc(clamp(2rem, 13vh, 3.25rem) + 4px);
+    padding-left: 8px;
   }
-  .tl-ready .tl-dock,
-  .tl-end .tl-dock {
+  .tl-ready:not(.is-start) .dock,
+  .tl-end .dock {
     grid-row: 3;
   }
-  .tl-answer--ok {
-    height: 80px;
-  }
-  .tl-screen.tl-review {
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-  .tl-review__head {
+  .tl-main > .tl-end__art {
+    display: block;
     grid-column: 1;
     grid-row: 2;
   }
-  .tl-review .tl-list,
-  .tl-review .tl-review__empty {
-    grid-row: 3;
+  .tl-end.is-many .tl-end__art {
+    display: none;
   }
-  .tl-review .tl-dock {
-    grid-row: 3;
+  .tl-end .pair .btn {
+    padding-inline: 6px;
+  }
+  .race {
+    --lane: 50px;
+    --gap: 5px;
+    --bird: 52px;
+    --strip: 14px;
+  }
+  .race--many {
+    --lane: 36px;
+    --gap: 4px;
+  }
+  .lane__name,
+  .lane__n,
+  .race__goal {
+    font-size: 1.375rem;
+  }
+  .race--many .lane__name,
+  .race--many .lane__n {
+    font-size: 1.125rem;
+  }
+  .tl-ready__h,
+  .tl-end__h {
+    padding-top: 0;
+    font-size: 1.5rem;
+  }
+  .tl-answer--ok {
+    min-height: 132px;
+  }
+  .tl-count {
+    flex-direction: row;
+    align-items: flex-end;
+    padding-top: 20px;
+  }
+  .tl-count__what {
+    align-self: flex-start;
+    font-size: 2.75rem;
   }
   .tl-count__n {
-    font-size: 42vh;
+    font-size: 78vh;
+  }
+  .tl-count .note {
+    order: -1;
+    position: absolute;
+    bottom: calc(var(--safe-b) + 20px);
+  }
+  .tl-covered__body {
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .takers {
+    gap: 8px;
+  }
+  .taker,
+  .taker--none {
+    min-height: 50px;
+    font-size: 1.0625rem;
+    padding-inline: 9px;
+  }
+  /* The names of the teams in one piece, two to a row. */
+  .play.tl-last {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 48%);
+  }
+  .tl-last__who {
+    margin-top: 0;
+  }
+  .tl-review {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .tl-review__total {
+    font-size: 4rem;
+  }
+  .tl-review__body {
+    padding-bottom: max(14px, var(--safe-b));
+  }
+}
+
+/* ───────────── Tablets ───────────── */
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .race {
+    --lane: 96px;
+    --gap: 9px;
+    --bird: 112px;
+    --strip: 26px;
+  }
+  .race--many {
+    --lane: 64px;
+    --bird: 90px;
+    --strip: 22px;
+  }
+  .race--over {
+    --over: 46px;
+  }
+  .lane__name,
+  .lane__n,
+  .race__goal {
+    font-size: 2.25rem;
+  }
+  .race--many .lane__name,
+  .race--many .lane__n {
+    font-size: 1.75rem;
+  }
+  .lane__name {
+    padding-left: 20px;
+  }
+  .lane__n {
+    padding-right: 20px;
+  }
+  .tl-ready__h,
+  .tl-end__h {
+    font-size: 2.25rem;
+  }
+  .tl-last__title {
+    font-size: 2.25rem;
+  }
+  .tl-clock {
+    font-size: 3.75rem;
+  }
+  .taker {
+    min-height: 78px;
+    padding-inline: 20px;
+    font-size: 1.75rem;
+  }
+  .taker--none {
+    min-height: 68px;
+  }
+  .slip,
+  .slips--many .slip {
+    min-height: 62px;
+    padding: 14px 18px 17px;
+    font-size: 1.75rem;
+  }
+  .slip__mark,
+  .slip__note {
+    font-size: 1.375rem;
   }
 }

@@ -29,9 +29,9 @@ The export runs `scripts/export.sh` from the working folder:
 1. High-pass at 60 Hz, then trim silence at both ends (−50 dBFS) and keep 120 ms of silence at each end.
 2. Mono 48 kHz, two-pass `loudnorm` to −16 LUFS, TP −2 dBTP, linear mode. Clips are padded with 3 s of silence while measured, because `loudnorm` is unreliable under 3 s.
 3. Correct the residual with a static gain plus a look-ahead limiter at −2.5 dBFS.
-4. Encode AAC-LC `.m4a`, mono, 48 kb/s, `+faststart`.
+4. Encode AAC-LC `.m4a`, mono, 24 kHz (what the model gives), 36 kb/s, `+faststart`. Until 1.5.0 the files were 48 kHz at 48 kb/s: a quarter larger, with nothing in the upper half.
 
-Result: −16.6 to −15.7 LUFS, AAC true peak ≤ −0.6 dBTP, no clipping. The 73 files hold 227 s of speech and total **1.51 MB**.
+Result: −16.6 to −15.7 LUFS, AAC true peak ≤ −0.6 dBTP, no clipping. The 73 files hold 227 s of speech and total **1.14 MB**.
 
 ## Regenerating a line
 

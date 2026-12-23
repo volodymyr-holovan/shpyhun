@@ -8,7 +8,7 @@ import { Sim } from '../../src/core/net/sim';
 import type { Pid } from '../../src/core/net/types';
 import { bunkerRules, createDeal, EMPTY_ROOM, phaseOf, viewFor, type BunkerOnlineSettings, type BunkerRoom } from '../../src/games/bunker/online/logic';
 import { buildPool } from '../../src/games/bunker/logic/deal';
-import { finaleSteps, hiddenCats, revealsDue } from '../../src/games/bunker/logic/engine';
+import { finaleScene, finaleSteps, hiddenCats, inSeats, NOBODY, revealsDue } from '../../src/games/bunker/logic/engine';
 import { BASE, body, seeded } from './bunker-helpers';
 
 const POOL = buildPool([BASE]);
@@ -108,13 +108,23 @@ describe('a game over the network', () => {
       p.until(() => p.room().ballots!.every((b) => b >= 0), 'ballots');
       p.step('vote-close');
       p.step('exclude', { seat: target });
-      p.until(() => p.g.out[target] !== null, 'the undo window');
-      p.synced();
-      if (p.g.phase === 'excluded') p.step('next');
+      expect(p.g.out[target]).toBeNull();
+      p.step('open');
+      expect(p.g.out[target]).not.toBeNull();
+      p.step('next');
     }
-    expect(phaseOf(p.room())).toBe('excluded'); // the last dossier first
-    p.step('next');
-    while (p.g.finale!.step < finaleSteps(p.g) - 1) p.step('next');
+    while (p.g.finale!.step < finaleSteps(p.g) - 1) {
+      const at = finaleScene(p.g);
+      if (at.k === 'threat') {
+        // A survivor takes the first threat on from their own phone; the admin writes down that nobody takes the second.
+        const who = at.i === 0 ? inSeats(p.g)[0]! : NOBODY;
+        p.act(at.i === 0 ? p.pid(who) : p.admin, 'took', { seat: who });
+        p.until(() => p.g.finale!.took[at.i] === who, 'the answer');
+        p.synced();
+      }
+      p.step('next');
+    }
+    for (const x of p.pids) expect(p.room(x).game!.finale!.took).toEqual([inSeats(p.g)[0], NOBODY]);
     for (const x of p.pids) expect(viewFor(p.room(x), x, p.sim.node(x).room!.members, 0).game!.d.flat().every((v) => v !== '')).toBe(true);
   });
 

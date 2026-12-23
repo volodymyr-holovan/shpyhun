@@ -7,11 +7,14 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { schedule } from '../../../core/state/storage';
 import { bool, int, isObj, oneOf, own, strArr, type Reader } from '../../../core/state/data';
 import { presentNames, roster, NAME_MAX } from '../../../core/state/roster';
+import { playersFor, rememberPeople } from '../../../core/state/table';
 import { cleanLine } from '../../../core/logic/text';
 import { t } from '../../../core/i18n';
 import { OPTIONAL_ROLES, ROLE_IDS, ROLES, type RoleId } from '../logic/roles';
 import { autoDayMinutes, lineup, MAX_PLAYERS, MIN_PLAYERS, type Lineup } from '../logic/setup';
-import { createGame, DEFAULT_RULES, MafiaError, type HostMode, type MafiaGame, type Phase, type Rules, type Winner } from '../logic/engine';
+import { createGame, dayNumber, DEFAULT_RULES, emptyChoices, MafiaError, type Chapter, type DayClock, type Deed, type HostMode, type MafiaGame, type Phase, type Rules, type Winner } from '../logic/engine';
+import { releaseClock, timeLeft } from '../logic/clock';
+import { LOG_MAX, passOn } from '../logic/story';
 
 /** Day timer: 0 = off, -1 = automatic by table size, else seconds. */
 export const TIMER_AUTO = -1;
@@ -41,8 +44,8 @@ export const DEFAULT_SETUP: MafiaSetup = {
   host: 'host',
   voiceHost: false,
   voicePhone: true,
-  timer: 0,
-  rules: { firstNightKill: false, closed: false, lastWord: true, raiseAll: false, suicideEnds: false },
+  timer: TIMER_AUTO,
+  rules: { firstNightKill: false, closed: false, lastWord: true },
 };
 
 /** A game left alone this long is not offered again. */
@@ -57,8 +60,6 @@ function parseVariants(raw: unknown): MafiaSetup['rules'] {
     firstNightKill: bool(own(raw, 'firstNightKill'), d.firstNightKill),
     closed: bool(own(raw, 'closed'), d.closed),
     lastWord: bool(own(raw, 'lastWord'), d.lastWord),
-    raiseAll: bool(own(raw, 'raiseAll'), d.raiseAll),
-    suicideEnds: bool(own(raw, 'suicideEnds'), d.suicideEnds),
   };
 }
 
@@ -81,7 +82,7 @@ export function parseSetup(raw: unknown): MafiaSetup | null {
 }
 
 const PHASES: readonly Phase[] = ['deal', 'handoff', 'night', 'morning', 'day', 'vote', 'end'];
-const WINNERS: readonly Winner[] = ['town', 'mafia', 'maniac', 'draw', 'suicide'];
+const WINNERS: readonly Winner[] = ['town', 'mafia', 'maniac', 'draw'];
 const CAUSES = ['mafia', 'maniac', 'vote', 'lover', 'courtesan', 'kamikaze', 'left'] as const;
 
 const seat = (v: unknown, n: number): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < n ? v : null);
@@ -103,11 +104,53 @@ function seatMap(v: unknown, n: number): Record<number, number> {
   return out;
 }
 
+const seats = (v: unknown, n: number, max = n): number[] => (Array.isArray(v) ? v.slice(0, max).map((x) => seat(x, n)).filter((x): x is number => x !== null) : []);
+
+/** What has happened so far. A line that makes no sense is left out; the game goes on without it. */
+function parseLog(raw: unknown, n: number): Chapter[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const chapters: Chapter[] = [];
+  for (const c of raw.slice(-LOG_MAX)) {
+    if (!isObj(c)) continue;
+    const deeds: Deed[] = [];
+    const rawDeeds = own(c, 'deeds');
+    for (const d of Array.isArray(rawDeeds) ? rawDeeds.slice(0, 16) : []) {
+      const role = isObj(d) ? own(d, 'role') : undefined;
+      if (!isObj(d) || !(ROLE_IDS as readonly string[]).includes(role as string)) continue;
+      const to = seats(own(d, 'to'), n, 2);
+      const yes = own(d, 'yes');
+      if (to.length) deeds.push({ role: role as RoleId, to, ...(typeof yes === 'boolean' ? { yes } : {}) });
+    }
+    const out: Chapter['out'] = [];
+    const rawOut = own(c, 'out');
+    for (const o of Array.isArray(rawOut) ? rawOut.slice(0, n) : []) {
+      if (!isObj(o)) continue;
+      const s = seat(own(o, 'seat'), n);
+      const cause = own(o, 'cause');
+      if (s !== null && (CAUSES as readonly string[]).includes(cause as string)) out.push({ seat: s, cause: cause as Chapter['out'][number]['cause'] });
+    }
+    chapters.push({ n: int(own(c, 'n'), 0, 999, 0), day: bool(own(c, 'day'), false), deeds, out });
+  }
+  return chapters;
+}
+
+/** Nobody saw a clock tick while the game was closed: it stands where it was. */
+function parseClock(raw: unknown, now: number): DayClock | undefined {
+  if (!isObj(raw)) return undefined;
+  const ends = own(raw, 'ends');
+  const away = own(raw, 'away');
+  const max = TIMER_MAX_SEC * 2000;
+  const kept = int(own(raw, 'left'), 0, max, 0);
+  if (typeof ends !== 'number' || !Number.isFinite(ends)) return own(raw, 'held') === true && kept > 0 ? { left: kept, ends: null, held: true } : { left: kept, ends: null };
+  const seen = typeof away === 'number' && Number.isFinite(away) ? away : now;
+  return { left: Math.round(timeLeft({ left: kept, ends }, seen)), ends: null };
+}
+
 /** A saved game, or null when it is unusable (then it is not resumed). */
 export function parseGame(raw: unknown, now = Date.now()): MafiaGame | null {
   if (!isObj(raw) || own(raw, 'v') !== 1) return null;
   const createdAt = own(raw, 'createdAt');
-  if (typeof createdAt !== 'number' || now - createdAt > GAME_MAX_AGE_MS || createdAt > now + 60_000) return null;
+  if (typeof createdAt !== 'number' || now - createdAt > GAME_MAX_AGE_MS) return null;
   const ps = own(raw, 'players');
   if (!Array.isArray(ps) || ps.length < MIN_PLAYERS || ps.length > MAX_PLAYERS) return null;
   const n = ps.length;
@@ -148,18 +191,20 @@ export function parseGame(raw: unknown, now = Date.now()): MafiaGame | null {
   const voteRaw = own(raw, 'vote');
   let vote: MafiaGame['vote'] = null;
   if (isObj(voteRaw)) {
-    const nominees = Array.isArray(own(voteRaw, 'nominees')) ? (own(voteRaw, 'nominees') as unknown[]).map((x) => seat(x, n)).filter((x): x is number => x !== null) : [];
-    const tied = Array.isArray(own(voteRaw, 'tied')) ? (own(voteRaw, 'tied') as unknown[]).map((x) => seat(x, n)).filter((x): x is number => x !== null) : [];
+    const nominees = seats(own(voteRaw, 'nominees'), n);
+    const tied = seats(own(voteRaw, 'tied'), n);
     const counts: Record<number, number> = {};
     const rc = own(voteRaw, 'counts');
     if (isObj(rc)) for (const [k, x] of Object.entries(rc)) {
       const s = Number(k);
-      if ((s === -1 || seat(s, n) !== null) && typeof x === 'number') counts[s] = int(x, 0, n, 0);
+      if (seat(s, n) !== null && typeof x === 'number') counts[s] = int(x, 0, n, 0);
     }
-    vote = { nominees: [...new Set(nominees)], counts, round: oneOf(own(voteRaw, 'round'), [1, 2, 3] as const, 1), tied };
+    // Version 1.5 had a third round, «чи залишають гру всі?»: those games vote among the tied once more.
+    const round = own(voteRaw, 'round');
+    vote = { nominees: [...new Set(nominees)], counts, round: (round === 2 || round === 3) && tied.length > 0 ? 2 : 1, tied: [...new Set(tied)] };
   }
-  const order = Array.isArray(own(raw, 'order')) ? (own(raw, 'order') as unknown[]).map((x) => seat(x, n)).filter((x): x is number => x !== null) : [];
-  const dead = Array.isArray(own(raw, 'dead')) ? (own(raw, 'dead') as unknown[]).map((x) => seat(x, n)).filter((x): x is number => x !== null) : [];
+  const order = seats(own(raw, 'order'), n);
+  const dead = seats(own(raw, 'dead'), n);
   const opens = Array.isArray(own(raw, 'opens')) ? (own(raw, 'opens') as unknown[]).slice(0, n).map((x) => int(x, 0, 999, 0)) : [];
   while (opens.length < n) opens.push(0);
   const winner = own(raw, 'winner');
@@ -167,16 +212,22 @@ export function parseGame(raw: unknown, now = Date.now()): MafiaGame | null {
   // Repair states that cannot happen (a hand-edited or half-written save): never an empty screen.
   let ph = phase as Phase;
   const livingSeats = new Set(players.flatMap((p, i) => (p.alive ? [i] : [])));
-  if (vote) vote.nominees = vote.nominees.filter((s) => livingSeats.has(s));
-  if (ph === 'vote' && !vote) ph = 'morning';
+  if (vote) {
+    vote.nominees = vote.nominees.filter((s) => livingSeats.has(s));
+    vote.tied = vote.tied.filter((s) => livingSeats.has(s));
+    if (vote.round === 2 && vote.tied.length === 0) vote = { ...vote, round: 1, counts: {} };
+  }
+  if (ph === 'vote' && !vote) ph = 'day';
   let kam = seatOrNull(own(raw, 'kamikaze'), n) ?? null;
   if (kam !== null && (players[kam]!.alive || players[kam]!.role !== 'kamikaze' || livingSeats.size === 0)) kam = null;
   const win = (WINNERS as readonly string[]).includes(winner as string) ? (winner as Winner) : null;
   if (ph === 'end' && !win) return null;
+  const log = parseLog(own(raw, 'log'), n);
+  const clock = parseClock(own(raw, 'clock'), now);
   return {
     v: 1,
     id: typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id) ? id : 'm-restored',
-    createdAt,
+    createdAt: Math.min(createdAt, now), // the phone's clock may have been set back
     host,
     voice: host === 'phone' ? true : bool(own(raw, 'voice'), false),
     seats: bool(own(raw, 'seats'), false),
@@ -202,7 +253,22 @@ export function parseGame(raw: unknown, now = Date.now()): MafiaGame | null {
     vote,
     suicideWon: seatOrNull(own(raw, 'suicideWon'), n) ?? null,
     winner: win,
+    ...(log ? { log } : {}),
+    ...(ph === 'end' && own(raw, 'news') === true ? { news: true as const } : {}),
+    ...(clock && rules.daySeconds > 0 && (ph === 'day' || ph === 'vote') ? { clock } : {}),
   };
+}
+
+/** The saved game of this phone. Games of version 1.5 are brought up to date. */
+export function parseSaved(raw: unknown, now = Date.now()): MafiaGame | null {
+  const g = parseGame(raw, now);
+  if (!g) return null;
+  // That night called the dead too, so its steps had other numbers: it starts over.
+  if (g.phase === 'night' && !g.log) return { ...g, step: 0, choices: emptyChoices() };
+  // The town voted for nominees only; now anybody may be voted out, and the hands are counted for all.
+  if (g.phase === 'vote' && g.vote?.round === 1) return { ...g, vote: { ...g.vote, nominees: g.players.flatMap((p, i) => (p.alive ? [i] : [])) } };
+  if (g.phase === 'day' && !g.clock && g.rules.daySeconds > 0) return { ...g, clock: { left: g.rules.daySeconds * 1000, ends: null } };
+  return g;
 }
 
 /* ─────────────────────────── State ─────────────────────────── */
@@ -219,7 +285,7 @@ export function bootMafia(raw: ReadonlyMap<string, string>, read: Reader): void 
     const g = raw.get('mafia:game');
     let parsed: MafiaGame | null = null;
     try {
-      parsed = g ? parseGame(JSON.parse(g)) : null;
+      parsed = g ? parseSaved(JSON.parse(g)) : null;
     } catch {
       parsed = null;
     }
@@ -248,6 +314,26 @@ export function resetMafia(): void {
 
 export function patchSetup(patch: Partial<MafiaSetup>): void {
   setup.value = { ...setup.value, ...patch };
+}
+
+/** Somebody changed the number by hand: every game of the evening may use it. A host is at the table too. */
+export function setCount(count: number): void {
+  patchSetup({ count });
+  rememberPeople(setup.value.count, hosts());
+}
+
+const hosts = () => (setup.value.host === 'host' ? 1 : 0);
+
+/** A new game: as many as there are people tonight, the host among them. */
+export function seatTable(): void {
+  const n = playersFor(MIN_PLAYERS, MAX_PLAYERS, hosts());
+  if (n !== null && n !== setup.value.count) patchSetup({ count: n });
+}
+
+/** Whoever leads is not dealt a card: the people at the table stay the same, the players do not. */
+export function setHost(host: HostMode): void {
+  patchSetup({ host });
+  seatTable();
 }
 
 export function toggleRole(r: RoleId, on: boolean): void {
@@ -295,12 +381,25 @@ export function startGame(now = Date.now()): MafiaGame {
       seats: !s.useNames,
     });
     undoStack.value = [];
-    game.value = g;
-    return g;
+    game.value = { ...g, log: [] };
+    return game.value;
   } catch (e) {
     throw e instanceof MafiaError ? new SetupError(t('mafia.setup.startFailed')) : e;
   }
 }
+
+/** What a backup keeps: the setup. The parser is the one of the boot. */
+export function backupMafia(): unknown {
+  return { v: 1, setup: setup.value };
+}
+
+export function restoreMafia(raw: unknown): void {
+  const s = isObj(raw) ? parseSetup(own(raw, 'setup')) : null;
+  if (s) setup.value = s;
+}
+
+/** Won, and the news that decided it has been read out: nothing is left to continue. */
+export const isOver = (g: MafiaGame): boolean => g.phase === 'end' && !g.news;
 
 export function setGame(g: MafiaGame | null): void {
   game.value = g;
@@ -321,8 +420,19 @@ export function undo(): void {
   const st = undoStack.value;
   const prev = st[st.length - 1];
   if (!prev) return;
+  const cur = game.value;
+  // Time does not go back: within a day the clock keeps what it shows now.
+  const clock = cur?.clock && prev.clock && dayNumber(cur) === dayNumber(prev) ? cur.clock : prev.clock;
   undoStack.value = st.slice(0, -1);
-  game.value = prev;
+  const next = clock ? { ...prev, clock } : prev;
+  // The vote had stopped it: back in the talk it goes on.
+  game.value = next.phase === 'day' ? releaseClock(next, Date.now()) : next;
+}
+
+/** «Передати» or «Сховати»: a hand-over cannot be undone. */
+export function passCard(): void {
+  clearUndo();
+  if (game.value) game.value = passOn(game.value, Date.now());
 }
 
 export function clearUndo(): void {

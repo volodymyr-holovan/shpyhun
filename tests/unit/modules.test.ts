@@ -436,8 +436,8 @@ describe('exportText / text import format', () => {
 
   it('a heading without locations is skipped with a message; a bare "#" gets the fallback name', () => {
     const r = parseImport('# Порожній\n\n# Повний\nБанк\n#\nПляж');
-    expect(r.modules.map((m) => m.name)).toEqual(['Повний', 'Імпортований модуль']);
-    expect(r.errors).toEqual(['Модуль «Порожній» без локацій — пропущено.']);
+    expect(r.modules.map((m) => m.name)).toEqual(['Повний', 'Імпортований набір']);
+    expect(r.errors).toEqual(['Набір «Порожній» без локацій — пропущено.']);
   });
 
   it('only headings, no locations → one clear error', () => {
@@ -452,7 +452,7 @@ describe('exportText / text import format', () => {
     const text = Array.from({ length: LIMITS.modules + 3 }, (_, i) => `# M${i}\nБанк`).join('\n');
     const r = parseImport(text);
     expect(r.modules).toHaveLength(LIMITS.modules);
-    expect(r.errors).toEqual([`Узято лише перші ${LIMITS.modules} модулів.`]);
+    expect(r.errors).toEqual([`Узято лише перші ${LIMITS.modules} наборів.`]);
   });
 
   describe('legacy format (Шпигун · модуль / Назва: / Опис: / ---)', () => {
@@ -473,7 +473,7 @@ describe('exportText / text import format', () => {
     });
 
     it('empty name falls back; header-only → error', () => {
-      expect(parseImport('Назва:\n---\nМісяць').modules[0]?.name).toBe('Імпортований модуль');
+      expect(parseImport('Назва:\n---\nМісяць').modules[0]?.name).toBe('Імпортований набір');
       expect(parseImport('Шпигун · модуль\nНазва: Порожній\n---')).toEqual({
         modules: [],
         errors: ['Не знайшлося жодної локації. Один рядок — одна локація.'],
@@ -481,9 +481,9 @@ describe('exportText / text import format', () => {
     });
 
     it('a first line merely starting with "Шпигун" is a location, not a header', () => {
-      for (const first of ['Шпигун - база', 'Шпигун: штаб', 'Шпигун·модуль']) {
+      for (const first of ['Шпигун - база', 'Шпигун: штаб', 'Шпигун·набір']) {
         const r = parseImport(`${first}\nБанк`);
-        expect(r.modules[0]?.name, first).toBe('Імпортований модуль');
+        expect(r.modules[0]?.name, first).toBe('Імпортований набір');
         expect(r.modules[0]?.locations, first).toEqual([first, 'Банк']);
       }
     });
@@ -536,7 +536,7 @@ describe('parseImport — JSON and plain text', () => {
   });
 
   it('uses the fallback name for nameless JSON modules', () => {
-    expect(parseImport('{"locations":["a"]}').modules[0]?.name).toBe('Імпортований модуль');
+    expect(parseImport('{"locations":["a"]}').modules[0]?.name).toBe('Імпортований набір');
     expect(parseImport('{"locations":["a"]}', 'Мій файл').modules[0]?.name).toBe('Мій файл');
   });
 
@@ -547,16 +547,16 @@ describe('parseImport — JSON and plain text', () => {
   });
 
   it('reports when nothing usable was found', () => {
-    expect(parseImport('{"modules":[]}').errors[0]).toBe('У файлі не знайшлося жодного модуля з локаціями.');
-    expect(parseImport('[]').errors[0]).toBe('У файлі не знайшлося жодного модуля з локаціями.');
-    expect(parseImport('[1, 2, 3]')).toEqual({ modules: [], errors: ['У файлі не знайшлося жодного модуля з локаціями.', 'Пропущено записів без локацій: 3.'] });
+    expect(parseImport('{"modules":[]}').errors[0]).toBe('У файлі не знайшлося жодного набору з локаціями.');
+    expect(parseImport('[]').errors[0]).toBe('У файлі не знайшлося жодного набору з локаціями.');
+    expect(parseImport('[1, 2, 3]')).toEqual({ modules: [], errors: ['У файлі не знайшлося жодного набору з локаціями.', 'Пропущено записів без локацій: 3.'] });
   });
 
   it(`takes only the first ${LIMITS.modules} JSON modules`, () => {
     const many = Array.from({ length: LIMITS.modules + 10 }, (_, i) => ({ name: `M${i}`, locations: ['a'] }));
     const r = parseImport(JSON.stringify(many));
     expect(r.modules).toHaveLength(LIMITS.modules);
-    expect(r.errors).toEqual([`Узято лише перші ${LIMITS.modules} модулів.`]);
+    expect(r.errors).toEqual([`Узято лише перші ${LIMITS.modules} наборів.`]);
   });
 
   it('JSON pollution payloads do not reach Object.prototype', () => {
@@ -573,13 +573,13 @@ describe('parseImport — JSON and plain text', () => {
 
   it('a broken file that clearly is JSON still gets the JSON error (no junk module)', () => {
     for (const bad of ['{"name": "x", }', '[{"name": "x"', '["Київ", "Льв', '{}}', '[]]', '{ "locations": [ }']) {
-      expect(parseImport(bad), bad).toEqual({ modules: [], errors: ['Не вдалося прочитати JSON: файл пошкоджений або це не модуль.'] });
+      expect(parseImport(bad), bad).toEqual({ modules: [], errors: ['Не вдалося прочитати JSON: файл пошкоджений або це не набір.'] });
     }
   });
 
   it('plain text without a header becomes one module with the fallback name', () => {
     expect(parseImport('Київ\nЛьвів\nОдеса')).toEqual({
-      modules: [{ name: 'Імпортований модуль', description: '', locations: ['Київ', 'Львів', 'Одеса'] }],
+      modules: [{ name: 'Імпортований набір', description: '', locations: ['Київ', 'Львів', 'Одеса'] }],
       errors: [],
     });
     expect(parseImport('Аеропорт, Банк, Пляж', 'Міста').modules[0]).toEqual({ name: 'Міста', description: '', locations: ['Аеропорт', 'Банк', 'Пляж'] });
@@ -642,7 +642,7 @@ describe('uniqueName', () => {
 describe('fileNameFor', () => {
   it.each([
     ['Космос', 'космос.shpyhun.json'],
-    ['Мій модуль №2!', 'мій-модуль-2.shpyhun.json'],
+    ['Мій набір №2!', 'мій-набір-2.shpyhun.json'],
     ['../../etc/passwd', 'etc-passwd.shpyhun.json'],
     ['a<b>c:d"e/f\\g|h?i*j', 'a-b-c-d-e-f-g-h-i-j.shpyhun.json'],
     ['  Їжа  ', 'їжа.shpyhun.json'],

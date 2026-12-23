@@ -1,119 +1,94 @@
 /**
- * The public screens: the morning (or the vote's result), the day with its timer, the vote and
- * the end. None of them shows a living player's role (critique B3).
+ * What everybody sees by day: who is gone, the last words, the talk with its clock. No screen here ever
+ * shows a living player's role.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Stepper } from '../../../../core/ui/components';
-import { haptic } from '../../../../core/ui/device';
-import { navigate, resetTo } from '../../../../core/ui/nav';
+import { Button, FitText } from '../../../../core/ui/components';
+import { NextButton } from '../../../../core/ui/deal';
+import { formatClock, useNow } from '../../../../core/ui/clock';
+import { haptic, primeAudio, useClockSounds } from '../../../../core/ui/device';
 import { t, tn } from '../../../../core/i18n';
-import {
-  abstentions,
-  advanceVote,
-  alive,
-  dayNumber,
-  kamikazePick,
-  setCount,
-  startDay,
-  startNight,
-  startVote,
-  voteOutcome,
-  type MafiaGame,
-} from '../../logic/engine';
-import { commit, game, setGame, startGame, clearUndo } from '../../state/store';
+import { alive, dayNumber, isAlive, type MafiaGame } from '../../logic/engine';
+import { addMinute, clockWaits, comeBack, goAway, isRunning, pauseClock, runClock, timeLeft } from '../../logic/clock';
+import { goOn, openVote, takeAlong } from '../../logic/story';
+import { commit, game, setGame } from '../../state/store';
 import { artUrl } from '../../art';
-import { Rechecks } from './MafiaCard';
+import { Town } from '../../drawings';
 import { queue, say, setVoiceEnabled, unlockVoice, type VoiceId } from '../../voice';
+import { Rechecks } from './Card';
+import { PickGrid } from './Picks';
 
 /** The narrator speaks in this game (fixed when it was dealt). */
-const speaks = () => !!game.value?.voice;
+export const speaks = (): boolean => !!game.value?.voice;
 
-/** Speak lines once per mount when the narrator is on. */
-function useLines(ids: readonly VoiceId[] | null, key: string): void {
+/** Speak lines once per key when the narrator is on. */
+export function useLines(ids: readonly VoiceId[], key: string): void {
   useEffect(() => {
-    if (!ids || !ids.length) return;
-    const ac = new AbortController();
     setVoiceEnabled(speaks());
-    if (speaks()) void queue(ids, ac.signal);
+    if (!ids.length || !speaks()) return;
+    const ac = new AbortController();
+    void queue(ids, ac.signal);
     return () => ac.abort();
   }, [key]);
 }
 
-function RoleTag({ g, seat }: { g: MafiaGame; seat: number }) {
-  const p = g.players[seat]!;
-  const hidden = g.rules.closed && g.phase !== 'end';
-  return (
-    <li class="mg-dead">
-      {!hidden && artUrl(p.role, true) && <img class="mg-dead__art" src={artUrl(p.role, true)} alt="" />}
-      <span class="mg-dead__name">{p.name}</span>
-      <span class="mg-dead__role">{hidden ? t('mafia.game.morning.roleHidden') : t(`mafia.roles.${p.role}.name`)}</span>
-    </li>
-  );
-}
+export const update = (fn: (g: MafiaGame, now: number) => MafiaGame): void => {
+  const cur = game.value;
+  if (cur) setGame(fn(cur, Date.now()));
+};
+/** A step of the game, always from a tap (which lets the next clock and the narrator sound): it can be undone. */
+export const step = (fn: (g: MafiaGame, now: number) => MafiaGame): void => {
+  const cur = game.value;
+  if (!cur) return;
+  haptic(8);
+  primeAudio();
+  if (cur.voice) unlockVoice();
+  commit(fn(cur, Date.now()));
+};
 
-/* ─────────────────────────── Countdown ─────────────────────────── */
-
-function useCountdown(total: number, onWarn?: (left: number) => void) {
-  const [endAt, setEndAt] = useState<number | null>(null);
-  const [pausedLeft, setPausedLeft] = useState(total);
-  const [, tick] = useState(0);
-  const warned = useRef(new Set<number>());
+/** The spoken warnings of a clock, once each: a minute, ten seconds, the end. */
+function useClockVoice(left: number, running: boolean): void {
+  const was = useRef(left);
   useEffect(() => {
-    if (endAt === null) return;
-    const id = setInterval(() => {
-      tick((x) => x + 1);
-      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-      for (const w of [60, 10, 0])
-        if (left <= w && !warned.current.has(w) && total > w) {
-          warned.current.add(w);
-          onWarn?.(w);
-        }
-      if (left <= 0) {
-        setEndAt(null);
-        setPausedLeft(0);
-      }
-    }, 250);
-    return () => clearInterval(id);
-  }, [endAt]);
-  const left = endAt === null ? pausedLeft : Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-  return {
-    left,
-    running: endAt !== null,
-    start: () => setEndAt(Date.now() + pausedLeft * 1000),
-    pause: () => {
-      setPausedLeft(left);
-      setEndAt(null);
-    },
-    reset: (s = total) => {
-      warned.current.clear();
-      setEndAt(null);
-      setPausedLeft(s);
-    },
-  };
+    const before = was.current;
+    was.current = left;
+    if (!speaks() || (!running && left > 0) || before - left > 5000 || left >= before) return;
+    const line = before > 60_000 && left <= 60_000 ? 'timer_oneMinute' : before > 10_000 && left <= 10_000 && left > 0 ? 'timer_tenSeconds' : before > 0 && left <= 0 ? 'timer_end' : null;
+    if (line) void say(line);
+  }, [left, running]);
 }
 
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+/* ─────────────────────────── Half a minute for one player ─────────────────────────── */
 
-function Timer({ seconds, label }: { seconds: number; label?: string }) {
-  const c = useCountdown(seconds, (w) => {
-    if (!speaks()) return;
-    void say(w === 60 ? 'timer_oneMinute' : w === 10 ? 'timer_tenSeconds' : 'timer_end');
-  });
+const SPEECH_MS = 30_000;
+
+/** The last word, or a defence: it starts with the tap that opened it, and «Далі» ends it at any time. */
+export function Speech({ title, name, onDone, tools, day }: { title: string; name: string; onDone: () => void; tools: ComponentChildren; day: string }) {
+  const [ends] = useState(() => Date.now() + SPEECH_MS);
+  const now = useNow(true);
+  const left = Math.max(0, ends - now);
+  useClockSounds(left, left > 0);
+  useClockVoice(left, left > 0);
   return (
-    <div class={['mg-timer', c.left === 0 && 'is-over'].filter(Boolean).join(' ')}>
-      {label && <p class="mg-timer__label">{label}</p>}
-      <p class="mg-timer__time" aria-live="off">
-        {mmss(c.left)}
-      </p>
-      <div class="mg-timer__actions">
-        {c.left > 0 && (
-          <Button kind="secondary" icon={c.running ? 'pause' : 'play'} onClick={() => (unlockVoice(), c.running ? c.pause() : c.start())}>
-            {c.running ? t('mafia.game.day.pause') : t('mafia.game.day.start')}
-          </Button>
-        )}
-        <Button kind="ghost" icon="refresh" onClick={() => c.reset()}>
-          {t('mafia.game.day.reset')}
-        </Button>
+    <div class="play mg-speech">
+      <div class="band">
+        <span class="band__meta">{day}</span>
+        {tools}
+      </div>
+      <div class="mg-mid">
+        <section class="timer" role="timer" aria-live="off">
+          <p class="timer__digits">{formatClock(left)}</p>
+        </section>
+        <div class="mg-speech__who">
+          <h1 class="mg-name">
+            <FitText text={name} max={72} min={30} />
+          </h1>
+          <p class="lead">{title}</p>
+        </div>
+      </div>
+      <div class="dock">
+        <NextButton onTap={onDone}>{t('mafia.game.morning.next')}</NextButton>
       </div>
     </div>
   );
@@ -121,322 +96,201 @@ function Timer({ seconds, label }: { seconds: number; label?: string }) {
 
 /* ─────────────────────────── Morning / the vote's result ─────────────────────────── */
 
-export function Morning({ g }: { g: MafiaGame }) {
+/** One of those who are gone: the portrait and the role, unless the game keeps it secret. */
+export function Gone({ name, role, hidden }: { name: string; role: MafiaGame['players'][number]['role'] | null; hidden?: boolean }) {
+  return (
+    <li class="mg-gone">
+      {!hidden && role && <img class="mg-gone__art" src={artUrl(role)} alt="" />}
+      <div class="mg-gone__text">
+        <p class="mg-gone__name">
+          <FitText text={name} max={56} min={20} />
+        </p>
+        <p class="mg-gone__role">{hidden || !role ? t('mafia.game.morning.roleHidden') : t(`mafia.roles.${role}.name`)}</p>
+      </div>
+    </li>
+  );
+}
+
+/** Who is gone, whom the Kamikaze takes, the last words; then the day, the night, or the winner. */
+export function Morning({ g, tools }: { g: MafiaGame; tools: ComponentChildren }) {
   const vote = g.report === 'vote';
   const dead = g.dead;
-  const [lastIdx, setLastIdx] = useState(0);
-  const phone = g.host === 'phone';
+  const over = g.phase === 'end';
+  const day = t('mafia.game.day.title', { n: dayNumber(g) });
+  const [speaker, setSpeaker] = useState<number | null>(null);
+  // In a closed game no role is named before the end.
+  const suicide = vote && !g.rules.closed && g.suicideWon !== null && dead.includes(g.suicideWon);
+  const goesOn = !over && g.kamikaze === null;
+
   const lines: VoiceId[] = vote
     ? [dead.length === 0 ? 'vote_out_none' : dead.length === 1 ? 'vote_out_one' : 'vote_out_many']
-    : [dead.length === 0 ? 'morning_dead_none' : phone ? (dead.length === 1 ? 'morning_dead_one' : 'morning_dead_many') : 'day_start'];
-  if (g.suicideWon !== null && vote && dead.includes(g.suicideWon)) lines.push('win_suicide');
+    : [dead.length === 0 ? 'morning_dead_none' : dead.length === 1 ? 'morning_dead_one' : 'morning_dead_many'];
+  if (g.host === 'host' && !vote) lines.unshift('day_start');
   if (dead.some((s) => g.players[s]!.out?.cause === 'lover')) lines.push('morning_lovers');
-  useLines(lines, `${g.id}-${g.night}-${g.report}-${dead.join(',')}`);
+  // Recorded with «Гра триває» in it: said only when it does.
+  if (suicide && goesOn) lines.push('win_suicide');
+  useLines(lines, `${g.id}-${g.night}-${g.report}-${dead.join(',')}-${g.kamikaze ?? ''}`);
 
-  const kam = g.kamikaze;
-  const lastWords = g.rules.lastWord && dead.length > 0;
-  const proceed = () => {
-    haptic(8);
-    const cur = game.value;
-    if (!cur) return;
-    if (cur.report === 'vote') commit(startNight(cur));
-    else commit(startDay(cur));
-  };
-
-  return (
-    <div class="mg-stage mg-morning">
-      <header class="mg-paper">
-        <p class="mg-paper__kicker">{vote ? t('mafia.game.morning.verdictKicker', { n: dayNumber(g) }) : t('mafia.game.morning.kicker', { n: dayNumber(g) })}</p>
-        <h2 class="mg-paper__head">
-          {dead.length === 0 ? (vote ? t('mafia.game.morning.nobodyOut') : t('mafia.game.morning.nobodyDied')) : vote ? t('mafia.game.morning.out') : t('mafia.game.morning.died')}
-        </h2>
-      </header>
-      {dead.length > 0 && (
-        <ul class="mg-deadlist">
-          {dead.map((s) => (
-            <RoleTag key={s} g={g} seat={s} />
-          ))}
-        </ul>
-      )}
-      {g.suicideWon !== null && vote && dead.includes(g.suicideWon) && <p class="mg-note mg-note--strong">{t('mafia.game.morning.suicideWon', { name: g.players[g.suicideWon]!.name })}</p>}
-
-      {kam !== null ? (
-        <KamikazePick g={g} seat={kam} />
-      ) : lastWords && lastIdx < dead.length ? (
-        <div class="mg-lastword">
-          <Timer key={lastIdx} seconds={30} label={t('mafia.game.morning.lastWord', { name: g.players[dead[lastIdx]!]!.name })} />
-          <Button kind="secondary" block onClick={() => setLastIdx((i) => i + 1)}>
-            {t('mafia.game.morning.lastWordDone')}
-          </Button>
-        </div>
-      ) : (
-        <div class="mg-actions">
-          <Button kind="primary" size="lg" block onClick={proceed}>
-            {vote ? t('mafia.game.morning.toNight') : t('mafia.game.morning.toDay')}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function KamikazePick({ g, seat }: { g: MafiaGame; seat: number }) {
-  useLines(['kamikaze_trigger'], `kam-${g.id}-${seat}`);
-  const [sel, setSel] = useState<number | null>(null);
-  return (
-    <div class="mg-kamikaze">
-      <p class="mg-lead">{t('mafia.game.morning.kamikaze', { name: g.players[seat]!.name })}</p>
-      <ul class="mg-picker__list">
-        {alive(g).map((s) => (
-          <li key={s}>
-            <button type="button" class={['mg-pick', sel === s && 'is-on'].filter(Boolean).join(' ')} onClick={() => setSel(s)}>
-              {g.players[s]!.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Button kind="primary" block disabled={sel === null} onClick={() => sel !== null && commit(kamikazePick(g, sel))}>
-        {t('mafia.game.morning.kamikazeConfirm')}
-      </Button>
-    </div>
-  );
-}
-
-/* ─────────────────────────── Day ─────────────────────────── */
-
-export function DayView({ g }: { g: MafiaGame }) {
-  useLines(['discussion_start'], `day-${g.id}-${g.night}`);
-  const [nominating, setNominating] = useState(false);
-  const [noms, setNoms] = useState<number[]>([]);
-  if (!nominating) {
+  if (speaker !== null && speaker < dead.length)
     return (
-      <div class="mg-stage mg-day">
-        <p class="mg-kicker">{t('mafia.game.day.title', { n: dayNumber(g) })}</p>
-        <p class="mg-count">{tn('core.units.player', alive(g).length)}</p>
-        {dayNumber(g) === 1 && <Rechecks g={g} />}
-        {g.rules.daySeconds > 0 ? <Timer seconds={g.rules.daySeconds} /> : <p class="mg-lead">{t('mafia.game.day.discuss')}</p>}
-        <div class="mg-actions">
-          <Button
-            kind="primary"
-            size="lg"
-            block
-            onClick={() => {
-              setNominating(true);
-              if (speaks()) void say('vote_nominate');
-            }}
-          >
-            {t('mafia.game.day.toVote')}
-          </Button>
-        </div>
-      </div>
+      <Speech
+        key={speaker}
+        day={day}
+        title={t('mafia.game.morning.lastWord')}
+        name={g.players[dead[speaker]!]!.name}
+        tools={tools}
+        onDone={() => (speaker + 1 < dead.length ? setSpeaker(speaker + 1) : step(goOn))}
+      />
     );
-  }
+  if (g.kamikaze !== null) return <Kamikaze g={g} seat={g.kamikaze} day={day} tools={tools} />;
+
+  const words = g.rules.lastWord && dead.length > 0 && !over;
+  const head = dead.length === 0 ? t(vote ? 'mafia.game.morning.nobodyOut' : 'mafia.game.morning.nobodyDied') : !vote ? t(dead.length > 1 ? 'mafia.game.morning.diedMany' : 'mafia.game.morning.died') : t(dead.length > 1 ? 'mafia.game.morning.outMany' : 'mafia.game.morning.out');
   return (
-    <div class="mg-stage mg-day">
-      <p class="mg-kicker">{t('mafia.game.vote.nominateTitle')}</p>
-      <p class="mg-lead">{t('mafia.game.vote.nominateHint')}</p>
-      <ul class="mg-picker__list">
-        {g.players.map((p, i) =>
-          p.alive ? (
-            <li key={i}>
-              <button
-                type="button"
-                class={['mg-pick', noms.includes(i) && 'is-on'].filter(Boolean).join(' ')}
-                aria-pressed={noms.includes(i)}
-                onClick={() => setNoms((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]))}
-              >
-                {p.name}
-                {noms.includes(i) && <span class="mg-pick__tag">№{noms.indexOf(i) + 1}</span>}
-              </button>
-            </li>
-          ) : null,
+    <div class={dead.length === 0 ? 'play mg-morning mg-morning--none' : dead.length === 1 ? 'play mg-morning mg-morning--one' : 'play mg-morning mg-morning--some'}>
+      <div class="band">
+        <span class="band__meta">{day}</span>
+        {tools}
+      </div>
+      <div class="mg-body">
+        <h1 class="big">{head}</h1>
+        {dead.length > 0 && (
+          <ul class={dead.length === 1 ? 'mg-gones mg-gones--one' : 'mg-gones'}>
+            {dead.map((s) => (
+              <Gone key={s} name={g.players[s]!.name} role={g.players[s]!.role} hidden={g.rules.closed} />
+            ))}
+          </ul>
         )}
-      </ul>
-      <div class="mg-actions">
-        <Button
-          kind="primary"
-          size="lg"
-          block
-          onClick={() => {
-            if (!noms.length && speaks()) void say('vote_none_nominees');
-            if (speaks() && noms.length) void say('vote_start');
-            commit(noms.length ? startVote(g, noms) : { ...g, phase: 'morning', report: 'vote', dead: [], vote: null });
+        {dead.some((s) => g.players[s]!.out?.cause === 'lover') && <p class="note mg-pad">{t('mafia.game.morning.lovers')}</p>}
+        {suicide && (
+          <p class="note mg-pad">
+            {t('mafia.game.morning.suicideWon')} {goesOn && t('mafia.game.morning.goesOn')}
+          </p>
+        )}
+      </div>
+      {dead.length !== 1 && <Town lit={g.players.map((p) => p.alive)} label={tn('mafia.game.day.living', alive(g).length)} />}
+      <div class="dock">
+        <NextButton
+          onTap={() => {
+            if (!words) return step(goOn);
+            primeAudio();
+            if (speaks()) void queue(['lastWord_start']);
+            setSpeaker(0);
           }}
         >
-          {noms.length ? t('mafia.game.vote.begin', { n: noms.length }) : t('mafia.game.vote.noNominees')}
-        </Button>
-        <Button kind="ghost" block onClick={() => setNominating(false)}>
-          {t('mafia.game.vote.backToDay')}
-        </Button>
+          {over ? t('mafia.game.morning.toWinner') : words ? t('mafia.game.morning.lastWord') : vote ? t('mafia.game.morning.toNight') : t('mafia.game.morning.toDay')}
+        </NextButton>
       </div>
     </div>
   );
 }
 
-/* ─────────────────────────── Vote ─────────────────────────── */
-
-export function Vote({ g }: { g: MafiaGame }) {
-  const v = g.vote!;
-  const pool = v.round === 1 ? v.nominees : v.tied;
-  const [i, setI] = useState(0);
-  const [defence, setDefence] = useState(0);
-  const living = alive(g).length;
-  useEffect(() => {
-    setI(0);
-    setDefence(0);
-    if (v.round === 2 && speaks()) void queue(['vote_tie', 'vote_defense']);
-    if (v.round === 3 && speaks()) void say('vote_allOut');
-  }, [v.round, v.tied.join(',')]);
-
-  if (v.round === 2 && defence < pool.length) {
-    return (
-      <div class="mg-stage mg-vote">
-        <p class="mg-kicker">{t('mafia.game.vote.tie')}</p>
-        <Timer key={defence} seconds={30} label={t('mafia.game.vote.defence', { name: g.players[pool[defence]!]!.name })} />
-        <div class="mg-actions">
-          <Button kind="primary" block onClick={() => setDefence((d) => d + 1)}>
-            {defence + 1 < pool.length ? t('mafia.game.vote.nextDefence') : t('mafia.game.vote.revote')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (v.round === 3) {
-    const yes = v.counts[-1] ?? 0;
-    return (
-      <div class="mg-stage mg-vote">
-        <p class="mg-kicker">{t('mafia.game.vote.allOutTitle')}</p>
-        <p class="mg-lead">{pool.map((s) => g.players[s]!.name).join(', ')}</p>
-        <Stepper value={yes} min={0} max={living} onChange={(n: number) => setGame(setCount(g, -1, n))} label={t('mafia.game.vote.hands')} />
-        <div class="mg-actions">
-          <Button kind="primary" size="lg" block onClick={() => commit(advanceVote(g))}>
-            {t('mafia.game.vote.count')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (i < pool.length) {
-    const s = pool[i]!;
-    // One hand per living player: a count never exceeds what the other candidates left.
-    const used = pool.reduce((a, x) => (x === s ? a : a + (v.counts[x] ?? 0)), 0);
-    if (s === g.alibi) {
-      return (
-        <div class="mg-stage mg-vote">
-          <p class="mg-kicker">{t('mafia.game.vote.candidate', { i: i + 1, n: pool.length })}</p>
-          <h2 class="mg-vote__name">{g.players[s]!.name}</h2>
-          <AlibiLine />
-          <p class="mg-lead">{t('mafia.voice.vote_alibi')}</p>
-          <div class="mg-actions">
-            <Button kind="primary" size="lg" block onClick={() => setI(i + 1)}>
-              {i + 1 < pool.length ? t('mafia.game.vote.nextCandidate') : t('mafia.game.vote.toResult')}
-            </Button>
-          </div>
-        </div>
-      );
-    }
-    return (
-      <div class="mg-stage mg-vote">
-        <p class="mg-kicker">{t('mafia.game.vote.candidate', { i: i + 1, n: pool.length })}</p>
-        <h2 class="mg-vote__name">{g.players[s]!.name}</h2>
-        <p class="mg-lead">{t('mafia.game.vote.whoFor')}</p>
-        <Stepper value={v.counts[s] ?? 0} min={0} max={Math.max(0, living - used)} onChange={(n: number) => setGame(setCount(g, s, n))} label={t('mafia.game.vote.hands')} />
-        <div class="mg-actions">
-          <Button kind="primary" size="lg" block onClick={() => setI(i + 1)}>
-            {i + 1 < pool.length ? t('mafia.game.vote.nextCandidate') : t('mafia.game.vote.toResult')}
-          </Button>
-          {i > 0 && (
-            <Button kind="ghost" block onClick={() => setI(i - 1)}>
-              {t('mafia.game.vote.prevCandidate')}
-            </Button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const o = voteOutcome(g);
+function Kamikaze({ g, seat, day, tools }: { g: MafiaGame; seat: number; day: string; tools: ComponentChildren }) {
+  // The line names the role: never in a closed game.
+  useLines(g.rules.closed ? [] : ['kamikaze_trigger'], `kam-${g.id}-${seat}`);
+  const [sel, setSel] = useState<number | null>(null);
+  const title = t('mafia.game.morning.kamikaze', { name: g.players[seat]!.name });
   return (
-    <div class="mg-stage mg-vote">
-      <p class="mg-kicker">{t('mafia.game.vote.summary')}</p>
-      <ul class="mg-tally">
-        {pool.map((s) => (
-          <li key={s}>
-            <span>{g.players[s]!.name}</span>
-            <b>{v.counts[s] ?? 0}</b>
-          </li>
-        ))}
-        <li class="mg-tally__nobody">
-          <span>{t('mafia.game.vote.nobody')}</span>
-          <b>{abstentions(g)}</b>
-        </li>
-      </ul>
-      <p class="mg-lead">
-        {o.kind === 'out'
-          ? t('mafia.game.vote.resultOut', { names: o.seats.map((s) => g.players[s]!.name).join(', ') })
-          : o.kind === 'tie'
-            ? t('mafia.game.vote.resultTie')
-            : o.kind === 'askAll'
-              ? t('mafia.game.vote.resultAskAll')
-              : t('mafia.game.vote.resultNone')}
-      </p>
-      <div class="mg-actions">
-        <Button kind="primary" size="lg" block onClick={() => commit(advanceVote(g))}>
-          {t('mafia.game.vote.apply')}
-        </Button>
-        <Button kind="ghost" block onClick={() => setI(pool.length - 1)}>
-          {t('mafia.game.vote.prevCandidate')}
+    <div class="play">
+      <div class="band">
+        <span class="band__meta">{day}</span>
+        {tools}
+      </div>
+      <div class="mg-body">
+        <h1 class="big">{title}</h1>
+        <ul class="mg-gones">
+          {g.dead.map((s) => (
+            <Gone key={s} name={g.players[s]!.name} role={g.players[s]!.role} hidden={g.rules.closed} />
+          ))}
+        </ul>
+        <PickGrid g={g} sel={sel === null ? [] : [sel]} label={title} onPick={setSel} />
+      </div>
+      <div class="dock">
+        <Button kind="primary" size="lg" block disabled={sel === null} onClick={() => sel !== null && isAlive(g, sel) && step((x) => takeAlong(x, sel))}>
+          {sel === null ? t('mafia.game.morning.kamikazeConfirm') : t('mafia.game.morning.kamikazeTake', { name: g.players[sel]!.name })}
         </Button>
       </div>
     </div>
   );
 }
 
-function AlibiLine() {
+/* ─────────────────────────── The day ─────────────────────────── */
+
+/** The app is put away and comes back: the clock must not run out for an empty table. */
+function useAway(): void {
   useEffect(() => {
-    if (speaks()) void queue(['vote_alibi']);
+    const vis = () => update(document.visibilityState === 'visible' ? comeBack : goAway);
+    const hide = () => update(goAway);
+    vis();
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('pagehide', hide);
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('pagehide', hide);
+      // Left for another screen of the app. A vote has already stopped the clock itself.
+      if (game.value?.phase === 'day') hide();
+    };
   }, []);
-  return <p class="mg-kicker">{t('mafia.game.vote.alibi')}</p>;
 }
 
-/* ─────────────────────────── End ─────────────────────────── */
+/** From ten minutes on the clock has a digit more. */
+export const LONG_MS = 600_000;
 
-export function End({ g }: { g: MafiaGame }) {
-  const w = g.winner ?? 'draw';
-  useLines([`win_${w === 'suicide' ? 'suicide' : w}` as VoiceId, 'end_roles'], `end-${g.id}`);
-  const again = () => {
-    clearUndo();
-    try {
-      startGame();
-    } catch {
-      navigate({ name: 'mafia/setup' });
-    }
+export function DayView({ g, tools }: { g: MafiaGame; tools: ComponentChildren }) {
+  useLines(['discussion_start'], `day-${g.id}-${g.night}`);
+  useAway();
+  const c = g.clock;
+  const running = isRunning(c);
+  const now = useNow(running);
+  const left = c ? timeLeft(c, now) : 0;
+  const waits = clockWaits(g);
+  const over = !!c && left <= 0;
+  useClockSounds(left, running);
+  useClockVoice(left, running);
+  const start = () => {
+    primeAudio();
+    if (g.voice) unlockVoice();
+    update(runClock);
   };
   return (
-    <div class="mg-stage mg-end">
-      <header class="mg-paper">
-        <p class="mg-paper__kicker">{t('mafia.game.end.kicker')}</p>
-        <h2 class="mg-paper__head">{t(`mafia.game.end.${w}`)}</h2>
-      </header>
-      {g.suicideWon !== null && w !== 'suicide' && <p class="mg-note">{t('mafia.game.end.suicideToo', { name: g.players[g.suicideWon]!.name })}</p>}
-      <ul class="mg-deadlist mg-deadlist--all">
-        {g.players.map((p, i) => (
-          <li key={i} class={['mg-dead', !p.alive && 'is-out'].filter(Boolean).join(' ')}>
-            {artUrl(p.role, true) && <img class="mg-dead__art" src={artUrl(p.role, true)} alt="" />}
-            <span class="mg-dead__name">{p.name}</span>
-            <span class="mg-dead__role">{t(`mafia.roles.${p.role}.name`)}</span>
-          </li>
-        ))}
-      </ul>
-      <div class="mg-actions">
-        <Button kind="primary" size="lg" block onClick={again}>
-          {t('mafia.game.end.again')}
-        </Button>
-        <Button kind="ghost" block onClick={() => resetTo({ name: 'mafia/home' })}>
-          {t('mafia.game.end.home')}
-        </Button>
+    <div class={['play mg-day', over && 'is-over', !c && 'mg-day--still'].filter(Boolean).join(' ')}>
+      <div class="band">
+        <span class="band__meta">{t('mafia.game.day.title', { n: dayNumber(g) })}</span>
+        {tools}
+      </div>
+      <div class="mg-mid">
+        {c && (
+          <section class={['timer', !running && !over && 'is-paused', left >= LONG_MS && 'timer--long'].filter(Boolean).join(' ')} role="timer" aria-live="off" aria-label={t('mafia.game.day.clockLabel')}>
+            <p class="timer__digits">{formatClock(left)}</p>
+            {!waits && (
+              <div class="timer__controls">
+                {!over && (
+                  <button type="button" class="chip" onClick={() => (running ? update(pauseClock) : start())}>
+                    {running ? t('mafia.game.day.pause') : t('mafia.game.day.resume')}
+                  </button>
+                )}
+                <button type="button" class="chip" aria-label={t('mafia.game.day.addMinuteAria')} onClick={() => update(addMinute)}>
+                  {t('mafia.game.day.addMinute')}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+        <h1 class="big">{over ? t('mafia.game.day.over') : t('mafia.game.day.question')}</h1>
+        <Rechecks g={g} />
+      </div>
+      <Town lit={g.players.map((p) => p.alive)} label={tn('mafia.game.day.living', alive(g).length)} />
+      <div class="dock">
+        <NextButton
+          key={waits ? 'start' : 'vote'}
+          onTap={() => {
+            if (waits) return start();
+            if (speaks()) void queue(['vote_nominate']);
+            step(openVote);
+          }}
+        >
+          {waits ? t('mafia.game.day.start') : t('mafia.game.day.vote')}
+        </NextButton>
       </div>
     </div>
   );

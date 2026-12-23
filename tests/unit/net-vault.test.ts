@@ -35,7 +35,7 @@ const ids = (n: number): Identity[] => Array.from({ length: n }, () => roomIdent
 const SETTINGS: MafiaOnlineSettings = {
   mafia: 0,
   roles: ['doctor', 'commissar', 'don'],
-  rules: { firstNightKill: true, closed: false, lastWord: false, raiseAll: false, suicideEnds: false, daySeconds: 0 },
+  rules: { firstNightKill: true, closed: false, lastWord: false, daySeconds: 0 },
   nightSec: 60,
   voice: 'off',
 };

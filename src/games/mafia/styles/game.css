@@ -1,559 +1,767 @@
 /*
- * «Мафія»: the game screen. Always night stock. The deal reuses the shared tap pad and pass
- * button (core/ui/deal.tsx) in the Mafia voice; the night in «Телефон» mode is a black screen
- * that only lights up for the woken player.
+ * «Мафія»: the deal, night, morning, day, vote and the end. The shared shapes (band, card, controls,
+ * clock) are in core/styles/stage.css. The room (online/screens/online.css) builds on these too.
+ *   .mg-body    the content that may be long: it scrolls inside itself
+ *   .mg-mid     the content that never is: it stands in the middle
+ *   .mg-over    a private screen over the game
+ *   .town       the town: a lit window for everybody alive (drawings.tsx)
  */
 
-.screen--mafia-game {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+/* The night puts the light out everywhere, the bars of the phone included (screens/nightfall.ts). */
+:root.game-mafia.is-night {
+  --ground: #1d0711;
+  --bg: #1d0711;
+  --tone: rgba(251, 245, 230, 0.13);
+  --pressed: rgba(251, 245, 230, 0.22);
+  --shade: #0d0207;
+  --card: #0d0207;
 }
 
-/* ───────── Top bar: the day, undo, the host's table, the menu ───────── */
-.mg-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 52px;
-  padding: calc(2px + var(--safe-t)) var(--pad) 0;
-  border-bottom: var(--rule) solid var(--hairline);
+/* The serif hangs lower than its line: without the room for it FitText would keep shrinking the name. */
+:root.game-mafia [data-stage] .fit {
+  padding-bottom: 0.2em;
 }
-.mg-bar__day {
+
+/* The screen of a game is as tall as the phone: what is long scrolls inside itself. */
+:root.game-mafia .screen--game {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  /* The ground of the town and the dark of the night run on past the column, to the edges of the glass. */
+  overflow: visible;
+}
+
+.mg-body {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 4px 0 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mg-body > * {
+  flex-shrink: 0;
+}
+.mg-body > .big {
+  font-size: clamp(2.25rem, 12vw, 3.25rem);
+}
+.mg-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-height: 0;
+}
+.mg-pad {
+  padding: 0 var(--pad);
+}
+
+/* ───────────── The card ───────────── */
+
+.mg-card,
+.mg-back {
+  max-height: 640px;
+}
+.mg-card {
+  padding: 0;
+}
+/* The portrait to the edges of the card; faces are in its upper third. */
+.mg-card__art {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% 14%;
+}
+.mg-card__text {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 20px 18px;
+}
+.role-card__title.mg-card__name {
+  display: block;
+  height: auto;
+  margin: 2px 0 6px;
+  overflow: hidden;
+  font: 900 1em/1 var(--face-display);
+}
+.mg-card__known {
+  margin-top: 8px;
+  max-height: 5.2em;
+  overflow-y: auto;
+  line-height: 1.3;
+}
+
+.mg-back {
+  justify-content: space-between;
+  padding-bottom: 0;
+  --town: var(--card);
+  --town-dark: var(--card-back);
+}
+.mg-back .cover__name {
+  font-family: var(--face-display);
+}
+.mg-back .town {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: calc(100% + 44px);
+  margin: 0 -22px;
+}
+
+/* ───────────── The town ───────────── */
+
+.town {
+  flex: none;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.town__pane {
+  fill: var(--town-dark, var(--ground));
+}
+.town__pane.is-lit {
+  fill: var(--paper);
+}
+.play > .town {
+  max-height: 34vh;
+  margin-top: auto;
+}
+.play > .big + .lead {
+  margin-top: 10px;
+}
+/* It stands on the ground the buttons lie on. */
+.play > .town + .dock {
+  margin-top: 0;
+  background: var(--shade);
+  box-shadow: 0 0 0 100vmax var(--shade);
+  clip-path: inset(0 -100vmax -100vmax);
+}
+
+/* ───────────── To tap: the living ───────────── */
+
+.mg-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+  padding: 0 var(--pad);
+}
+.mg-picks--seats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mg-picks--many {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+.mg-picks .pick {
+  min-height: 52px;
+  text-align: left;
+}
+.mg-picks--seats .pick {
+  padding: 6px 4px 8px;
+  text-align: center;
+  font-size: 1.375rem;
+}
+.mg-picks--seats:not(.mg-picks--many) .pick {
+  min-height: 60px;
+}
+.mg-picks .pick.is-on {
+  background: var(--ink);
+  color: var(--shade);
+}
+.mg-picks .pick:disabled {
+  background: none;
+  color: var(--edge);
+}
+.sheet .mg-picks {
+  padding: 0;
+}
+
+/* ───────────── Night ───────────── */
+
+/* The phone in the middle of the table: light only for whoever is awake. */
+.mg-dark {
+  --tone: rgba(251, 245, 230, 0.12);
+  background: #0a0205;
+  box-shadow: 0 0 0 100vmax #0a0205;
+  clip-path: inset(-100vmax);
+}
+.mg-dark__pause {
+  color: #8d6f76;
+}
+.mg-dark__mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+}
+.mg-dark__line {
+  padding: 0 var(--pad);
+  font: 900 1.875rem/1.15 var(--face-display);
+  color: #b0949a;
+  text-wrap: balance;
+}
+.mg-dark__change {
+  color: #b0949a;
+}
+.mg-ask {
+  padding: 0 var(--pad);
+  font: 900 2.125rem/1.05 var(--face-display);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.mg-answer {
+  padding: 0 var(--pad);
+  font: 900 clamp(2.75rem, 15vw, 4rem) / 1 var(--face-display);
+  text-wrap: balance;
+}
+
+/* The host's notebook. */
+.mg-say {
+  padding: 0 var(--pad);
+  font-size: 1.3125rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.mg-woken {
+  padding: 0 var(--pad);
+  line-height: 1.25;
+}
+.mg-woken b {
+  display: block;
+  font: 900 2.25rem/1.05 var(--face-display);
+}
+.mg-next {
+  min-height: var(--bar-tall);
+}
+.mg-answer--host {
+  min-height: 1.1em;
+  padding: 0;
+  font-size: 2.25rem;
+}
+
+/* ───────────── Morning ───────────── */
+
+.mg-gones {
+  display: grid;
+  /* Never wider for a large name: the name is fitted to the column, not the column to it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 var(--pad);
+  list-style: none;
+}
+.mg-gone {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.mg-gone__art {
+  width: 76px;
+  height: 96px;
+  border-radius: var(--cut);
+  object-fit: cover;
+  object-position: 50% 16%;
+}
+.mg-gone__text {
   min-width: 0;
-  font: 800 1.25rem/1 var(--face-display);
-  white-space: nowrap;
+}
+.mg-gone__text:only-child {
+  grid-column: 1 / -1;
+}
+.mg-gone__name {
+  overflow: hidden;
+  font-family: var(--face-display);
+}
+.mg-gone__role {
+  font-size: 1.1875rem;
+  color: var(--ink-2);
+}
+/* One: the portrait is the news. */
+.mg-morning--one .mg-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-auto-rows: auto;
+}
+.mg-gones--one {
+  min-height: 0;
+  height: 100%;
+}
+.mg-gones--one .mg-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+}
+.mg-gones--one .mg-gone__art {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 90px;
+  max-height: 62vh;
+  border-radius: var(--cut-card);
+}
+
+/* ───────────── Day ───────────── */
+
+.mg-day .timer {
+  padding: 0 var(--pad);
+}
+.play > .mg-rechecks,
+.mg-day .mg-rechecks {
+  padding: 0 var(--pad);
+}
+.mg-speech .timer {
+  padding: 0 var(--pad);
+}
+.mg-name {
+  overflow: hidden;
+  padding: 0 var(--pad);
+  font-family: var(--face-display);
+}
+
+/* ───────────── Vote ───────────── */
+
+.mg-vote__count {
+  align-self: flex-start;
+}
+.mg-verdict {
+  grid-auto-flow: initial;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.mg-verdict .btn {
+  min-width: 0;
+  padding-inline: 12px;
+  min-height: var(--bar-tall);
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mg-bar .btn {
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: 0.875rem;
+.mg-hands {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 6px 24px;
+  padding: 0 var(--pad);
+  list-style: none;
 }
-
-/* ───────── Stages ───────── */
-.mg-stage {
-  flex: 1;
+.mg-hands li {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px var(--pad) calc(18px + var(--safe-b));
+  align-items: center;
+  gap: 4px;
+  min-height: 50px;
 }
-.mg-stage--center {
-  justify-content: center;
-}
-.mg-kicker {
-  color: var(--sodium);
-  font: 700 0.8125rem/1.2 var(--face-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.mg-title {
-  font: 800 clamp(1.75rem, 8vw, 2.5rem)/1.05 var(--face-display);
-}
-.mg-lead {
-  color: var(--ink);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-.mg-note {
-  padding: 10px 12px;
-  border-left: var(--rule-bold) solid var(--brass);
-  color: var(--ink-half);
-  font-size: 0.9375rem;
-  line-height: 1.45;
-}
-.mg-note--strong {
-  color: var(--ink);
-}
-.mg-actions {
-  display: grid;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 8px;
-}
-.mg-count {
-  font: 800 1.5rem/1 var(--face-display);
-}
-
-/* ───────── The deal ───────── */
-.mg-deal {
-  --deal-zone: clamp(116px, 19vh, 160px);
+.mg-hands__name {
   flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  height: calc(100dvh - var(--safe-t) - var(--safe-b));
-  padding: var(--safe-t) var(--pad) 0;
+  min-width: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.12;
 }
-.mg-deal__top {
+.mg-hands__btn {
+  background: var(--tone);
+}
+.mg-hands__n {
+  width: 2.2em;
+  font: 900 1.5rem/1 var(--face-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mg-hands__alibi {
+  color: var(--ink-2);
+}
+.mg-hands__down {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  margin-right: -12px;
+  gap: 12px;
 }
-.mg-deal__count {
-  color: var(--ink-half);
-  font: 700 1rem/1 var(--face-display);
+
+/* ───────────── The end ───────────── */
+
+.mg-end__title {
+  margin-bottom: 8px;
 }
-.mg-deal__count b {
-  color: var(--ink);
-  font-size: 1.375rem;
+.mg-end__scroll {
+  scrollbar-width: none;
 }
-.mg-deal__stage {
-  container-type: size;
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  padding: 4px 0 10px;
+.mg-winners {
+  flex: none;
+  display: block;
+  width: 100%;
+  max-height: 24vh;
+  overflow: visible;
 }
-.mg-deal__card {
-  display: contents;
-}
-.mg-deal__controls {
+.mg-end__scroll {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 8px;
-  height: var(--deal-zone);
-  box-sizing: content-box;
-  padding-bottom: calc(18px + var(--safe-b));
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-
-/* The card: 2:3, as large as the stage allows, art full-bleed, text over its dark foot. */
-.mcard {
+.mg-end__scroll > * {
+  flex-shrink: 0;
+}
+.mg-end__scroll > .mg-winners {
+  margin-top: auto;
+}
+.mg-end__roles {
   position: relative;
-  width: min(100cqw, 66.6667cqh);
-  aspect-ratio: 2 / 3;
-  max-height: 100%;
-  overflow: hidden;
-  border-radius: 6px;
-  background: #0b0f14;
-  /* A ring, not a wide blurred shadow: cheap to paint on old phones' software rendering. */
-  box-shadow: 0 0 0 1px var(--brass);
-  animation: mcard-in 200ms var(--ease);
-}
-@supports not (width: 1cqw) {
-  .mcard {
-    width: auto;
-    height: 100%;
-  }
-}
-@keyframes mcard-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-.mcard__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  -webkit-user-drag: none;
-  user-select: none;
-  pointer-events: none;
-}
-.mcard::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(7, 9, 13, 0) 48%, rgba(7, 9, 13, 0.82) 72%, rgba(7, 9, 13, 0.96) 100%);
-  pointer-events: none;
-}
-.mcard__text {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: 0;
   display: grid;
-  gap: 4px;
-  padding: 0 clamp(12px, 5cqw, 22px) clamp(12px, 4cqw, 20px);
-  color: #e9dfca;
+  gap: 12px;
+  flex: none;
+  padding: 16px var(--pad) 10px;
+  background: var(--shade);
+  box-shadow: 0 0 0 100vmax var(--shade);
+  clip-path: inset(0 -100vmax -100vmax);
 }
-.mcard__who {
-  color: #e39a3a;
-  font: 700 clamp(0.75rem, 3.4cqw, 0.9375rem)/1.2 'Playfair Mafia', Georgia, serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
+/* Quiet buttons on the dark ground of a bright screen. */
+.mg-end > .dock {
+  --tone: rgba(251, 245, 230, 0.16);
+  --pressed: rgba(251, 245, 230, 0.26);
+  background: var(--shade);
+  box-shadow: 0 0 0 100vmax var(--shade);
+  clip-path: inset(0 -100vmax -100vmax);
 }
-.mcard__name {
-  font: 900 clamp(1.75rem, 11cqw, 3.25rem)/0.95 'Playfair Mafia', Georgia, serif;
-  overflow-wrap: anywhere;
-}
-.mcard__short {
-  font-size: clamp(0.8125rem, 3.6cqw, 1rem);
-  line-height: 1.38;
-  color: #d8cfbd;
-}
-.mcard__known {
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(138, 106, 58, 0.8);
-  font: 600 clamp(0.8125rem, 3.6cqw, 1rem)/1.35 var(--face-text);
-  overflow-wrap: anywhere;
-}
-.mcard--cover::after {
-  background: linear-gradient(to bottom, rgba(7, 9, 13, 0.35) 0%, rgba(7, 9, 13, 0.55) 45%, rgba(7, 9, 13, 0.94) 100%);
-}
-.mcard--cover .mcard__text {
-  top: 0;
-  align-content: end;
-}
-.mcard__lead {
-  color: #e39a3a;
-  font: 700 0.875rem/1.2 'Playfair Mafia', Georgia, serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.mcard__holder {
-  font: 900 1rem/0.95 'Playfair Mafia', Georgia, serif;
-}
-.mcard__holder .fit {
-  font-family: 'Playfair Mafia', Georgia, serif;
-  font-weight: 900;
-}
-.mcard__hint {
-  color: #b9b1a1;
-  font-size: 0.875rem;
-  line-height: 1.4;
+.mg-end__also {
+  font-weight: 800;
 }
 
-/* The shared tap pad and pass button, in the Mafia voice. */
-:root.game-mafia .reveal-pad__word,
-:root.game-mafia .pass__word {
-  font-family: var(--face-display);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-}
-:root.game-mafia .pass__word,
-:root.game-mafia .reveal-pad__word {
-  font-size: 1.25rem;
-}
-:root.game-mafia .reveal-pad--strip .reveal-pad__word {
-  font: 700 1rem/1 var(--face-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* ───────── The host's table ───────── */
-.mg-table {
+.mg-people {
   display: grid;
+  gap: 8px 22px;
+  list-style: none;
 }
-.mg-table li {
+.mg-people li {
   display: grid;
-  grid-template-columns: 36px 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 12px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: var(--rule) solid var(--hairline);
+  gap: 12px;
 }
-.mg-table li.is-out {
+.mg-people__art {
+  width: 40px;
+  height: 48px;
+  border-radius: 7px 8px 6px 8px;
+  object-fit: cover;
+  object-position: 50% 16%;
+}
+.mg-people__name {
+  font: 900 1.375rem/1.05 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.mg-people__role {
+  color: var(--ink-2);
+  text-align: right;
+}
+.mg-people .is-out .mg-people__name {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.mg-people .is-out .mg-people__art {
   opacity: 0.5;
 }
-.mg-table__art {
-  grid-row: 1 / 3;
-  width: 36px;
-  height: 54px;
-  object-fit: cover;
-  border-radius: 2px;
-}
-.mg-table__name {
-  font-weight: 700;
-}
-.mg-table__role {
-  color: var(--ink-half);
-  font-size: 0.875rem;
-}
 
-/* ───────── The night ───────── */
-.mg-night--dark {
-  justify-content: center;
-  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
-  background: #000;
-}
-.mg-subtitle {
-  color: #6f7782;
-  font: 700 1.25rem/1.35 var(--face-display);
-  text-align: center;
-}
-.mg-subtitle--host {
-  color: var(--ink-half);
-  font-size: 1rem;
-  text-align: left;
-  min-height: 1.35em;
-}
-.mg-say {
-  padding: 12px 14px;
-  border: var(--rule) solid var(--brass);
-  border-radius: var(--cut);
-  font: 700 1.375rem/1.3 var(--face-display);
-}
-.mg-window {
-  display: grid;
-  gap: 12px;
-}
-.mg-window__ask {
-  font: 800 1.75rem/1.1 var(--face-display);
-}
-.mg-answer {
-  align-self: center;
-  margin: auto 0;
-  font: 900 clamp(2.5rem, 13vw, 4.5rem)/1 var(--face-display);
-  text-align: center;
-}
-.mg-answer--host {
-  margin: 0;
-  font-size: 2rem;
-  color: var(--sodium-hi);
-}
-.mg-hoststep {
-  display: grid;
-  gap: 6px;
-}
-.mg-hoststep__role {
-  font: 900 clamp(2rem, 10vw, 3rem)/1 var(--face-display);
-}
-.mg-hoststep__who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-weight: 600;
-}
-.mg-hoststep__who .is-dead {
-  color: var(--ink-half);
-  text-decoration: line-through;
-}
-.mg-hoststep__note {
-  color: var(--ink-half);
-  font-size: 0.9375rem;
-}
-
-/* ───────── Picker ───────── */
-.mg-picker,
-.mg-window,
-.mg-lastword,
-.mg-kamikaze {
-  grid-template-columns: minmax(0, 1fr);
-}
-.mg-stage > * {
-  min-width: 0;
-}
-.mg-picker {
-  display: grid;
-  gap: 12px;
-}
-.mg-picker__confirm .btn {
-  white-space: normal;
-}
-.mg-picker__list,
-.mg-deadlist,
-.mg-tally,
-.mg-table {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.mg-picker__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(88px, 100%), 1fr));
-  gap: 8px;
-}
-.mg-pick {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 10px;
-  border: var(--rule) solid var(--hairline);
-  border-radius: var(--cut);
-  color: var(--ink);
-  font: 700 1.0625rem/1.15 var(--face-text);
-  text-align: left;
-  overflow-wrap: anywhere;
-  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
-}
-.mg-pick.is-on {
-  border-color: var(--fluoro);
-  background: var(--fluoro);
-  color: var(--on-fluoro);
-}
-.mg-pick:disabled {
-  opacity: 0.35;
-}
-.mg-pick__tag {
-  flex: none;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.mg-picker__hint {
-  color: var(--ink-half);
-  text-align: center;
-  min-height: 56px;
-  display: grid;
-  place-items: center;
-}
-
-/* ───────── The morning paper ───────── */
-.mg-paper {
-  padding-bottom: 12px;
-  border-bottom: 3px double var(--brass);
-}
-.mg-paper__kicker {
-  color: var(--sodium);
-  font: 700 0.8125rem/1.2 var(--face-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.mg-paper__head {
-  margin-top: 6px;
-  font: 900 clamp(1.875rem, 9vw, 2.75rem)/1.02 var(--face-display);
-}
-.mg-deadlist {
-  display: grid;
-  gap: 10px;
-}
-.mg-dead {
-  display: grid;
-  grid-template-columns: 48px 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 14px;
-  align-items: center;
-}
-.mg-dead__art {
-  grid-row: 1 / 3;
-  width: 48px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px var(--brass);
-}
-.mg-dead__name {
-  font: 800 1.375rem/1.1 var(--face-display);
-  overflow-wrap: anywhere;
-}
-.mg-dead__role {
-  color: var(--ink-half);
-}
-.mg-deadlist--all .mg-dead.is-out .mg-dead__name {
-  color: var(--ink-half);
-  text-decoration: line-through;
-}
-.mg-lastword,
-.mg-kamikaze {
-  display: grid;
-  gap: 12px;
-  margin-top: auto;
-}
-
-/* ───────── Timer ───────── */
-.mg-timer {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-.mg-timer__label {
-  font: 700 1.125rem/1.2 var(--face-display);
-}
-.mg-timer__time {
-  font: 900 clamp(3.5rem, 22vw, 6rem)/1 var(--face-display);
-  font-variant-numeric: tabular-nums;
-}
-.mg-timer.is-over .mg-timer__time {
-  color: var(--fluoro);
-}
-.mg-timer__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* ───────── Vote ───────── */
-.mg-vote__name {
-  font: 900 clamp(2.25rem, 12vw, 3.5rem)/1 var(--face-display);
-  overflow-wrap: anywhere;
-}
-.mg-tally {
-  display: grid;
-}
-.mg-tally li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: var(--rule) solid var(--hairline);
-  font-size: 1.0625rem;
-}
-.mg-tally b {
-  font: 900 1.375rem/1 var(--face-display);
-}
-.mg-tally__nobody {
-  color: var(--ink-half);
-}
-
-/* Short phones: smaller numbers, the card keeps the room. */
-@media (max-height: 700px), (max-width: 359px) {
-  .mg-say {
+/* Nine people and more would run under the buttons with nothing to say so: two to a row, the role under the name. */
+@media (min-width: 360px) and (orientation: portrait), (min-width: 800px) {
+  .mg-people--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+  .mg-people--two li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 0 10px;
+  }
+  .mg-people--two .mg-people__art {
+    grid-row: 1 / 3;
+  }
+  .mg-people--two .mg-people__name {
+    align-self: end;
+    font-size: 1.1875rem;
+  }
+  .mg-people--two .mg-people__role {
+    align-self: start;
     font-size: 1.0625rem;
-  }
-  .mg-hoststep__role {
-    font-size: 1.875rem;
+    line-height: 1.1;
+    text-align: left;
   }
 }
-@media (max-height: 620px) {
-  .mg-stage {
+@media (min-width: 640px) {
+  .mg-people--two .mg-people__name {
+    font-size: 1.375rem;
+  }
+}
+
+.mg-story {
+  display: grid;
+  gap: 20px;
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  list-style: none;
+}
+.mg-story h3 {
+  margin-bottom: 4px;
+  font: 900 1.5rem/1.1 var(--face-display);
+}
+.mg-story p + p {
+  margin-top: 3px;
+}
+
+/* ───────────── The menu, and private screens over the game ───────────── */
+
+.mg-left__role {
+  font: 900 2rem/1.1 var(--face-display);
+}
+.mg-over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--safe-r) 0 var(--safe-l);
+  background: var(--ground);
+  outline: none;
+}
+.mg-over > .play {
+  max-width: 600px;
+}
+
+/* ───────────── Wide screens ───────────── */
+
+/* The dark ground of the last screen reaches the edges of the glass; its words stay in the column. */
+@media (min-width: 700px) and (min-height: 561px) {
+  .mg-end__scroll {
+    margin: 0 calc(50% - 50vw);
+    padding: 0 calc(50vw - 50%);
+  }
+}
+
+/* ───────────── Short phones ───────────── */
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .role-card.mg-card {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    padding: 0;
+  }
+  .mg-card__art {
+    height: 100%;
+    object-position: 50% 20%;
+  }
+  .mg-card__text {
+    justify-content: safe center;
+    padding: 10px 14px;
+    overflow-y: auto;
+  }
+  .mg-card__text .role-card__note {
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .mg-card__known {
+    max-height: none;
+    margin-top: 6px;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+  .mg-back {
+    padding-bottom: 0;
+  }
+  .mg-body {
     gap: 10px;
-    padding-top: 12px;
   }
-  .mg-timer__time {
-    font-size: 3.25rem;
+  .mg-body > .big {
+    font-size: clamp(1.875rem, 10vw, 2.5rem);
+  }
+  .mg-picks .pick {
+    min-height: 48px;
+  }
+  .play > .town {
+    max-height: 22vh;
+  }
+  .mg-mid {
+    gap: 8px;
+  }
+  .mg-gones--one .mg-gone {
+    flex-direction: row;
+    align-items: center;
+  }
+  .mg-gones--one .mg-gone__art {
+    flex: none;
+    width: 34%;
+    height: 100%;
+    max-height: 190px;
+  }
+  .mg-gones--one .mg-gone__text {
+    flex: 1;
+  }
+  /* Two names are news enough: the town waits for the day. */
+  .mg-morning--some > .town {
+    display: none;
+  }
+  .mg-morning--some > .dock {
+    background: none;
+    box-shadow: none;
+  }
+  .mg-winners {
+    max-height: 17vh;
+  }
+  .mg-woken b,
+  .mg-ask {
+    font-size: 1.75rem;
+  }
+  .mg-say {
+    font-size: 1.125rem;
   }
 }
-/* Landscape: the deal puts the card beside the controls. */
+
+@media (orientation: portrait) and (max-height: 580px) {
+  .mg-card__text .role-card__who {
+    display: none;
+  }
+  .mg-card__text {
+    padding: 4px 14px 8px;
+  }
+  .role-card__title.mg-card__name {
+    margin: 0;
+  }
+  .mg-card__text .role-card__note,
+  .mg-card__known {
+    font-size: 0.9375rem;
+  }
+  .mg-picks--seats:not(.mg-picks--many) .pick {
+    min-height: 48px;
+  }
+  .mg-verdict .btn,
+  .mg-next {
+    min-height: 54px;
+  }
+}
+
+/* ───────────── Landscape phones ───────────── */
+
 @media (orientation: landscape) and (max-height: 560px) {
-  .mg-deal {
-    grid-template-columns: minmax(0, 1fr) minmax(170px, 40%);
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 20px;
+  .role-card.mg-card {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    padding: 0;
   }
-  .mg-deal__top {
-    grid-column: 1 / 3;
+  .mg-card__art {
+    height: 100%;
+    object-position: 50% 18%;
   }
-  .mg-deal__controls {
-    height: auto;
+  .mg-card__text {
+    justify-content: safe center;
+    padding: 10px 18px;
+    overflow-y: auto;
+  }
+  .mg-over > .play {
+    max-width: 940px;
+  }
+  .mg-body {
+    gap: 12px;
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .mg-body > .big {
+    font-size: 2rem;
+  }
+  .mg-picks--seats:not(.mg-picks--many) .pick,
+  .mg-picks .pick {
+    min-height: 48px;
+  }
+  .mg-who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mg-say {
+    font-size: 1.1875rem;
+  }
+  .mg-woken b {
+    font-size: 1.75rem;
+  }
+  .mg-hands__down {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  /* The town lies along the whole foot of the screen; the words are above it, the button on it. */
+  .mg-handoff {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .mg-morning--none {
+    position: relative;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .mg-morning--none > :not(.town) {
+    z-index: 1;
+  }
+  .play > .town {
+    position: absolute;
+    inset: auto auto 0 0;
+    width: 60%;
+    height: 33vh;
+    max-height: none;
+  }
+  .play > .town + .dock {
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+  }
+  .mg-mid {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .mg-speech .mg-mid,
+  .mg-day--still .mg-mid {
     justify-content: center;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mcard {
-    animation: none;
-  }
-}
 
-/* «Далі: «Мафія засинає.»» carries the line to say: it wraps rather than cuts. */
-.mg-next {
-  height: auto;
-  min-height: 56px;
-  padding-top: 10px;
-  padding-bottom: 10px;
-  white-space: normal;
-}
-.mg-next .btn__label {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  text-align: left;
-  line-height: 1.2;
+  .mg-gones--one .mg-gone {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+  }
+  .mg-gones--one .mg-gone__art {
+    flex: none;
+    width: 38%;
+    height: 100%;
+  }
+  .mg-gones--one .mg-gone__text {
+    flex: 1;
+  }
+  .mg-morning--some > .town,
+  .mg-day > .town,
+  .mg-handoff > .town {
+    display: none;
+  }
+
+  /* The winners stand over the buttons, the roles have the other side to themselves. */
+  .mg-end {
+    position: relative;
+  }
+  .mg-end > .dock {
+    padding-top: 14px;
+    padding-left: 20px;
+    clip-path: inset(0 -100vmax -100vmax 0);
+  }
+  .mg-end .mg-winners {
+    position: absolute;
+    right: 0;
+    bottom: calc(14px + var(--bar-h) + 10px + var(--bar-tall) + max(14px, var(--safe-b)));
+    width: max(250px, 37%);
+    max-height: 34vh;
+    clip-path: inset(-100px -100vmax -1px 0);
+  }
+  .mg-end__roles {
+    padding-top: 4px;
+    padding-bottom: max(14px, var(--safe-b));
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+  }
 }

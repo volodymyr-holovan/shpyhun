@@ -22,7 +22,7 @@ async function phone(i) {
   const p = await context.newPage();
   await p.goto(`http://localhost:${PORT}/`);
   await p.locator(`.game-tile--${game}`).click();
-  await p.getByRole('button', { name: 'Грати онлайн' }).click();
+  await p.getByRole('button', { name: 'Грати з різних телефонів' }).click();
   await p.locator('#online-code').fill(code);
   await p.getByRole('button', { name: 'Приєднатися' }).click();
   await p.locator('.people__row').first().waitFor({ timeout: 60_000 });

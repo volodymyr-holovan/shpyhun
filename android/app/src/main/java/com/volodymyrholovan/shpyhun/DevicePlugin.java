@@ -113,7 +113,7 @@ public class DevicePlugin extends Plugin {
         call.resolve();
     }
 
-    private static final int MAX_READ_BYTES = 3_000_000;
+    private static final int MAX_READ_BYTES = 8_000_000;
 
     private static JSObject status(String value) {
         JSObject r = new JSObject();
@@ -336,7 +336,7 @@ public class DevicePlugin extends Plugin {
     @PluginMethod
     public void setWindowColor(PluginCall call) {
         try {
-            windowColor = Color.parseColor(call.getString("color", "#17130F"));
+            windowColor = Color.parseColor(call.getString("color", "#1D6B5A"));
         } catch (IllegalArgumentException e) {
             call.resolve();
             return;

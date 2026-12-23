@@ -6,16 +6,18 @@
  * a cover always comes before it and a public card always after it.
  */
 import type { ComponentChildren } from 'preact';
+import { keyboardUser } from '../../../../core/ui/taps';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button } from '../../../../core/ui/components';
-import { GuardedButton, HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, keyboardUser, useReveal } from '../../../../core/ui/deal';
-import { haptic } from '../../../../core/ui/device';
-import { t } from '../../../../core/i18n';
-import { CAT, hiddenCats, revealsDue, type BunkerGame } from '../../logic/engine';
+import { GuardedButton, HANDOVER_GUARD_MS, NextButton, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, useReveal } from '../../../../core/ui/deal';
+import { haptic, primeAudio } from '../../../../core/ui/device';
+import { t, tn } from '../../../../core/i18n';
+import { CAT, hiddenCats, inCount, revealsDue, roundsOf, type BunkerGame } from '../../logic/engine';
 import { nextSpeaker } from '../../logic/rules';
 import { dealHide, dealOpen, dealPass, recheck, turnCommit, turnHide, turnNext, turnOpen, type OfflineState } from '../../logic/offline';
 import { act, setup } from '../../state/store';
-import { Band, catLabel, coverName, DossierRows, Fit, RecordCard, seatNo, useFitValues, who, type TableState } from './parts';
+import { Asleep, Burrow } from '../../drawings';
+import { TableClock } from './clock';
+import { Band, called, Cards, catLabel, Fit, listed, useFitCards, who, type TableState } from './parts';
 
 /** Arm time of a pass/commit button: the card visible 600 ms and the opening finger lifted 200 ms. */
 export function armAfterOpen(r: ReturnType<typeof useReveal>): number | null {
@@ -40,21 +42,35 @@ export function useKeyboardFocus(shown: boolean, card: { current: HTMLElement | 
   useEffect(() => {
     if (!keyboardUser()) return;
     if (shown) card.current?.focus({ preventScroll: true });
-    else (document.querySelector('.bk-controls .reveal-pad') as HTMLElement | null)?.focus({ preventScroll: true });
+    else (document.querySelector('.deal__controls .reveal-pad') as HTMLElement | null)?.focus({ preventScroll: true });
   }, [shown]);
 }
 
-/* ─────────────────────────── Cover ─────────────────────────── */
+/* ─────────────────────────── The two faces ─────────────────────────── */
 
-export function Cover({ seat, head, lead, hero, note }: { seat: number; head: string; lead: string; hero: string; note: string }) {
+/** The back of a dossier: whose it is, and that nobody else looks. The sleeper is cut out of it. */
+export function Cover({ name, hint }: { name: string; hint: string }) {
   return (
-    <RecordCard head={head} kind="cover" class="bk-cover">
-      <p class="bk-cover__lead">{lead}</p>
-      <div class="bk-cover__hero" data-seat={seat}>
-        <Fit text={hero} max={112} min={36} />
+    <section class={name.length > 12 ? 'role-card role-card--cover bk-cover bk-cover--long' : 'role-card role-card--cover bk-cover'}>
+      <svg class="bk-cover__art" viewBox="-54 -58 112 58" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" style={{ '--paper': 'var(--ground)' } as never}>
+        <Asleep x={0} y={0} cut="var(--card-back)" />
+      </svg>
+      <div class="cover__name">
+        <Fit text={name} max={112} min={34} />
       </div>
-      <p class="bk-cover__note">{note}</p>
-    </RecordCard>
+      <p class="cover__hint">{hint}</p>
+    </section>
+  );
+}
+
+/** The whole dossier for its owner. Lives inside .deal__card, so it is gone with .role-open. */
+export function OwnCards({ g, seat, name }: { g: BunkerGame; seat: number; name: string }) {
+  const ref = useFitCards<HTMLElement>([g.d, seat]);
+  return (
+    <section class="role-card bk-dossier" ref={ref}>
+      <p class="role-card__who">{t('bunker.deal.forYou', { who: name })}</p>
+      <Cards g={g} seat={seat} />
+    </section>
   );
 }
 
@@ -71,26 +87,24 @@ export function Deal({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   useKeyboardFocus(r.shown, cardRef);
   const seen = s.dealView !== 'cover';
-  const nextWho = last ? '' : coverName(s, i + 1);
+  const next = last ? '' : called(s, i + 1);
 
   const pass = () => {
     r.hide(); // synchronous: the class goes before the next frame
     haptic(8);
     act(dealPass);
   };
-  const armAt = r.shown ? armAfterOpen(r) : seen ? r.hiddenAt + HANDOVER_GUARD_MS : null;
   const passButton = (
     <PassButton
-      armAt={armAt}
+      armAt={r.shown ? armAfterOpen(r) : seen ? r.hiddenAt + HANDOVER_GUARD_MS : null}
       word={last ? t('bunker.deal.hideWord') : t('bunker.deal.passWord')}
-      sub={last ? t('bunker.deal.lastSub') : t('bunker.deal.passSub', { who: nextWho })}
-      aria={last ? t('bunker.deal.hideAria') : t('bunker.deal.passAria', { who: nextWho })}
+      sub={last ? t('bunker.deal.hideSub') : t('bunker.deal.passSub', { who: next })}
+      aria={last ? t('bunker.deal.hideAria') : t('bunker.deal.passAria', { who: next })}
       onPass={pass}
     />
   );
-  const state = r.shown ? 'open' : seen ? 'seen' : 'cover';
   return (
-    <div class={`bk-secretflow bk-deal bk-deal--${state}`}>
+    <div class={`play bk-top deal deal--${r.shown ? 'open' : seen ? 'seen' : 'cover'}`}>
       <Band
         meta={t('bunker.deal.count', { index: i + 1, total: n })}
         aria={t('bunker.deal.countLabel', { index: i + 1, total: n })}
@@ -99,25 +113,19 @@ export function Deal({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
           onMenu();
         }}
       />
-      <div class="bk-stage">
+      {/* Somebody comes up to the holes with every dossier that has been read. */}
+      <Burrow places={g.places} up={n} landed={i} />
+      <div class="deal__stage">
         {r.shown ? (
-          <div class="bk-secret" ref={cardRef} tabIndex={-1}>
-            <RecordCard head={t('bunker.deal.card', { seat: seatNo(i) })}>
-              <DossierRows g={g} seat={i} mode="private" />
-            </RecordCard>
+          <div class="deal__card" ref={cardRef} tabIndex={-1}>
+            <OwnCards g={g} seat={i} name={called(s, i)} />
           </div>
         ) : (
-          <Cover
-            seat={i}
-            head={t('bunker.deal.onlyFor', { seat: seatNo(i) })}
-            lead={seen ? t('bunker.deal.hiddenLead') : i === 0 ? t('bunker.deal.leadFirst') : t('bunker.deal.leadNext')}
-            hero={coverName(s, i)}
-            note={seen ? t('bunker.deal.hiddenNote') : t('bunker.deal.note')}
-          />
+          <Cover name={called(s, i)} hint={seen ? t('bunker.deal.hintHidden') : t('bunker.deal.hintOthers')} />
         )}
       </div>
       {/* One fixed-height zone in the thumb area for all three states: nothing moves when the card opens. */}
-      <div class="bk-controls">
+      <div class="deal__controls">
         {r.shown ? (
           passButton
         ) : seen ? (
@@ -137,30 +145,32 @@ export function Deal({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
 
 /** The speaker's turn: round 1 is the public card only; later rounds go cover → private → public. */
 export function Turn({ s, onMenu, onBoard }: { s: OfflineState; onMenu: (skip: boolean) => void; onBoard: () => void }) {
-  const view = s.game.round === 1 ? 'public' : s.turnView;
-  if (view === 'public') return <PublicCard s={s} onBoard={onBoard} onMenu={() => onMenu(false)} />;
-  return <TurnPrivate s={s} onMenu={() => onMenu(true)} key={`${s.game.round}-${s.game.turn}`} />;
-}
-
-function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
+  const g = s.game;
+  const view = g.round === 1 ? 'public' : s.turnView;
+  const key = `${g.round}-${g.turn}`;
+  if (view === 'public') return <PublicCard s={s} onBoard={onBoard} onMenu={() => onMenu(false)} key={`open-${key}`} />;
   return (
     <TurnPicker
-      g={s.game}
-      name={s.names[s.game.turn] ?? ''}
+      key={key}
+      g={g}
+      name={called(s, g.turn)}
       hidden={(shown) => s.turnView === 'hidden' || (s.turnView === 'private' && !shown)}
-      hiddenNote={t('bunker.deal.hiddenNote')}
+      hiddenHint={t('bunker.deal.hintHidden')}
       band={(hide) => (
         <Band
-          meta={t('bunker.round.title', { n: s.game.round, total: s.game.plan.length - 1 })}
+          meta={t('bunker.round.title', { n: g.round, total: roundsOf(g) })}
           onMenu={() => {
             hide();
-            onMenu();
+            onMenu(true);
           }}
         />
       )}
       onOpen={() => act(turnOpen)}
       onHide={() => act(turnHide)}
-      onCommit={(cats) => act((x) => turnCommit(x, cats))}
+      onCommit={(cats) => {
+        primeAudio(); // the speech clock starts with the public card
+        act((x) => turnCommit(x, cats));
+      }}
       onNothing={() => act(turnNext)}
     />
   );
@@ -169,11 +179,12 @@ function TurnPrivate({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
 export interface TurnPickerProps {
   /** The game with the speaker's own dossier in it. */
   g: BunkerGame;
+  /** What is written on the cover. */
   name: string;
   /** Opened before and hidden again without a commit. */
   hidden: (shown: boolean) => boolean;
-  /** The note under the hidden cover (offline: the next look is counted publicly). */
-  hiddenNote: string;
+  /** Under the name once it was hidden (offline: the next look is counted publicly). */
+  hiddenHint: string;
   band: (hide: () => void) => ComponentChildren;
   onOpen?: () => void;
   onHide: () => void;
@@ -181,8 +192,8 @@ export interface TurnPickerProps {
   onNothing: () => void;
 }
 
-/** The speaker's private moment: the cover, then the picker, then the commit (offline and online). */
-export function TurnPicker({ g, name, hidden: hiddenWhen, hiddenNote, band, onOpen, onHide, onCommit, onNothing }: TurnPickerProps) {
+/** The speaker's private moment: the cover, then the closed cards to pick from, then the commit (offline and online). */
+export function TurnPicker({ g, name, hidden: hiddenWhen, hiddenHint, band, onOpen, onHide, onCommit, onNothing }: TurnPickerProps) {
   const seat = g.turn;
   const due = revealsDue(g, seat);
   const [arrivedAt] = useState(() => performance.now());
@@ -193,9 +204,8 @@ export function TurnPicker({ g, name, hidden: hiddenWhen, hiddenNote, band, onOp
   const cardRef = useRef<HTMLDivElement>(null);
   useKeyboardFocus(r.shown, cardRef);
   const hidden = hiddenWhen(r.shown);
-  const hiddenNow = hiddenCats(g, seat);
-  const pickRef = useFitValues<HTMLDivElement>([r.shown, seat, g.d]);
-  const revealedNow = [0, 1, 2, 3, 4, 5].filter((c) => !hiddenNow.includes(c));
+  const closed = hiddenCats(g, seat);
+  const fitRef = useFitCards<HTMLElement>([r.shown, seat, g.d]);
 
   const toggle = (c: number) => {
     const next = picked.includes(c) ? picked.filter((x) => x !== c) : picked.length < due ? [...picked, c] : due === 1 ? [c] : picked;
@@ -214,61 +224,47 @@ export function TurnPicker({ g, name, hidden: hiddenWhen, hiddenNote, band, onOp
     onCommit(cats);
   };
   const base = armAfterOpen(r);
-  const armAt = base !== null && completeAt !== null ? Math.max(base, completeAt) : null;
-  const pickedLabel = [...picked]
-    .sort((a, b) => a - b)
-    .map(catLabel)
-    .join(', ');
+  const left = due - picked.length;
 
   return (
-    <div class={`bk-secretflow bk-turn bk-turn--${r.shown ? 'open' : hidden ? 'seen' : 'cover'}`}>
+    <div class={`play deal bk-turn deal--${r.shown ? 'open' : hidden ? 'seen' : 'cover'}`}>
       {band(r.hide)}
-      <div class="bk-stage">
+      <div class="deal__stage">
         {r.shown ? (
-          <div class="bk-secret" ref={cardRef} tabIndex={-1}>
-            <RecordCard head={t('bunker.deal.card', { seat: seatNo(seat) })} class="bk-picker">
-              {revealedNow.length > 0 && <p class="bk-picker__done">{t('bunker.turn.already', { list: revealedNow.map(catLabel).join(', ') })}</p>}
-              <p class="bk-picker__note">{t('bunker.turn.pick', { n: due })}</p>
-              <div class="bk-picker__rows" role="group" aria-label={t('bunker.turn.pick', { n: due })} ref={pickRef}>
-                {hiddenNow.map((c) => (
-                  <button type="button" key={c} class={['bk-pick', picked.includes(c) && 'is-on'].filter(Boolean).join(' ')} aria-pressed={picked.includes(c)} onClick={() => toggle(c)}>
-                    <span class="bk-pick__label">{catLabel(c)}</span>
-                    <span class="bk-pick__value">
-                      <span class="bk-row__text">{g.d[seat]![c]}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </RecordCard>
+          <div class="deal__card" ref={cardRef} tabIndex={-1}>
+            <section class="role-card bk-dossier bk-picker" ref={fitRef} role="group" aria-label={tn('bunker.turn.pick', due, { bare: true })}>
+              {closed.map((c) => (
+                <button type="button" key={c} class={picked.includes(c) ? 'bk-trait bk-pick is-on' : 'bk-trait bk-pick'} aria-pressed={picked.includes(c)} onClick={() => toggle(c)}>
+                  <span class="bk-pick__label">{catLabel(c)}</span>
+                  <span class="bk-pick__value">{g.d[seat]![c]}</span>
+                </button>
+              ))}
+            </section>
           </div>
         ) : (
-          <Cover
-            seat={seat}
-            head={t('bunker.deal.onlyFor', { seat: seatNo(seat) })}
-            lead={hidden ? t('bunker.turn.hiddenLead') : t('bunker.turn.coverLead', { n: g.round })}
-            hero={name ? `${seatNo(seat)} · ${name}` : seatNo(seat)}
-            note={hidden ? hiddenNote : t('bunker.deal.note')}
-          />
+          <Cover name={name} hint={hidden ? hiddenHint : t('bunker.deal.hintOthers')} />
         )}
       </div>
-      <div class="bk-controls">
+      <div class="deal__controls">
         {r.shown ? (
-          <div class="bk-controls__pair">
+          <>
             {/* Guarded too: the tap that opened the dossier lands here once the pad is gone. */}
-            <GuardedButton armAt={base} class="bk-quiet" onTap={hide}>
+            <GuardedButton armAt={base} class="btn btn--block bk-hide" onTap={hide}>
               {t('bunker.turn.hide')}
             </GuardedButton>
-            <GuardedButton armAt={armAt} class="pass bk-commit" onTap={commit} aria={picked.length ? t('bunker.turn.reveal', { cats: pickedLabel }) : t('bunker.turn.revealWord')}>
-              <span class="pass__word">{t('bunker.turn.revealWord')}</span>
-              {picked.length > 0 && <span class="pass__sub">{pickedLabel}</span>}
+            <GuardedButton
+              armAt={base !== null && completeAt !== null ? Math.max(base, completeAt) : null}
+              class="pass bk-commit"
+              onTap={commit}
+              aria={left ? tn('bunker.turn.pick', left, { bare: true }) : t('bunker.turn.reveal', { cats: listed([...picked].sort((a, b) => a - b).map(catLabel)) })}
+            >
+              <span class="pass__word">{left ? tn('bunker.turn.pick', left, { bare: true }) : t('bunker.turn.revealWord')}</span>
             </GuardedButton>
-          </div>
+          </>
         ) : due === 0 ? (
-          <Button kind="primary" size="lg" block onClick={onNothing}>
-            {t('bunker.turn.nothing')}
-          </Button>
+          <NextButton onTap={onNothing}>{t('bunker.finale.next')}</NextButton>
         ) : (
-          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={hidden ? t('bunker.turn.reopen') : t('bunker.deal.open')} />
+          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={hidden ? t('bunker.deal.again') : t('bunker.deal.open')} />
         )}
       </div>
     </div>
@@ -277,61 +273,26 @@ export function TurnPicker({ g, name, hidden: hiddenWhen, hiddenNote, band, onOp
 
 /* ─────────────────────────── Public card ─────────────────────────── */
 
-function useSpeechTimer(key: string): number | null {
-  const total = setup.value.speech * 1000;
-  const [frac, setFrac] = useState(total > 0 ? 0 : -1);
-  useEffect(() => {
-    if (total <= 0) return;
-    const start = Date.now();
-    let buzzed = false;
-    const id = setInterval(() => {
-      const f = Math.min(1, (Date.now() - start) / total);
-      setFrac(f);
-      if (f >= 1 && !buzzed) {
-        buzzed = true;
-        haptic([120, 80, 120]);
-        clearInterval(id);
-      }
-    }, 200);
-    return () => clearInterval(id);
-  }, [key, total]);
-  return frac < 0 ? null : frac;
-}
-
-/** What the speaker of this round has opened, in poster type (offline and online). */
+/** What the speaker of this round has opened, as large as the table needs it (offline and online). */
 export function PublicCardBody({ s }: { s: TableState }) {
   const g = s.game;
   const seat = g.turn;
-  const round1 = g.round === 1;
-  const cats = round1 ? [CAT.profession] : g.shown[seat]!.flatMap((r, c) => (r === g.round ? [c] : []));
-  const first = round1 && seat === g.starter;
+  const cats = g.round === 1 ? [CAT.profession] : g.shown[seat]!.flatMap((r, c) => (r === g.round ? [c] : []));
   return (
-    <RecordCard head={who(s, seat)} kind="public">
-      {cats.length === 1 ? (
-        <div class="bk-public__one">
-          <p class="bk-public__label">{catLabel(cats[0]!)}</p>
-          <div class="bk-public__hero">
-            <Fit text={g.d[seat]![cats[0]!]!} max={88} min={28} />
+    <section class="bk-card bk-open">
+      {/* In round 1 the profession is the card itself, so the name stands alone. */}
+      <p class="bk-open__who">{g.round === 1 ? called(s, seat) : who(s, seat)}</p>
+      {cats.length === 0 && <p class="bk-open__none">{t('bunker.turn.nothing')}</p>}
+      {cats.map((c) => (
+        <div class="bk-open__card" key={c}>
+          {g.round > 1 && <p class="bk-open__what">{catLabel(c)}</p>}
+          <div class="bk-open__value">
+            <Fit text={g.d[seat]![c]!} max={cats.length === 1 ? 92 : 58} min={20} />
           </div>
         </div>
-      ) : cats.length === 0 ? (
-        <div class="bk-public__one">
-          <p class="bk-public__label">{t('bunker.turn.nothing')}</p>
-        </div>
-      ) : (
-        <div class="bk-public__pairs">
-          {cats.map((c) => (
-            <div class="bk-public__pair" key={c}>
-              <p class="bk-public__label">{catLabel(c)}</p>
-              <div class="bk-public__value">
-                <Fit text={g.d[seat]![c]!} max={48} min={22} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {first && <p class="bk-public__first">{t('bunker.turn.firstCard')}</p>}
-    </RecordCard>
+      ))}
+      {g.round === 1 && seat === g.starter && <p class="bk-open__first">{t('bunker.turn.first')}</p>}
+    </section>
   );
 }
 
@@ -339,32 +300,29 @@ function PublicCard({ s, onBoard, onMenu }: { s: OfflineState; onBoard: () => vo
   const g = s.game;
   const seat = g.turn;
   const next = nextSpeaker(g.n, g.starter, seat, (x) => g.out[x] === null);
-  const timer = useSpeechTimer(`${g.round}-${seat}`);
-  // A double tap on «Розкрити» or «Далі» must not skip the next card.
-  const [arrivedAt] = useState(() => performance.now());
   const advance = () => {
-    if (performance.now() - arrivedAt < HANDOVER_GUARD_MS) return;
+    primeAudio();
     haptic(8);
     act(turnNext);
   };
+  const speech = setup.value.speech;
   return (
-    <div class="bk-screen bk-public" key={`${g.round}-${seat}`}>
-      <Band meta={t('bunker.round.title', { n: g.round, total: g.plan.length - 1 })} onMenu={onMenu} />
-      {timer !== null && (
-        <div class={['bk-speech', timer >= 1 && 'is-over'].filter(Boolean).join(' ')} role="timer" aria-label={t('bunker.turn.timer')}>
-          <i style={{ transform: `scaleX(${1 - timer})` }} />
-        </div>
-      )}
-      <div class="bk-stage bk-public__stage">
+    <div class="play bk-public">
+      <Band
+        meta={t('bunker.round.title', { n: g.round, total: roundsOf(g) })}
+        clock={speech > 0 && <TableClock scene={`t${g.round}.${seat}`} seconds={speech} label={t('bunker.clock.speech')} />}
+        onMenu={onMenu}
+      />
+      <div class="bk-stage">
         <PublicCardBody s={s} />
       </div>
-      <div class="bk-dock">
-        <Button kind="ghost" onClick={onBoard}>
-          {t('bunker.round.board')}
-        </Button>
-        <Button kind="primary" size="lg" block onClick={advance}>
-          {next === null ? t('bunker.turn.toDiscussion') : t('bunker.turn.next', { who: coverName(s, next) })}
-        </Button>
+      <div class="dock">
+        {(g.round > 1 || inCount(g) < g.n) && (
+          <NextButton kind="secondary" onTap={onBoard}>
+            {t('bunker.round.board')}
+          </NextButton>
+        )}
+        <NextButton onTap={advance}>{next === null ? t('bunker.turn.toDiscussion') : t('bunker.turn.next', { who: called(s, next) })}</NextButton>
       </div>
     </div>
   );
@@ -374,7 +332,6 @@ function PublicCard({ s, onBoard, onMenu }: { s: OfflineState; onBoard: () => vo
 
 /** «Моє досьє» → this dossier's cover → «Відкрити досьє» (counted publicly) → read-only → «Сховати». */
 export function Recheck({ s, seat, onDone }: { s: OfflineState; seat: number; onDone: () => void }) {
-  const g: BunkerGame = s.game;
   const [arrivedAt] = useState(() => performance.now());
   const r = useReveal({ persist: true, onShow: () => act((x) => recheck(x, seat)), disabledUntil: arrivedAt + HANDOVER_GUARD_MS });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -384,30 +341,28 @@ export function Recheck({ s, seat, onDone }: { s: OfflineState; seat: number; on
     onDone();
   };
   return (
-    <div class={`bk-secretflow bk-recheck bk-recheck--${r.shown ? 'open' : 'cover'}`}>
-      <Band meta={t('bunker.recheck.title')} />
-      <div class="bk-stage">
+    <div class={`play deal bk-recheck deal--${r.shown ? 'open' : 'cover'}`}>
+      <Band meta="" />
+      <div class="deal__stage">
         {r.shown ? (
-          <div class="bk-secret" ref={cardRef} tabIndex={-1}>
-            <RecordCard head={t('bunker.deal.card', { seat: seatNo(seat) })}>
-              <DossierRows g={g} seat={seat} mode="private" />
-            </RecordCard>
+          <div class="deal__card" ref={cardRef} tabIndex={-1}>
+            <OwnCards g={s.game} seat={seat} name={called(s, seat)} />
           </div>
         ) : (
-          <Cover seat={seat} head={t('bunker.recheck.title')} lead={t('bunker.deal.onlyFor', { seat: seatNo(seat) })} hero={seatNo(seat)} note={t('bunker.recheck.note')} />
+          <Cover name={called(s, seat)} hint={t('bunker.recheck.hint', { who: called(s, seat) })} />
         )}
       </div>
-      <div class="bk-controls">
+      <div class="deal__controls">
         {r.shown ? (
           <GuardedButton armAt={armAfterOpen(r)} class="pass bk-hidebtn" onTap={done}>
             <span class="pass__word">{t('bunker.recheck.hide')}</span>
           </GuardedButton>
         ) : (
           <>
-            <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('bunker.recheck.open')} />
-            <Button kind="ghost" block onClick={done}>
+            <NextButton kind="secondary" onTap={done}>
               {t('core.common.back')}
-            </Button>
+            </NextButton>
+            <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('bunker.deal.open')} />
           </>
         )}
       </div>

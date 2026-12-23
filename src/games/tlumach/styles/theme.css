@@ -1,40 +1,34 @@
-/*
- * «Словник»: the look of «Тлумач» within «Нічний плакат» (docs/concepts/11-tlumach.md §5). A dictionary
- * page: cream ink on near-black with a green cast, the headword alone on the page. The one accent stays
- * the signal orange and only ever means "act here".
- *
- * Scoped to :root.game-tlumach (set by <Screen game="tlumach">), so sheets and dialogs wear it too.
- */
+/* Alias: blue. Bright for the home and the winner, a step deeper for the turns. */
 
-:root.game-tlumach.stage-dark,
-:root.game-tlumach[data-theme='dark'],
-:root.game-tlumach [data-stage='dark'] {
-  --stock: #0e1412;
-  --wall: #090d0c;
-  --folder: #17201d;     /* sheets and raised rows */
-  --lift: #1f2a26;
-  --ink: #efe8d6;        /* 15:1 on stock */
-  --ink-half: #a9b0a3;   /* 8:1 */
-  --ink-3: #87918a;      /* 5.6:1, labels only */
-  --edge: #66716b;       /* control borders, 3.7:1 */
-  --hairline: #26302c;
-  --fluoro: #f2641f;
-  --fluoro-press: #d6530f;
-  --on-fluoro: #0e1412;
-  --focus: #efe8d6;
-  --scrim: rgba(5, 8, 7, 0.76);
-  --bg: #0e1412;
-  --grain: none;
-  color-scheme: dark;
+:root.game-tlumach,
+:root.game-tlumach .layer,
+.game-tile--tlumach {
+  --ground: #1b3f9c;
+  --deep: #1b3f9c;       /* the same on both grounds */
+  --raised: #2f4fa3;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.25);
+  --ink: #fbf5e6;
+  --ink-2: #e6e6e4;
+  --edge: #8f9ec2;
+  --shade: #101f52;
+  --card: #132c6d;
+  --card-back: #2350bc;
+  --run: #3b69d9;        /* a bar of the race: lighter than either ground */
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(8, 18, 48, 0.68);
+  --bg: #1b3f9c;
 }
-
-:root.game-tlumach .topbar__title,
-:root.game-tlumach .sheet__title,
-:root.game-tlumach .dialog__title {
-  font: 800 1.75rem/1 var(--face-poster);
-  letter-spacing: 0.005em;
-}
-:root.game-tlumach .dialog__title {
-  font-size: 1.875rem;
-  line-height: 1.02;
+:root.game-tlumach.is-bright,
+:root.game-tlumach .screen--bright,
+.game-tile--tlumach {
+  --ground: #2350bc;
+  --tone: rgba(16, 31, 82, 0.36);
+  --pressed: rgba(16, 31, 82, 0.55);
+  --ink-2: #e6e6e4;
+  --edge: #a0b0d5;
+  --bg: #2350bc;
 }

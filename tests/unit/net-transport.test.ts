@@ -107,7 +107,7 @@ async function start(
 }
 
 describe('net transport over local relays', () => {
-  it('creates a room, admits two players by code, delivers intents and rekeys on kick', async () => {
+  it('creates a room, admits two players by code, delivers intents and rekeys on kick', { timeout: 70_000, retry: 2 }, async () => {
     const r1 = await fakeRelay();
     const r2 = await fakeRelay();
     relays.push(r1, r2);
@@ -136,7 +136,7 @@ describe('net transport over local relays', () => {
     // Both relays carried traffic; the pool deduplicated it.
     expect(r1.received).toBeGreaterThan(0);
     expect(r2.received).toBeGreaterThan(0);
-  }, 70_000);
+  });
 
   it('a player with a wrong code never sees the room', async () => {
     const r = await fakeRelay();

@@ -1,67 +1,107 @@
 /**
- * «Бункер» setup (docs/concepts/09-bunker.md §2.2): the player count is the only required input.
- * Four value rows open one sheet each: names, the plan, timers and modules. «Далі» deals the game
- * and opens the public briefing.
+ * «Бункер» setup. The number of players is the only thing asked; the rest is said, one clause to a
+ * line, and a line opens its sheet.
  */
 import { useEffect, useState } from 'preact/hooks';
-import { BottomBar, Button, Dialog, IconButton, Row, Screen, Segmented, Sheet, Stepper, Toggle, TopBar, toast } from '../../../core/ui/components';
-import { Icon } from '../../../core/ui/icons';
+import { BottomBar, Button, Choice, Dialog, Say, Screen, Segmented, Sheet, Toggle, TopBar, toast } from '../../../core/ui/components';
+import { NextButton } from '../../../core/ui/deal';
+import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
 import { navigate } from '../../../core/ui/nav';
-import { addPerson, removePerson, restorePerson, roster, togglePerson, NAME_MAX, ROSTER_MAX } from '../../../core/state/roster';
-import { t, type TextKey } from '../../../core/i18n';
-import { DISCUSSION_OPTIONS, SPEECH_OPTIONS, type PlanSetting } from '../logic/persist';
-import { MAX_PLAYERS, MIN_PLAYERS, suggestQuick } from '../logic/rules';
+import { t, tn, type TextKey } from '../../../core/i18n';
+import { DISCUSSION_OPTIONS, SPEECH_OPTIONS } from '../logic/persist';
+import { defaultPlan, isLong, MAX_PLAYERS, MIN_PLAYERS, ROUNDS, type PlanKind } from '../logic/rules';
 import {
   activePool,
   loadBuiltins,
-  modulesLine,
   newGame,
   patchSetup,
   planFor,
-  planKind,
   playerCount,
   prefs,
   rosterNames,
   setAdult,
+  setCount,
   setModuleEnabled,
+  setNames,
   setup,
   SetupError,
   shortfalls,
-  showQuickHint,
   userModules,
 } from '../state/store';
 
-const secLabel = (v: number) => (v === 0 ? t('bunker.setup.off') : v < 60 ? t('bunker.setup.sec', { n: v }) : t('bunker.setup.min', { n: v / 60 }));
-const catKey = (c: string) => `bunker.cats.${c}` as TextKey;
+/** «без таймера», «30 с», «2 хв»: on a segment. */
+const short = (v: number) => (v === 0 ? t('bunker.setup.off') : v < 60 ? t('bunker.setup.sec', { n: v }) : t('bunker.setup.min', { n: v / 60 }));
+/** «45 секунд», «хвилині»: after «по». */
+const speechTime = (v: number) => (v === 60 ? t('bunker.setup.oneMinute') : v % 60 === 0 ? tn('core.units.minutes', v / 60) : tn('bunker.setup.seconds', v));
+/** «2 хвилини», «90 секунд». */
+const talkTime = (v: number) => (v % 60 === 0 ? tn('core.units.minutes', v / 60) : tn('bunker.setup.seconds', v));
 
-/** Both on: the two times alone (the sheet names them); one on: which one it is. */
-export function timersValue(speech: number, discussion: number): string {
-  if (speech && discussion) return `${secLabel(speech)} · ${secLabel(discussion)}`;
-  if (speech) return t('bunker.setup.speechValue', { v: secLabel(speech) });
-  return discussion ? t('bunker.setup.discussionValue', { v: secLabel(discussion) }) : t('bunker.setup.timersOff');
+/** «Базовий», «16+» та ще 2. */
+function listSome(names: readonly string[], show = 2): string {
+  const head = names.slice(0, show).join(t('bunker.logic.listSep'));
+  return names.length > show ? t('bunker.setup.listMore', { names: head, n: names.length - show }) : head;
+}
+
+/** Who plays, for the count, its sheet and the change between games. */
+export function usePeople(): PeopleProps {
+  return {
+    useNames: !!setup.value.names,
+    onUseNames: (names) => patchSetup({ names: names || undefined }),
+    count: playerCount.value,
+    min: MIN_PLAYERS,
+    max: MAX_PLAYERS,
+    onCount: setCount,
+    unnamed: t('bunker.setup.unnamed'),
+  };
+}
+
+export type SetupSheet = 'names' | 'plan' | 'timers' | 'modules';
+
+/** The game in clauses (offline and online). `onOpen` is left out where nothing can be changed. */
+export function GameSaid({ kind, long, speech, discussion, sets, onOpen }: { kind: PlanKind; long?: boolean; speech: number; discussion: number; sets: readonly string[]; onOpen?: (sheet: SetupSheet) => void }) {
+  const open = (sheet: SetupSheet) => onOpen && (() => onOpen(sheet));
+  return (
+    <>
+      <Say
+        text={t('bunker.setup.sayPlan')}
+        value={t(kind === 'quick' ? 'bunker.setup.sayPlanQuick' : 'bunker.setup.sayPlanFull')}
+        note={long ? t('bunker.setup.sayPlanLong') : undefined}
+        onClick={open('plan')}
+      />
+      {speech === 0 && discussion === 0 ? (
+        <Say text={t('bunker.setup.sayNoTimers')} value={t('bunker.setup.sayNoTimersValue')} onClick={open('timers')} />
+      ) : (
+        <>
+          {speech > 0 && <Say text={t('bunker.setup.saySpeech')} value={t('bunker.setup.saySpeechValue', { time: speechTime(speech) })} onClick={open('timers')} />}
+          {discussion > 0 && <Say text={t('bunker.setup.sayDiscussion')} value={talkTime(discussion)} onClick={open('timers')} />}
+        </>
+      )}
+      <Say text={t(sets.length > 1 ? 'bunker.setup.saySets' : 'bunker.setup.saySet')} value={listSome(sets.map((name) => t('bunker.setup.setName', { name })))} onClick={open('modules')} />
+    </>
+  );
+}
+
+/** What stands in the way of a deal, in words, or nothing. */
+export function dealBlocker(n: number): string {
+  if (n < MIN_PLAYERS) return t('bunker.setup.tooFew', { min: MIN_PLAYERS });
+  const lack = shortfalls.value[0];
+  return lack ? t('bunker.setup.shortfall', { cat: t(`bunker.cats.${lack.cat}` as TextKey), have: lack.have, need: lack.need }) : '';
 }
 
 export function SetupScreen() {
   const s = setup.value;
-  const n = playerCount.value;
-  const [sheet, setSheet] = useState<null | 'names' | 'plan' | 'timers' | 'modules'>(null);
+  const people = usePeople();
+  const n = people.count;
+  const kind = planFor(n);
+  const [sheet, setSheet] = useState<null | SetupSheet>(null);
   useEffect(() => {
     void loadBuiltins();
   }, []);
-
-  const names = rosterNames.value;
-  const namesValue = !s.names
-    ? t('bunker.setup.namesOff')
-    : names.length > 2
-      ? t('bunker.setup.namesMore', { names: names.slice(0, 2).join(', '), n: names.length - 2 })
-      : names.join(', ') || t('bunker.setup.namesOff');
-  const short = shortfalls.value[0];
-  let blocker = '';
-  if (n < MIN_PLAYERS) blocker = t('bunker.setup.namesTooFew', { n, min: MIN_PLAYERS });
-  else if (short) blocker = t('bunker.modules.shortfall', { cat: t(catKey(short.cat)), have: short.have, need: short.need });
+  const blocker = dealBlocker(n);
   const loading = !activePool.value;
+  const names = rosterNames.value;
 
-  const next = () => {
+  const start = () => {
     try {
       newGame();
       navigate({ name: 'bunker/game' });
@@ -71,149 +111,59 @@ export function SetupScreen() {
   };
 
   return (
-    <Screen name="bunker-setup" game="bunker" night>
+    <Screen name="setup" game="bunker">
       <TopBar title={t('bunker.setup.title')} />
-      <div class="bk-setup">
-        <section class="bk-setup__count">
-          <p class="bk-field-label" id="bk-count-label">
-            {t('bunker.setup.players')}
-          </p>
+      <div class="setup">
+        <PeopleCount {...people} />
+        <div class="says">
+          <GameSaid kind={kind} long={isLong(n, kind)} speech={s.speech} discussion={s.discussion} sets={setNames()} onOpen={setSheet} />
           {s.names ? (
-            <p class="bk-setup__count-n" aria-labelledby="bk-count-label">
-              <span class="stepper__value">{n}</span>
-              <span class="bk-note">{t('bunker.setup.countFromNames')}</span>
-            </p>
+            <Say
+              text={n > 0 ? t('bunker.setup.sayNames') : t('bunker.setup.sayNobody')}
+              value={n > 0 ? listSome(names) : t('bunker.setup.sayNobodyValue')}
+              onClick={() => setSheet('names')}
+            />
           ) : (
-            <Stepper size="lg" label={t('bunker.setup.playersStepper')} value={s.count} min={MIN_PLAYERS} max={MAX_PLAYERS} onChange={(count) => patchSetup({ count })} />
+            <Say text={t('bunker.setup.sayNoNames')} value={t('bunker.setup.sayNoNamesValue')} onClick={() => setSheet('names')} />
           )}
-        </section>
-        <div class="bk-setup__rows">
-          <Row label={t('bunker.setup.names')} value={namesValue} onClick={() => setSheet('names')} />
-          <Row label={t('bunker.setup.plan')} value={planKind.value === 'quick' ? t('bunker.setup.planValueQuick') : t('bunker.setup.planValueFull')} onClick={() => setSheet('plan')} />
-          <Row label={t('bunker.setup.timers')} value={timersValue(s.speech, s.discussion)} onClick={() => setSheet('timers')} />
-          <Row label={t('bunker.setup.modules')} value={modulesLine()} onClick={() => setSheet('modules')} />
         </div>
-        {showQuickHint.value && <p class="bk-hint">{t('bunker.setup.quickHint')}</p>}
       </div>
 
       <BottomBar note={blocker || (loading ? t('bunker.setup.loading') : undefined)}>
-        <Button kind="primary" size="lg" block disabled={!!blocker || loading} onClick={next}>
-          {t('bunker.setup.next')}
-        </Button>
+        {/* It comes up under the tap on «Нова гра». */}
+        <NextButton quick disabled={!!blocker || loading} onTap={start}>
+          {t('bunker.setup.start')}
+        </NextButton>
       </BottomBar>
 
-      <NamesSheet open={sheet === 'names'} onClose={() => setSheet(null)} />
-      <PlanSheet open={sheet === 'plan'} onClose={() => setSheet(null)} />
+      <PeopleSheet {...people} open={sheet === 'names'} onClose={() => setSheet(null)} />
+      <PlanSheet open={sheet === 'plan'} onClose={() => setSheet(null)} count={n} />
       <TimersSheet open={sheet === 'timers'} onClose={() => setSheet(null)} />
       <ModulesSheet open={sheet === 'modules'} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
 
-/* ─────────────────────────── Names ─────────────────────────── */
+/* ─────────────────────────── Sheets ─────────────────────────── */
 
-function NamesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const s = setup.value;
-  const [name, setName] = useState('');
-  const list = roster.value;
-  const present = list.filter((p) => p.present).length;
-  const add = () => {
-    if (!name.trim()) return;
-    if (list.length >= ROSTER_MAX) return;
-    if (addPerson(name)) setName('');
-  };
-  const remove = (id: string) => {
-    const snap = removePerson(id);
-    if (snap) toast(t('bunker.setup.nameRemove', { name: snap.person.name }), { label: t('bunker.library.undo'), run: () => restorePerson(snap) });
-  };
+const Done = ({ onClose }: { onClose: () => void }) => (
+  <Button kind="primary" block onClick={onClose}>
+    {t('bunker.setup.done')}
+  </Button>
+);
+
+/** `count`: the table size (online: the room). */
+export function PlanSheet({ open, onClose, count }: { open: boolean; onClose: () => void; count: number }) {
+  const plan = setup.value.plan;
+  const auto = defaultPlan(Math.max(MIN_PLAYERS, count));
+  const hint = (k: PlanKind) => t(k === 'quick' ? 'bunker.setup.planQuickHint' : 'bunker.setup.planFullHint');
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('bunker.setup.names')}
-      footer={
-        <Button kind="primary" block onClick={onClose}>
-          {t('bunker.setup.done')}
-        </Button>
-      }
-    >
-      <Toggle checked={!!s.names} onChange={(on) => patchSetup(on ? { names: true } : { names: undefined })} label={t('bunker.setup.namesToggle')} hint={t('bunker.setup.namesHint')} />
-      {s.names && (
-        <div class="bk-roster">
-          <form
-            class="bk-roster__add"
-            onSubmit={(e) => {
-              e.preventDefault();
-              add();
-            }}
-          >
-            <input
-              class="field"
-              value={name}
-              maxLength={NAME_MAX}
-              placeholder={t('bunker.setup.namePlaceholder')}
-              aria-label={t('bunker.setup.nameAdd')}
-              autocomplete="off"
-              autocapitalize="words"
-              enterKeyHint="done"
-              onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-            />
-            <IconButton icon="plus" label={t('bunker.setup.nameAdd')} onClick={add} />
-          </form>
-          {list.length === 0 && <p class="bk-note">{t('bunker.setup.namesEmpty')}</p>}
-          <ol class="bk-roster__list">
-            {list.map((p) => (
-              <li key={p.id} class={p.present ? 'bk-person' : 'bk-person is-off'}>
-                <label class="bk-person__check">
-                  <input type="checkbox" checked={p.present} onChange={() => togglePerson(p.id)} aria-label={t('bunker.setup.namePlays', { name: p.name })} />
-                  <span class="bk-person__box" aria-hidden="true">
-                    <Icon name="check" size={16} />
-                  </span>
-                  <span class="bk-person__name" dir="auto">
-                    {p.name}
-                  </span>
-                </label>
-                <IconButton icon="trash" label={t('bunker.setup.nameRemove', { name: p.name })} onClick={() => remove(p.id)} />
-              </li>
-            ))}
-          </ol>
-          {present > MAX_PLAYERS && <p class="bk-note">{t('bunker.setup.namesTooMany', { max: MAX_PLAYERS })}</p>}
-          {present < MIN_PLAYERS && list.length > 0 && <p class="bk-note bk-note--warn">{t('bunker.setup.namesTooFew', { n: present, min: MIN_PLAYERS })}</p>}
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
-/* ─────────────────────────── Plan, timers ─────────────────────────── */
-
-/** `count`: the table size when it does not come from this setup (online: the room). */
-export function PlanSheet({ open, onClose, count = playerCount.value }: { open: boolean; onClose: () => void; count?: number }) {
-  const s = setup.value;
-  const kind = planFor(count);
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('bunker.setup.plan')}
-      footer={
-        <Button kind="primary" block onClick={onClose}>
-          {t('bunker.setup.done')}
-        </Button>
-      }
-    >
-      <Segmented<PlanSetting>
-        label={t('bunker.setup.plan')}
-        value={s.plan}
-        onChange={(plan) => patchSetup({ plan })}
-        options={[
-          { value: 'auto', label: t('bunker.setup.planAuto') },
-          { value: 'quick', label: t('bunker.setup.planQuick') },
-          { value: 'full', label: t('bunker.setup.planFull') },
-        ]}
-      />
-      <p class="bk-note bk-sheet-note">{kind === 'quick' ? t('bunker.setup.planQuickHint') : t('bunker.setup.planFullHint')}</p>
-      {suggestQuick(count, kind) && <p class="bk-hint">{t('bunker.setup.quickHint')}</p>}
+    <Sheet open={open} onClose={onClose} title={t('bunker.setup.planTitle')} footer={<Done onClose={onClose} />}>
+      <div class="choices" role="radiogroup" aria-label={t('bunker.setup.planTitle')}>
+        <Choice on={plan === 'auto'} title={t('bunker.setup.planAuto', { n: ROUNDS[auto] })} onPick={() => patchSetup({ plan: 'auto' })} />
+        <Choice on={plan === 'quick'} title={t('bunker.setup.planQuick')} hint={hint('quick')} onPick={() => patchSetup({ plan: 'quick' })} />
+        <Choice on={plan === 'full'} title={t('bunker.setup.planFull')} hint={isLong(count, 'full') ? t('bunker.setup.sayPlanLong') : hint('full')} onPick={() => patchSetup({ plan: 'full' })} />
+      </div>
     </Sheet>
   );
 }
@@ -221,89 +171,75 @@ export function PlanSheet({ open, onClose, count = playerCount.value }: { open: 
 export function TimersSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('bunker.setup.timers')}
-      footer={
-        <Button kind="primary" block onClick={onClose}>
-          {t('bunker.setup.done')}
-        </Button>
-      }
-    >
-      <p class="bk-field-label">{t('bunker.setup.speech')}</p>
-      <Segmented<number> label={t('bunker.setup.speech')} value={s.speech} onChange={(speech) => patchSetup({ speech })} options={SPEECH_OPTIONS.map((v) => ({ value: v, label: secLabel(v) }))} />
-      <p class="bk-field-label bk-sheet-gap">{t('bunker.setup.discussion')}</p>
+    <Sheet open={open} onClose={onClose} title={t('bunker.setup.timersTitle')} footer={<Done onClose={onClose} />}>
+      <h3 class="block__title">{t('bunker.setup.speech')}</h3>
+      <Segmented<number> label={t('bunker.setup.speech')} value={s.speech} onChange={(speech) => patchSetup({ speech })} options={SPEECH_OPTIONS.map((v) => ({ value: v, label: short(v) }))} />
+      <h3 class="block__title bk-gap">{t('bunker.setup.discussion')}</h3>
       <Segmented<number>
         label={t('bunker.setup.discussion')}
         value={s.discussion}
         onChange={(discussion) => patchSetup({ discussion })}
-        options={DISCUSSION_OPTIONS.map((v) => ({ value: v, label: secLabel(v) }))}
+        options={DISCUSSION_OPTIONS.map((v) => ({ value: v, label: short(v) }))}
       />
     </Sheet>
   );
 }
 
-/* ─────────────────────────── Modules ─────────────────────────── */
+/** Asks before a 16+ set goes into the game: nobody at the table should meet it by a stray tap. */
+export function AdultDialog({ open, onYes, onClose }: { open: boolean; onYes: () => void; onClose: () => void }) {
+  return (
+    <Dialog
+      open={open}
+      title={t('bunker.setup.adultTitle')}
+      onClose={onClose}
+      actions={[
+        {
+          label: t('bunker.setup.adultYes'),
+          kind: 'primary',
+          onClick: () => {
+            onClose();
+            onYes();
+          },
+        },
+        { label: t('core.common.cancel'), kind: 'secondary', onClick: onClose },
+      ]}
+    >
+      <p>{t('bunker.setup.adultBody')}</p>
+    </Dialog>
+  );
+}
 
 export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [ask, setAsk] = useState<null | 'adult' | string>(null);
-  const confirm16 = (id: 'adult' | string) => setAsk(id);
+  const [ask, setAsk] = useState<null | { on: () => void }>(null);
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('bunker.setup.modules')}
-      footer={
-        <Button kind="primary" block onClick={onClose}>
-          {t('bunker.setup.done')}
-        </Button>
-      }
-    >
-      <Toggle checked disabled onChange={() => {}} label={t('bunker.modules.base')} hint={t('bunker.setup.baseOn')} />
-      <Toggle checked={prefs.value.adult} onChange={setAdult} label={t('bunker.modules.adultToggle')} />
-      {userModules.value.map((m) => (
-        <Toggle
-          key={m.entry.id}
-          checked={m.entry.enabled}
-          onChange={(on) => (on && m.module.rating === '16' ? confirm16(m.entry.id) : setModuleEnabled(m.entry.id, on))}
-          label={
-            <>
-              {m.module.name || t('bunker.logic.untitledModule')}
-              {m.module.rating === '16' && <span class="bk-16"> {t('bunker.library.rating16')}</span>}
-            </>
-          }
-        />
-      ))}
-      <button
-        type="button"
-        class="bk-link"
+    <Sheet open={open} onClose={onClose} title={t('bunker.setup.modulesTitle')} footer={<Done onClose={onClose} />}>
+      <div class="block block--toggles">
+        <Toggle checked disabled onChange={() => {}} label={t('bunker.modules.base')} hint={t('bunker.setup.baseHint')} />
+        <Toggle checked={prefs.value.adult} onChange={(on) => (on ? setAsk({ on: () => setAdult(true) }) : setAdult(false))} label={t('bunker.modules.adult')} hint={t('bunker.setup.adultHint')} />
+        {userModules.value.map((m) => {
+          const name = m.module.name || t('bunker.logic.untitledModule');
+          const adult = m.module.rating === '16';
+          return (
+            <Toggle
+              key={m.entry.id}
+              checked={m.entry.enabled}
+              onChange={(on) => (on && adult ? setAsk({ on: () => setModuleEnabled(m.entry.id, true) }) : setModuleEnabled(m.entry.id, on))}
+              label={adult ? t('bunker.library.rating16', { name }) : name}
+            />
+          );
+        })}
+      </div>
+      <Button
+        icon="edit"
+        block
         onClick={() => {
           onClose();
           navigate({ name: 'bunker/library' });
         }}
       >
-        {t('bunker.setup.library')} ›
-      </button>
-      <Dialog
-        open={ask !== null}
-        title={t('bunker.setup.adultConfirmTitle')}
-        onClose={() => setAsk(null)}
-        actions={[
-          {
-            label: t('bunker.setup.adultConfirmYes'),
-            kind: 'primary',
-            onClick: () => {
-              if (ask === 'adult') setAdult(true);
-              else if (ask) setModuleEnabled(ask, true);
-              setAsk(null);
-            },
-          },
-          { label: t('bunker.setup.adultConfirmNo'), kind: 'secondary', onClick: () => setAsk(null) },
-        ]}
-      >
-        <p>{t('bunker.setup.adultConfirmBody')}</p>
-      </Dialog>
+        {t('bunker.setup.manageModules')}
+      </Button>
+      <AdultDialog open={ask !== null} onYes={() => ask?.on()} onClose={() => setAsk(null)} />
     </Sheet>
   );
 }

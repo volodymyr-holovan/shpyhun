@@ -31,6 +31,14 @@ Release notes are written in **English** (the repository language). Keep them sh
 - [ ] If the updater changed: `scripts/android-update-test.mjs` with an older build signed with the same key.
 - [ ] CI is green on `main`.
 
+## Online rooms and older versions
+
+Every phone in a room runs the rules, so two versions with different rules must not share one. Decide it for each online game before a release:
+
+- **Mafia**: raise `MAFIA_ONLINE_V` (`src/games/mafia/online/logic.ts`). The lobby names the phones that need an update and the deal waits for them.
+- **Bunker**: change `ROOM_TAG` (`src/games/bunker/online/logic.ts`). A phone with another tag leaves with «Кімнату створено в іншій версії застосунку»; version 1.5.0 says «Це код кімнати іншої гри».
+- **Spy**: nothing to raise as long as a saved room of the last release still plays on.
+
 ## The signing key
 
 `android/keystore/shpyhun-release.jks` and its passwords in `android/keystore/keystore.properties` sign every release. Android installs an update only when it is signed with the same key, and the in-app updater checks this too.
@@ -58,7 +66,7 @@ Release notes are written in **English** (the repository language). Keep them sh
 
 Open pages keep running the version they started with. The new one installs in the background and the menu offers «Оновити», so a deployment never breaks a running round. `tests/e2e/web.spec.ts` checks this from a subfolder.
 
-After changing the icon, a poster or the list of games, run `node scripts/render-web-assets.mjs` (PNG icons and `public/preview.jpg`).
+After changing the crow or the colours, run `node scripts/render-icons.mjs`: every icon and launch picture (web, Android, iOS) comes from the one drawing. After changing the menu, a game's tile or the list of games, run `node scripts/render-web-assets.mjs` with the dev server up: `public/preview.jpg` is a picture of the real menu.
 
 ## iOS
 

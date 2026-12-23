@@ -1,6 +1,6 @@
 # Concept 06: the game menu and «Мафія»
 
-Status: v2 for critique. The rules follow `docs/research/mafia-rules.md` (cited as R§).
+Status: built; the rules follow `docs/research/mafia-rules.md` (cited as R§). The screens, the wording and the look were replaced by the redesign (`12-redesign.md`, §7.3 for the mechanics): where they differ, that document and the code are right.
 
 ## 1. Goals (from the owner)
 
@@ -187,7 +187,7 @@ The app never decides who should be voted out; it only records what the room dec
 - Generated with VoiceStudio (local, OmniVoice) from a public-domain or permissively
   licensed reference. The voice is a deep, calm, dry narrator. Source, licence and commands go
   in `docs/research/mafia-voice.md`.
-- Files: `src/games/mafia/assets/voice/<id>.m4a` (AAC-LC mono, about 48 kb/s, −16 LUFS,
+- Files: `src/games/mafia/assets/voice/<id>.m4a` (AAC-LC mono, about 36 kb/s, −16 LUFS,
   trimmed). Budget: ≤ 2 MB for all lines.
 - Playback: one `HTMLAudioElement`, unlocked by the first tap of the game (iOS). If a line
   fails to play, the same text stays on screen and the flow continues; it never blocks.

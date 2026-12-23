@@ -34,6 +34,7 @@ type Guard = () => boolean;
 let guard: Guard | null = null;
 let trapped = false;
 let ignoreNextPop = false;
+let waitingForLoad = false;
 
 /** While set, the guard decides whether a back gesture may leave the screen. Return true to allow. */
 export function setBackGuard(fn: Guard | null): void {
@@ -80,6 +81,17 @@ function syncTrap(): void {
   if (ignoreNextPop) return;
   const deep = stack.value.length > 1 || layers.length > 0;
   if (deep && !trapped) {
+    // Firefox adds no entry while the page is loading (a room link opens right on a deep screen).
+    if (document.readyState !== 'complete') {
+      if (waitingForLoad) return;
+      waitingForLoad = true;
+      const armed = () => {
+        waitingForLoad = false;
+        syncTrap();
+      };
+      window.addEventListener('load', () => setTimeout(armed), { once: true });
+      return;
+    }
     history.pushState({ shpyhun: 'trap' }, '');
     trapped = true;
   } else if (!deep && trapped) {

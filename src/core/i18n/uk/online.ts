@@ -1,7 +1,9 @@
 /** Ukrainian UI text: core.online (online play, any game). Contract: docs/concepts/07-online-ui-contract.md. */
 export const online = {
   /** Entry points. */
-  play: 'Грати онлайн',
+  play: 'Грати з різних телефонів',
+  /** The same, as the title of the entry screen (it has to fit 320 px). */
+  title: 'З різних телефонів',
   create: 'Створити кімнату',
   join: 'Приєднатися',
   codeLabel: 'Код кімнати',
@@ -29,7 +31,7 @@ export const online = {
   searching: 'Шукаємо кімнату…',
   /** Joining a room with a game in progress: the admin has to let this phone in. */
   asking: 'Гра вже йде. Чекаємо, поки адмін пустить.',
-  waitingHost: 'Чекаємо на хоста…',
+  waitingHost: 'Чекаємо на телефон, де йде гра…',
   lost: 'Немає зв’язку',
   /** Presence of a player. */
   presence: {
@@ -38,7 +40,6 @@ export const online = {
     offline: 'офлайн',
   },
   /** Marks next to names. */
-  hostMark: 'тримає гру',
   adminMark: 'адмін',
   actingMark: 'замість адміна',
   youMark: 'ти',
@@ -47,15 +48,16 @@ export const online = {
     noRelay: 'Немає зв’язку з сервером кімнат. Перевір інтернет.',
     notFound: 'Кімнату не знайдено. Перевір код.',
     kicked: 'Адмін вилучив тебе з кімнати.',
-    badCode: 'Код — це 12 цифр.',
+    badCode: 'У коді має бути 12 цифр.',
     clock: 'Перевір час на телефоні: він помітно відстає або поспішає.',
     denied: 'Адмін не пустив тебе в кімнату.',
     wrongGame: 'Це код кімнати іншої гри.',
+    otherVersion: 'Кімнату створено в іншій версії застосунку. Оновіть його на всіх телефонах.',
   },
   /** Notices (net store `notices`); {name} is a player's name. */
   notices: {
-    hostChanged: 'Тепер гру тримає {name}',
-    becameHost: 'Тепер гру тримає твій телефон',
+    hostChanged: 'Гра перейшла на телефон гравця {name}',
+    becameHost: 'Гра перейшла на твій телефон',
     actingAdmin: '{name} діє замість адміна',
     adminBack: '{name} знову адмін',
     /** A message did not fit on the wire; it is retried (never silently dropped). */
@@ -64,7 +66,7 @@ export const online = {
   /** Late-join approval (the admin's prompt); {name} is the joiner's name. */
   askTitle: '{name} хоче приєднатися',
   askNoName: 'Новий гравець',
-  askBody: 'Гра вже йде: телефон зайде глядачем і сяде за стіл у наступній грі.',
+  askBody: 'Гра вже йде. Поки що це буде глядач, а в наступній грі — гравець.',
   admit: 'Пустити',
   deny: 'Ні',
   /** Admin actions. */
@@ -72,16 +74,16 @@ export const online = {
     transfer: 'Передати права',
     transferConfirm: 'Передати права адміна гравцю {name}?',
     kick: 'Вилучити з кімнати',
-    kickConfirm: 'Вилучити {name} з кімнати?',
+    kickConfirm: 'Вилучити гравця {name} з кімнати?',
   },
   /** The online screens load on demand. */
   loading: 'Завантаження…',
   loadFailed: 'Не вдалося завантажити онлайн-гру. Перевір інтернет і спробуй ще раз.',
   /** Back to a room after the app was closed; {code} is the room code. */
   resume: 'Повернутися в кімнату {code}',
-  /** Lobby. */
+  /** Lobby: the title, the list of people. */
+  room: 'Кімната',
   players: 'Гравці',
-  game: 'Гра',
   waitingAdmin: 'Чекаємо, поки адмін почне.',
   /** Leaving a room. */
   leaveConfirm: 'Вийти з кімнати?',
@@ -90,10 +92,10 @@ export const online = {
   /** The connection sheet. */
   connTitle: 'Зв’язок',
   /** {open} of {total} relays connected. */
-  relays: 'Сервери кімнат: {open} з {total}',
+  relays: 'Сервери кімнат: {open} із {total}',
   /** Who holds the game now; {name}. */
-  hostIs: 'Гру тримає: {name}',
-  hostIsMe: 'Гру тримає твій телефон',
+  hostIs: 'Гра йде на телефоні гравця {name}',
+  hostIsMe: 'Гра йде на твоєму телефоні',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
-  privacy: 'Онлайн-гра йде через публічні сервери Nostr. Усе, що передається, зашифровано ключем кімнати; сервери бачать лише адресу пристрою.',
+  privacy: 'Телефони зв’язуються через чужі публічні сервери. Гру вони прочитати не можуть, бачать лише IP-адресу.',
 };

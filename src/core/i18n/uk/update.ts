@@ -14,7 +14,7 @@ export const update = {
 
   available: 'Вийшла версія {version}.',
   /** {size} is formatted by sizeMb. */
-  availableWithSize: 'Вийшла версія {version} · {size}.',
+  availableWithSize: 'Вийшла версія {version}, {size}.',
   downloading: 'Завантаження версії {version}… {percent}%',
   permission: 'Android просить дозволити «Шпигуну» встановлювати оновлення. Увімкніть дозвіл і поверніться сюди.',
   ready: 'Версію {version} завантажено. Підтвердьте встановлення у вікні Android.',

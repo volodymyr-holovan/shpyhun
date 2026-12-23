@@ -19,7 +19,7 @@ export function ModuleScreen({ id }: { id: string }) {
   // swaps the editor for the dead end below instead of editing a ghost.
   if (getUserModule(id)) return <Editor key={id} id={id} />;
   return (
-    <Screen name="module">
+    <Screen name="module" game="spy">
       <TopBar title={t('spy.library.module.title')} />
       <div class="lib-missing">
         <Empty title={t('spy.library.module.goneTitle')}>

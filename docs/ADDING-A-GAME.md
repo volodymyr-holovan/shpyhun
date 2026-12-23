@@ -1,6 +1,6 @@
 # Adding a game
 
-The app holds several party games behind one menu. This is how to add the next one; «Тлумач» (`src/games/tlumach`) is the smallest complete example: offline only, one screen per phase. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
+The app holds several party games behind one menu. This is how to add the next one; «Alias» (`src/games/tlumach`) is the smallest complete example: offline only, one screen per phase. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
 ## 1. Folder
 
@@ -8,11 +8,11 @@ Create `src/games/<id>/` (short lowercase id, e.g. `alias`):
 
 ```
 src/games/<id>/
-  index.tsx        GameDefinition
+  index.tsx        GameDefinition: what the menu and the shell need, loaded at once
   routes.ts        route types, all named '<id>/…'
   logic/           pure rules, unit-tested, no DOM
   state/           signals, parsers, persistence of '<id>:' keys
-  screens/         Preact screens
+  screens/         Preact screens; screens/index.tsx is the chunk with all of them
   styles/          the game's CSS (built on core tokens/components)
   i18n/uk/         messages (namespace '<id>')
   content/uk/      built-in content, if any
@@ -36,27 +36,42 @@ export type GameRoute = SpyRoute | AliasRoute;
 - Store every key as `<id>:<name>` (e.g. `alias:setup`). Spy's unprefixed keys are a legacy exception.
 - Parse every stored value defensively with the helpers in `core/state/data.ts`; return `null` for unusable data so the reader keeps a copy and reports it.
 - Export `boot<Game>(raw, read)` that reads the keys and starts persisting them with `schedule()` from `core/state/storage.ts`, and `reset<Game>()` that restores in-memory defaults.
-- Shared device preferences (theme, haptics, sound, keep-awake, reveal style, language) live in `core/state/settings.ts`; don't duplicate them.
+- Shared device preferences (haptics, sound, keep-awake, language) live in `core/state/settings.ts`; don't duplicate them.
 
 ## 4. GameDefinition
 
 ```tsx
 // src/games/<id>/index.tsx
+const lazy = lazyScreens('alias', () => import('./screens')); // core/ui/lazy-game.tsx
+
 export const aliasGame: GameDefinition = {
   id: 'alias',
   titleKey: 'alias.title',
   descriptionKey: 'alias.description',
   home: { name: 'alias/home' },
   online: { name: 'alias/online' },            // optional: online play, where room links lead
-  render(r) { /* switch on r.name, return a screen or null */ },
+  render: lazy.render,
+  load: lazy.load,
   isSecret: (r) => r.name === 'alias/round', // screens that show secret information
   boot: bootAlias,
   reset: resetAlias,
+  backGuard: lazy.backGuard,                   // optional
+};
+```
+
+```tsx
+// src/games/<id>/screens/index.tsx
+import '../styles/game.css';                   // the game's CSS, except theme.css
+
+export const screens: GameScreens = {
+  render(r) { /* switch on r.name, return a screen or null */ },
   backGuard: aliasBackGuard,                   // optional
 };
 ```
 
-Register it in `src/games/registry.ts` (`GAMES`) and import its CSS from its `index.tsx`.
+Register it in `src/games/registry.ts` (`GAMES`). `index.tsx` imports `styles/theme.css` (the menu shows the
+game's colours) and must not import anything from `screens/` that draws: the menu has to open without
+reading the games. The screens arrive right after the first paint.
 
 ## 5. Messages
 
@@ -64,15 +79,16 @@ Add `src/games/<id>/i18n/uk/index.ts` exporting the namespace object (with `titl
 
 ## 6. The game menu
 
-The app opens on the game menu (`core/screens/Menu.tsx`, core route `menu`). Each game draws its own
-poster there:
+The app opens on the game menu (`core/screens/Menu.tsx`, core route `menu`): one field of colour per
+game, edge to edge. The menu writes the name itself; the game gives:
 
-- `players: [min, max]` is shown under the poster;
-- `tile()` returns the poster content, inside the menu's button, in the game's own look. The posters share the height of the screen, so each needs container queries (`@container game-tile`) for low tiles: under 150 px without its small label, under 100 px one line with the name only (the player count then stands beside it);
-- `hasUnfinished()` marks the poster «Незавершена гра».
+- `players: [min, max]`, shown under the name;
+- `tile()`: the drawing, one `<svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet">` in the paper-cut manner of `docs/concepts/12-redesign.md` §2 (`core/ui/papercut.ts`). It stands in the right half; the words keep the left one, so check it at 320 px and in the two-column menu;
+- `hasUnfinished()`: the field then says «Незавершена гра»;
+- `styles/theme.css`: the game's palette, bright for the menu and the start screen, deep for the rest (`tests/unit/palette.test.ts` checks the contrast).
 
 The web version names the games in `index.html`, `public/manifest.webmanifest`, `core.menu.shareText` and the
-preview picture (`scripts/render-web-assets.mjs`): add the new game there.
+preview picture (`scripts/render-web-assets.mjs`): add the new game to the texts and render the picture again.
 
 Shared pieces a game should reuse rather than copy:
 
@@ -80,13 +96,13 @@ Shared pieces a game should reuse rather than copy:
 - `core/ui/deal.tsx`: the secret deal (`useReveal`, `PassButton`, `RevealPad`, the guards);
 - `<Screen game="<id>">`: scopes the game's tokens under `:root.game-<id>` (see `games/mafia/styles/theme.css`).
 
-Backups still hold Spy's data only; give each game a section when it needs one.
+A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restore()`: the setup and the player's own sets, never a game in progress. Parse it as defensively as stored data.
 
 ## 7. Checklist
 
 - [ ] Unit tests for the rules (`tests/unit/<id>-*.test.ts`) and the state parsers.
 - [ ] e2e scenario in `tests/e2e/` for the fastest path through the game.
 - [ ] Secrecy: secret screens declared in `isSecret`, roles hidden on blur/pause, hand-over guard where the phone is passed.
-- [ ] Every screen checked from 320 px phones to tablets, portrait and landscape, both themes; no overlaps, no stray scrolling.
+- [ ] Every screen checked from 320 px phones to tablets, portrait and landscape; no overlaps, no stray scrolling.
 - [ ] Android device suite still passes; iOS CI build still passes.
 - [ ] Docs: this game's rules screen, README feature list.

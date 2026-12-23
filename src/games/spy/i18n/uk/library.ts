@@ -1,78 +1,76 @@
 /** Ukrainian UI text: spy.library. */
 export const library = {
-  /** «Модулі» — the library list. */
+  /** «Набори» — the library list. */
   list: {
-    title: 'Модулі',
-    searchPlaceholder: 'Модуль або локація',
+    title: 'Набори',
+    searchPlaceholder: 'Набір або локація',
     emptyTitle: 'Нічого не знайшлося',
-    emptyText: 'Шукаємо за назвами модулів і локацій.',
+    emptyText: 'Шукаємо за назвами наборів і локацій.',
     exportMine: 'Експорт',
     /** iPhone browsers only. */
-    safariNote: 'Safari може стерти ваші модулі, якщо не відкривати гру близько 7 днів. Експорт їх збереже.',
+    safariNote: 'Safari може стерти ваші набори, якщо не відкривати гру близько 7 днів. Експорт їх збереже.',
     /** Search hit in locations: "{matchPrefix} Аеропорт, Аптека{matchMore}"; the names are rendered between the two parts. */
     matchPrefix: 'Знайдено:',
     /** Appended after the listed names (note the leading space). */
     matchMore: ' та ще {count}',
     /** Row value when some built-in locations are switched off. */
-    partialCount: '{active} з {total}',
+    partialCount: '{active} із {total}',
     warnTooFew: 'Замало локацій для гри',
     warnAllOff: 'Усі локації вимкнено',
     warnEmpty: 'Поки без локацій',
-    /** Default name of a module created with «Створити модуль». */
-    newModuleName: 'Новий модуль',
-    hiddenLink: 'Сховані модулі ({count})',
+    /** Default name of a module created with «Створити набір». */
+    newModuleName: 'Новий набір',
+    hiddenLink: 'Сховані набори ({count})',
     import: 'Імпорт',
-    create: 'Створити модуль',
-    hiddenTitle: 'Сховані модулі',
-    hiddenHint: 'Їх не видно ні в бібліотеці, ні в «Новій грі».',
+    create: 'Створити набір',
+    hiddenTitle: 'Сховані набори',
+    hiddenHint: 'Їх не видно ні серед наборів, ні в «Новій грі».',
     restore: 'Повернути',
-    restored: '«{name}» знову в бібліотеці',
+    restored: '«{name}» знову серед наборів',
   },
 
   /** Route spy/module when the module no longer exists. */
   module: {
-    title: 'Модуль',
-    goneTitle: 'Цього модуля вже немає',
+    title: 'Набір',
+    goneTitle: 'Цього набору вже немає',
     goneText: 'Можливо, його щойно видалили.',
-    backToLibrary: 'До бібліотеки',
+    backToLibrary: 'До наборів',
   },
 
   /** Read-only view of a built-in module. */
   builtin: {
-    copyPartial: 'Скопійовано лише {copied} з {total}: на решту забракло місця.',
+    copyPartial: 'Скопійовано лише {copied} із {total}: на решту забракло місця.',
     copyDone: 'Готово: це ваша копія, її можна змінювати.',
-    hiddenToast: 'Модуль «{name}» сховано',
-    /** {tag} is the group name (Місця, Тварини, …). */
-    kicker: 'Вбудований модуль · {tag}',
-    hiddenNotice: 'Модуль сховано: його немає ні в бібліотеці, ні в «Новій грі».',
+    hiddenToast: 'Набір «{name}» сховано',
+    hiddenNotice: 'Набір сховано: його не видно ні в списку, ні в «Новій грі».',
     restore: 'Повернути',
     allInGame: 'Усі {total} у грі',
-    someInGame: '{active} з {total} у грі',
+    someInGame: '{active} із {total} у грі',
     enableAll: 'Увімкнути всі',
-    warnNone: 'Усі локації вимкнено — у гру цей модуль не потрапить.',
-    warnOne: 'Увімкнено лише одну локацію — самого цього модуля для гри не вистачить.',
+    warnNone: 'Усі локації вимкнено, тож у гру цей набір не потрапить.',
+    warnOne: 'Увімкнено лише одну локацію. Для гри потрібно ще хоча б одну.',
     duplicate: 'Створити копію',
-    duplicateHint: 'Вбудований модуль змінити не можна, а копію — як завгодно.',
+    duplicateHint: 'У копії можна змінити все.',
     /** Same hint when some locations are switched off. */
-    duplicateHintPartial: 'Вбудований модуль змінити не можна, а копію — як завгодно. Вимкнені локації в копію не потраплять.',
+    duplicateHintPartial: 'У копії можна змінити все. Вимкнені локації до неї не потраплять.',
     share: 'Поділитися',
-    hide: 'Сховати модуль',
-    hideHint: 'Повернути його можна будь-коли: «Сховані модулі» внизу бібліотеки.',
+    hide: 'Сховати набір',
+    hideHint: 'Повернути можна будь-коли: «Сховані набори» внизу списку.',
   },
 
   /** Editor of a user module. */
   editor: {
-    title: 'Ваш модуль',
+    title: 'Ваш набір',
     share: 'Поділитися',
     moreActions: 'Ще дії',
-    noNewModuleCount: 'Можна мати щонайбільше {max} власних модулів. Видаліть непотрібні, щоб створити новий.',
-    noNewModuleTotal: 'У ваших модулях разом уже {max} локацій — це максимум. Видаліть зайві, щоб створити новий.',
+    noNewModuleCount: 'Можна мати щонайбільше {max} власних наборів. Видаліть непотрібні, щоб створити новий.',
+    noNewModuleTotal: 'У ваших наборах уже {max} локацій, більше не можна. Видаліть зайві, щоб створити новий.',
     nameLabel: 'Назва',
     namePlaceholder: 'Наприклад, Наша кухня',
-    nameClash: 'Така назва вже є — збережемо як «{name}».',
-    nameEmpty: 'Без назви не можна — лишимо попередню.',
+    nameClash: 'Така назва вже є. Збережемо як «{name}».',
+    nameEmpty: 'Без назви не можна, лишимо попередню.',
     descLabel: 'Опис',
-    descPlaceholder: 'Необов’язково: про що цей модуль',
+    descPlaceholder: 'Необов’язково: про що цей набір',
     /** {reason} is a full sentence explaining the limit. */
     restoreFailed: 'Не вдалося повернути «{text}»: {reason}',
     addDuplicate: 'Така локація вже є: «{text}».',
@@ -84,24 +82,24 @@ export const library = {
     rowDeleted: 'Видалено «{text}»',
     rowDuplicate: 'Така локація вже є',
     empty: 'Поки що порожньо. Додавайте локації по одній у поле вище або вставте готовий список.',
-    emptyDropped: 'Порожній модуль не збережено.',
+    emptyDropped: 'Порожній набір не збережено.',
     alreadySorted: 'Уже за абеткою.',
     sorted: 'Відсортовано за абеткою',
-    moduleDeleted: 'Модуль «{name}» видалено',
+    moduleDeleted: 'Набір «{name}» видалено',
     pasteList: 'Вставити списком',
     sortShort: 'А–Я',
     sortAria: 'Сортувати за абеткою',
     sortMenu: 'Сортувати А–Я',
     /** {count} is "40 локацій". */
-    summaryAtMax: '{count} — це максимум для модуля',
+    summaryAtMax: '{count}, більше в набір не вміститься',
     noteOne: 'Для гри потрібно щонайменше дві локації.',
-    noteFew: 'Поки що менше восьми — шпигуну буде легко вгадати. Додайте ще або грайте разом з іншими модулями.',
+    noteFew: 'Менше восьми локацій: шпигуну буде легко. Додайте ще або грайте разом з іншими наборами.',
     /** {max} is the number, {unit} the noun form for it ("локацій"). */
-    totalFull: 'У ваших модулях разом уже {max} {unit} — це максимум.',
-    roomLeft: 'Вільних місць на всі ваші модулі: {count}.',
-    menuTitle: 'Модуль',
-    deleteModule: 'Видалити модуль',
-    deleteTitle: 'Видалити модуль «{name}»?',
+    totalFull: 'У ваших наборах уже {max} {unit}, більше не можна.',
+    roomLeft: 'Вільних місць на всі ваші набори: {count}.',
+    menuTitle: 'Набір',
+    deleteModule: 'Видалити набір',
+    deleteTitle: 'Видалити набір «{name}»?',
     deleteConfirm: 'Видалити',
     deleteCancel: 'Не видаляти',
     /** {count} is "24 локації". */
@@ -112,8 +110,8 @@ export const library = {
   paste: {
     title: 'Вставити списком',
     punctOnly: 'Назва з самих розділових знаків не підійде.',
-    noRoomModule: 'У модулі вже {max} локацій — це максимум.',
-    noRoomTotal: 'У ваших модулях разом уже {max} локацій — це максимум. Видаліть зайві, щоб додати нові.',
+    noRoomModule: 'У наборі вже {max} локацій, більше не можна.',
+    noRoomTotal: 'У ваших наборах уже {max} локацій, більше не можна. Видаліть зайві, щоб додати нові.',
     /** Toast after adding: accusative ("Додано 1 локацію", "Додано 5 локацій"). */
     added: { one: 'Додано {n} локацію', few: 'Додано {n} локації', many: 'Додано {n} локацій', other: 'Додано {n} локації' },
     /** {count} is "24 локації". */
@@ -124,7 +122,7 @@ export const library = {
     sepSemicolon: 'Крапка з комою',
     modeAdd: 'Додати',
     modeReplace: 'Замінити все',
-    /** Stats line parts, joined with " · ". */
+    /** Stats line parts, joined with a comma. */
     statAdd: 'Додати {n}',
     statReplace: 'У списку буде {n}',
     statDuplicates: 'повторів: {n}',
@@ -141,29 +139,29 @@ export const library = {
     separator: 'Роздільник',
     modeLabel: 'Що зробити',
     modeAria: 'Що зробити зі списком',
-    tooMuch: 'Забагато тексту за один раз — вставте частинами.',
+    tooMuch: 'Забагато тексту за один раз. Вставте частинами.',
     tooLong: 'Задовгі назви обріжемо до {max} символів.',
-    overflow: 'Усе не вміститься: щонайбільше {perModule} локацій в одному модулі й {total} — у всіх ваших разом.',
+    overflow: 'Усе не вміститься: щонайбільше {perModule} локацій в одному наборі й {total} в усіх ваших разом.',
     /** {count} is "24 локації". */
     replaceWarn: 'Наявний список ({count}) буде замінено.',
     more: 'і ще {n}',
   },
 
-  /** «Імпорт модулів» sheet. */
+  /** «Імпорт наборів» sheet. */
   import: {
-    title: 'Імпорт модулів',
+    title: 'Імпорт наборів',
     choiceBoth: 'Зберегти обидва',
     choiceReplace: 'Замінити',
     /** Name for a pasted text without a name header. */
-    defaultName: 'Імпортований модуль',
-    tooBig: 'Файл завеликий: можна до 3 МБ. Схоже, це не файл модулів.',
+    defaultName: 'Імпортований набір',
+    tooBig: 'Файл завеликий: можна до 3 МБ. Схоже, це не файл наборів.',
     unreadable: 'Не вдалося прочитати файл. Спробуйте ще раз або вставте текст нижче.',
     noFile: 'Файл не вибрано.',
-    limitModules: 'Можна мати щонайбільше {max} власних модулів — можна додати ще {room}.',
-    limitLocations: 'Не вміститься: у ваших модулях разом може бути щонайбільше {max} локацій — можна додати ще {room}.',
+    limitModules: 'Можна мати щонайбільше {max} власних наборів. Зараз вільно {room}.',
+    limitLocations: 'Не вміститься: у ваших наборах може бути щонайбільше {max} локацій. Зараз вільно {room}.',
     noRoom: 'Не вдалося імпортувати: забракло місця.',
-    importedPartial: 'Імпортовано {done} з {total} — на решту забракло місця',
-    /** {count} is "3 модулі". */
+    importedPartial: 'Імпортовано {done} із {total}, на решту забракло місця',
+    /** {count} is "3 набори". */
     imported: 'Імпортовано {count}',
     importButton: 'Імпортувати',
     importCount: 'Імпортувати {n}',
@@ -172,24 +170,24 @@ export const library = {
     or: 'або вставте текст',
     /** Example in the import text format: "# name", "> description", then locations. */
     placeholder: '# Космос\n> Для тих, хто дивиться вгору\nМарс\nОрбітальна станція',
-    inputLabel: 'Текст модуля для імпорту',
-    /** {modules} is "3 модулі", {locations} is "87 локацій". */
-    summary: 'Знайдено: {modules} · {locations}',
-    sameContent: 'Такий самий модуль у вас уже є — можна пропустити.',
-    sameName: 'У вас уже є модуль з такою назвою.',
-    choiceLabel: 'Що зробити з модулем «{name}»',
-    builtinClash: 'Так само називається вбудований модуль — цей збережемо під іншою назвою.',
+    inputLabel: 'Текст набору для імпорту',
+    /** {modules} is "3 набори", {locations} is "87 локацій". */
+    summary: 'Знайдено {modules}, {locations}',
+    sameContent: 'Такий самий набір у вас уже є, можна пропустити.',
+    sameName: 'У вас уже є набір з такою назвою.',
+    choiceLabel: 'Що зробити з набором «{name}»',
+    builtinClash: 'Так само називається вбудований набір. Цей збережемо під іншою назвою.',
   },
 
-  /** «Поділитися» / «Експорт модулів» sheet. */
+  /** «Поділитися» / «Експорт наборів» sheet. */
   export: {
-    titleOne: 'Поділитися модулем',
-    titleMany: 'Експорт модулів',
+    titleOne: 'Поділитися набором',
+    titleMany: 'Експорт наборів',
     /** Share title when exporting all user modules. */
-    allTitle: 'Ваші модулі',
+    allTitle: 'Ваші набори',
     /** Base of the saved file name (all user modules). */
-    allFileName: 'мої модулі',
-    shareCopied: 'Поділитися не вийшло, тож ми скопіювали текст — вставте його в месенджер.',
+    allFileName: 'мої набори',
+    shareCopied: 'Поділитися не вийшло, але текст скопійовано. Вставте його в месенджер.',
     shareFailed: 'Не вдалося поділитися. Скопіюйте текст вручну.',
     copied: 'Текст скопійовано.',
     copyFailed: 'Не вдалося скопіювати. Виділіть текст нижче й скопіюйте вручну.',
@@ -198,8 +196,8 @@ export const library = {
     shareText: 'Поділитися текстом',
     copyText: 'Скопіювати текст',
     saveFile: 'Зберегти файл',
-    hintOne: 'Текст можна надіслати в месенджер, а файл — зберегти. На іншому телефоні: «Модулі» → «Імпорт».',
-    hintMany: 'Текст з усіма модулями можна надіслати в месенджер, а файл — зберегти. На іншому телефоні: «Модулі» → «Імпорт».',
+    hintOne: 'Надішліть текст у месенджері або збережіть файл. На іншому телефоні відкрийте «Набори», тоді «Імпорт».',
+    hintMany: 'Надішліть текст з усіма наборами в месенджері або збережіть файл. На іншому телефоні відкрийте «Набори», тоді «Імпорт».',
     manualLabel: 'Текст для копіювання',
     previewLabel: 'Попередній перегляд',
     /** Under the preview: remaining lines. */
@@ -215,6 +213,6 @@ export const library = {
     /** Screen-reader text of the three-bar mark. */
     aria: 'Складність: {level}',
     /** Editor hint under the choice. */
-    hint: 'Легкий — слова знає кожен, навіть діти. Складний — потрібні певні знання.',
+    hint: 'Легкий знають і діти. Для складного треба щось знати.',
   },
 };

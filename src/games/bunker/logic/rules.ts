@@ -13,9 +13,6 @@ export const REVEALS_TOTAL = 5;
 /** Bunker features shown over a game (one per round in the full game, 2/2/1 in the quick one). */
 export const FEATURES_TOTAL = 5;
 export const THREATS = 2;
-/** The exclusion undo window (§2.10). */
-export const UNDO_MS = 5000;
-
 export type PlanKind = 'quick' | 'full';
 
 export const ROUNDS: Record<PlanKind, number> = { quick: 3, full: 5 };
@@ -26,11 +23,14 @@ export const places = (n: number): number => Math.floor(n / 2);
 /** Exclusions over the game: N − ⌊N/2⌋. */
 export const exclusionsTotal = (n: number): number => n - places(n);
 
-/** The default plan: quick for N ≤ 6, full otherwise. */
-export const defaultPlan = (n: number): PlanKind => (n <= 6 ? 'quick' : 'full');
+/** From this many players on, five rounds take too long: every speech is multiplied by the table. */
+export const LONG_TABLE = 10;
 
-/** The setup hint «Гравців багато — є швидка гра.» applies with the full plan from 12 players. */
-export const suggestQuick = (n: number, kind: PlanKind): boolean => kind === 'full' && n >= 12;
+/** The plan by the table size: five rounds only for 7–9 players, three for a small or a large table. */
+export const defaultPlan = (n: number): PlanKind => (n <= 6 || n >= LONG_TABLE ? 'quick' : 'full');
+
+/** A large table that chose the full game by hand is told that it will be long. */
+export const isLong = (n: number, kind: PlanKind): boolean => kind === 'full' && n >= LONG_TABLE;
 
 /**
  * Deal E exclusions round-robin over the vote rounds starting from the last: R, R−1, …, 2, R, …

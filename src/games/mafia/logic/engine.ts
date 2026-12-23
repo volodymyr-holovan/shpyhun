@@ -7,12 +7,11 @@
  * happen and resolved together at dawn (research §4.3).
  */
 import { shuffle, type U32Source, cryptoU32, randomId } from '../../../core/logic/random';
-import { isMafia, ROLES, WAKE_ORDER, type RoleId } from './roles';
+import { isMafia, WAKE_ORDER, type RoleId } from './roles';
 
 export type HostMode = 'host' | 'phone';
-/** 'suicide': the Suicide was voted out and the variant «Самогубець завершує гру» is on. */
-export type Winner = 'town' | 'mafia' | 'maniac' | 'draw' | 'suicide';
-/** 'left': removed from the game (online: gone for good, or kicked from the room); never set offline. */
+export type Winner = 'town' | 'mafia' | 'maniac' | 'draw';
+/** 'left': went home, or (online) gone for good or removed from the room. */
 export type Cause = 'mafia' | 'maniac' | 'vote' | 'lover' | 'courtesan' | 'kamikaze' | 'left';
 
 export interface Rules {
@@ -22,15 +21,11 @@ export interface Rules {
   closed: boolean;
   /** 30 s last word for every eliminated player. */
   lastWord: boolean;
-  /** On a repeated tie, ask whether all the tied leave. */
-  raiseAll: boolean;
-  /** A Suicide voted out ends the game (otherwise a personal win and play on). */
-  suicideEnds: boolean;
   /** Day discussion in seconds; 0 = no timer. */
   daySeconds: number;
 }
 
-export const DEFAULT_RULES: Rules = { firstNightKill: false, closed: false, lastWord: true, raiseAll: false, suicideEnds: false, daySeconds: 0 };
+export const DEFAULT_RULES: Rules = { firstNightKill: false, closed: false, lastWord: true, daySeconds: 0 };
 
 export interface Player {
   name: string;
@@ -71,8 +66,8 @@ export interface Vote {
   nominees: number[];
   /** Hands per nominee, filled one by one. */
   counts: Record<number, number>;
-  /** 1 = first vote, 2 = re-vote among the tied, 3 = the "all leave?" question. */
-  round: 1 | 2 | 3;
+  /** 1 = first vote, 2 = re-vote among the tied. */
+  round: 1 | 2;
   /** The tied seats of the previous round. */
   tied: number[];
   /**
@@ -80,6 +75,33 @@ export interface Vote {
    * when the vote closed). Unset offline: the base is every living player.
    */
   voters?: number;
+}
+
+/** One thing somebody did at night, for «Як усе було»: whom they chose, and what a check told them. */
+export interface Deed {
+  role: RoleId;
+  to: number[];
+  yes?: boolean;
+}
+
+/** A night or a day as it is retold when the game is over. */
+export interface Chapter {
+  n: number;
+  day: boolean;
+  deeds: Deed[];
+  out: { seat: number; cause: Cause }[];
+}
+
+/** The day's clock on one phone (logic/clock.ts). */
+export interface DayClock {
+  /** What is left while it stands. */
+  left: number;
+  /** When it runs out (epoch ms), or null while it stands. */
+  ends: number | null;
+  /** The vote stopped it: it goes on when the talk does. */
+  held?: true;
+  /** The app left the screen at this moment. */
+  away?: number;
 }
 
 export interface MafiaGame {
@@ -126,6 +148,12 @@ export interface MafiaGame {
   /** The Suicide was voted out: his personal win (the game may go on). */
   suicideWon: number | null;
   winner: Winner | null;
+  /** One phone only (logic/story.ts): what has happened, kept from everybody until the end. */
+  log?: Chapter[];
+  /** One phone only: the game is decided, and the death or verdict that decided it is still to be read out. */
+  news?: true;
+  /** One phone only: the clock of the day on screen. */
+  clock?: DayClock;
 }
 
 export class MafiaError extends Error {}
@@ -266,14 +294,22 @@ export interface Step {
 }
 
 /**
- * Tonight's script, in wake order (research §4.2). Every role dealt at the start is called,
- * dead ones too, so the length of the night tells nothing.
+ * Somebody still answers when this role is called tonight. Everybody knows who is out and what they
+ * were, so an open game wastes no time on them; in a closed one the silence would give the role away.
+ * Whoever leaves in the middle of a night is called until dawn: the steps keep their places.
  */
+function called(g: MafiaGame, role: RoleId): boolean {
+  if (g.rules.closed) return inGame(g, role);
+  const heirs: readonly RoleId[] = role === 'mafia' ? ['mafia', 'don'] : role === 'commissar' ? ['commissar', 'sergeant'] : [role];
+  return g.players.some((p) => heirs.includes(p.role) && (p.alive || (g.phase === 'night' && !!p.out && !p.out.day && p.out.at === g.night)));
+}
+
+/** Tonight's script, in wake order (research §4.2). */
 export function script(g: MafiaGame): Step[] {
   const steps: Step[] = [];
   if (inGame(g, 'cupid') && (g.night === 0 || (g.night === 1 && g.rules.firstNightKill))) steps.push({ kind: 'cupid', role: 'cupid' }, { kind: 'lovers', role: 'cupid' });
   if (!actingNight(g)) return steps;
-  for (const r of WAKE_ORDER) if (inGame(g, r)) steps.push({ kind: 'act', role: r });
+  for (const r of WAKE_ORDER) if (inGame(g, r) && called(g, r)) steps.push({ kind: 'act', role: r });
   return steps;
 }
 
@@ -561,7 +597,7 @@ export function kamikazePick(g: MafiaGame, target: number): MafiaGame {
 /**
  * A player leaves the game for good (online: gone, or removed from the room), cause 'left'. The
  * lovers' grief follows, the sergeant takes over if needed, a pending vote forgets them, and the
- * win check runs. A leaving Kamikaze takes nobody (he did not die). Offline never calls this.
+ * win check runs. A leaving Kamikaze takes nobody (he did not die).
  */
 export function removePlayer(g: MafiaGame, seat: number): MafiaGame {
   if (g.phase === 'end' || !isAlive(g, seat)) return g;
@@ -585,11 +621,6 @@ export function removePlayer(g: MafiaGame, seat: number): MafiaGame {
   return finishIfWon(next);
 }
 
-/** Players the town may vote out today: alive and without the Putana's alibi. */
-export function votable(g: MafiaGame): number[] {
-  return alive(g).filter((s) => s !== g.alibi);
-}
-
 export function startVote(g: MafiaGame, nominees: number[]): MafiaGame {
   const ok = [...new Set(nominees)].filter((s) => isAlive(g, s));
   return { ...g, phase: 'vote', dead: [], vote: { nominees: ok, counts: {}, round: 1, tied: [] } };
@@ -601,7 +632,7 @@ export function setCount(g: MafiaGame, seat: number, n: number): MafiaGame {
   return { ...g, vote: { ...g.vote, counts: { ...g.vote.counts, [seat]: Math.max(0, Math.min(max, Math.round(n))) } } };
 }
 
-export type VoteOutcome = { kind: 'out'; seats: number[] } | { kind: 'none' } | { kind: 'tie'; seats: number[] } | { kind: 'askAll'; seats: number[] };
+export type VoteOutcome = { kind: 'out'; seats: number[] } | { kind: 'none' } | { kind: 'tie'; seats: number[] };
 
 /** Who can vote in this round: `vote.voters` when set (online), else every living player. */
 export function voteBase(g: MafiaGame): number {
@@ -622,10 +653,6 @@ export function abstentions(g: MafiaGame): number {
 export function voteOutcome(g: MafiaGame): VoteOutcome {
   const v = g.vote;
   if (!v || v.nominees.length === 0) return { kind: 'none' };
-  if (v.round === 3) {
-    const yes = v.counts[-1] ?? 0;
-    return yes * 2 > voteBase(g) ? { kind: 'out', seats: v.tied } : { kind: 'none' };
-  }
   // The Putana's client may be nominated, but his alibi keeps him in (research §4.3).
   const pool = (v.round === 2 ? v.tied : v.nominees).filter((s) => s !== g.alibi);
   let best = 0;
@@ -640,13 +667,11 @@ export function voteOutcome(g: MafiaGame): VoteOutcome {
   const top = pool.filter((s) => (v.counts[s] ?? 0) === best);
   if (top.length === 1) return { kind: 'out', seats: top };
   if (v.round === 1) return { kind: 'tie', seats: top };
-  // A second tie: the same candidates → nobody (or the optional question); fewer → vote again.
-  const same = top.length === v.tied.length;
-  if (!same) return { kind: 'tie', seats: top };
-  return g.rules.raiseAll ? { kind: 'askAll', seats: top } : { kind: 'none' };
+  // A second tie: the same candidates → nobody; fewer → vote again.
+  return top.length === v.tied.length ? { kind: 'none' } : { kind: 'tie', seats: top };
 }
 
-/** Move the vote on: a re-vote among the tied, the "all leave?" question, or the result. */
+/** Move the vote on: a re-vote among the tied, or the result. */
 export function advanceVote(g: MafiaGame): MafiaGame {
   const o = voteOutcome(g);
   const v = g.vote;
@@ -654,7 +679,6 @@ export function advanceVote(g: MafiaGame): MafiaGame {
   // A new round has a new base: `voters` belongs to the round that just closed.
   const { voters: _voters, ...rest } = v;
   if (o.kind === 'tie') return { ...g, vote: { ...rest, round: 2, tied: o.seats, counts: {} } };
-  if (o.kind === 'askAll') return { ...g, vote: { ...rest, round: 3, tied: o.seats, counts: {} } };
   if (o.kind === 'none') return { ...g, phase: 'morning', report: 'vote', dead: [], vote: null };
   return eliminateByVote(g, o.seats);
 }
@@ -675,7 +699,6 @@ export function eliminateByVote(g: MafiaGame, seats: number[]): MafiaGame {
   let next: MafiaGame = promoteSergeant({ ...g, players, phase: 'morning', report: 'vote', dead, vote: null, suicideWon: suicide ?? g.suicideWon });
   const kam = dead.find((s) => g.players[s]!.role === 'kamikaze');
   next.kamikaze = kam !== undefined && alive(next).length > 0 ? kam : null;
-  if (suicide !== undefined && g.rules.suicideEnds) return { ...next, kamikaze: null, phase: 'end', winner: 'suicide' };
   return finishIfWon(next);
 }
 
@@ -717,9 +740,4 @@ export function startDay(g: MafiaGame): MafiaGame {
 /** Every role dealt in this game (for the role list shown before the deal and in rules). */
 export function dealtRoles(g: MafiaGame): RoleId[] {
   return [...new Set(g.players.map((p) => p.role))];
-}
-
-/** True when the role has a card of its own that the host must call at night. */
-export function calledAtNight(role: RoleId): boolean {
-  return ROLES[role].acts;
 }

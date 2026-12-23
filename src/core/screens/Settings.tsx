@@ -1,10 +1,9 @@
 import { useState } from 'preact/hooks';
 import { settings, patchSettings } from '../state/settings';
-// Backups hold the spy game's data today; with more games each will add its own section.
-import { makeBackup, readBackup, applyBackup, userModules, type BackupPreview } from '../../games/spy/state/store';
+import { makeBackup, readBackup, applyBackup, type Backup } from '../../backup';
 import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
-import { Button, Dialog, Screen, Segmented, Toggle, TopBar, toast } from '../ui/components';
+import { Button, Dialog, Screen, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, phoneBrowser, pickTextFile, saveFile } from '../platform/platform';
 import { resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
@@ -12,18 +11,18 @@ import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
 import { t, tn } from '../i18n';
 
-/** Opened from inside Mafia (always night), the settings wear its night too. */
-function openedFrom(): { game?: string; dark?: boolean } {
+/** Opened from inside a game, the settings wear its colour. */
+function openedFrom(): string | undefined {
   const st = stack.value;
   const prev = st[st.length - 2];
-  return prev && gameOf(prev)?.id === 'mafia' ? { game: 'mafia', dark: true } : {};
+  return prev && gameOf(prev)?.id;
 }
 
 export function SettingsScreen() {
   const st = settings.value;
   const native = inNativeShell();
   const phone = phoneBrowser();
-  const [restore, setRestore] = useState<BackupPreview | null>(null);
+  const [restore, setRestore] = useState<Backup | null>(null);
   const [resetAsk, setResetAsk] = useState(false);
 
   const backup = () => {
@@ -46,24 +45,9 @@ export function SettingsScreen() {
   };
 
   return (
-    <Screen name="settings" {...openedFrom()}>
+    <Screen name="settings" game={openedFrom()}>
       <TopBar title={t('core.settings.title')} />
       <div class="settings">
-        <section class="block">
-          <h2 class="block__title">{t('core.settings.themeTitle')}</h2>
-          <Segmented
-            label={t('core.settings.themeLabel')}
-            value={st.theme}
-            onChange={(theme) => patchSettings({ theme })}
-            options={[
-              { value: 'system', label: t('core.settings.themeSystem') },
-              { value: 'light', label: t('core.settings.themeLight') },
-              { value: 'dark', label: t('core.settings.themeDark') },
-            ]}
-          />
-          <p class="block__hint">{t('core.settings.themeHint')}</p>
-        </section>
-
         <section class="block">
           <Toggle checked={st.haptics} onChange={(haptics) => patchSettings({ haptics })} label={t('core.settings.haptics')} hint={native ? undefined : t('core.settings.hapticsHintWeb')} />
           <Toggle checked={st.sound} onChange={(sound) => patchSettings({ sound })} label={t('core.settings.sound')} />
@@ -76,8 +60,6 @@ export function SettingsScreen() {
             {native
               ? t('core.settings.backupHintNative')
               : t('core.settings.backupHintWeb')}
-            {/* a space separates this sentence from the hint above */}
-            {userModules.value.length > 0 && ` ${t('core.settings.backupModules', { modules: tn('core.units.module', userModules.value.length) })}`}
           </p>
           <div class="block__buttons">
             <Button icon="download" onClick={backup}>
@@ -97,10 +79,10 @@ export function SettingsScreen() {
 
         <UpdateSettings />
 
-        <section class="block block--danger">
+        <section class="block">
           <h2 class="block__title">{t('core.settings.resetTitle')}</h2>
           <p class="block__hint">{t('core.settings.resetHint')}</p>
-          <Button kind="danger" block onClick={() => setResetAsk(true)}>
+          <Button block onClick={() => setResetAsk(true)}>
             {t('core.settings.resetButton')}
           </Button>
           <Dialog
@@ -146,7 +128,7 @@ export function SettingsScreen() {
               toast(t('core.settings.restoreDone'));
             },
           },
-          { label: t('core.common.cancel'), kind: 'ghost', onClick: () => setRestore(null) },
+          { label: t('core.common.cancel'), kind: 'secondary', onClick: () => setRestore(null) },
         ]}
       >
         {restore && (

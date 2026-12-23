@@ -44,7 +44,7 @@ async function phone(browser: Browser, project: { use: Record<string, unknown> }
 
 async function openOnline(page: Page): Promise<void> {
   await page.locator('.game-tile--mafia').click();
-  await page.getByRole('button', { name: 'Грати онлайн' }).click();
+  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
 }
 
@@ -56,13 +56,13 @@ async function join(page: Page, code: string): Promise<void> {
 /** Look at the own card once; returns the role name. */
 async function look(page: Page): Promise<string> {
   await expect(page.locator('.reveal-pad')).toBeVisible(SLOW);
-  await page.waitForTimeout(400);
   await page.locator('.reveal-pad').click();
-  const title = page.locator('.mcard:not(.mcard--cover) .mcard__name');
+  const title = page.locator('.role-card:not(.role-card--cover) .role-card__title');
   await expect(title).toBeVisible();
   const text = ((await title.textContent()) ?? '').trim();
-  await expect(page.locator('.online__hide')).toHaveClass(/is-armed/, SLOW);
-  await page.getByRole('button', { name: 'Сховати' }).click();
+  const hide = page.getByRole('button', { name: 'Сховати' });
+  await expect(hide).toHaveClass(/is-armed/, SLOW);
+  await hide.click();
   return text;
 }
 
@@ -123,13 +123,17 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   const hero = a.locator('.online-code-hero');
   await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
+  const says = a.locator('.says');
+  const done = () => a.getByRole('dialog').getByRole('button', { name: 'Готово' }).click();
+  await says.locator('button', { hasText: 'Ніч триває' }).click();
   await a.getByRole('radio', { name: '45 с' }).click();
-  // «Голос: Вимкнено · змінити» → «Лише на телефоні адміна».
-  await expect(a.locator('.mo-voice')).toContainText('Голос: Вимкнено');
-  await a.locator('.mo-voice').getByRole('button', { name: 'змінити' }).click();
+  await done();
+  // «Ведучий мовчить» → «Лише на телефоні адміна».
+  await says.locator('button', { hasText: 'Ведучий мовчить' }).click();
   await a.getByRole('radio', { name: 'Лише на телефоні адміна' }).click();
-  await expect(a.locator('.mo-voice')).toContainText('Голос: Лише на телефоні адміна');
-  await expect(a.locator('.mo-holders')).toHaveText('Під час гри ролі зберігаються на телефоні хоста й ще на одному');
+  await done();
+  await expect(says).toContainText('Ведучий говорить лише на телефоні адміна');
+  await expect(a.locator('.mo-holders')).toHaveText('Під час гри всі ролі зберігаються лише на двох телефонах: на тому, що веде гру, і на запасному.');
   const others: Page[] = [];
   for (const n of names.slice(1)) {
     const p = await phone(browser, project, n);
@@ -138,7 +142,7 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   }
   const phones = [a, ...others];
   await expect(a.locator('.people__row')).toHaveCount(5, SLOW);
-  for (const p of others) await expect(p.locator('.mo-voice')).toContainText('Голос: Лише на телефоні адміна', SLOW);
+  for (const p of others) await expect(p.locator('.says')).toContainText('Ведучий говорить лише на телефоні адміна', SLOW);
   expect(await checkAll(phones, 'lobby')).toBe(0);
 
   await a.getByRole('button', { name: /Роздати ролі/ }).click();
@@ -148,11 +152,11 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   expect(await checkAll(phones, 'deal')).toBe(2);
 
   // Day 1 → no nominees → the night.
-  for (const p of phones) await expect(p.getByText('Кандидати')).toBeVisible(SLOW);
+  for (const p of phones) await expect(p.locator('.mo-day')).toBeVisible(SLOW);
   expect(await checkAll(phones, 'day 1')).toBe(2);
-  await a.getByRole('button', { name: 'До голосування' }).click();
-  for (const p of phones) await expect(p.locator('.mg-paper__head')).toHaveText('Сьогодні ніхто не залишає гру', SLOW);
-  await a.locator('.dock').getByRole('button', { name: 'Ніч' }).click();
+  await a.getByRole('button', { name: 'Голосуємо' }).click();
+  for (const p of phones) await expect(p.locator('h1.big')).toHaveText('Місто нікого не вигнало', SLOW);
+  await a.locator('.dock').getByRole('button', { name: 'Настає ніч' }).click();
   for (const p of phones) await expect(p.locator('.mo-night .reveal-pad')).toBeVisible(SLOW);
   // Every phone picks someone (its own night action stays on its phone, sealed on the wire).
   for (const [i, p] of phones.entries()) {
@@ -160,11 +164,11 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
     await expect(p.locator('.mo-form')).toBeVisible();
     await p.waitForTimeout(400);
     const target = names[(i + 1) % 5]!;
-    await p.locator('.mo-pick', { hasText: new RegExp(`^${target}$`) }).click();
+    await p.locator('.mo-form .pick', { hasText: new RegExp(`^${target}$`) }).click();
   }
   await a.waitForTimeout(25_000);
   expect(await checkAll(phones, 'night')).toBe(2);
-  for (const p of phones) await expect(p.locator('.mg-paper__head')).toBeVisible({ timeout: 60_000 });
+  for (const p of phones) await expect(p.locator('.mo-news')).toBeVisible({ timeout: 60_000 });
   expect(await checkAll(phones, 'morning')).toBe(2);
 
   // The narrator: only the admin's phone, only allow-listed lines.
@@ -176,13 +180,13 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   for (const id of adminLines) expect(id).not.toMatch(excluded);
 
   // A reload of the admin's phone in the next step: back in the room, no line of that step again.
-  for (const p of phones) await expect(p.getByText('Кандидати').or(p.locator('.mg-paper__head', { hasText: 'Перемог' }))).toBeVisible({ timeout: 60_000 });
-  if (await a.getByText('Кандидати').isVisible()) {
+  for (const p of phones) await expect(p.locator('.mo-day').or(p.locator('.mg-end'))).toBeVisible({ timeout: 60_000 });
+  if (await a.locator('.mo-day').isVisible()) {
     expect(await plays(a)).toContain('vote_nominate');
     await a.reload();
     await openOnline(a);
     await a.getByText(/Повернутися в кімнату/).click();
-    await expect(a.getByText('Кандидати')).toBeVisible(SLOW);
+    await expect(a.locator('.mo-day')).toBeVisible(SLOW);
     await a.waitForTimeout(3_000);
     expect(await plays(a), 'no line repeats after a reload').toEqual([]);
     expect(await checkAll([a], 'after a reload')).toBe(1);
@@ -209,7 +213,7 @@ test('online Mafia vault: the host and the standby go silent — locked, then a 
   await expect(a.locator('.people__row')).toHaveCount(5, SLOW);
   await a.getByRole('button', { name: /Роздати ролі/ }).click();
   for (const p of phones) await look(p);
-  for (const p of phones) await expect(p.getByText('Кандидати')).toBeVisible(SLOW);
+  for (const p of phones) await expect(p.locator('.mo-day')).toBeVisible(SLOW);
 
   // Which phones hold the key: the host (the admin's phone) and the standby.
   const holder: boolean[] = [];
@@ -222,16 +226,16 @@ test('online Mafia vault: the host and the standby go silent — locked, then a 
 
   // A phone without the key takes over after the silence; the game waits for a holder.
   const holderNames = held.map((p) => names[phones.indexOf(p)]!);
-  for (const p of rest) await expect(p.getByText(/Чекаємо, поки повернеться:/)).toBeVisible({ timeout: 240_000 });
+  for (const p of rest) await expect(p.getByRole('heading', { name: 'Гра чекає' })).toBeVisible({ timeout: 240_000 });
   for (const p of rest) {
-    const line = (await p.getByText(/Чекаємо, поки повернеться:/).textContent()) ?? '';
+    const line = (await p.getByText(/коли повернеться/).textContent()) ?? '';
     for (const n of holderNames) expect(line).toContain(n);
-    await expect(p.getByText('Попросіть їх відкрити застосунок')).toBeVisible();
+    await expect(p.locator('.pick')).toHaveCount(0);
   }
   // The standby comes back: it takes the game back, the lock screen goes away.
   relay.mute(ids[1]!, false);
-  for (const p of rest) await expect(p.getByText(/Чекаємо, поки повернеться:/)).toHaveCount(0, { timeout: 120_000 });
-  for (const p of rest) await expect(p.getByText('Кандидати')).toBeVisible(SLOW);
+  for (const p of rest) await expect(p.getByRole('heading', { name: 'Гра чекає' })).toHaveCount(0, { timeout: 120_000 });
+  for (const p of rest) await expect(p.locator('.mo-day')).toBeVisible(SLOW);
   relay.mute(ids[0]!, false);
   for (const p of phones) await p.context().close();
 });

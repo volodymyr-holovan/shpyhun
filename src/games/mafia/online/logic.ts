@@ -48,12 +48,12 @@ import {
   type Rules,
   type Winner,
 } from '../logic/engine';
-import { isMafia, OPTIONAL_ROLES, ROLE_IDS, WAKE_ORDER, type RoleId } from '../logic/roles';
+import { isMafia, OPTIONAL_ROLES, WAKE_ORDER, type RoleId } from '../logic/roles';
 import { lineup, type Lineup } from '../logic/setup';
 import { parseGame } from '../state/store';
 
 /** The online game's own version (concept §2.4.10): every member must run the same rules. */
-export const MAFIA_ONLINE_V = 2;
+export const MAFIA_ONLINE_V = 3;
 /** The table online (concept §3, `07` §4.3): the write budget per relay and a grid that fits 320 px. */
 export const ONLINE_MIN = 5;
 export const ONLINE_MAX = 16;
@@ -84,7 +84,7 @@ export const TIMES = {
   /** After a host change or a resume close to the dawn, the host waits this long (concept §5.3). */
   grace: 15_000,
   /** The private result panel at the start of the morning (concept §5.5). */
-  result: 4_000,
+  result: 8_000,
 } as const;
 
 /* ───────────────────────────── Types ───────────────────────────── */
@@ -119,9 +119,9 @@ export type MPhase =
   | 'end';
 
 export interface VotePublic {
-  /** 1 = first vote, 2 = re-vote among the tied, 3 = «Чи залишають гру всі ці кандидати?» (yes/no). */
-  round: 1 | 2 | 3;
-  /** Who can be voted out (round 3: the candidates the question is about). */
+  /** 1 = first vote, 2 = re-vote among the tied. */
+  round: 1 | 2;
+  /** Who can be voted out. */
   pool: number[];
   /** The Putana's client: shown, but cannot be voted out today. */
   alibi: number | null;
@@ -137,10 +137,10 @@ export const NOT_VOTING = -4;
 
 /** A closed vote: every ballot is public, like raised hands (concept §4). */
 export interface ClosedVote {
-  round: 1 | 2 | 3;
+  round: 1 | 2;
   pool: number[];
   /**
-   * Per seat: a target seat (round 3: 1 = yes, 0 = no), NOBODY (−1), NO_BALLOT (−2: online but did
+   * Per seat: a target seat, NOBODY (−1), NO_BALLOT (−2: online but did
    * not vote, counts as «Нікого»), OFFLINE (−3: left out of the base, «без голосу (офлайн)»),
    * NOT_VOTING (−4: out of the game).
    */
@@ -204,7 +204,7 @@ export interface MafiaSecret {
   forms: Record<number, [slot: number, a: number, b: number]>;
   /** The last dawn's private results per seat, frozen from exactly the picks the dawn used: [code, seat, …]. */
   results: Record<number, number[]>;
-  /** Open ballots of the current vote: seat → target (round 3: 1 yes, 0 no). */
+  /** Open ballots of the current vote: seat → target. */
   ballots: Record<number, number>;
   /** Check history per seat (at most 15 entries; `noteCode`). */
   notes: Record<number, number[]>;
@@ -546,8 +546,6 @@ export function parseRules(raw: unknown): Rules {
     firstNightKill: bool(own(raw, 'firstNightKill'), d.firstNightKill),
     closed: bool(own(raw, 'closed'), d.closed),
     lastWord: bool(own(raw, 'lastWord'), d.lastWord),
-    raiseAll: bool(own(raw, 'raiseAll'), d.raiseAll),
-    suicideEnds: bool(own(raw, 'suicideEnds'), d.suicideEnds),
     daySeconds: int(own(raw, 'daySeconds'), 0, 30 * 60, 0),
   };
 }
@@ -614,7 +612,7 @@ function project(pub: MafiaPublic, g: MafiaGame, end: boolean): MafiaPublic {
     roles: g.players.map((p) => (end || (!p.alive && !closed) ? ROLE_CODE[p.role] : null)),
     out,
     winner: g.winner,
-    suicideWon: g.suicideWon,
+    suicideWon: closed ? null : g.suicideWon, // it names a role
     kamikaze: g.kamikaze,
   };
 }
@@ -684,8 +682,8 @@ function closeDay(r: MafiaRoom, g: MafiaGame, now: number): MafiaRoom {
   return enterVote(r, v, now, 1, noms);
 }
 
-function enterVote(r: MafiaRoom, g: MafiaGame, now: number, round: 1 | 2 | 3, pool: number[]): MafiaRoom {
-  return enter(r, g, 'vote', now, null, { vote: { round, pool, alibi: g.alibi !== null && pool.includes(g.alibi) && round !== 3 ? g.alibi : null, cast: 0 }, speakers: [], speaker: 0 }, { ballots: {} });
+function enterVote(r: MafiaRoom, g: MafiaGame, now: number, round: 1 | 2, pool: number[]): MafiaRoom {
+  return enter(r, g, 'vote', now, null, { vote: { round, pool, alibi: g.alibi !== null && pool.includes(g.alibi) ? g.alibi : null, cast: 0 }, speakers: [], speaker: 0 }, { ballots: {} });
 }
 
 /**
@@ -706,16 +704,12 @@ function closeVote(r: MafiaRoom, c: Ctx): MafiaRoom {
   });
   const voters = ballots.filter((b) => b !== NOT_VOTING && b !== OFFLINE).length;
   g = { ...g, vote: g.vote ? { ...g.vote, counts: {}, voters } : g.vote };
-  if (v.round === 3) g = setCount(g, -1, ballots.filter((b) => b === 1).length);
-  else for (const seat of v.pool) g = setCount(g, seat, ballots.filter((b) => b === seat).length);
+  for (const seat of v.pool) g = setCount(g, seat, ballots.filter((b) => b === seat).length);
   const last: ClosedVote = { round: v.round, pool: v.pool.slice(), ballots };
   const outcome = voteOutcome(g);
   const next = outcome.kind === 'out' ? eliminateByVote(g, outcome.seats) : advanceVote(g);
   const closed = { ...r, pub: { ...pub, last } };
-  if (next.phase === 'vote' && next.vote) {
-    if (next.vote.round === 2) return enter(closed, next, 'defence', c.now, TIMES.defence, { vote: null, speakers: next.vote.tied.slice(), speaker: 0 }, { ballots: {} });
-    return enterVote(closed, next, c.now, 3, next.vote.tied.slice());
-  }
+  if (next.phase === 'vote' && next.vote) return enter(closed, next, 'defence', c.now, TIMES.defence, { vote: null, speakers: next.vote.tied.slice(), speaker: 0 }, { ballots: {} });
   return after(closed, next, c.now);
 }
 
@@ -930,8 +924,7 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
       const v = pub.vote;
       const to = own(d, 'target');
       if (pub.phase !== 'vote' || !v || !living || typeof to !== 'number' || !Number.isInteger(to)) return r;
-      const ok = v.round === 3 ? to === 0 || to === 1 : to === NOBODY || (v.pool.includes(to) && to !== v.alibi);
-      if (!ok) return r;
+      if (to !== NOBODY && (!v.pool.includes(to) || to === v.alibi)) return r;
       const ballots = { ...s.ballots, [seat]: to };
       return { ...r, pub: { ...pub, vote: { ...v, cast: Object.keys(ballots).length } }, secret: { ...s, ballots } };
     }
@@ -1040,7 +1033,7 @@ export const mafiaRules: GameRules<MafiaRoom> = {
 const seatIn = (x: unknown, n: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < n;
 const seatList = (x: unknown, n: number, max = ONLINE_MAX): number[] => (Array.isArray(x) ? [...new Set(x.slice(0, max).filter((s) => seatIn(s, n)))] : []);
 const PHASES: readonly MPhase[] = ['deal', 'night', 'news', 'kamikaze', 'last', 'day', 'vote', 'defence', 'end'];
-const WINNERS: readonly Winner[] = ['town', 'mafia', 'maniac', 'draw', 'suicide'];
+const WINNERS: readonly Winner[] = ['town', 'mafia', 'maniac', 'draw'];
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 
 function parseSeatMap(raw: unknown, n: number, ok: (v: number) => boolean): Record<number, number> {
@@ -1094,7 +1087,7 @@ function parseVotePublic(raw: unknown, n: number): VotePublic | null {
   if (!isObj(raw)) return null;
   const alibi = own(raw, 'alibi');
   return {
-    round: oneOf(own(raw, 'round'), [1, 2, 3] as const, 1),
+    round: oneOf(own(raw, 'round'), [1, 2] as const, 1),
     pool: seatList(own(raw, 'pool'), n),
     alibi: seatIn(alibi, n) ? alibi : null,
     cast: int(own(raw, 'cast'), 0, n, 0),
@@ -1106,7 +1099,7 @@ function parseClosed(raw: unknown, n: number): ClosedVote | null {
   const b = own(raw, 'ballots');
   if (!Array.isArray(b) || b.length !== n) return null;
   return {
-    round: oneOf(own(raw, 'round'), [1, 2, 3] as const, 1),
+    round: oneOf(own(raw, 'round'), [1, 2] as const, 1),
     pool: seatList(own(raw, 'pool'), n),
     ballots: b.map((x) => (typeof x === 'number' && Number.isInteger(x) && x >= NOT_VOTING && x < n ? x : NOT_VOTING)),
   };
@@ -1419,9 +1412,6 @@ export function dueSlot(slots: readonly number[], now: number, jitter: readonly 
   });
   return due;
 }
-
-/** Every role id (for tests and the preview). */
-export const ALL_ROLES = ROLE_IDS;
 
 /* ───────────────────────────── The vault's view of the game (concept §2.4) ───────────────────────────── */
 

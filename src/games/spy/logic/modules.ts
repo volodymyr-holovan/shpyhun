@@ -15,8 +15,6 @@ export const LIMITS = {
 /** How well-known a module's words are: 1 easy (everyone, kids too), 2 medium, 3 hard. */
 export type Difficulty = 1 | 2 | 3;
 
-export const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3];
-
 /** A valid difficulty or undefined (unrated). */
 export function parseDifficulty(v: unknown): Difficulty | undefined {
   return v === 1 || v === 2 || v === 3 ? v : undefined;

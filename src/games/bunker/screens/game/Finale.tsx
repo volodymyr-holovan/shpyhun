@@ -1,185 +1,197 @@
 /**
- * The staged finale (docs/concepts/09-bunker.md §2.12): who is in the bunker, each survivor's last
- * hidden trait one tap at a time, the threats with «Хто в бункері з цим упорається?», the players
- * outside, then the close. No verdict at any step.
+ * The staged finale (docs/concepts/12-redesign.md §7.4): who is in the bunker, the last card of each,
+ * the threats with what the table has against them and who takes them on, and at the end everything
+ * that was decided, as material for the story. No verdict at any step.
  */
-import { useState } from 'preact/hooks';
-import { Button, toast } from '../../../../core/ui/components';
-import { resetTo } from '../../../../core/ui/nav';
-import { t } from '../../../../core/i18n';
-import { finaleNext, finaleSteps, hiddenCats, inSeats, type BunkerGame } from '../../logic/engine';
+import type { ComponentChildren } from 'preact';
+import { NextButton } from '../../../../core/ui/deal';
+import { haptic } from '../../../../core/ui/device';
+import { t, tn } from '../../../../core/i18n';
+import { finaleNext, finaleScene, finaleSteps, hiddenCats, inCount, inSeats, NOBODY, takeThreat, type BunkerGame, type Took } from '../../logic/engine';
 import { THREATS } from '../../logic/rules';
 import type { OfflineState } from '../../logic/offline';
-import { actGame, endGame, newGame, SetupError } from '../../state/store';
-import { Band, catLabel, DossierRows, Places, RecordCard, who, type TableState } from './parts';
+import { actGame } from '../../state/store';
+import { Burrow } from '../../drawings';
+import { Band, called, Cards, catLabel, Fit, stop, told, useFitCards, who, type TableState } from './parts';
+import { SeatLabel } from './Table';
 
-export function Finale({ s, onBoard }: { s: OfflineState; onBoard: () => void }) {
+/** What the button under this step says: where it leads (offline and online). */
+export function finaleNextLabel(s: TableState): string {
   const g = s.game;
-  const step = g.finale?.step ?? 0;
-  const total = finaleSteps(g);
+  const at = finaleScene(g);
+  const ins = inSeats(g);
+  if (at.k === 'in') return ins.length ? t('bunker.finale.nextWho', { who: called(s, ins[0]!) }) : t('bunker.finale.toThreats');
+  if (at.k === 'last') {
+    const next = ins[ins.indexOf(at.seat) + 1];
+    return next === undefined ? t('bunker.finale.toThreats') : t('bunker.finale.nextWho', { who: called(s, next) });
+  }
+  return at.k === 'threat' && at.i === THREATS - 1 ? t('bunker.finale.toStory') : t('bunker.finale.next');
+}
+
+/** What the band says about this step (offline and online). */
+export function finaleMeta(g: BunkerGame): string {
+  const at = finaleScene(g);
+  return at.k === 'threat' ? t('bunker.finale.threat', { i: at.i + 1, n: THREATS }) : at.k === 'last' ? t('bunker.finale.last') : '';
+}
+
+export const finaleDone = (g: BunkerGame): boolean => !!g.finale && g.finale.step >= finaleSteps(g) - 1;
+
+export function Finale({ s, onBoard, onPeople, onAgain, onHome }: { s: OfflineState; onBoard: () => void; onPeople: () => void; onAgain: () => void; onHome: () => void }) {
+  const g = s.game;
+  const at = finaleScene(g);
+  const take = (x: Took) => {
+    haptic(6);
+    actGame((game) => takeThreat(game, x));
+  };
   return (
-    <div class="bk-screen bk-finale">
-      <Band meta={`${t('bunker.finale.kicker')} · ${t('bunker.finale.step', { n: step + 1, total })}`} />
-      <FinaleStep s={s} g={g} step={step} key={step} onBoard={onBoard} />
+    <div class={`play bk-finale bk-finale--${at.k} ${at.k === 'in' || at.k === 'story' ? 'bk-top' : ''}`} key={g.finale?.step ?? 0}>
+      <Band meta={finaleMeta(g)} onBack={at.k === 'story' ? onHome : undefined} />
+      <FinaleBody s={s} onTake={take} />
+      <div class="dock bk-earth">
+        {at.k === 'story' ? (
+          <>
+            <div class="pair">
+              <NextButton kind="secondary" onTap={onPeople}>
+                {t('bunker.finale.people')}
+              </NextButton>
+              <NextButton kind="secondary" onTap={onBoard}>
+                {t('bunker.finale.allDossiers')}
+              </NextButton>
+            </div>
+            <NextButton onTap={onAgain}>{t('bunker.finale.again')}</NextButton>
+          </>
+        ) : (
+          <NextButton onTap={() => actGame(finaleNext)}>{finaleNextLabel(s)}</NextButton>
+        )}
+      </div>
     </div>
   );
 }
 
-/** One step of the finale; `opened`: its trait or threat is open (offline by a tap, online on arrival). */
-export function FinaleBody({ s, step, opened }: { s: TableState; step: number; opened: boolean }) {
+/**
+ * One step of the finale (offline and online). `onTake`: this phone may say who takes the threat on;
+ * without it the answer is only shown.
+ */
+export function FinaleBody({ s, onTake, children }: { s: TableState; onTake?: (x: Took) => void; children?: ComponentChildren }) {
   const g = s.game;
-  const ins = inSeats(g);
-  const outs = g.out.flatMap((o, seat) => (o ? [seat] : []));
-  const two = (n: number) => (n > 8 ? 'bk-seats bk-seats--two bk-seats--poster' : 'bk-seats bk-seats--poster');
-
-  let body;
-  if (step === 0) {
-    body = (
-      <>
-        <h2 class="bk-title">{t('bunker.finale.inBunker')}</h2>
-        <Places g={g} small />
-        <ul class={two(ins.length)}>
-          {/* A long list (the game ended early) goes without the typed names. */}
-          {ins.map((seat) => (
-            <li key={seat}>{who(s, seat, ins.length <= 8)}</li>
-          ))}
-        </ul>
-      </>
+  const at = finaleScene(g);
+  if (at.k === 'in') return <InBunker s={s} />;
+  if (at.k === 'last') return <LastCards s={s} seat={at.seat} />;
+  if (at.k === 'threat')
+    return (
+      <Threat s={s} i={at.i} onTake={onTake}>
+        {children}
+      </Threat>
     );
-  } else if (step <= ins.length) {
-    const seat = ins[step - 1]!;
-    const cats = hiddenCats(g, seat);
-    body = (
-      <>
-        <h2 class="bk-title bk-title--sm">{t('bunker.finale.lastTitle')}</h2>
-        <RecordCard head={who(s, seat)} kind="public" class="bk-finalcard">
-          {opened && cats.length > 2 ? (
-            <div class="bk-fade">
-              <DossierRows g={g} seat={seat} mode="open" only={cats} />
-            </div>
-          ) : opened ? (
-            <div class="bk-public__pairs bk-fade">
-              {cats.map((c) => (
-                <div class="bk-public__pair" key={c}>
-                  <p class="bk-public__label">{catLabel(c)}</p>
-                  <p class="bk-final__value">{g.d[seat]![c]}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p class="bk-final__closed">{cats.map(catLabel).join(', ')}</p>
-          )}
-        </RecordCard>
-      </>
-    );
-  } else if (step <= ins.length + THREATS) {
-    const j = step - ins.length - 1;
-    body = (
-      <>
-        <h2 class="bk-title bk-title--sm">{t('bunker.cats.threat')}</h2>
-        <RecordCard head={`${t('bunker.cats.threat')} · ${j + 1}/${THREATS}`} kind="public" class="bk-finalcard">
-          {opened ? (
-            <div class="bk-fade">
-              <p class="bk-threat">{g.threat[j]}</p>
-              <p class="bk-prompt">{t('bunker.finale.threatPrompt')}</p>
-            </div>
-          ) : (
-            <p class="bk-final__closed">{t('bunker.cats.threat')}</p>
-          )}
-        </RecordCard>
-      </>
-    );
-  } else if (step === ins.length + THREATS + 1) {
-    body = (
-      <>
-        <h2 class="bk-title">{t('bunker.finale.outside')}</h2>
-        <ul class={two(outs.length)}>
-          {outs.map((seat) => (
-            <li key={seat}>{who(s, seat)}</li>
-          ))}
-        </ul>
-        <p class="bk-prompt">{t('bunker.finale.outsidePrompt')}</p>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <Places g={g} />
-        <p class="bk-close">{t('bunker.finale.close')}</p>
-      </>
-    );
-  }
-  return <div class="bk-body bk-finale__body">{body}</div>;
+  return <Story s={s} />;
 }
 
-function FinaleStep({ s, g, step, onBoard }: { s: OfflineState; g: BunkerGame; step: number; onBoard: () => void }) {
+function InBunker({ s }: { s: TableState }) {
+  const g = s.game;
   const ins = inSeats(g);
-  const [opened, setOpenedRaw] = useState(false);
-  const [arrivedAt, setArrivedAt] = useState(() => performance.now());
-  const setOpened = (v: boolean) => {
-    setOpenedRaw(v);
-    setArrivedAt(performance.now());
-  };
-  // A double tap on «Відкрити» or the previous «Далі» must not skip a step.
-  const next = () => performance.now() - arrivedAt > 400 && actGame(finaleNext);
-  let dock;
-  if (step > 0 && step <= ins.length) {
-    dock = opened ? undefined : (
-      <Button kind="primary" size="lg" block onClick={() => setOpened(true)}>
-        {t('bunker.finale.open')}
-      </Button>
-    );
-  } else if (step > 0 && step <= ins.length + THREATS) {
-    dock = opened ? undefined : (
-      <Button kind="primary" size="lg" block onClick={() => setOpened(true)}>
-        {t('bunker.finale.threatOpen')}
-      </Button>
-    );
-  } else if (step >= finaleSteps(g) - 1) {
-    dock = (
-      <>
-        <div class="bk-dock__pair">
-          <Button
-            kind="ghost"
-            onClick={() => {
-              endGame();
-              resetTo({ name: 'bunker/home' });
-            }}
-          >
-            {t('bunker.finale.toHome')}
-          </Button>
-          <Button kind="ghost" onClick={onBoard}>
-            {t('bunker.finale.allDossiers')}
-          </Button>
-        </div>
-        <Button
-          kind="primary"
-          size="lg"
-          block
-          onClick={() => {
-            try {
-              newGame();
-            } catch (e) {
-              toast(e instanceof SetupError ? e.message : t('bunker.setup.dealFailed'));
-              resetTo({ name: 'bunker/setup' });
-            }
-          }}
-        >
-          {t('bunker.finale.again')}
-        </Button>
-      </>
-    );
-  }
   return (
-    <>
-      <FinaleBody s={s} step={step} opened={opened} />
-      <div class="bk-dock">
-        {dock ?? (
-          <Button kind="primary" size="lg" block onClick={next}>
-            {t('bunker.finale.next')}
-          </Button>
-        )}
+    <div class="bk-main">
+      <div class="bk-sky bk-sand">
+        <h1 class="big">{t('bunker.finale.inBunker')}</h1>
       </div>
-    </>
+      <Burrow places={g.places} up={g.n - ins.length} asleep={ins.length} />
+      <div class="bk-below bk-scroll">
+        <ul class={ins.length > 4 ? 'bk-ins bk-ins--two' : 'bk-ins'}>
+          {ins.map((seat) => (
+            <li key={seat}>
+              <SeatLabel s={s} seat={seat} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function LastCards({ s, seat }: { s: TableState; seat: number }) {
+  const g = s.game;
+  const cats = hiddenCats(g, seat);
+  const ref = useFitCards<HTMLElement>([g.d, seat], 34);
+  // After an early finish there is more than a card or two left: then it is a dossier, not a poster.
+  const many = cats.length > 2;
+  return (
+    <div class="bk-stage">
+      <section class="bk-card bk-open" ref={ref} key={seat}>
+        <p class="bk-open__who">{who(s, seat)}</p>
+        {many && <Cards g={g} seat={seat} cats={cats} />}
+        {(many ? [] : cats).map((c) => (
+          <div class="bk-open__card" key={c}>
+            <p class="bk-open__what">{catLabel(c)}</p>
+            <div class="bk-open__value">
+              <Fit text={g.d[seat]![c]!} max={cats.length === 1 ? 80 : 44} min={20} />
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+function Threat({ s, i, onTake, children }: { s: TableState; i: number; onTake?: (x: Took) => void; children?: ComponentChildren }) {
+  const g = s.game;
+  const ins = inSeats(g);
+  const took = g.finale!.took[i] ?? null;
+  const picks: Took[] = [...ins, NOBODY];
+  return (
+    <div class="bk-main">
+      <div class="bk-threat">
+        <Fit text={g.threat[i]!} max={ins.length > 5 ? 48 : 64} min={24} />
+      </div>
+      <div class="bk-scroll bk-takers">
+        <p class="note bk-have">{t('bunker.finale.have', { list: told(g.feat) })}</p>
+        <h2 class="bk-ask">{t('bunker.finale.takes')}</h2>
+        <div class={ins.length > 1 ? 'bk-cands bk-cands--two' : 'bk-cands'}>
+          {picks.map((x) => {
+            const label = x === NOBODY ? <span class="bk-seat__name">{t('bunker.finale.nobody')}</span> : <SeatLabel s={s} seat={x!} />;
+            const on = took === x;
+            if (onTake)
+              return (
+                <button type="button" key={x} class={on ? 'pick bk-cand is-on' : 'pick bk-cand'} aria-pressed={on} onClick={() => onTake(on ? null : x)}>
+                  {label}
+                </button>
+              );
+            // Nothing here to tap: a list, with the answer marked once there is one.
+            return x === NOBODY && !on ? null : (
+              <div key={x} class={on ? 'pick bk-cand is-on' : 'bk-cand bk-cand--said'}>
+                {label}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Story({ s }: { s: TableState }) {
+  const g = s.game;
+  const outs = g.out.flatMap((o, seat) => (o ? [seat] : []));
+  const n = inCount(g);
+  return (
+    <div class="bk-main">
+      <div class="bk-sky bk-sand bk-story">
+        <h1 class="big">{t('bunker.finale.story')}</h1>
+        <p class="bk-tell">{t('bunker.finale.storyYears', { title: g.cat.title, years: tn('bunker.briefing.yearsCount', g.cat.years) })}</p>
+        <ul class="bk-story__threats">
+          {g.threat.map((text, i) => {
+            const took = g.finale?.took[i] ?? null;
+            return (
+              <li key={i}>
+                {stop(text)}
+                {took !== null && <b>{took === NOBODY ? t('bunker.finale.tookNobody') : t('bunker.finale.tookOn', { who: who(s, took) })}</b>}
+              </li>
+            );
+          })}
+        </ul>
+        {outs.length > 0 && <p class="bk-story__out">{t('bunker.finale.outside')}</p>}
+      </div>
+      <Burrow places={g.places} up={g.n - n} asleep={n} />
+    </div>
   );
 }

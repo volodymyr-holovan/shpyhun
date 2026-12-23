@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { capturePointer, toast } from './components';
 import { haptic } from './device';
 import { lastLayerClosedAt } from './nav';
+import { isMashing, keyboardUser } from './taps';
 import { screenCaptured } from '../platform/platform';
 import { t } from '../i18n';
 
@@ -83,7 +84,17 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; pe
     setReleasedAt(null);
   };
 
-  const blocked = () => (opts.disabledUntil ?? 0) > performance.now();
+  const until = opts.disabledUntil ?? 0;
+  const blocked = () => until > performance.now();
+  /** The same, for the look of the control: tonal until it answers. */
+  const [asleep, setAsleep] = useState(blocked);
+  useEffect(() => {
+    const ms = until - performance.now();
+    setAsleep(ms > 0);
+    if (ms <= 0 || ms === Infinity) return;
+    const tm = setTimeout(() => setAsleep(false), ms);
+    return () => clearTimeout(tm);
+  }, [until]);
 
   /** A finished tap on the pad: opens the card, or hides a re-check. */
   const activate = () => {
@@ -157,8 +168,9 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; pe
   }, []);
 
   const padProps = {
+    'aria-disabled': asleep,
     onPointerDown: (e: PointerEvent) => {
-      if (!e.isPrimary || e.button !== 0) return;
+      if (!e.isPrimary || e.button !== 0 || isMashing()) return;
       capturePointer(e);
       begin(e.pointerId, e.clientX, e.clientY);
     },
@@ -185,8 +197,13 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; pe
   return { shown, pressing, shownAt, releasedAt, hiddenAt, padProps, hide };
 }
 
-/** Input is ignored this long after a hand-over, so a double tap cannot open the next card. */
-export const HANDOVER_GUARD_MS = 450;
+/**
+ * Input is ignored this long after a hand-over or a new screen, so a second tap (a double tap, or an
+ * impatient one) cannot open the next card or answer the next question. The control looks asleep meanwhile.
+ */
+export const HANDOVER_GUARD_MS = 900;
+/** … and this long after a sheet or a dialog closed over it. */
+const LAYER_GUARD_MS = 450;
 /** The pass button arms this long after the card appears … */
 export const PASS_MIN_VIEW_MS = 600;
 /** … and this long after the finger (or key) that opened it lifted. */
@@ -195,15 +212,8 @@ export const PASS_AFTER_RELEASE_MS = 200;
 const TAP_MAX_MS = 700;
 const TAP_SLOP_PX = 12;
 
-/** Last input was a key: move focus to a button only for keyboard users. */
-export function keyboardUser(): boolean {
-  return keyboardFlag;
-}
-let keyboardFlag = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', () => (keyboardFlag = true), true);
-  window.addEventListener('pointerdown', () => (keyboardFlag = false), true);
-}
+/** A field, a sheet or a dialog has the keys: a button that wakes up under it must not take them. */
+const typing = () => document.documentElement.classList.contains('has-layer') || !!document.activeElement?.matches('input, textarea');
 
 /**
  * A button that ignores taps until `armAt`, then accepts a keyboard/screen-reader click or a clean
@@ -234,12 +244,12 @@ export function GuardedButton({
     if (armAt === null) return;
     const tm = setTimeout(() => {
       setArmed(true);
-      if (keyboardFlag) ref.current?.focus({ preventScroll: true });
+      if (keyboardUser() && !typing()) ref.current?.focus({ preventScroll: true });
     }, Math.max(0, armAt - performance.now()));
     return () => clearTimeout(tm);
   }, [armAt]);
   // armAt is checked here too: the effect that disarms runs after the paint, a fast second tap before it.
-  const ready = () => armed && armAt !== null && performance.now() >= armAt && performance.now() - lastLayerClosedAt() > HANDOVER_GUARD_MS;
+  const ready = () => armed && armAt !== null && performance.now() >= armAt && performance.now() - lastLayerClosedAt() > LAYER_GUARD_MS;
   return (
     <button
       ref={ref}
@@ -248,7 +258,7 @@ export function GuardedButton({
       aria-disabled={!armed}
       aria-label={aria}
       onPointerDown={(e) => {
-        down.current = ready() && e.isPrimary && e.button === 0 ? { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY, moved: false } : null;
+        down.current = ready() && !isMashing() && e.isPrimary && e.button === 0 ? { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY, moved: false } : null;
       }}
       onPointerMove={(e) => {
         const d = down.current;
@@ -274,6 +284,20 @@ export function GuardedButton({
   );
 }
 
+/**
+ * The big button of a step. It lies where the last step's button was just tapped, so for a moment after it
+ * appears it takes no taps: a double tap must not skip a verdict or start a new game. One that stays on
+ * the screen for the next step needs a new `key`. `quick`: on a setup, where only the double tap matters.
+ */
+export function NextButton({ kind = 'primary', class: cls, disabled, quick, onTap, children }: { kind?: 'primary' | 'secondary'; class?: string; disabled?: boolean; quick?: boolean; onTap: () => void; children: ComponentChildren }) {
+  const [since] = useState(() => performance.now());
+  return (
+    <GuardedButton armAt={disabled ? null : since + (quick ? LAYER_GUARD_MS : HANDOVER_GUARD_MS)} class={['btn', `btn--${kind}`, 'btn--block', cls].filter(Boolean).join(' ')} onTap={onTap}>
+      <span class="btn__label">{children}</span>
+    </GuardedButton>
+  );
+}
+
 /** «ПЕРЕДАТИ»: hides the card and hands over; disarmed (outline, aria-disabled) until `armAt`. */
 export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
   return (
@@ -287,7 +311,7 @@ export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number |
 }
 
 /**
- * The tap pad (classes in each game's CSS: .reveal-pad, .reveal-pad--strip, __fill, __word,
+ * The tap pad (classes in each game's CSS: .reveal-pad, .reveal-pad--strip, __word,
  * __label). `strip`: the compact re-open control of the "seen, hidden" state.
  */
 export function RevealPad({
@@ -311,7 +335,6 @@ export function RevealPad({
       class={['reveal-pad', strip && 'reveal-pad--strip', shown && 'is-active', pressing && !shown && 'is-pressing'].filter(Boolean).join(' ')}
       {...pad}
     >
-      <span class="reveal-pad__fill" aria-hidden="true" />
       <span class="reveal-pad__word">{word}</span>
       {label && <span class="reveal-pad__label">{label}</span>}
     </button>

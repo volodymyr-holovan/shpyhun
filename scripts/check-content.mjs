@@ -212,7 +212,7 @@ for (const [path, s] of walk(bunkerCopy, 'bunker')) {
 
 /* ─────────────────────────── Tlumach ─────────────────────────── */
 
-// Word lists of «Тлумач» (docs/concepts/11-tlumach.md §4). `node scripts/check-content.mjs starts`
+// Word lists of «Alias» (docs/concepts/11-tlumach.md §4). `node scripts/check-content.mjs starts`
 // also lists every pair of words that begins alike, for the human review.
 const words = await import('../src/games/tlumach/content/lint.ts');
 const tdir = new URL('../src/games/tlumach/content/uk/', import.meta.url);

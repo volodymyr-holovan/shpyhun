@@ -24,6 +24,17 @@ export function randomNames(n: number, used: readonly string[] = [], rng?: U32So
   return sample(TEAM_NAMES.filter((x) => !taken.has(lower(x))), n, rng);
 }
 
+const ours = (name: string): boolean => TEAM_NAMES.includes(name);
+
+/** Is there a name of ours to change for another one? */
+export const canRedraw = (names: readonly string[]): boolean => names.some(ours);
+
+/** «Інші назви»: new names for the ones we gave. A name somebody typed stays. */
+export function redrawNames(names: readonly string[], rng?: U32Source): string[] {
+  const fresh = randomNames(names.filter(ours).length, names, rng);
+  return names.map((x) => (ours(x) ? fresh.pop()! : x));
+}
+
 /**
  * Rename team `i`. An empty name becomes a random one; a name another team has gets a number,
  * shortened so that it still fits.

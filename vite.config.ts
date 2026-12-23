@@ -111,7 +111,8 @@ export default defineConfig({
     reportCompressedSize: true,
   },
   plugins: [serviceWorker(), csp(), publicAddress()],
-  server: devServer,
+  // The folders that tests and the native builds write to: watching them reloads the page mid-check and burns the CPU.
+  server: { ...devServer, watch: { ignored: ['**/test-results*/**', '**/playwright-report/**', '**/dist/**', '**/android/**', '**/ios/**', '**/.device-shots/**'] } },
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['tests/unit/**/*.test.ts'],

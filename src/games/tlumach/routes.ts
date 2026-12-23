@@ -1,4 +1,4 @@
-/** Screens of «Тлумач». Names are namespaced `tlumach/…` (see src/core/ui/nav.ts). */
+/** Screens of Alias. Names are namespaced `tlumach/…` (see src/core/ui/nav.ts). */
 export type TlumachRoute =
   | { name: 'tlumach/home' }
   | { name: 'tlumach/setup' }

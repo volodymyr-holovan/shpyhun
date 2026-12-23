@@ -1,22 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answer,
   autoTarget,
+  changePeople,
   commit,
   cover,
   createGame,
+  dropNames,
+  explainer,
   finish,
   LAST_MS,
   lastTakers,
   leaders,
   mark,
   NOBODY,
+  passOver,
   rematch,
   start,
   standings,
   takeLast,
   teamNow,
   timeUp,
+  turnsSaid,
   turnTotal,
   turnWords,
   uncommit,
@@ -28,8 +33,11 @@ import {
 } from '../../src/games/tlumach/logic/engine';
 import { parseGame, parseSeen, parseSetup } from '../../src/games/tlumach/logic/persist';
 import { drawWord, emptySeen, levelAt, markSeen, pruneSeen, returnWord, type Words } from '../../src/games/tlumach/logic/words';
-import { randomNames, renameTeam, resizeTeams, TEAM_NAME_MAX, TEAM_NAMES } from '../../src/games/tlumach/logic/names';
+import { dealSquads, moveOn, playable, reseat, teamsFor } from '../../src/games/tlumach/logic/squads';
+import { canRedraw, randomNames, redrawNames, renameTeam, resizeTeams, TEAM_NAME_MAX, TEAM_NAMES } from '../../src/games/tlumach/logic/names';
 import { sameStart, wordProblems } from '../../src/games/tlumach/content/lint';
+import * as store from '../../src/games/tlumach/state/store';
+import { addPerson, removePerson, resetRoster, roster } from '../../src/core/state/roster';
 
 const CFG: Config = { sec: 60, target: 20, penalty: true, lastForAll: true, levels: ['easy', 'normal'] };
 const maker = () => {
@@ -174,6 +182,17 @@ describe('the review', () => {
     expect(g.turn!.words).toEqual(before);
   });
 
+  it('a skipped word turns into a guessed one at the first tap', () => {
+    let g = review();
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+      g = mark(g, 1);
+      const { m, o } = g.turn!.words[1]!;
+      seen.push([m, o]);
+    }
+    expect(seen).toEqual([['ok', 'skip'], ['none', 'skip'], ['skip', undefined]]);
+  });
+
   it('without the penalty a word is worth one or nothing', () => {
     let g = review({ penalty: false });
     expect(turnTotal(g)).toBe(1);
@@ -279,6 +298,174 @@ describe('the end', () => {
   });
 });
 
+describe('split players', () => {
+  const PEOPLE = [['Оля', 'Тарас', 'Ліза'], ['Іван', 'Юрко']];
+  const split = (said?: Map<string, number>) => createGame(['А', 'Б'], CFG, 0, PEOPLE, said);
+  /** Who explained the next `n` turns. */
+  const whose = (g: Game, n: number): [string[], Game] => {
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      out.push(explainer(g)!);
+      g = turn(g, 0);
+    }
+    return [out, g];
+  };
+
+  it('take turns inside a team, whatever the size of it', () => {
+    expect(whose(split(), 10)[0]).toEqual(['Оля', 'Іван', 'Тарас', 'Юрко', 'Ліза', 'Іван', 'Оля', 'Юрко', 'Тарас', 'Іван']);
+  });
+
+  it('a person passed over is asked again next time', () => {
+    const g = passOver(split());
+    expect(explainer(g)).toBe('Тарас');
+    expect(explainer(passOver(passOver(g)))).toBe('Оля');
+    expect(whose(g, 5)[0]).toEqual(['Тарас', 'Іван', 'Оля', 'Юрко', 'Ліза']);
+    const running = start(g, maker());
+    expect(passOver(running)).toBe(running);
+    expect(passOver(game())).toEqual(game());
+  });
+
+  it('a reopened list does not count the turn twice', () => {
+    const [, g] = whose(split(), 3);
+    expect(commit(uncommit(g))).toEqual(g);
+    expect(turnsSaid(g)).toEqual(new Map([['Оля', 1], ['Тарас', 1], ['Ліза', 0], ['Іван', 1], ['Юрко', 0]]));
+  });
+
+  it('the order goes on after a reload, a rematch and a new game', () => {
+    const [, g] = whose(split(), 3);
+    expect(parseGame(JSON.parse(JSON.stringify(g)))).toEqual(g);
+    // The other team starts the rematch.
+    const again = rematch(finish(g));
+    expect(explainer(again)).toBe('Юрко');
+    expect(whose(again, 2)[0]).toEqual(['Юрко', 'Ліза']);
+    expect(explainer(split(turnsSaid(g)))).toBe('Ліза');
+  });
+
+  it('come and go between turns: the score stays, a newcomer neither waits nor owes', () => {
+    let [, g] = whose(split(), 6);
+    g = { ...g, scores: [7, 5] };
+    const now = ['Оля', 'Ліза', 'Іван', 'Юрко', 'Дмитро'];
+    const next = changePeople(g, now);
+    expect(next.scores).toEqual([7, 5]);
+    expect(next.squads!.map((s) => s.map((m) => m.name).sort())).toEqual([['Ліза', 'Оля'].sort(), ['Іван', 'Юрко']].map((x, i) => (i === 0 ? [...x, 'Дмитро'].sort() : x)));
+    expect(turnsSaid(next).get('Дмитро')).toBe(1);
+    expect(next.back).toBeNull();
+    // Nobody came or left: nothing happens, and the last list can still be reopened.
+    expect(changePeople(g, ['Юрко', 'Іван', 'Ліза', 'Тарас', 'Оля'])).toBe(g);
+    // Too few for two teams.
+    expect(changePeople(g, ['Оля', 'Іван', 'Юрко'])).toBe(g);
+    expect(dropNames(g)).toMatchObject({ squads: null, who: 0, scores: [7, 5] });
+  });
+
+  it('are dealt evenly and at random, moved by hand, seated anew', () => {
+    const all = Array.from({ length: 11 }, (_, i) => `Г${i}`);
+    const firsts = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = dealSquads(all, 4, lcg(seed));
+      expect(s.flat().sort()).toEqual([...all].sort());
+      expect(s.map((x) => x.length).sort()).toEqual([2, 3, 3, 3]);
+      firsts.add(s.map((x) => x.length).join());
+    }
+    expect(firsts.size).toBeGreaterThan(1);
+    expect(teamsFor(7)).toBe(3);
+    expect(moveOn([['а', 'б'], ['в', 'г']], 'г')).toEqual([['а', 'б', 'г'], ['в']]);
+    expect(playable([['а', 'б', 'г'], ['в']])).toBe(false);
+    expect(moveOn([['а', 'б', 'г'], ['в']], 'в')).toEqual([['а', 'б', 'г'], ['в']]);
+    // A team left alone takes somebody from the largest.
+    expect(reseat([['а', 'б'], ['в', 'г', 'ґ', 'д']], ['а', 'в', 'г', 'ґ', 'д']).map((x) => x.length)).toEqual([2, 3]);
+  });
+
+  it('a damaged split is refused; a game saved before there was one still loads', () => {
+    const [, g] = whose(split(), 1);
+    const { squads: _s, who: _w, ...old } = game();
+    expect(parseGame(old)).toEqual(game());
+    for (const bad of [
+      { ...g, squads: [g.squads![0]] },
+      { ...g, squads: [g.squads![0], [{ name: 'Іван', turns: 0 }]] },
+      { ...g, squads: [g.squads![0], [{ name: 'Оля', turns: 0 }, { name: 'Іван', turns: 0 }]] },
+      { ...g, squads: [g.squads![0], [{ name: 'Іван', turns: -1 }, { name: 'Юрко', turns: 0 }]] },
+      { ...g, squads: [g.squads![0], ['Іван', 'Юрко']] },
+      { ...g, squads: 'так' },
+      { ...g, who: 2 },
+      { ...game(), who: 1 },
+    ])
+      expect(parseGame(bad)).toBeNull();
+    expect(parseSetup({ teams: ['А', 'Б'], squads: PEOPLE })!.squads).toEqual(PEOPLE);
+    expect(parseSetup({ teams: ['А', 'Б'], squads: [['Оля'], ['Оля']] })!.squads).toBeNull();
+    expect(parseSetup({ teams: ['А', 'Б', 'В'], squads: PEOPLE })!.squads).toBeNull();
+    expect(parseSetup({ teams: ['А', 'Б'] })!.squads).toBeNull();
+  });
+});
+
+describe('the order of the race', () => {
+  it('the leader first; equal scores in the order of play', () => {
+    expect(standings({ ...game(4, {}, 2), scores: [5, 9, 5, 5] })).toEqual([1, 2, 3, 0]);
+  });
+});
+
+describe('the setup in the store', () => {
+  beforeEach(() => {
+    store.resetTlumach();
+    resetRoster();
+  });
+  const people = (...n: string[]) => n.forEach((x) => addPerson(x));
+
+  it('splits the people of the phone, follows who is here, and goes on without them when they are few', () => {
+    expect(store.splitPeople()).toBe(false);
+    people('Оля', 'Тарас', 'Ліза', 'Іван', 'Юрко');
+    expect(store.splitPeople()).toBe(true);
+    expect(store.setup.value.squads!.flat()).toHaveLength(5);
+    // Five people make two teams at most.
+    expect(store.maxTeams()).toBe(2);
+    people('Дмитро');
+    store.seatPeople();
+    expect(store.setup.value.squads!.map((s) => s.length)).toEqual([3, 3]);
+    store.setTeamCount(3);
+    expect(store.setup.value.squads!.map((s) => s.length)).toEqual([2, 2, 2]);
+    removePerson(roster.value[0]!.id);
+    store.seatPeople();
+    expect(store.setup.value.squads).toBeNull();
+    expect(store.setup.value.teams).toHaveLength(3);
+  });
+
+  it('a new game asks first those who have explained least', () => {
+    people('Оля', 'Тарас', 'Іван', 'Юрко');
+    store.splitPeople();
+    store.newGame();
+    const g = store.play.value!;
+    const first = explainer(g)!;
+    store.play.value = turn(g, 1);
+    store.endGame();
+    for (let i = 0; i < 12; i++) {
+      store.newGame();
+      expect(explainer(store.play.value!)).not.toBe(first);
+      store.play.value = null;
+    }
+  });
+
+  it('comes back from a backup, and a broken one changes nothing', () => {
+    store.patchSetup({ sec: 90, target: 50, penalty: false });
+    const saved = JSON.parse(JSON.stringify(store.setup.value));
+    store.resetTlumach();
+    expect(store.setup.value.sec).toBe(60);
+    store.restoreSetup('нісенітниця');
+    expect(store.setup.value.sec).toBe(60);
+    store.restoreSetup(saved);
+    expect(store.setup.value).toEqual(saved);
+  });
+
+  it('the chosen time and target stay for the next game', () => {
+    store.patchSetup({ sec: 45, target: 50 });
+    store.newGame();
+    store.play.value = finish(store.play.value!);
+    store.playAgain();
+    expect(store.play.value!.cfg).toMatchObject({ sec: 45, target: 50 });
+    store.endGame();
+    store.newGame();
+    expect(store.play.value!.cfg).toMatchObject({ sec: 45, target: 50 });
+  });
+});
+
 describe('random games', () => {
   it('keep every promise: equal turns, scores that add up and never fall, the winner on top, a clean reload at any step', () => {
     for (let seed = 1; seed <= 120; seed++) {
@@ -286,13 +473,20 @@ describe('random games', () => {
       const pick = (n: number) => rnd() % n;
       const w = maker();
       const n = 2 + pick(5);
+      const names = Array.from({ length: n * 2 + pick(4) }, (_, i) => `Г${i}`);
       let g = game(n, { target: [20, 30][pick(2)]!, penalty: pick(4) > 0, lastForAll: pick(3) > 0, sec: 60 }, pick(n));
+      if (seed % 2) g = createGame(g.teams, g.cfg, g.starter, dealSquads(names, n, rnd));
       const turns = new Array<number>(n).fill(0);
       let steps = 0;
       while (g.phase !== 'end') {
         expect(++steps).toBeLessThan(20_000);
         // The stored form is always accepted and unchanged.
         expect(parseGame(JSON.parse(JSON.stringify(g)))).toEqual(g);
+        // Nobody explains twice while somebody of the team has not.
+        for (const s of g.squads ?? []) {
+          const t = s.map((m) => m.turns);
+          expect(Math.max(...t) - Math.min(...t)).toBeLessThanOrEqual(1);
+        }
         const before = g;
         switch (g.phase) {
           case 'ready':
@@ -450,6 +644,16 @@ describe('team names', () => {
     expect(randomNames(6, six).some((x) => six.includes(x))).toBe(false);
     expect(resizeTeams(six, 3)).toEqual(six.slice(0, 3));
     expect(new Set(resizeTeams(six.slice(0, 2), 6)).size).toBe(6);
+  });
+
+  it('«Інші назви» replaces our names and keeps the ones written by hand', () => {
+    const next = redrawNames(['Їжаки', 'Мамині пиріжки', 'Комети']);
+    expect(next[1]).toBe('Мамині пиріжки');
+    expect(TEAM_NAMES).toContain(next[0]);
+    expect(next).not.toContain('Їжаки');
+    expect(next).not.toContain('Комети');
+    expect(new Set(next).size).toBe(3);
+    expect(canRedraw(['Мамині пиріжки', 'Тато'])).toBe(false);
   });
 
   it('a repeated name gets a number that still fits; an empty one a new name', () => {

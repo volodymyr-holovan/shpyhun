@@ -1,11 +1,12 @@
 /**
- * «Тлумач» rules (docs/concepts/11-tlumach.md §1, §3): pure functions over one JSON value.
+ * Alias rules (docs/concepts/11-tlumach.md §1, §3): pure functions over one JSON value.
  *
  * The engine never reads a clock: every step that cares is told the milliseconds left. A step that
  * does not apply in the current phase returns the very same object. Words come from a `draw`
  * callback, called only once the step is accepted, so an ignored tap never burns a word.
  */
 import type { Level } from '../content/lint';
+import { MIN_SQUAD, reseat } from './squads';
 
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 6;
@@ -53,10 +54,20 @@ export interface Config {
   levels: Level[];
 }
 
+/** Somebody in a team, and how many turns they have explained. */
+export interface Member {
+  name: string;
+  turns: number;
+}
+
 export interface Game {
   v: 1;
   teams: string[];
   scores: number[];
+  /** Who is in which team, when the players were split; null when the table sat down by itself. */
+  squads: Member[][] | null;
+  /** Who explains now: an index into the squad of the team whose turn it is. 0 without names. */
+  who: number;
   cfg: Config;
   /** Circle number, from 1. */
   round: number;
@@ -83,13 +94,29 @@ export const autoTarget = (teams: number): number => (teams <= 3 ? 30 : 20);
 /** Every team once, starting from `first`. */
 const circle = (n: number, first: number): number[] => Array.from({ length: n }, (_, i) => (first + i) % n);
 
-export function createGame(teams: readonly string[], cfg: Config, starter: number): Game {
+/** The member who has explained least; between equals, the first in the order of the squad. */
+const nextUp = (squad: readonly Member[]): number => squad.reduce((best, m, i) => (m.turns < squad[best]!.turns ? i : best), 0);
+
+/** Name the explainer of the turn that is about to start. */
+const seat = (g: Game): Game => ({ ...g, who: g.squads && g.phase === 'ready' ? nextUp(g.squads[teamNow(g)]!) : 0 });
+
+/** `said`: turns people have explained before this game, so that a new one goes on from there. */
+export function createGame(teams: readonly string[], cfg: Config, starter: number, squads: readonly (readonly string[])[] | null = null, said: ReadonlyMap<string, number> = new Map()): Game {
   const n = teams.length;
   if (n < MIN_TEAMS || n > MAX_TEAMS) throw new RangeError(`teams: ${n}`);
-  return {
+  if (squads && (squads.length !== n || squads.some((s) => s.length < MIN_SQUAD))) throw new RangeError('squads');
+  return seat({
     v: 1,
     teams: teams.slice(),
     scores: teams.map(() => 0),
+    squads: squads
+      ? squads.map((s) => {
+          // Only the difference inside a team matters.
+          const least = Math.min(...s.map((name) => said.get(name) ?? 0));
+          return s.map((name) => ({ name, turns: (said.get(name) ?? 0) - least }));
+        })
+      : null,
+    who: 0,
     cfg: { ...cfg, levels: cfg.levels.slice() },
     round: 1,
     order: circle(n, starter),
@@ -100,11 +127,48 @@ export function createGame(teams: readonly string[], cfg: Config, starter: numbe
     turn: null,
     early: false,
     back: null,
-  };
+  });
 }
 
 /** The team whose turn it is (or was, in the review). */
-export const teamNow = (g: Game): number => g.order[g.pos]!;
+export function teamNow(g: Game): number {
+  return g.order[g.pos]!;
+}
+
+/** Who explains this turn, or null when the players were not split. */
+export const explainer = (g: Game): string | null => g.squads?.[teamNow(g)]?.[g.who]?.name ?? null;
+
+/** Turns explained so far, by name. */
+export const turnsSaid = (g: Game): Map<string, number> => new Map((g.squads ?? []).flat().map((m) => [m.name, m.turns]));
+
+/** Somebody else explains: the next person of the same team. Whoever was passed over is asked again next time. */
+export function passOver(g: Game): Game {
+  const squad = g.squads?.[teamNow(g)];
+  if (g.phase !== 'ready' || !squad || squad.length < 2) return g;
+  return { ...g, who: (g.who + 1) % squad.length };
+}
+
+/**
+ * People came or left between two turns. Teams and scores stay; a newcomer is level with the team, so
+ * they neither wait for a whole circle nor owe one. The last list can no longer be reopened.
+ */
+export function changePeople(g: Game, names: readonly string[]): Game {
+  if (g.phase !== 'ready' || !g.squads || names.length < g.teams.length * MIN_SQUAD) return g;
+  const said = turnsSaid(g);
+  if (said.size === names.length && names.every((n) => said.has(n))) return g;
+  const squads = reseat(
+    g.squads.map((s) => s.map((m) => m.name)),
+    names,
+  ).map((s) => {
+    const known = s.filter((n) => said.has(n)).map((n) => said.get(n)!);
+    const level = known.length ? Math.min(...known) : 0;
+    return s.map((name) => ({ name, turns: said.get(name) ?? level }));
+  });
+  return seat({ ...g, squads, back: null });
+}
+
+/** The table goes on without names. */
+export const dropNames = (g: Game): Game => (g.phase === 'ready' && g.squads ? { ...g, squads: null, who: 0, back: null } : g);
 
 /* ─────────────────────────── The turn ─────────────────────────── */
 
@@ -166,17 +230,18 @@ export function takeLast(g: Game, to: number): Game {
 
 /* ─────────────────────────── The review ─────────────────────────── */
 
-const NEXT: Record<Mark, Mark> = { ok: 'skip', skip: 'none', none: 'ok' };
+/** The first tap turns a slip of the thumb round, whichever way it went; the second takes the word out. */
+const CYCLE: Record<Mark, readonly Mark[]> = { ok: ['ok', 'skip', 'none'], skip: ['skip', 'ok', 'none'], none: ['none', 'ok', 'skip'] };
 
-/** One tap on a listed word: +1 → −1 → 0 → +1; with the penalty off +1 ↔ 0; a late word 0 ↔ +1. */
+/** One tap on a listed word: +1 → −1 → 0, or −1 → +1 → 0; with the penalty off +1 ↔ 0; a late word 0 ↔ +1. */
 export function mark(g: Game, i: number): Game {
   const w = g.turn?.words[i];
   if (g.phase !== 'review' || !w) return g;
+  const was = w.o ?? w.m;
   let m: Mark;
   if (w.late) m = w.m === 'ok' ? 'none' : 'ok';
-  else if (g.cfg.penalty) m = NEXT[w.m];
+  else if (g.cfg.penalty) m = CYCLE[was][(CYCLE[was].indexOf(w.m) + 1) % 3]!;
   else m = w.m === 'ok' ? 'skip' : 'ok';
-  const was = w.o ?? w.m;
   const next: TurnWord = { w: w.w, m, ...(w.late ? { late: true as const } : {}), ...(was !== m ? { o: was } : {}) };
   const words = g.turn!.words.map((x, k) => (k === i ? next : x));
   return { ...g, turn: { ...g.turn!, words } };
@@ -216,13 +281,14 @@ export function commit(g: Game): Game {
   scores[team] = scores[team]! + turnTotal(g);
   const to = g.turn.last?.to;
   if (typeof to === 'number' && to !== NOBODY && to !== team) scores[to] = scores[to]! + 1;
-  const next: Game = { ...g, scores, phase: 'ready', turn: null, back: strip(g), pos: g.pos + 1 };
-  if (next.pos < g.order.length) return next;
+  const squads = g.squads?.map((s, i) => (i === team ? s.map((m, k) => (k === g.who ? { ...m, turns: m.turns + 1 } : m)) : s)) ?? null;
+  const next: Game = { ...g, scores, squads, phase: 'ready', turn: null, back: strip(g), pos: g.pos + 1 };
+  if (next.pos < g.order.length) return seat(next);
   // The circle is complete: everybody has had the same number of turns.
-  if (!g.extra && !reached(next)) return { ...next, round: g.round + 1, pos: 0 };
+  if (!g.extra && !reached(next)) return seat({ ...next, round: g.round + 1, pos: 0 });
   const top = leaders(next);
-  if (top.length === 1) return { ...next, phase: 'end', pos: 0, order: top };
-  return { ...next, round: g.round + 1, pos: 0, order: top, extra: true };
+  if (top.length === 1) return seat({ ...next, phase: 'end', pos: 0, order: top });
+  return seat({ ...next, round: g.round + 1, pos: 0, order: top, extra: true });
 }
 
 /** Reopen the last list, until the next turn starts. */
@@ -236,7 +302,7 @@ export function finish(g: Game): Game {
   if (g.phase === 'end') return g;
   const c = g.phase === 'review' ? commit(g) : g;
   if (c.phase === 'end') return c;
-  return { ...c, phase: 'end', turn: null, early: true };
+  return { ...c, phase: 'end', turn: null, early: true, who: 0 };
 }
 
 /** Did some teams have fewer turns when the game was ended by hand? */
@@ -245,14 +311,18 @@ export const unequal = (g: Game): boolean => g.early && g.pos !== 0;
 /** The winner, or null when the game was ended by hand. */
 export const winner = (g: Game): number | null => (g.phase === 'end' && !g.early ? g.order[0]! : null);
 
-/** The same teams and settings from zero; the next team starts. */
+/** The same teams, people and settings from zero; the next team starts, and so do those who explained least. */
 export function rematch(g: Game): Game {
   if (g.phase !== 'end') return g;
-  return createGame(g.teams, g.cfg, (g.starter + 1) % g.teams.length);
+  return createGame(g.teams, g.cfg, (g.starter + 1) % g.teams.length, g.squads?.map((s) => s.map((m) => m.name)) ?? null, turnsSaid(g));
 }
 
-/** Teams from first to last; equal scores keep their order. */
-export const standings = (g: Game): number[] => g.teams.map((_, i) => i).sort((a, b) => g.scores[b]! - g.scores[a]! || a - b);
+/** Teams from first to last; between equals, whoever plays sooner in a circle. */
+export function standings(g: Game): number[] {
+  const n = g.teams.length;
+  const seatOf = (i: number) => (i - g.starter + n) % n;
+  return g.teams.map((_, i) => i).sort((a, b) => g.scores[b]! - g.scores[a]! || seatOf(a) - seatOf(b));
+}
 
 /** Every word of the running turn, so it counts as seen after a reload. */
 export const turnWords = (g: Game | null): string[] => {

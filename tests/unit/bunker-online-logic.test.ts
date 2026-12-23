@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { GameCtx, Pid } from '../../src/core/net/types';
-import { bunkerRules, createDeal, EMPTY_ROOM, MODULES_MAX, nameOf, parseBunkerRoom, phaseOf, timerLeft, viewFor, type BunkerOnlineSettings, type BunkerRoom } from '../../src/games/bunker/online/logic';
+import { bunkerRules, createDeal, EMPTY_ROOM, roomKind, MODULES_MAX, nameOf, parseBunkerRoom, phaseOf, timerLeft, viewFor, type BunkerOnlineSettings, type BunkerRoom } from '../../src/games/bunker/online/logic';
 import { buildPool } from '../../src/games/bunker/logic/deal';
-import { finaleSteps, hiddenCats, inSeats, revealsDue, type BunkerGame } from '../../src/games/bunker/logic/engine';
+import { finaleScene, finaleSteps, hiddenCats, inSeats, NOBODY, revealsDue, type BunkerGame } from '../../src/games/bunker/logic/engine';
 import { BASE, body, seeded } from './bunker-helpers';
 
 const POOL = buildPool([BASE]);
@@ -91,7 +91,7 @@ class Table {
     this.voteAll(target);
     this.act(this.admin, 'vote-close');
     this.act(this.admin, 'exclude', { seat: target });
-    this.tick(6000);
+    this.act(this.admin, 'open');
   }
   /** Two candidates get one vote each. */
   tie(): [number, number] {
@@ -123,7 +123,7 @@ describe('lobby', () => {
     expect(tb.act(P(0), 'deal', { ...d, seats: d.seats.slice(0, 3) })).toBe(false);
     expect(tb.act(P(0), 'deal', { ...d, seats: [P(0), P(0), P(1), P(2)] })).toBe(false);
     expect(tb.act(P(0), 'deal', { ...d, seats: [P(0), P(1), P(2), P(9)] })).toBe(false);
-    expect(tb.act(P(0), 'deal', { ...d, game: { ...d.game, phase: 'finale', round: 1, finale: { step: 0 } } })).toBe(false);
+    expect(tb.act(P(0), 'deal', { ...d, game: { ...d.game, phase: 'finale', round: 1, finale: { step: 0, took: [null, null] } } })).toBe(false);
     expect(tb.act(P(0), 'deal', { ...d, game: { ...d.game, shown: d.game.shown.map(() => [1, 0, 0, 0, 0, 0]) } })).toBe(false);
     expect(phaseOf(tb.room)).toBe('lobby');
     expect(tb.act(P(0), 'deal', { ...d })).toBe(true);
@@ -255,22 +255,28 @@ describe('the vote', () => {
     expect(tb.act(tb.pid(2), 'vote', { seat: 3 })).toBe(false);
   });
 
-  it('only the leader can go out; the undo window, then the dossier opens; the excluded still vote', () => {
+  it('only the leader can go out; the admin opens the dossier or takes it back, in their own time; the excluded still vote', () => {
     const tb = atVote();
     tb.voteAll(2);
     tb.act(P(0), 'vote-close');
     expect(tb.act(P(0), 'exclude', { seat: 3 })).toBe(false);
     expect(tb.act(P(0), 'exclude', { seat: 2 })).toBe(true);
     expect(tb.g.out[2]).toBeNull();
-    expect(viewFor(tb.room, P(1), tb.roster, tb.now).excluded).toEqual({ seat: 2, left: 5000 });
+    expect(viewFor(tb.room, P(1), tb.roster, tb.now).excluded).toEqual({ seat: 2, open: false });
     expect(tb.act(P(0), 'next')).toBe(false);
-    tb.tick(1000);
+    tb.tick(600_000);
+    expect(tb.g.out[2]).toBeNull(); // time alone settles nothing
+    checkView(tb, P(1));
     expect(tb.act(P(1), 'undo')).toBe(false);
+    expect(tb.act(P(1), 'open')).toBe(false);
     expect(tb.act(P(0), 'undo')).toBe(true);
     expect(tb.g).toMatchObject({ phase: 'vote', vote: { pending: null } });
     tb.act(P(0), 'exclude', { seat: 2 });
-    tb.tick(5000);
+    const named = tb.room.step;
+    expect(tb.act(P(0), 'open')).toBe(true);
     expect(tb.g.out[2]).toEqual({ r: 2, why: 'vote' });
+    expect(viewFor(tb.room, P(1), tb.roster, tb.now).excluded).toEqual({ seat: 2, open: true });
+    expect(tb.act(P(0), 'open', { step: named })).toBe(false); // a double tap does not skip the dossier
     expect(tb.act(P(0), 'undo')).toBe(false);
     tb.next();
     tb.toVote();
@@ -299,8 +305,9 @@ describe('the vote', () => {
     // Re-applied after a takeover on the older state: the same result.
     const again = bunkerRules.apply(before, { pid: P(0), seq: 9, kind: 'bunker:lot', data: { step: before.step, seat: b } }, tb.ctx(true));
     expect(again).toEqual(tb.room);
+    // The lot has decided: that player is named at once.
+    expect(tb.g).toMatchObject({ phase: 'excluded', vote: { lot: b, pending: { seat: b } } });
     expect(tb.act(P(0), 'exclude', { seat: a })).toBe(false);
-    expect(tb.act(P(0), 'exclude', { seat: b })).toBe(true);
   });
 
   it('nobody voted: the admin votes again or picks', () => {
@@ -312,6 +319,71 @@ describe('the vote', () => {
     expect(tb.room.ballots).toEqual([-1, -1, -1, -1, -1, -1]);
     tb.act(P(0), 'vote-close');
     expect(tb.act(P(0), 'exclude', { seat: 4 })).toBe(true);
+  });
+});
+
+describe('back to the discussion', () => {
+  const talk = () => {
+    const tb = new Table(6, { ...SETTINGS, plan: 'quick', discussion: 120 });
+    tb.start();
+    while (tb.g.phase !== 'discussion' || tb.g.round < 2) (tb.g.phase === 'turn' ? tb.speak() : tb.next());
+    return tb;
+  };
+
+  it('from an open vote or its counts, by the admin only; the clock goes on from where it stood', () => {
+    const tb = talk();
+    tb.tick(50_000);
+    tb.next();
+    expect(tb.g.phase).toBe('vote');
+    expect(tb.room).toMatchObject({ timer: null, talk: 70_000 });
+    tb.act(tb.pid(1), 'vote', { seat: 2 });
+    tb.tick(30_000);
+    expect(tb.act(P(1), 'back')).toBe(false);
+    expect(tb.act(P(0), 'back')).toBe(true);
+    expect(tb.g).toMatchObject({ phase: 'discussion', vote: null });
+    expect(tb.room).toMatchObject({ ballots: null, talk: -1 });
+    expect(timerLeft(tb.room.timer!, tb.now)).toBe(70_000);
+    // The next vote starts clean, and its counts are left the same way.
+    tb.tick(10_000);
+    tb.next();
+    expect(tb.room.ballots).toEqual(new Array(6).fill(-1));
+    tb.voteAll(2);
+    tb.act(P(0), 'vote-close');
+    expect(tb.act(P(0), 'back')).toBe(true);
+    expect(timerLeft(tb.room.timer!, tb.now)).toBe(60_000);
+    expect(tb.next()).toBe(true);
+    expect(tb.g.phase).toBe('vote'); // still due
+  });
+
+  it('from a tie and its defence, but not once the lot is drawn', () => {
+    const tb = talk();
+    tb.next();
+    tb.tie();
+    tb.next();
+    expect(tb.room.def).toBe(0);
+    expect(tb.act(P(0), 'back')).toBe(true);
+    expect(tb.room).toMatchObject({ def: -1, talk: -1 });
+    expect(tb.g.phase).toBe('discussion');
+    tb.next();
+    const [, b] = tb.tie();
+    tb.next();
+    tb.next();
+    tb.next();
+    tb.tie();
+    tb.act(P(0), 'lot', { seat: b });
+    expect(tb.act(P(0), 'back')).toBe(false);
+  });
+
+  it('a settled exclusion leads to a vote without a way to an earlier clock', () => {
+    const tb = new Table(8, { ...SETTINGS, plan: 'quick', discussion: 60 });
+    tb.start();
+    tb.toVote();
+    tb.out(1);
+    expect(tb.room.talk).toBe(-1);
+    tb.next();
+    expect(tb.g.phase).toBe('vote');
+    tb.act(P(0), 'back');
+    expect(timerLeft(tb.room.timer!, tb.now)).toBe(60_000);
   });
 });
 
@@ -369,14 +441,13 @@ describe('the finale and the next game', () => {
   it('the exclusion that ends the game is shown first; then the steps; then a new deal or the room', () => {
     const tb = new Table(4);
     tb.start();
-    while (tb.g.phase !== 'finale') {
-      if (tb.g.phase === 'excluded') tb.next();
+    while (inSeats(tb.g).length > tb.g.places) {
       tb.toVote();
       tb.out(inSeats(tb.g).at(-1)!);
     }
-    const last = tb.room.last!;
+    const last = tb.g.vote!.pending!.seat;
     expect(phaseOf(tb.room)).toBe('excluded');
-    expect(viewFor(tb.room, P(0), tb.roster, tb.now).excluded).toEqual({ seat: last, left: 0 });
+    expect(viewFor(tb.room, P(0), tb.roster, tb.now).excluded).toEqual({ seat: last, open: true });
     tb.next();
     expect(phaseOf(tb.room)).toBe('finale');
     for (let k = 1; k < finaleSteps(tb.g); k++) {
@@ -389,10 +460,41 @@ describe('the finale and the next game', () => {
     expect(viewFor(tb.room, P(30), tb.roster, tb.now)).toMatchObject({ mySeat: -1, mine: null });
     tb.deal();
     expect(tb.g.n).toBe(5);
-    expect(tb.room).toMatchObject({ no: 2, ready: [], last: null });
+    expect(tb.room).toMatchObject({ no: 2, ready: [], talk: -1 });
     expect(tb.act(P(1), 'lobby')).toBe(false);
     expect(tb.act(P(0), 'lobby')).toBe(true);
     expect(phaseOf(tb.room)).toBe('lobby');
+  });
+
+  it('who takes a threat on: the admin writes down any answer, a survivor speaks only for themselves', () => {
+    const tb = new Table(6);
+    tb.start();
+    tb.toVote();
+    tb.out(5);
+    tb.act(P(0), 'finale');
+    expect(tb.act(P(0), 'took', { seat: 1 })).toBe(false); // no threat on screen yet
+    while (finaleScene(tb.g).k !== 'threat') tb.next();
+    const took = () => tb.g.finale!.took;
+    const step = tb.room.step;
+    expect(tb.act(tb.pid(2), 'took', { seat: 3 })).toBe(false); // not for another
+    expect(tb.act(tb.pid(2), 'took', { seat: NOBODY })).toBe(false);
+    expect(tb.act(tb.pid(5), 'took', { seat: 5 })).toBe(false); // outside
+    expect(tb.act(P(40), 'took', { seat: 1 })).toBe(false);
+    expect(tb.act(tb.pid(2), 'took', { seat: 2 })).toBe(true);
+    expect(tb.act(tb.pid(3), 'took', { seat: 3 })).toBe(false); // already taken
+    expect(tb.act(tb.pid(3), 'took', { seat: null })).toBe(false); // and not theirs to give back
+    expect(took()).toEqual([2, null]);
+    expect(tb.act(tb.pid(2), 'took', { seat: null })).toBe(true);
+    expect(tb.act(P(0), 'took', { seat: NOBODY })).toBe(true);
+    expect(tb.act(tb.pid(3), 'took', { seat: 3 })).toBe(true); // «nobody» is not a lock
+    expect(tb.act(P(0), 'took', { seat: 1 })).toBe(true);
+    for (const bad of [undefined, '1', 5, 6, 0.5, -2, [1]]) expect(tb.act(P(0), 'took', { seat: bad })).toBe(false);
+    expect(took()).toEqual([1, null]);
+    expect(tb.room.step).toBe(step); // the same scene for everybody
+    tb.next();
+    expect(tb.act(P(0), 'took', { seat: 1, step })).toBe(false); // a late tap does not answer the next threat
+    expect(took()).toEqual([1, null]);
+    expect(viewFor(tb.room, P(4), tb.roster, tb.now).game!.finale!.took).toEqual([1, null]);
   });
 
   it('«Завершити зараз» goes to the finale; the room is only offered before round 1 or after the end', () => {
@@ -484,8 +586,12 @@ describe('viewFor: the allowlist in every phase', () => {
           if (g.vote!.lot === null) tb.act(P(0), 'lot', { seat: g.vote!.tie![rnd() % g.vote!.tie!.length] });
           else tb.act(P(0), 'exclude', { seat: g.vote!.lot });
         } else if (ph === 'excluded') {
-          if (!tb.next()) tb.tick(5000);
-        } else tb.next();
+          if (!tb.next()) tb.act(P(0), 'open');
+        } else {
+          // Every other threat gets an answer, so the record passes the parser and the views too.
+          if (ph === 'finale' && rnd() % 2) tb.act(P(0), 'took', { seat: rnd() % 3 ? inSeats(g)[rnd() % inSeats(g).length] : NOBODY });
+          tb.next();
+        }
       }
       expect(phaseOf(tb.room)).toBe('finale');
       expect([...phases]).toEqual(expect.arrayContaining(['lobby', 'briefing', 'deal', 'roundStart', 'turn', 'discussion', 'vote', 'excluded', 'finale']));
@@ -512,5 +618,19 @@ describe('the parser', () => {
       { ...ok, game: { v: 1 } },
     ];
     for (const x of bad) expect(parseBunkerRoom(x)).toBeNull();
+    // The rest of the discussion is a bounded number, and only while a vote needs it.
+    for (const talk of [undefined, 'x', Number.NaN]) expect(parseBunkerRoom({ ...ok, talk })!.talk).toBe(-1);
+    expect(parseBunkerRoom({ ...ok, talk: -5 })!.talk).toBe(-1);
+    expect(parseBunkerRoom({ ...ok, talk: 1e12 })!.talk).toBe(3_600_000);
+    expect(parseBunkerRoom({ ...ok, talk: 5000 })!.talk).toBe(5000);
+    expect(parseBunkerRoom({ ...ok, talk: 5000, game: { ...tb.g, phase: 'discussion', vote: null } })!.talk).toBe(-1);
+  });
+
+  it('a room of version 1.5.0 is told from ours and from another game', () => {
+    expect(roomKind(EMPTY_ROOM)).toBe('ours');
+    expect(roomKind({ ...EMPTY_ROOM, g: 'bunker' })).toBe('other-version'); // what 1.5.0 writes and expects
+    expect(roomKind({ ...EMPTY_ROOM, g: 'bunker-3' })).toBe('other-version');
+    for (const x of [{ g: 'mafia' }, { round: 0 }, null, 'bunker', { g: 'bunkers' }]) expect(roomKind(x)).toBe('other-game');
+    expect(parseBunkerRoom({ ...EMPTY_ROOM, g: 'bunker' })).toBeNull();
   });
 });

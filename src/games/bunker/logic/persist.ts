@@ -8,8 +8,9 @@ import { cleanLine } from '../../../core/logic/text';
 import { NAME_MAX } from '../../../core/state/roster';
 import { CAPS } from '../content/lint';
 import { BUILTIN_IDS, LIMITS, sanitizeModule, FORMAT, VERSION, type BunkerModule } from './content';
-import { PHASES, finaleSteps, type BunkerGame, type Out, type Vote } from './engine';
-import type { DealView, OfflineState, TurnView } from './offline';
+import { KEY_LETTERS, packKey, USED_MAX, type UsedKeys } from './deal';
+import { NOBODY, PHASES, finaleSteps, type BunkerGame, type Finale, type Out, type Took, type Vote } from './engine';
+import { CLOCK_MAX, clockLeft, type Clock, type DealView, type OfflineState, type TurnView } from './offline';
 import { exclusionsTotal, FEATURES_TOTAL, MAX_PLAYERS, MIN_PLAYERS, places, ROUNDS, THREATS, TRAITS, type PlanKind } from './rules';
 
 export const KEYS = {
@@ -83,35 +84,34 @@ export function parseBuiltinPrefs(raw: unknown): BuiltinPrefs | null {
 
 /* ─────────────────────────── bunker:history ─────────────────────────── */
 
-/** Catastrophe and feature keys of the last 3 offline games, newest first. */
+/** The cards of the last 3 games, newest first. */
 export interface BunkerHistory {
-  games: { cat: string; feat: string[] }[];
+  games: UsedKeys[];
 }
 export const HISTORY_GAMES = 3;
-/** History keys are deal.historyKey values: 8 hex digits. */
-const HKEY_RE = /^[0-9a-f]{8}$/;
+const USED_RE = /^[\w-]*$/;
+const HASH_RE = /^[0-9a-f]{8}$/;
+
+/** One game's keys. Up to 1.5 it was the catastrophe and the features only, as whole hashes. */
+function parseUsed(raw: unknown): UsedKeys {
+  if (typeof raw === 'string') return raw.length <= USED_MAX && raw.length % KEY_LETTERS === 0 && USED_RE.test(raw) ? raw : '';
+  if (!isObj(raw)) return '';
+  const feat = own(raw, 'feat');
+  const old = [own(raw, 'cat'), ...(Array.isArray(feat) ? feat.slice(0, FEATURES_TOTAL) : [])];
+  // Its keys are told apart by place, so the list ends at the first that is not one.
+  const end = old.findIndex((x) => typeof x !== 'string' || !HASH_RE.test(x));
+  return (old as string[]).slice(0, end < 0 ? old.length : end).map((x) => packKey(parseInt(x, 16))).join('');
+}
 
 export function parseHistory(raw: unknown): BunkerHistory | null {
   if (!isObj(raw) || !Array.isArray(own(raw, 'games'))) return null;
-  const games = (own(raw, 'games') as unknown[])
-    .slice(0, HISTORY_GAMES)
-    .filter(isObj)
-    .map((g) => ({
-      cat: typeof own(g, 'cat') === 'string' && HKEY_RE.test(own(g, 'cat') as string) ? (own(g, 'cat') as string) : '',
-      feat: Array.isArray(own(g, 'feat'))
-        ? (own(g, 'feat') as unknown[]).filter((x): x is string => typeof x === 'string' && HKEY_RE.test(x)).slice(0, FEATURES_TOTAL)
-        : [],
-    }));
-  return { games };
+  return { games: (own(raw, 'games') as unknown[]).slice(0, HISTORY_GAMES).map(parseUsed) };
 }
 
 /** Add a finished deal to the history (newest first, at most 3). */
-export const pushHistory = (h: BunkerHistory, keys: { cat: string; feat: string[] }): BunkerHistory => ({
+export const pushHistory = (h: BunkerHistory, keys: UsedKeys): BunkerHistory => ({
   games: [keys, ...h.games].slice(0, HISTORY_GAMES),
 });
-
-/** The keys the deal weights down. */
-export const recentKeys = (h: BunkerHistory) => ({ cat: h.games.map((g) => g.cat), feat: h.games.flatMap((g) => g.feat) });
 
 /* ─────────────────────────── bunker:modules, bunker:mod:<id> ─────────────────────────── */
 
@@ -166,10 +166,10 @@ function parseVote(raw: unknown, g: { n: number }): Vote | null {
   let p: Vote['pending'] = null;
   if (pending !== null) {
     if (!isObj(pending)) return null;
+    // Up to 1.5 it also held a deadline; now it waits for a tap, however long.
     const seat = own(pending, 'seat');
-    const until = own(pending, 'until');
-    if (typeof seat !== 'number' || !cand.includes(seat) || typeof until !== 'number' || !Number.isFinite(until)) return null;
-    p = { seat: seat as number, until };
+    if (typeof seat !== 'number' || !cand.includes(seat)) return null;
+    p = { seat };
   }
   return {
     k,
@@ -188,6 +188,15 @@ function parseOut(raw: unknown, rounds: number): Out | null | undefined {
   const why = own(raw, 'why');
   if (!isInt(r, 1, rounds) || (why !== 'vote' && why !== 'left')) return undefined;
   return { r, why };
+}
+
+/** Who takes the threats on: one answer per threat, a player still in or nobody. Anything else is «not said». */
+function parseTook(raw: unknown, n: number, out: readonly (Out | null)[]): Finale['took'] {
+  const list = Array.isArray(raw) ? raw : [];
+  return Array.from({ length: THREATS }, (_, i): Took => {
+    const x: unknown = list[i];
+    return x === NOBODY || (isInt(x, 0, n - 1) && out[x] === null) ? x : null;
+  });
 }
 
 /** Validate a shared game value; null on any inconsistency. */
@@ -224,7 +233,8 @@ export function parseGame(raw: unknown): BunkerGame | null {
   const round = own(raw, 'round');
   const starter = own(raw, 'starter');
   const turn = own(raw, 'turn');
-  const phase = own(raw, 'phase');
+  // Up to 1.5 the players outside had a step of their own before a vote: the table was still talking.
+  const phase = own(raw, 'phase') === 'word' ? 'discussion' : own(raw, 'phase');
   if (!isInt(round, 0, rounds) || !isInt(starter, 0, n - 1) || !isInt(turn, 0, n - 1)) return null;
   if (typeof phase !== 'string' || !(PHASES as readonly string[]).includes(phase)) return null;
   const early = phase === 'briefing' || phase === 'deal';
@@ -245,7 +255,7 @@ export function parseGame(raw: unknown): BunkerGame | null {
   let finale: BunkerGame['finale'] = null;
   if (finRaw !== null) {
     if (!isObj(finRaw) || !isInt(own(finRaw, 'step'), 0, 99)) return null;
-    finale = { step: own(finRaw, 'step') as number };
+    finale = { step: own(finRaw, 'step') as number, took: parseTook(own(finRaw, 'took'), n, out as (Out | null)[]) };
   }
   if ((phase === 'finale') !== (finale !== null)) return null;
 
@@ -276,8 +286,23 @@ export function parseGame(raw: unknown): BunkerGame | null {
 const DEAL_VIEWS: readonly DealView[] = ['cover', 'open', 'hidden'];
 const TURN_VIEWS: readonly TurnView[] = ['cover', 'private', 'hidden', 'public'];
 
+/**
+ * The clock is a convenience: an unusable one is dropped, the game stays. Nobody saw it tick while the
+ * app was closed: it stands where it was.
+ */
+function parseClock(raw: unknown, now: number): Clock | undefined {
+  if (!isObj(raw)) return undefined;
+  const key = own(raw, 'key');
+  const left = own(raw, 'left');
+  const ends = own(raw, 'ends');
+  if (typeof key !== 'string' || key.length > 20 || !isInt(left, 0, CLOCK_MAX)) return undefined;
+  if (typeof ends !== 'number' || !Number.isFinite(ends)) return { key, left, ends: null, ...(own(raw, 'held') === true ? { held: true as const } : {}) };
+  const away = own(raw, 'away');
+  return { key, left: Math.round(clockLeft({ key, left, ends }, typeof away === 'number' && Number.isFinite(away) ? away : now)), ends: null };
+}
+
 /** Validate the offline wrapper (`bunker:game`); null on any inconsistency. */
-export function parseOfflineState(raw: unknown): OfflineState | null {
+export function parseOfflineState(raw: unknown, now = Date.now()): OfflineState | null {
   if (!isObj(raw)) return null;
   const game = parseGame(own(raw, 'game'));
   if (!game) return null;
@@ -292,9 +317,7 @@ export function parseOfflineState(raw: unknown): OfflineState | null {
   if (!isInt(dealIdx, 0, game.n - 1) || !(DEAL_VIEWS as readonly unknown[]).includes(dealView) || !(TURN_VIEWS as readonly unknown[]).includes(turnView)) return null;
   if (!intArr(opens, game.n, 0, 999) || !intArr(checks, game.n, 0, 999)) return null;
   if (typeof saved !== 'number' || !Number.isFinite(saved)) return null;
-  // The open vote's hand counts (a draft, not a result): kept only while they fit the vote.
-  const handsRaw = own(raw, 'hands');
-  const hands = game.vote && intArr(handsRaw, game.vote.cand.length, 0, 99) ? (handsRaw as number[]).slice() : undefined;
+  const clock = parseClock(own(raw, 'clock'), now);
   // A committed reveal must be on its public card; a picker or a public card without one is inconsistent.
   if (game.phase === 'turn' && game.round >= 2) {
     const did = game.shown[game.turn]!.some((r) => r === game.round);
@@ -310,6 +333,6 @@ export function parseOfflineState(raw: unknown): OfflineState | null {
     turnView: turnView as TurnView,
     checks: (checks as number[]).slice(),
     saved,
-    ...(hands ? { hands } : {}),
+    ...(clock ? { clock } : {}),
   };
 }

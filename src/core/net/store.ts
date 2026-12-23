@@ -41,7 +41,9 @@ export type NetError =
   /** The room was closed (a game running) and the admin answered «Ні». */
   | 'denied'
   /** The code belongs to a room of another game. */
-  | 'wrong-game';
+  | 'wrong-game'
+  /** A room of this game that another version of the app made; the two cannot play together. */
+  | 'other-version';
 
 export type Presence = 'online' | 'unstable' | 'offline';
 
@@ -223,10 +225,11 @@ export interface NetStoreOptions<G> {
   rules: GameRules<G>;
   parseGame: (g: unknown) => G | null;
   /**
-   * A cheap check that a room's state belongs to this game (not a full parse): a code of another
-   * game's room ends the join with 'wrong-game' instead of misreading its state. Default: any.
+   * A cheap check of whose a room's state is (not a full parse): a code of another game's room, or of
+   * a version of the app that plays by other rules, ends the join instead of misreading its state.
+   * Default: ours.
    */
-  isGame?: (g: unknown) => boolean;
+  kindOf?: (g: unknown) => 'ours' | 'other-game' | 'other-version';
   maxMembers: number;
   /** For tests: relays, sockets, timing, PBKDF2 cost. */
   session?: Partial<Pick<SessionOptions<G>, 'relays' | 'socket' | 'timing' | 'tickMs' | 'iterations'>>;
@@ -275,13 +278,18 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   }
   const deviceSecret = device;
   const profile = read(K_PROFILE, parseProfile) ?? { name: '' };
-  // A room of another game is not ours to parse (nor to report as corrupt): skip it.
+  // A room of another game or version is not ours to parse (nor to report as corrupt): skip it.
   const otherGame = (() => {
     const raw = stored.get(K_SESSION);
     if (raw === undefined) return false;
     try {
       const v: unknown = JSON.parse(raw);
-      return isObj(v) && typeof own(v, 'game') === 'string' && own(v, 'game') !== o.gameId;
+      if (!isObj(v)) return false;
+      if (typeof own(v, 'game') === 'string' && own(v, 'game') !== o.gameId) return true;
+      const saved = own(v, 'saved');
+      const node = isObj(saved) ? own(saved, 'node') : null;
+      const room = isObj(node) ? own(node, 'room') : null;
+      return isObj(room) && isObj(own(room, 'game')) && !!o.kindOf && o.kindOf(own(room, 'game')) !== 'ours';
     } catch {
       return false;
     }
@@ -351,9 +359,9 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   let lastActing: Pid | null = null;
   let clockShown = false;
   let code: string | null = null;
-  /** The last game state checked against `parseGame`, and the answer (a room of another game fails). */
+  /** The last game state checked with `kindOf`, and the answer. */
   let checkedGame: unknown = undefined;
-  let gameOk = true;
+  let kind: 'ours' | 'other-game' | 'other-version' = 'ours';
   let tooBigAt = -Infinity;
 
   function stopTimers(): void {
@@ -385,7 +393,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.notices.value = [];
     });
     checkedGame = undefined;
-    gameOk = true;
+    kind = 'ours';
   }
 
   function fail(e: NetError): void {
@@ -498,13 +506,14 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       clockShown = true;
       notices.push({ kind: 'clock' });
     }
-    // A room of another game (a Spy code typed into Mafia): leave instead of misreading its state.
+    // A room of another game (a Spy code typed into Mafia) or of another version: leave it
+    // instead of misreading its state.
     if (room && room.game !== checkedGame) {
       checkedGame = room.game;
-      gameOk = o.isGame ? o.isGame(room.game) : true;
+      kind = o.kindOf ? o.kindOf(room.game) : 'ours';
     }
-    if (room && !gameOk) {
-      fail('wrong-game');
+    if (room && kind !== 'ours') {
+      fail(kind === 'other-game' ? 'wrong-game' : 'other-version');
       return;
     }
     const view = node.view;

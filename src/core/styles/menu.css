@@ -1,120 +1,194 @@
 /*
- * The game menu: one poster per game on the wall. Each game styles its own poster content
- * (.game-tile--<id> in the game's CSS); this file only lays the posters out.
+ * The game menu: four fields of colour, one per game, edge to edge; no gaps, no frames. The first
+ * runs up under the status bar. A tapped field grows into its game (view transitions, see base.css).
  */
 .menu {
   display: flex;
   flex-direction: column;
-  /* The vh line first: WebViews before 108 know no dvh and would drop the declaration. The insets are
-     inside the padding below. */
   min-height: 100vh;
   min-height: 100dvh;
-  padding: calc(4px + var(--safe-t)) var(--pad) calc(16px + var(--safe-b));
-}
-.menu__top {
-  display: flex;
-  justify-content: flex-end;
-  min-height: var(--tap);
-  margin-right: -12px;
-}
-.menu__notices:empty {
-  display: none;
 }
 .menu__notices {
   display: grid;
   gap: 10px;
-  margin-bottom: 12px;
+  padding: calc(10px + var(--safe-t)) calc(var(--pad) + var(--safe-r)) 12px calc(var(--pad) + var(--safe-l));
+}
+.menu__notices:empty {
+  display: none;
 }
 .menu__games {
+  position: relative;
   flex: 1;
   display: grid;
-  /* 150 px a poster where there is room; on short phones the posters (--n of them, set by Menu.tsx)
-     share the height left after the top row, the paddings and the gaps, so the menu never scrolls. The
-     height belongs to the row, not to a min-height on the poster: the container queries of the posters
-     are evaluated against a wrong height otherwise. */
-  grid-auto-rows: minmax(clamp(76px, calc((100vh - var(--safe-t) - var(--safe-b) - 72px - (var(--n) - 1) * var(--menu-gap)) / var(--n)), 150px), 1fr);
-  --menu-gap: 14px;
-  gap: var(--menu-gap);
+  grid-auto-rows: minmax(0, 1fr);
   min-height: 0;
-}
-/* Not a second declaration above: one with var() is never dropped by a browser that lacks dvh. */
-@supports (height: 100dvh) {
-  .menu__games {
-    grid-auto-rows: minmax(clamp(76px, calc((100dvh - var(--safe-t) - var(--safe-b) - 72px - (var(--n) - 1) * var(--menu-gap)) / var(--n)), 150px), 1fr);
-  }
-}
-@media (max-height: 700px) {
-  .menu__games {
-    --menu-gap: 10px;
-  }
 }
 
 .game-tile {
   position: relative;
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  border-radius: var(--cut);
-  text-align: left;
-  /* Posters adapt their own content to a short tile (@container game-tile in each game's CSS). */
-  container: game-tile / size;
-  transition: transform 160ms var(--ease);
-}
-.game-tile:active {
-  transform: scale(0.985);
-}
-.game-tile__art {
-  position: absolute;
-  inset: 0;
-  display: block;
-}
-.game-tile__meta {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  font: 600 0.9375rem/1.2 var(--face-text);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 104px;
+  padding: 12px var(--pad) 14px calc(var(--pad) + var(--safe-l));
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  text-align: left;
+}
+.game-tile__name {
+  position: relative;
+  font: 900 clamp(2.5rem, 12.5vw, 3.375rem)/0.95 var(--face-display);
+  letter-spacing: -0.01em;
+}
+.game-tile__players,
+.game-tile__unfinished {
+  position: relative;
+  margin-top: 5px;
+  font: 800 1.125rem/1.2 var(--face-text);
 }
 .game-tile__unfinished {
-  padding: 3px 8px 4px;
-  border: var(--rule) solid currentColor;
-  border-radius: var(--cut);
-  font-size: 0.8125rem;
+  padding: 3px 10px 5px;
+  border-radius: 6px 5px 7px 5px;
+  background: var(--act);
+  color: var(--on-act);
+}
+/* The drawing keeps to the right half; a wire or a hill may run on under the words. */
+.game-tile__art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 58%;
+  pointer-events: none;
+}
+.game-tile__art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.game-tile:active .game-tile__art {
+  transform: scale(1.03);
+}
+.game-tile__art {
+  transform-origin: 60% 100%;
+  transition: transform 200ms var(--ease);
+}
+.game-tile:focus-visible {
+  outline-offset: -6px;
 }
 
-/* The lowest poster is one line: the name, and beside it the player count or, when it waits, the badge. */
-@container game-tile (max-height: 100px) {
-  .game-tile__meta {
-    top: 0;
-    bottom: 0;
-    left: auto;
-    align-items: center;
-    max-width: 48%;
-  }
-  .game-tile__meta.is-unfinished .game-tile__players {
-    display: none;
-  }
+/* The words stay in the sky, above the ground line. */
+.game-tile--bunker {
+  padding-bottom: 50px;
 }
 
-/* A narrow poster has room for one of the two: the badge says more. */
-@container game-tile (max-width: 280px) {
-  .game-tile__meta.is-unfinished .game-tile__players {
-    display: none;
-  }
+/* The first field carries the status bar and the app's own two buttons. */
+.menu__tools {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  right: calc(var(--pad) - 12px + var(--safe-r));
+  display: flex;
+  color: var(--paper);
+}
+.menu__notices:empty + .menu__games .menu__tools {
+  top: calc(4px + var(--safe-t));
+}
+.menu__notices:empty + .menu__games .game-tile:first-child {
+  padding-top: calc(12px + var(--safe-t));
+}
+.game-tile:last-child {
+  padding-bottom: calc(14px + var(--safe-b));
 }
 
-/* Two by two when the screen is wide and low: a landscape phone. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .screen--menu {
-    max-width: 920px;
+/* Two by two when there is width for it: a landscape phone, a tablet. */
+@media (min-width: 560px) {
+  .game-tile:nth-child(even) {
+    padding-left: var(--pad);
   }
   .menu__games {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(104px, 1fr);
+    /* The left column is wider by the camera cutout, so both have the same room for words. */
+    grid-template-columns: calc((100% - var(--safe-l) - var(--safe-r)) / 2 + var(--safe-l)) minmax(0, 1fr);
   }
+  .menu__notices:empty + .menu__games .game-tile:nth-child(2) {
+    padding-top: calc(12px + var(--safe-t));
+  }
+  .game-tile:nth-last-child(2) {
+    padding-bottom: calc(14px + var(--safe-b));
+  }
+  .menu__games {
+    --pad: clamp(20px, 3vw, 44px);
+  }
+  .game-tile__name {
+    font-size: clamp(2.25rem, 5.4vw, 3.375rem);
+  }
+  .game-tile__art {
+    width: calc((100% - var(--safe-l)) * 0.56);
+  }
+  /* The app's own buttons belong to no game: they sit where the four fields meet. */
+  .menu__notices:empty + .menu__games .menu__tools,
+  .menu__tools {
+    top: 50%;
+    right: auto;
+    left: calc((100% - var(--safe-l) - var(--safe-r)) / 2 + var(--safe-l));
+    border-radius: 28px;
+    background: var(--paper);
+    transform: translate(-50%, -50%);
+  }
+  .menu__tools .icon-btn {
+    color: #231203;
+  }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .game-tile {
+    justify-content: flex-start;
+    padding-top: 36px;
+  }
+  .menu__notices:empty + .menu__games .game-tile:nth-child(-n + 2) {
+    padding-top: calc(48px + var(--safe-t));
+  }
+  .game-tile__name {
+    font-size: clamp(4rem, 9vw, 6.5rem);
+  }
+  .game-tile__players,
+  .game-tile__unfinished {
+    font-size: 1.5rem;
+  }
+  .game-tile__art {
+    top: 34%;
+    width: 100%;
+  }
+}
+
+/* The tapped field grows into the game's start screen (core/ui/flood.ts). */
+::view-transition-group(flood) {
+  background: var(--bg);
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-old(flood),
+::view-transition-new(flood) {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 100%;
+  overflow: clip;
+}
+/* Only the colour grows: words of two sizes laid over each other would blur for a moment. */
+::view-transition-old(flood) {
+  display: none;
+}
+::view-transition-new(flood) {
+  animation: flood-in 130ms 90ms var(--ease) backwards;
+}
+@keyframes flood-in {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
 }

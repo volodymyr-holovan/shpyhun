@@ -1,0 +1,328 @@
+/* ───────────── A game in progress, in any game ─────────────
+ *   .play          the screen: .band on top, the content, .dock (or .deal__controls) under the thumb
+ *   .deal          the hand-over: .deal__stage holds the card, .deal__controls never changes height
+ *   .role-card     the one card; .role-card--cover is its back, .cover__* what is written there
+ *   .timer         a clock that runs on the table
+ * A short landscape phone gets the content on the left and the controls as the right column.
+ */
+
+.play {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.play > .band,
+.play > .dock,
+.deal__controls {
+  flex: none;
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .screen[data-stage] {
+    max-width: 600px;
+  }
+}
+.note {
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+/* ───────────── The deal ───────────── */
+
+.deal__stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px var(--pad) 6px;
+}
+.deal__card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+.role-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-height: 520px;
+  margin: auto 0;
+  padding: 20px 22px 22px;
+  border-radius: var(--cut-card);
+  background: var(--card);
+  overflow: hidden;
+}
+.role-card--cover {
+  background: var(--card-back);
+  color: var(--on-back, var(--ink));
+}
+.role-card__who {
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The word is set at one size for the whole deal and keeps the height of the longest word's lines, so
+   a spy's card and a civilian's have one shape. */
+.role-card__title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(var(--lines, 2) * var(--slab, 64px) * 0.94);
+  margin: auto 0;
+  font: 900 var(--slab, 64px) / 0.94 var(--face-text);
+  letter-spacing: -0.01em;
+}
+.slab__line {
+  display: block;
+  height: 0.94em;
+  white-space: nowrap;
+}
+.slab__word--cut::after {
+  content: '-';
+}
+.role-card__note {
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* Room for the longest line of this game (a spy's, with the other spies): the same on every card. */
+.role-card__notes {
+  display: grid;
+}
+.role-card__notes > * {
+  grid-area: 1 / 1;
+}
+.role-card__room {
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+}
+.role-card--cover .role-card__room {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+}
+.role-card__note:empty {
+  display: none;
+}
+.role-card__hint {
+  min-height: calc(2 * 1.3em);
+  margin-top: 4px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.cover__name {
+  width: 100%;
+  overflow: hidden;
+}
+.cover__name .fit {
+  padding-bottom: 0.08em;
+}
+.cover__hint {
+  margin-top: 6px;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+.cover__write {
+  align-self: flex-start;
+  margin: 2px 0 0 -4px;
+}
+
+/* One height for all three states (cover, open, seen), so nothing moves when the card opens. */
+.deal__controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  box-sizing: content-box;
+  height: calc(var(--bar-h) + 10px + var(--bar-tall));
+  padding: 8px var(--pad) max(18px, calc(var(--safe-b) + 8px));
+}
+
+/* Only the open face turns in; the back is already gone from the page, and hiding is a cut. */
+.deal--open .role-card {
+  animation: card-turn 200ms var(--spring);
+}
+.deal--cover .role-card {
+  animation: card-land 200ms var(--spring);
+}
+@keyframes card-turn {
+  from {
+    transform: perspective(900px) rotateY(-38deg) scale(0.96);
+  }
+}
+@keyframes card-land {
+  from {
+    transform: translateY(22px) rotate(-1.4deg);
+  }
+}
+
+/* ───────────── The clock on the table ───────────── */
+
+.timer__digits {
+  font: 900 min(37vw, 21vh, 11.5rem) / 0.82 var(--face-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  /* The figure one is narrow: pull the digits back to the margin of the text. */
+  margin-left: -0.03em;
+  padding-bottom: 0.05em;
+}
+.timer.is-paused .timer__digits {
+  color: var(--ink-2);
+}
+.timer__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ───────────── Whose card? ───────────── */
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+.pick {
+  min-height: 56px;
+  padding: 8px 14px 10px;
+  border-radius: var(--cut);
+  background: var(--tone);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.pick:active:not(.is-on) {
+  background: var(--pressed);
+}
+.recheck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recheck__stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  padding: 0;
+}
+
+/* ───────────── Short phones ───────────── */
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .band {
+    min-height: calc(48px + var(--safe-t));
+  }
+  .deal__stage {
+    padding-top: 4px;
+    padding-bottom: 2px;
+  }
+  .role-card {
+    padding: 14px 18px 16px;
+  }
+  .deal__controls,
+  .play > .dock {
+    padding-bottom: max(12px, var(--safe-b));
+  }
+  .recheck__stage {
+    min-height: 260px;
+  }
+  :root {
+    --big: clamp(2.25rem, 12vw, 3rem);
+  }
+  .lead {
+    font-size: 1.1875rem;
+  }
+}
+@media (orientation: portrait) and (max-height: 580px) {
+  .deal .role-card__hint {
+    display: none;
+  }
+}
+/* The clock and its two buttons share a line. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .timer__digits {
+    font-size: min(28vw, 17vh);
+  }
+  .timer--long .timer__digits {
+    font-size: min(20vw, 14vh);
+  }
+  .timer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 10px;
+  }
+  .timer__controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0;
+  }
+  .timer__controls .chip {
+    padding: 4px 11px 6px;
+  }
+}
+
+/* ───────────── Landscape phones ───────────── */
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen[data-stage] {
+    max-width: 940px;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 37%);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+  .play > * {
+    grid-column: 1;
+    min-height: 0;
+  }
+  .play > .band {
+    grid-column: 1 / -1;
+    min-height: calc(44px + var(--safe-t));
+  }
+  .play > .dock,
+  .play > .deal__controls {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    align-self: end;
+    height: auto;
+    padding-left: 8px;
+    padding-top: 0;
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .deal__stage {
+    padding: 0 12px max(14px, var(--safe-b)) var(--pad);
+  }
+  .role-card {
+    padding: 12px 20px 14px;
+  }
+  .deal .role-card__hint {
+    display: none;
+  }
+  .timer__digits {
+    font-size: min(38vh, 26vw);
+  }
+  :root {
+    --big: clamp(2rem, 13vh, 3.25rem);
+  }
+}

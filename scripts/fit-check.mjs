@@ -3,8 +3,8 @@
 // «Бункер» (docs/concepts/09-bunker.md §9.1, §10.3): a worst-case dossier (32-character traits of the
 // widest letters, the longest «Вік і тіло») in the deal, the re-check, the picker, the exclusion and
 // the public card (1 and 2 reveals), then every built-in item on the public card and every
-// catastrophe on the briefing: nothing may scroll, every dossier value must fit its two-line row.
-// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach]
+// catastrophe on the briefing: nothing may scroll, every value of a dossier must fit its row.
+// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -15,15 +15,39 @@ const SIZES = [[320, 515], [320, 568], [360, 640]];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ONLY = process.argv[2] ?? '';
+const BASE = process.argv[3] ?? 'http://localhost:5173/';
 const browser = await chromium.launch({ channel: 'chrome' });
 let failures = 0;
-for (const [w, h] of ONLY && ONLY !== 'spy' ? [] : SIZES) {
+/** Run the jobs a few pages at a time: each has its own page, so they cannot disturb one another. */
+async function pool(jobs, run, width = 9) {
+  const queue = [...jobs];
+  await Promise.all(Array.from({ length: Math.min(width, queue.length) }, async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) await run(job);
+  }));
+}
+
+/** The page's timers and its clock run eight times faster: the pauses between the players are real waiting otherwise. */
+const fastClock = () => {
+  const now = performance.now.bind(performance);
+  const later = window.setTimeout.bind(window);
+  performance.now = () => now() * 8;
+  window.setTimeout = (f, ms = 0, ...rest) => later(f, ms / 8, ...rest);
+};
+/** On the page: a pause by its own clock, then two frames, so what it shows is drawn. */
+const WAIT = `window.wait = (ms) => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => r())), ms));`;
+
+const PARTS = 3;
+const found = new Map(SIZES.map(([w, h]) => [`${w}×${h}`, []]));
+const spyJobs = ONLY && ONLY !== 'spy' ? [] : SIZES.flatMap(([w, h]) => Array.from({ length: PARTS }, (_, k) => ({ w, h, locs: locs.filter((_l, i) => i % PARTS === k) })));
+await pool(spyJobs, async ({ w, h, locs: part }) => {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-  await page.goto('http://localhost:5173/');
+  await page.addInitScript(fastClock);
+  await page.addInitScript(WAIT);
+  await page.goto(BASE);
   await page.waitForFunction(() => !!window.__shpyhun);
   const bad = await page.evaluate(async (locs) => {
     const { store: s, engine: e, nav: n } = window.__shpyhun;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const { wait } = window;
     const out = [];
     s.endGame();
     s.startGame();
@@ -38,7 +62,7 @@ for (const [w, h] of ONLY && ONLY !== 'spy' ? [] : SIZES) {
     let flip = 0;
     for (const [loc] of locs) {
       s.setGame({ ...g0, location: loc, dealIdx: civs[flip++ % 2] });
-      await wait(520); // hand-over guard
+      await wait(960); // hand-over guard
       // A tap (1.4): the card opens when the finger lifts.
       document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerdown', pointer));
       await wait(40);
@@ -55,15 +79,18 @@ for (const [w, h] of ONLY && ONLY !== 'spy' ? [] : SIZES) {
     g = e.reveal(e.startRound(g, Date.now()), Date.now());
     for (const [loc, mod] of locs) {
       s.setGame({ ...g, location: loc, moduleName: mod });
-      await wait(250);
+      await wait(80);
       const over = document.documentElement.scrollHeight - innerHeight;
       if (over > 1) out.push(`reveal +${over}px: ${loc}`);
     }
     return out;
-  }, locs);
-  failures += bad.length;
-  console.log(`${w}×${h}: ${bad.length ? bad.length + ' problems' : 'all ' + locs.length + ' locations fit'}`, bad.slice(0, 10));
+  }, part);
+  found.get(`${w}×${h}`).push(...bad);
   await page.close();
+});
+if (spyJobs.length) for (const [size, bad] of found) {
+  failures += bad.length;
+  console.log(`${size}: ${bad.length ? bad.length + ' problems' : 'all ' + locs.length + ' locations fit'}`, bad.slice(0, 10));
 }
 
 /* ─────────────────────────── «Бункер» ─────────────────────────── */
@@ -76,19 +103,21 @@ const items = bmods.flatMap((m) => TRAIT_CATS.flatMap((c, ci) => (m[c] ?? []).fl
 const cats = bmods.flatMap((m) => m.catastrophe ?? []);
 // The widest Cyrillic letters, in words a real trait could have (32 characters, the hard cap).
 const WIDE = 'Щжшюмщж шюмщжшю мщжшюмщ жшюмщжш';
-const WIDE_BODY = 'Чоловік · 18 років · щжшюмщжш шюмщжшюмщ'; // the longest «Вік і тіло»: sex, age, a 20-char detail
+const WIDE_BODY = 'Чоловік, 18 років, щжшюмщжш шюмщжшюмщ'; // the longest «Вік і тіло»: sex, age, a 20-char detail
 
-for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
+await pool(ONLY && ONLY !== 'bunker' ? [] : SIZES, async ([w, h]) => {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-  await page.goto('http://localhost:5173/');
+  await page.addInitScript(fastClock);
+  await page.addInitScript(WAIT);
+  await page.goto(BASE);
   await page.waitForFunction(() => !!window.__shpyhun?.bstore);
   const bad = await page.evaluate(
     async ([WIDE, WIDE_BODY, items, cats]) => {
       const { bstore: st, bengine: e, boffline: o, nav: n } = window.__shpyhun;
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const { wait } = window;
       const out = [];
       const tap = async () => {
-        await wait(520); // the hand-over guard
+        await wait(950); // the hand-over guard
         const pad = document.querySelector('.reveal-pad');
         if (!pad) return false;
         const r = pad.getBoundingClientRect();
@@ -100,20 +129,40 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
         return true;
       };
       const scroll = () => document.documentElement.scrollHeight - innerHeight;
-      /** Every dossier value fits its two-line row (shrunk at most to 11 px). */
-      const rowsFit = (where) => {
-        for (const el of document.querySelectorAll('.bk-row__text')) {
-          const box = el.parentElement;
-          const size = parseFloat(getComputedStyle(el).fontSize);
-          if (el.scrollHeight > box.clientHeight + 1 || el.scrollWidth > box.clientWidth + 1) out.push(`${where}: value overflows its row: ${el.textContent}`);
-          else if (size < 11) out.push(`${where}: value below 11 px: ${el.textContent}`);
+      /** Every value of a dossier fits its row, and is still read at arm's length. */
+      const rowsFit = (where, min) => {
+        for (const el of document.querySelectorAll('.bk-prof, .bk-body-line, .bk-trait')) {
+          const value = el.querySelector('dd, .bk-pick__value') ?? el;
+          const size = parseFloat(getComputedStyle(value).fontSize);
+          if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) out.push(`${where}: overflows its row: ${value.textContent}`);
+          else if (size < min) out.push(`${where}: only ${size}px: ${value.textContent}`);
         }
+        for (const v of document.querySelectorAll('.bk-pick__value')) if (v.offsetHeight > v.closest('.bk-pick').clientHeight - 6) out.push(`${where}: a value is cut: ${v.textContent}`);
+        for (const el of document.querySelectorAll('.bk-dossier, .bk-card')) if (el.scrollHeight > el.clientHeight + 1) out.push(`${where}: the card is ${el.scrollHeight - el.clientHeight}px too long`);
       };
-      const check = (where) => {
+      const check = (where, min = 15) => {
         const over = scroll();
         if (over > 1) out.push(`${where} +${over}px`);
-        rowsFit(where);
+        rowsFit(where, min);
       };
+      /** Every built-in item in the open dossier or picker of `seat`: inside its row, no word broken. */
+      const itemsFit = async (where, box, seat) => {
+        const by = [0, 1, 2, 3, 4, 5].map((c) => items.filter(([ci]) => ci === c).map(([, x]) => x));
+        const base = st.play.value;
+        let low = 99;
+        for (let k = 0; k < Math.max(...by.map((l) => l.length)); k++) {
+          const row = by.map((l, c) => (c === 1 ? 'Чоловік, 88 років, ' : '') + l[k % l.length]);
+          st.play.value = { ...base, game: { ...base.game, d: base.game.d.map((x, i) => (i === seat ? row : x)) } };
+          await wait(50);
+          const el = document.querySelector(box);
+          if (!el) return out.push(`${where}: gone`);
+          if (!el.classList.contains('is-whole')) out.push(`${where}: a word is broken: ${row.join(' / ')}`);
+          low = Math.min(low, ...[...el.querySelectorAll('dd, .bk-pick__value')].map((v) => parseFloat(getComputedStyle(v).fontSize)));
+          rowsFit(where, 14);
+        }
+        sizes.push(`${where} ${low.toFixed(1)}px`);
+      };
+      const sizes = [];
       /** The worst case in every row of seat 0's dossier. */
       const worst = (s) => ({ ...s, game: { ...s.game, d: s.game.d.map((row, i) => (i === 0 ? [WIDE, WIDE_BODY, WIDE, WIDE, WIDE, WIDE] : row)) } });
       const fresh = async (count, plan) => {
@@ -149,17 +198,19 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
       let s = worst(await fresh(8, 'full'));
       await show(G(s, e.startDeal));
       if (!(await tap())) out.push('deal: no pad');
-      if (!document.querySelector('.bk-secret')) out.push('deal: dossier not shown');
+      if (!document.querySelector('.bk-dossier')) out.push('deal: dossier not shown');
       check('deal');
+      await itemsFit('dossier', '.bk-dossier', 0);
       // The re-check of seat 0 from the discussion.
       s = worst(circle(dealAll(await fresh(8, 'full'))));
       await show(s);
-      [...document.querySelectorAll('.bk-dock button')].find((b) => b.textContent.includes('Моє досьє'))?.click();
+      await wait(950); // the buttons of a new screen sleep for a moment
+      [...document.querySelectorAll('.dock button')].find((b) => b.textContent.includes('Моє досьє'))?.click();
       await wait(350);
-      document.querySelector('.bk-whogrid .bk-who')?.click();
+      document.querySelector('.sheet .pick')?.click();
       await wait(350);
       await tap();
-      if (!document.querySelector('.bk-secret')) out.push('re-check: dossier not shown');
+      if (!document.querySelector('.bk-dossier')) out.push('re-check: dossier not shown');
       check('re-check');
       // The picker: round 2 (full game), the first speaker is seat 1; make seat 1 the worst case.
       s = G(circle(dealAll(await fresh(8, 'full'))), e.nextRound);
@@ -170,6 +221,7 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
       await tap();
       if (!document.querySelector('.bk-picker')) out.push('picker: not shown');
       check('picker');
+      await itemsFit('picker', '.bk-picker', sp);
       // The public card with one reveal (full game, round 2) and with two (quick game, round 2).
       for (const [plan, label] of [['full', 'public 1'], ['quick', 'public 2']]) {
         s = G(circle(dealAll(await fresh(plan === 'quick' ? 6 : 8, plan))), e.nextRound);
@@ -186,12 +238,11 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
       }
       // The exclusion: seat 0's dossier, all open.
       s = worst(G(circle(G(circle(dealAll(await fresh(6, 'quick'))), e.nextRound)), e.openVote));
-      s = G(s, (g) => e.settle(e.exclude(g, 0, Date.now() - 6000), Date.now()));
+      s = G(s, (g) => e.settle(e.exclude(g, 0)));
       await show(s);
-      if (!document.querySelector('.bk-excluded__who')) out.push('exclusion: not shown');
-      // The concept asks 320 × 515 of the deal and the re-check only; the exclusion fits from 568.
-      if (innerHeight >= 560) check('exclusion');
-      else rowsFit('exclusion');
+      if (!document.querySelector('.bk-opened')) out.push('exclusion: not shown');
+      // The whole dossier under a name: at 320 × 515 the widest letters may go down to 12 px.
+      check('exclusion', innerHeight >= 560 ? 14 : 12);
 
       // Every built-in item on the public card (one reveal, full game round 2).
       s = G(circle(dealAll(await fresh(8, 'full'))), e.nextRound);
@@ -204,7 +255,7 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
         const d = base.game.d.map((row, i) => (i === t ? row.map((x, c) => (c === ci ? text : x)) : row));
         st.play.value = { ...base, game: { ...base.game, d, shown } };
         await wait(60);
-        const f = document.querySelector('.bk-public__hero .fit');
+        const f = document.querySelector('.bk-public .bk-open__value .fit');
         if (!f) {
           out.push(`public: no hero for ${text}`);
           continue;
@@ -224,6 +275,7 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
         if (scroll() > 1) out.push(`briefing +${scroll()}px: ${c.title}`);
       }
       st.endGame();
+      console.log(`smallest built-in text: ${sizes.join(', ')}`);
       return out;
     },
     [WIDE, WIDE_BODY, items, cats],
@@ -231,15 +283,15 @@ for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
   failures += bad.length;
   console.log(`bunker ${w}×${h}: ${bad.length ? bad.length + ' problems' : `worst case and all ${items.length} items, ${cats.length} catastrophes fit`}`, bad.slice(0, 12));
   await page.close();
-}
+});
 
-/* ─────────────────────────── «Тлумач»: every word, alone and over six team buttons ─────────────────────────── */
+/* ─────────────────────────── «Alias»: every word, alone and over six team buttons ─────────────────────────── */
 
 const allWords = ['easy', 'normal', 'hard'].flatMap((l) => JSON.parse(readFileSync(`src/games/tlumach/content/uk/${l}.json`, 'utf8')));
 await Promise.all(
   (ONLY && ONLY !== 'tlumach' ? [] : SIZES).map(async ([w, h]) => {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
-    await page.goto('http://localhost:5173/');
+    await page.goto(BASE);
     await page.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
     const bad = await page.evaluate(async (words) => {
       const { tstore: st, tengine: e, nav: n } = window.__shpyhun;

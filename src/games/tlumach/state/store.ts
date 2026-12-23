@@ -1,5 +1,5 @@
 /**
- * «Тлумач» state (docs/concepts/11-tlumach.md §3, §4.3): the setup, the words with the memory of
+ * Alias state (docs/concepts/11-tlumach.md §3, §4.3): the setup, the words with the memory of
  * shown ones, the game in progress and its clock.
  *
  * The clock lives here, on performance.now(); the stored game only holds the milliseconds left at the
@@ -10,27 +10,35 @@ import { schedule } from '../../../core/state/storage';
 import type { Reader } from '../../../core/state/data';
 import { randInt } from '../../../core/logic/random';
 import { screenCaptured } from '../../../core/platform/platform';
+import { presentNames, roster } from '../../../core/state/roster';
+import { rememberPeople } from '../../../core/state/table';
 import type { Level } from '../content/lint';
 import {
   answer,
   autoTarget,
+  changePeople,
   commit,
   cover,
   createGame,
+  dropNames,
   finish,
   mark,
+  MAX_TEAMS,
+  passOver,
   rematch,
   start,
   takeLast,
   timeUp,
+  turnsSaid,
   turnWords,
   uncommit,
   uncover,
   type Config,
   type Game,
 } from '../logic/engine';
-import { randomNames, renameTeam, resizeTeams } from '../logic/names';
+import { redrawNames, renameTeam, resizeTeams } from '../logic/names';
 import { defaultSetup, KEYS, parseGame, parseSeen, parseSetup, type TlumachSetup } from '../logic/persist';
+import { dealSquads, headcount, MAX_PEOPLE, MIN_SQUAD, moveOn, reseat, teamsFor } from '../logic/squads';
 import { drawWord, emptySeen, levelAt, markSeen, pruneSeen, returnWord, type Seen, type Words } from '../logic/words';
 
 /* ─────────────────────────── Signals ─────────────────────────── */
@@ -41,6 +49,8 @@ export const wordsState = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle'
 
 let words: Words | null = null;
 let seen: Seen = emptySeen();
+/** Turns people have explained this evening, so a game set up anew does not start with the same ones again. */
+let said: ReadonlyMap<string, number> = new Map();
 
 /* ─────────────────────────── Boot ─────────────────────────── */
 
@@ -72,6 +82,13 @@ export function resetTlumach(): void {
     play.value = null;
   });
   seen = emptySeen();
+  said = new Map();
+}
+
+/** A backup's setup (the same parser as at boot). */
+export function restoreSetup(raw: unknown): void {
+  const s = parseSetup(raw);
+  if (s) setup.value = s;
 }
 
 const saveSeen = (): void => schedule(KEYS.seen, () => seen);
@@ -107,18 +124,57 @@ export function retryWords(): void {
   }
 }
 
-/** How many words a level has (0 until loaded). */
-export const levelSize = (l: Level): number => words?.[l].length ?? 0;
-
 /* ─────────────────────────── Setup ─────────────────────────── */
 
 export function patchSetup(patch: Partial<TlumachSetup>): void {
   setup.value = { ...setup.value, ...patch };
 }
 
-export const setTeamCount = (n: number): void => patchSetup({ teams: resizeTeams(setup.value.teams, n) });
+/** Another number of teams. Players who were split are split again: there is no fair way to keep the old teams. */
+export function setTeamCount(n: number): void {
+  const s = setup.value;
+  patchSetup({ teams: resizeTeams(s.teams, n), squads: s.squads && dealSquads(s.squads.flat(), n) });
+}
 export const setTeamName = (i: number, name: string): void => patchSetup({ teams: renameTeam(setup.value.teams, i, name) });
-export const shuffleNames = (): void => patchSetup({ teams: randomNames(setup.value.teams.length, setup.value.teams) });
+export const otherNames = (): void => patchSetup({ teams: redrawNames(setup.value.teams) });
+
+/* ─────────────────────────── The people, when they are split ─────────────────────────── */
+
+/** Who is marked in the phone's list, each name once. */
+const present = (): string[] => presentNames(roster.value, MAX_PEOPLE);
+export const presentCount = (): number => present().length;
+
+/** The most teams that can be made: with names, two people to a team at least. */
+export const maxTeams = (): number => {
+  const s = setup.value.squads;
+  return s ? Math.max(setup.value.teams.length, Math.min(MAX_TEAMS, teamsFor(headcount(s)))) : MAX_TEAMS;
+};
+
+/** «Поділити» and «Перемішати»: everybody in the list, at random. */
+export function splitPeople(): boolean {
+  const names = present();
+  const teams = setup.value.teams.length;
+  if (names.length < teams * MIN_SQUAD) return false;
+  patchSetup({ squads: dealSquads(names, teams) });
+  rememberPeople(names.length);
+  return true;
+}
+
+/** The list has changed since the split: the teams stay as they are, the difference is seated. */
+export function seatPeople(): void {
+  const { squads, teams } = setup.value;
+  if (!squads) return;
+  const names = present();
+  // Too few are here tonight: the split was optional, so the game goes on without it.
+  if (names.length < teams.length * MIN_SQUAD) return unsplit();
+  const now = new Set(names);
+  if (headcount(squads) === names.length && squads.flat().every((n) => now.has(n))) return;
+  patchSetup({ squads: reseat(squads, names) });
+  rememberPeople(names.length);
+}
+
+export const unsplit = (): void => patchSetup({ squads: null });
+export const movePlayer = (name: string): void => patchSetup({ squads: setup.value.squads && moveOn(setup.value.squads, name) });
 
 /** Switch a level; the last one stays on. */
 export function toggleLevel(l: Level, on: boolean): void {
@@ -133,11 +189,14 @@ export const targetFor = (s: TlumachSetup): number => (s.target === 'auto' ? aut
 export function newGame(): void {
   const s = setup.value;
   const cfg: Config = { sec: s.sec, target: targetFor(s), penalty: s.penalty, lastForAll: s.lastForAll, levels: s.levels };
-  play.value = createGame(s.teams, cfg, randInt(s.teams.length));
+  play.value = createGame(s.teams, cfg, randInt(s.teams.length), s.squads, said);
 }
 
 export function endGame(): void {
-  if (play.value) saveSeen();
+  if (play.value) {
+    saveSeen();
+    said = new Map([...said, ...turnsSaid(play.value)]);
+  }
   play.value = null;
 }
 
@@ -274,6 +333,24 @@ const step = (fn: (g: Game) => Game): boolean => (play.value ? set(fn(play.value
 export const giveLast = (to: number): boolean => step((g) => takeLast(g, to));
 export const flipWord = (i: number): boolean => step((g) => mark(g, i));
 export const reopenList = (): boolean => step(uncommit);
+/** Somebody else explains this turn. */
+export const nextPerson = (): boolean => step(passOver);
+export function playWithoutNames(): boolean {
+  if (!step(dropNames)) return false;
+  unsplit();
+  return true;
+}
+
+/** The people of the list, marked anew between two turns, take their places. */
+export function changeSquads(): boolean {
+  const names = present();
+  if (!step((g) => changePeople(g, names))) return false;
+  // The next game is set up with the same teams.
+  const g = play.value!;
+  if (g.teams.length === setup.value.teams.length) patchSetup({ squads: g.squads!.map((s) => s.map((m) => m.name)) });
+  rememberPeople(names.length);
+  return true;
+}
 
 export function finishGame(): boolean {
   saveSeen(); // the words of a turn that is dropped were shown all the same

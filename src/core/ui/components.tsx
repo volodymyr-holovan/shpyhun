@@ -1,8 +1,10 @@
 import type { ComponentChildren, JSX } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Icon, type IconName } from './icons';
 import { goBack, pushLayer } from './nav';
+import { keepFitted, largestSize } from './fit';
+import { isMashing } from './taps';
 import { haptic } from './device';
 import { t } from '../i18n';
 
@@ -51,50 +53,32 @@ export function IconButton({ icon, label, class: cls, ...rest }: Omit<JSX.Button
 
 /* ─────────────────────────── Screen frame ─────────────────────────── */
 
-/** Night stock, used for the browser UI colour while a game screen is up (both themes). */
-const STAGE_COLOR = '#101113';
+/** The browser's and the phone's own bars take the colour of the screen (--bg of the palette in force). */
+function syncBarColour(): void {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && bg) meta.setAttribute('content', bg);
+}
 
 /**
- * One screen. `dark`: a game screen on night stock in both themes (no text selection, no
- * callout). `night`: night stock in both themes too, but an ordinary screen (forms, reading).
- * `game`: the game whose look the screen wears (its CSS scopes tokens under [data-game='<id>']
- * and :root.game-<id>, so the wall around the column and the browser bar follow).
+ * One screen. `game`: whose colour it wears; the palette is scoped to :root.game-<id>
+ * (src/games/<id>/styles/theme.css), so sheets, toasts and the browser bar follow. `bright`: the bright
+ * ground, for screens that are for everybody and hold no secret. `stage`: a game in progress, where
+ * nothing can be selected or dragged into view.
  */
-export function Screen({ name, children, dark, night, game }: { name: string; children: ComponentChildren; dark?: boolean; night?: boolean; game?: string }) {
-  const stage = !!(dark || night);
+export function Screen({ name, children, game, bright, stage, class: cls }: { name: string; children: ComponentChildren; game?: string; bright?: boolean; stage?: boolean; class?: string }) {
   useLayoutEffect(() => {
-    if (!game) return;
+    const on = [game && `game-${game}`, bright && 'is-bright', stage && 'on-stage'].filter((c): c is string => !!c);
     const root = document.documentElement;
-    root.classList.add(`game-${game}`);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const sync = () => {
-      const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
-      if (meta && bg) meta.setAttribute('content', bg);
-    };
-    sync();
+    root.classList.add(...on);
+    syncBarColour();
     return () => {
-      root.classList.remove(`game-${game}`);
-      sync();
+      root.classList.remove(...on);
+      syncBarColour();
     };
-  }, [game]);
-  // Game screens are always night stock: mark <html> so the wall around the column and the
-  // browser bar go dark too (no :has() on the target browsers), and drop the grain layer.
-  useLayoutEffect(() => {
-    if (!stage) return;
-    const root = document.documentElement;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const prev = meta?.getAttribute('content') ?? null;
-    root.classList.add('stage-dark');
-    // The game's own night colour when it has one (Mafia), else Spy's stage.
-    meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || STAGE_COLOR);
-    return () => {
-      root.classList.remove('stage-dark');
-      const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
-      if (meta) meta.setAttribute('content', bg || prev || STAGE_COLOR);
-    };
-  }, [stage]);
+  }, [game, bright, stage]);
   return (
-    <main class={`screen screen--${name}`} data-stage={dark ? 'dark' : undefined} data-game={game} tabIndex={-1}>
+    <main class={['screen', `screen--${name}`, bright && 'screen--bright', cls].filter(Boolean).join(' ')} data-stage={stage ? '' : undefined} data-game={game} tabIndex={-1}>
       {children}
     </main>
   );
@@ -186,9 +170,12 @@ export function Stepper({
       >
         <Icon name="minus" />
       </button>
-      <output class="stepper__value" aria-live="polite">
-        {format ? format(value) : value}
-      </output>
+      <div class="stepper__mid">
+        <output class="stepper__value" aria-live="polite">
+          {format ? format(value) : value}
+        </output>
+        {size === 'lg' && <TypedNumber value={value} label={label} onCommit={set} />}
+      </div>
       <button
         type="button"
         class="stepper__btn"
@@ -203,6 +190,35 @@ export function Stepper({
         <Icon name="plus" />
       </button>
     </div>
+  );
+}
+
+/** The big number can be typed as well: a tap on it brings up the digits, for a group of 20. */
+function TypedNumber({ value, label, onCommit }: { value: number; label: string; onCommit: (v: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    const n = parseInt(draft ?? '', 10);
+    setDraft(null);
+    if (Number.isFinite(n)) onCommit(n);
+  };
+  return (
+    <input
+      class="stepper__type"
+      type="text"
+      inputMode="numeric"
+      autocomplete="off"
+      enterKeyHint="done"
+      maxLength={2}
+      aria-label={t('core.common.typeNumber', { label })}
+      value={draft ?? ''}
+      onFocus={() => setDraft('')}
+      onInput={(e) => setDraft((e.currentTarget as HTMLInputElement).value.replace(/\D/g, ''))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
+      }}
+      placeholder={draft === null ? undefined : String(value)}
+    />
   );
 }
 
@@ -303,6 +319,42 @@ export function Row({
   );
 }
 
+/** A choice that needs a sentence to explain itself (a radio inside `.choices`). */
+export function Choice({ on, title, hint, onPick }: { on: boolean; title: ComponentChildren; hint?: ComponentChildren; onPick: () => void }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} class={on ? 'choice is-on' : 'choice'} onClick={onPick}>
+      <span class="choice__text">
+        <span class="choice__title">{title}</span>
+        {hint && <span class="choice__hint">{hint}</span>}
+      </span>
+      {on && <Icon name="check" />}
+    </button>
+  );
+}
+
+/**
+ * One clause of a setup screen (inside `.says`): «Серед нас {один шпигун}». The text comes from the
+ * catalog with the changeable part in braces; the whole line opens `onClick`'s sheet.
+ */
+export function Say({ text, value, note, onClick }: { text: string; value: ComponentChildren; note?: ComponentChildren; onClick?: () => void }) {
+  const [before, after = ''] = text.split('{value}');
+  const body = (
+    <>
+      {before}
+      <b dir="auto">{value}</b>
+      {after}
+      {note && <span class="say__note">{note}</span>}
+    </>
+  );
+  // Without a sheet it is a plain sentence (a room's guest reads what the admin has chosen).
+  if (!onClick) return <p class="say say--plain">{body}</p>;
+  return (
+    <button type="button" class="say" onClick={onClick}>
+      {body}
+    </button>
+  );
+}
+
 /* ─────────────────────────── Sheet & dialog ─────────────────────────── */
 
 let openLayers = 0;
@@ -382,6 +434,7 @@ export interface DialogAction {
   onClick: () => void;
 }
 
+/** The second half of a double tap on what opened the dialog answers nothing. */
 export function Dialog({ open, title, children, actions, onClose }: { open: boolean; title: string; children?: ComponentChildren; actions: DialogAction[]; onClose: () => void }) {
   useEscape(open, onClose);
   const ref = useFocusOnOpen(open);
@@ -393,7 +446,7 @@ export function Dialog({ open, title, children, actions, onClose }: { open: bool
         {children && <div class="dialog__body">{children}</div>}
         <div class="dialog__actions">
           {actions.map((a, i) => (
-            <Button key={a.label} kind={a.kind ?? (i === 0 ? 'primary' : 'secondary')} block onClick={a.onClick} data-autofocus={i === 0 ? '' : undefined}>
+            <Button key={a.label} kind={a.kind ?? (i === 0 ? 'primary' : 'secondary')} block onClick={() => !isMashing() && a.onClick()} data-autofocus={i === 0 ? '' : undefined}>
               {a.label}
             </Button>
           ))}
@@ -458,27 +511,32 @@ export function FitText({ text, max = 96, min = 28, class: cls }: { text: string
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const box = el?.parentElement;
+    if (!el || !box) return;
     const fit = () => {
-      const box = el.parentElement;
-      if (!box) return;
-      let size = max;
-      el.style.fontSize = `${size}px`;
-      const w = box.clientWidth;
-      const h = box.clientHeight || Infinity;
-      while (size > min && (el.scrollWidth > w + 1 || el.scrollHeight > h + 1)) {
-        size -= 2;
+      // The box may be as high as its text lets it: it is measured with the largest one in it.
+      el.style.fontSize = `${max}px`;
+      const css = getComputedStyle(box);
+      const w = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      const h = box.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) || Infinity;
+      largestSize(min, max, 2, (size) => {
         el.style.fontSize = `${size}px`;
-      }
+        return el.scrollWidth <= w + 1 && el.scrollHeight <= h + 1;
+      });
     };
-    fit();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    ro?.observe(el.parentElement!);
-    return () => ro?.disconnect();
+    const stop = keepFitted(box, fit);
+    // The face may arrive after the first measure, and its letters are wider.
+    const fonts = document.fonts as FontFaceSet | undefined;
+    fonts?.addEventListener?.('loadingdone', fit);
+    return () => {
+      stop();
+      fonts?.removeEventListener?.('loadingdone', fit);
+    };
   }, [text, max, min]);
   return (
     <span ref={ref} class={['fit', cls].filter(Boolean).join(' ')} dir="auto">
-      {text}
+      {/* «Гравець 3» never leaves its number alone on a line. */}
+      {text.replace(/ (?=\d{1,2}$)/, '\u00a0')}
     </span>
   );
 }

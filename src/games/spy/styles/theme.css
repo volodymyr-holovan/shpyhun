@@ -1,0 +1,36 @@
+/* «Шпигун»: bottle green. Bright for everybody (home, the reveal), deep while there is a secret. */
+
+:root.game-spy,
+:root.game-spy .layer,
+.game-tile--spy {
+  --ground: #0f4037;
+  --deep: #0f4037;       /* the same on both grounds */
+  --raised: #245047;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.25);
+  --ink: #fbf5e6;
+  --ink-2: #dadccd;
+  --edge: #8a9e92;
+  --shade: #08271f;
+  --flock: #5f9484;      /* the crows that count, on the deep ground */
+  --seat: #1f4d43;       /* a seat whose player has not looked yet */
+  --card: #0a2e28;       /* the face of a role card */
+  --card-back: #1d6b5a;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(4, 22, 18, 0.7);
+  --bg: #0f4037;
+}
+:root.game-spy.is-bright,
+:root.game-spy .screen--bright,
+.game-tile--spy {
+  --ground: #1d6b5a;
+  --tone: rgba(8, 39, 31, 0.36);
+  --pressed: rgba(8, 39, 31, 0.55);
+  --ink-2: #e4e8d9;
+  --edge: #a2beae;
+  --flock: var(--shade);
+  --bg: #1d6b5a;
+}

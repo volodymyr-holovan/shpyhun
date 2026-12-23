@@ -1,12 +1,12 @@
-# «Тлумач»: explain the word, in teams, on one phone
+# «Alias»: explain the word, in teams, on one phone
 
 Status: v2, revised after two independent critiques (play and UX; logic and data), December 2026. § 13 lists what changed. Offline only; online play is out of scope by the owner's decision.
 
 ## 0. What it is, and what it is not
 
-A word-explaining team game: one player sees a word and makes their team say it without using the word or its root, against the clock. The mechanic is a common party genre. The owner named a well-known boxed game and its apps as the model. We take the **genre's rules only**: the name, the words, the texts, the look and the flow are ours, and the names «Alias», «Аліас», «Еліас» never appear in the app, the store text or the repository's product copy (they are other people's trademarks).
+A word-explaining team game: one player sees a word and makes their team say it without using the word or its root, against the clock. The mechanic is a common party genre. The owner named a well-known boxed game and its apps as the model. We take the **genre's rules only**: the words, the texts, the look and the flow are ours.
 
-**Name:** «Тлумач» (one who explains; a short poster word next to «Шпигун», «Мафія», «Бункер»). A web search found no game or app with this name. Game id and storage prefix: `tlumach`.
+**Name:** «Alias», in Latin letters and never declined: the owner's decision of 23 December 2026, because this is the name players know. It replaced the working title «Тлумач». «Alias» is also the name of a boxed game by another publisher, so check the name before any store release. The game id, folder and storage prefix keep the working title: `tlumach`.
 
 ### What the existing apps taught us
 

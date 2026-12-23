@@ -8,9 +8,10 @@ import { newCode } from '../../../core/net/code';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { truncate } from '../../../core/logic/text';
 import { shortfall, type Shortfall } from '../logic/deal';
-import { pickLot } from '../logic/engine';
-import { activePool, bodyFormat, loadBuiltins, modulesLine, setup } from '../state/store';
-import { bunkerRules, createDeal, EMPTY_ROOM, MODULES_MAX, nameOf, ONLINE_MAX, ONLINE_MIN, parseBunkerRoom, phaseOf, viewFor, type BunkerOnlineSettings, type BunkerRoom, type BunkerView } from './logic';
+import { pickLot, type Took } from '../logic/engine';
+import { activePool, bodyFormat, loadBuiltins, setNames, setup } from '../state/store';
+import { t } from '../../../core/i18n';
+import { bunkerRules, createDeal, EMPTY_ROOM, MODULES_MAX, nameOf, ONLINE_MAX, ONLINE_MIN, parseBunkerRoom, phaseOf, roomKind, viewFor, type BunkerOnlineSettings, type BunkerRoom, type BunkerView } from './logic';
 
 export type VoteMode = BunkerOnlineSettings['vote'];
 
@@ -19,7 +20,7 @@ export interface BunkerOnline {
   shell: OnlineShell<BunkerRoom>;
   /** What this phone may show: the public record and its own dossier. */
   view: ReadonlySignal<BunkerView | null>;
-  /** Room time, refreshed four times a second (timers, the undo window). */
+  /** Room time, refreshed four times a second (the timers). */
   now: ReadonlySignal<number>;
   /** The admin can deal: 4–16 members, the modules loaded, in the lobby or at the finale. */
   canDeal: ReadonlySignal<boolean>;
@@ -27,7 +28,7 @@ export interface BunkerOnline {
   short: ReadonlySignal<Shortfall[]>;
   /** The ballot the admin picked in the lobby (an online-only setting). */
   voteMode: Signal<VoteMode>;
-  /** This phone's active modules («Базовий + 16+»). */
+  /** This phone's sets in play («Базовий, 16+»). */
   modules: ReadonlySignal<string>;
   createRoom(): Promise<string>;
   joinRoom(code: string): Promise<boolean>;
@@ -50,15 +51,25 @@ export interface BunkerOnline {
   /** Draws on this phone; the pick travels in the intent (concept §3.2). */
   lot(): void;
   exclude(seat: number): void;
+  /** «Скасувати», until the dossier is opened. */
   undo(): void;
+  /** «Відкрити досьє»: the exclusion is final. */
+  open(): void;
+  /** «Назад до обговорення» from a vote or a tie. */
+  back(): void;
+  /** Who takes the threat on: the admin says anything, a survivor only for themselves. */
+  took(who: Took): void;
   finish(): void;
   toLobby(): void;
 }
 
+/** The sets as one line for the room: the built-ins come first, so 16+ is never cut off. */
+export const setsLine = (): string => setNames().join(t('bunker.logic.listSep'));
+
 /** This phone's Bunker setup as room settings (the player count comes from the room). */
 export function settingsFromSetup(vote: VoteMode): BunkerOnlineSettings {
   const s = setup.value;
-  return { plan: s.plan, vote, speech: s.speech, discussion: s.discussion, modules: truncate(modulesLine(), MODULES_MAX) };
+  return { plan: s.plan, vote, speech: s.speech, discussion: s.discussion, modules: truncate(setsLine(), MODULES_MAX) };
 }
 
 let instance: Promise<BunkerOnline> | null = null;
@@ -73,7 +84,7 @@ async function build(opts: Partial<NetStoreOptions<BunkerRoom>>): Promise<Bunker
     gameId: 'bunker',
     rules: bunkerRules,
     parseGame: parseBunkerRoom,
-    isGame: (g) => !!g && typeof g === 'object' && (g as { g?: unknown }).g === 'bunker',
+    kindOf: roomKind,
     maxMembers: ONLINE_MAX,
     ...opts,
   });
@@ -124,7 +135,7 @@ async function build(opts: Partial<NetStoreOptions<BunkerRoom>>): Promise<Bunker
     canDeal,
     short,
     voteMode,
-    modules: computed(() => modulesLine()),
+    modules: computed(setsLine),
     async createRoom() {
       const code = newCode();
       voteMode.value = 'secret';
@@ -174,6 +185,9 @@ async function build(opts: Partial<NetStoreOptions<BunkerRoom>>): Promise<Bunker
     },
     exclude: (seat) => act('exclude', { seat }),
     undo: () => act('undo'),
+    open: () => act('open'),
+    back: () => act('back'),
+    took: (who) => act('took', { seat: who }),
     finish: () => act('finale'),
     toLobby: () => act('lobby'),
   };

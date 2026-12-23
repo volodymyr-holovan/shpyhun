@@ -1,10 +1,10 @@
 /**
  * The night as a timeline: for each step of `script(g)`, the narrator's lines, the length of the
- * window in which the woken role chooses, and who chooses. Dead or blocked roles get the same
- * lines and window, so the night's length tells nothing (research §6.3).
+ * window in which the woken role chooses, and who chooses. A blocked role, and in a closed game a
+ * dead one, gets the same lines and window, so the night's length tells nothing (research §6.3).
  */
 import type { VoiceId } from '../voice';
-import { checker, inGame, isAlive, seatOf, shooter, type Ask, type MafiaGame, type Step } from './engine';
+import { checker, isAlive, seatOf, shooter, type Ask, type MafiaGame, type Step } from './engine';
 import type { RoleId } from './roles';
 
 export interface StepPlan {
@@ -57,8 +57,9 @@ export function planStep(g: MafiaGame, step: Step): StepPlan {
   }
   const role = step.role;
   const a = ACT[role];
-  // The sergeant wakes with the commissar (research §4.2).
-  if (role === 'commissar' && inGame(g, 'sergeant')) {
+  // The sergeant wakes with the commissar (research §4.2), while the table has to think he may.
+  const sergeant = seatOf(g, 'sergeant');
+  if (role === 'commissar' && sergeant !== -1 && (g.rules.closed || isAlive(g, sergeant))) {
     return { step, before: ['commissarSergeant_wake', 'commissar_choose'], after: ['commissarSergeant_sleep'], windowMs: 12_000, ask: a!.ask, actor: actorFor(g, role) };
   }
   const id = role as 'mafia' | 'don' | 'maniac' | 'doctor' | 'bodyguard' | 'courtesan' | 'commissar' | 'journalist';

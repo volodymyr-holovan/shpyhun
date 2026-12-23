@@ -1,5 +1,5 @@
-import { useEffect } from 'preact/hooks';
-import { settings } from '../../games/spy/state/store';
+import { useEffect, useRef } from 'preact/hooks';
+import { settings } from '../state/settings';
 import { nativeApi } from '../platform/platform';
 
 /** Short vibration (Android browsers; iOS Safari ignores it silently). */
@@ -87,26 +87,50 @@ export function blip(kind: Blip): void {
   }
 }
 
-/** Three soft tones, generated (no audio files to download). */
-export function chime(): void {
+/**
+ * Time is up: long and loud enough for a noisy table. Only now is an iPhone asked to play through its
+ * silent switch, and it is given back at once, so the party's music does not stop for a whole round.
+ */
+export function endSignal(): void {
+  haptic([350, 120, 350, 120, 700]);
   if (!settings.value.sound) return;
-  primeAudio();
+  primeAudio(true);
   const ctx = audio;
   if (!ctx) return;
-  const t0 = ctx.currentTime + 0.02;
-  [660, 523, 784].forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    const t = t0 + i * 0.22;
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.4);
-  });
+  for (let i = 0; i < 5; i++) {
+    const last = i === 4;
+    note(ctx, 784, i * 0.34, last ? 0.9 : 0.24, 0.5, 'sawtooth');
+    note(ctx, 523, i * 0.34, last ? 0.9 : 0.24, 0.4, 'square');
+  }
+  setTimeout(() => {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = 'auto';
+  }, 2600);
+}
+
+const LAST_MINUTE_MS = 60_000;
+
+/**
+ * The sounds of a running clock: two ticks when the last minute begins, the long signal at zero.
+ * A clock that is found already run out (the app came back, the screen was opened again) is silent:
+ * nobody was there for that moment.
+ */
+export function useClockSounds(leftMs: number, running: boolean): void {
+  const prev = useRef(leftMs);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = leftMs;
+    // A jump is not the clock ticking: a minute added, a return after a long absence.
+    if (!running && leftMs > 0) return;
+    if (before - leftMs > 5000 || leftMs >= before) return;
+    if (document.visibilityState !== 'visible') return; // put away: the clock is about to be stopped (see AWAY_MS)
+    if (before > LAST_MINUTE_MS && leftMs <= LAST_MINUTE_MS) {
+      blip('tick');
+      setTimeout(() => blip('tick'), 180);
+      haptic(40);
+    }
+    if (before > 0 && leftMs <= 0) endSignal();
+  }, [leftMs, running]);
 }
 
 /** Keep the screen on while `active` (Screen Wake Lock API, where available). */

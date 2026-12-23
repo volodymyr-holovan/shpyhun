@@ -1,164 +1,144 @@
-/** Online «Мафія» (concept docs/concepts/10-mafia-online.md §13): every phone shows only its own role. */
+/**
+ * Online «Мафія»: every phone shows only its own role, so the phone speaks to one person («ти»). What is
+ * the same on one phone (the card, the night's questions, the vote) is in game.ts and setup.ts.
+ */
 export const online = {
   /** Default name by join order. */
   player: 'Гравець {n}',
   /** Share-sheet text; {code} is formatted «4821-0937-5512». */
   shareText: 'Код кімнати «Мафії»: {code}',
-  phase: {
-    lobby: 'Кімната',
-    deal: 'Роздача',
-    end: 'Кінець',
-  },
   lobby: {
-    deal: 'Роздати ролі',
-    needPlayers: 'Потрібно від {min} до {max} гравців.',
-    lineup: 'Ролі в грі',
-    skipped: 'Не в грі: {role} — {why}',
-    nightLength: 'Тривалість ночі',
-    nightSeconds: '{n} с',
-    outdated: 'Онови застосунок: {names}',
-    settings: 'Налаштування',
-    settingsHint: 'Ролі, мафія й варіанти — з налаштувань мафії на телефоні адміна.',
-    openSetup: 'Змінити ролі',
-    dayTimerOff: 'без таймера дня',
-    dayTimer: 'день {n} хв',
-    /** The vault, in one line (concept §2.8). */
-    holders: 'Під час гри ролі зберігаються на телефоні хоста й ще на одному',
-    voice: 'Голос: {where}',
-    voiceChange: 'змінити',
+    needPlayers: 'Роздамо ролі, коли вас буде щонайменше {min}.',
+    /** Enough people, but some phones have not said yet which version they run. */
+    connecting: 'Ще з’єднуємо телефони…',
+    outdated: 'Треба оновити застосунок: {names}',
+    sayNight: 'Ніч триває {value}',
+    nightSeconds: '{n} секунд',
+    nightTitle: 'Скільки триває ніч',
+    nightShort: '{n} с',
+    nightHint: 'Що більша компанія, то довша ніч.',
+    sayVoice: 'Ведучий говорить {value}',
+    sayNoVoice: 'Ведучий {value}',
+    /** Where all the roles are during a game: said before anybody plays. */
+    holders: 'Під час гри всі ролі зберігаються лише на двох телефонах: на тому, що веде гру, і на запасному.',
   },
-  /** «Голос ведучого» (concept §8). */
+  /** The recorded host. */
   voice: {
-    title: 'Голос ведучого',
-    off: 'Вимкнено',
+    title: 'Де говорить ведучий',
     all: 'На кожному телефоні',
     admin: 'Лише на телефоні адміна',
-    /** A device-local mute (not room state). */
-    local: 'Звук на цьому телефоні',
-    localOn: 'Увімкнено',
-    localOff: 'Вимкнено',
+    off: 'Ніде',
+    saidAll: 'на кожному телефоні',
+    saidAdmin: 'лише на телефоні адміна',
+    saidOff: 'мовчить',
+    /** This phone's own mute, not the room's setting. */
+    local: 'Ведучий говорить на цьому телефоні',
   },
-  /** The game is locked: the phone that holds it is gone (concept §2.4.6). */
+  /** The game is locked: the phones that hold it are gone. */
   lock: {
-    waiting: 'Чекаємо, поки повернеться: {names}',
+    title: 'Гра чекає',
+    waiting: 'Вона піде далі, коли повернеться {names}.',
     or: ' або ',
-    ask: 'Попросіть їх відкрити застосунок',
-    abandon: 'Завершити гру без розкриття ролей',
-    abandonConfirm: 'Завершити гру без розкриття ролей?',
-    abandonBody: 'Усі повернуться до кімнати. Ролі ніхто не побачить.',
+    abandon: 'Завершити гру',
+    abandonConfirm: 'Завершити гру?',
+    abandonBody: 'Усі повернуться до кімнати. Ролей ніхто не побачить.',
   },
   card: {
     myRole: 'Моя роль',
-    lead: 'Твоя роль',
     hint: 'Тримай екран до себе.',
-    show: 'Показати',
-    hide: 'Сховати',
-    shooterYou: 'Ціль обираєш ти.',
-    shooterIs: 'Ціль обирає {name}.',
-    seenCount: 'Ролі подивилися: {seen}/{total}',
+    close: 'Закрити',
+    /** Everybody looks at their own phone. */
+    seenCount: 'Подивилися {seen} із {total}',
     waitingFor: 'Чекаємо: {names}',
-    start: 'Почати',
-    reDealt: 'Ролі роздали заново — подивись свою роль',
-    /** Until the deal is durable (the standby has it, every phone has the deal). */
+    start: 'Почати, не чекаючи',
+    reDealt: 'Ролі роздали ще раз. Подивися нову.',
+    /** Until the deal is safe on two phones. */
     dealing: 'Роздаємо ролі…',
+    /** What the checks have shown so far. */
+    notes: 'Що ти знаєш',
   },
   night: {
-    /** The covered form: the question shows only after a tap (concept §5.2). */
-    cover: 'Торкнись, щоб відкрити',
-    intro: 'Тримайте екран до себе, поки не з’явиться „Вибір зафіксовано“',
+    /** The cover: the same on every phone, whatever its role. */
+    cover: 'Відкрити мій хід',
+    intro: 'Вибирають усі, навіть мирні. Тримай екран до себе.',
     ask: {
       compare: 'Кого порівнюєш?',
       compare2: 'З ким?',
       link2: 'А з ким?',
       trust: 'А кому довіряєш?',
     },
-    refused: 'Цього гравця обрати не можна',
+    refused: 'Цього гравця не можна',
     mine: 'Твій вибір: {names}',
-    change: 'змінити',
+    none: 'нікого',
     locked: 'Вибір зафіксовано',
-    /** The family's line: the shooter's pick, and the others' suggestions. */
+    /** For the family: whom the shooter has picked, and what the others think. */
     target: 'Ціль: {name}',
-    noTarget: 'Ціль ще не обрано',
-    suggestion: '{who} → {whom}',
-    out: 'Ти поза грою — мовчи до кінця гри',
+    noTarget: 'Ціль ще не вибрано',
+    suggested: 'Радять: {names}',
   },
+  /** The morning opens with what the own night has shown, on every living phone. */
   result: {
-    title: 'Результат ночі',
-    /** A check: «Тарас — мафія», «Тарас і Іра — одна команда» (the result word in lower case). */
+    /** The cover: the same on every phone, whether the night has shown anything or not. */
+    cover: 'Що дала ніч',
+    open: 'Відкрити',
+    lead: 'Це бачиш лише ти.',
+    /** A check: «Тарас — мафія», «Тарас і Іра — одна команда» (the result in lower case). */
     one: '{name} — {res}',
     two: '{a} і {b} — {res}',
-    linked: 'Закоханих обрано',
-    pair: 'Твоя пара: {name}',
-    sergeant: 'Перевірка комісара: {name} — {res}',
-    noTarget: 'Ціль не обрано — ніхто не загине',
+    linked: 'Закоханих вибрано',
+    pair: 'Твоє кохання: {name}',
+    sergeant: 'Комісар перевіряє: {name} — {res}',
+    noTarget: 'Ціль не вибрано, ніхто не загине',
   },
-  notes: {
-    title: 'Мої нотатки',
-  },
-  spectator: 'Ти глядач — зайдеш у наступній грі',
-  lastWord: {
-    mine: 'Твоє останнє слово',
-  },
-  defence: {
-    mine: 'Твоє виправдання',
-  },
+  out: 'Ти поза грою',
+  outLead: 'Мовчи до кінця гри.',
+  spectator: 'Ти глядач',
+  spectatorLead: 'Зайдеш у наступній грі.',
+  lastWordMine: 'Твоє останнє слово',
+  defenceMine: 'Твоє виправдання',
   morning: {
-    kamikazeMine: 'Кого забираєш із собою?',
-    kamikazeOther: '{name} обирає, кого забрати з собою',
-    kamikazeTake: 'Забрати: {name}',
+    kamikazeMine: 'Кого забираєш із\u00a0собою?',
+    kamikazeOther: '{name} вибирає, кого забрати з\u00a0собою',
     toNight: 'Ніч через {n} с',
   },
   day: {
-    nominees: 'Кандидати',
-    noNominees: 'Кандидатів ще немає',
-    nominate: 'Висунути',
-    withdraw: 'Зняти',
-    nominated: 'вже кандидат',
-    discuss: 'Торкніться гравця, щоб висунути.',
+    title: 'Кого висуваєш?',
+    lead: 'Голосуватимемо лише за висунутих.',
+    /** Next to the name of somebody who will be on the vote. */
+    named: 'висунуто',
+    /** For those who are out. */
+    nominees: 'Висунуто: {names}',
+    noNominees: 'Ще нікого не висунуто.',
   },
   vote: {
-    title: 'Голосування',
-    titleRevote: 'Переголосування',
-    nobody: 'Нікого',
-    alibi: 'Алібі — сьогодні не можна вигнати',
-    cast: 'Проголосували {n}/{total}',
-    yes: 'Так',
-    no: 'Ні',
-    change: 'Голос можна змінити, доки голосування відкрите.',
-    offline: 'без голосу (офлайн)',
-    closeMissing: { one: '{n} гравець без голосу (офлайн): його не враховуємо.', few: '{n} гравці без голосу (офлайн): їх не враховуємо.', many: '{n} гравців без голосу (офлайн): їх не враховуємо.', other: '{n} гравця без голосу (офлайн): їх не враховуємо.' },
-    closeMissingTitle: 'Закрити голосування?',
+    change: 'Можна передумати, доки не порахували.',
+    cast: 'Проголосували {n} із {total}',
+    close: 'Порахувати голоси',
+    closeMissingTitle: 'Порахувати голоси?',
+    closeMissing: { one: 'Не на зв’язку {n} гравець, без голосу.', few: 'Не на зв’язку {n} гравці, без голосів.', many: 'Не на зв’язку {n} гравців, без голосів.', other: 'Не на зв’язку {n} гравця, без голосів.' },
     ballots: 'Хто за кого',
-    yesWord: 'так',
-    noWord: 'ні',
+    offline: 'Не на зв’язку: {names}',
   },
   admin: {
-    title: 'Адмін',
-    open: 'Керування',
+    title: 'Керування',
     pause: 'Пауза',
     resume: 'Продовжити',
     minute: '+1 хв',
     next: 'Далі',
     skip: 'Пропустити',
-    toVote: 'До голосування',
-    closeVote: 'Закрити голосування',
-    night: 'Ніч',
-    start: 'Почати',
     endGame: 'Завершити гру',
-    endConfirm: 'Завершити гру й відкрити ролі?',
-    again: 'Ще раз',
+    endConfirm: 'Завершити гру?',
+    endBody: 'Усі побачать усі ролі.',
     remove: 'Вивести з гри',
-    removeConfirm: 'Вивести {name} з гри?',
-    removeBody: '{name} вибуває з гри й лишається в кімнаті глядачем. Щоб прибрати телефон із кімнати, обери «Вилучити з кімнати».',
+    removeConfirm: '{name} більше не грає?',
+    removeBody: 'Телефон лишиться в кімнаті глядачем.',
     /** The host moves to this phone (in a game: only to a phone that holds the roles). */
-    makeHost: 'Зробити хостом',
-    /** «Віддати місце»: a spectator's phone takes an offline player's seat (concept §7). */
-    reseat: 'Віддати місце',
+    makeHost: 'Перенести гру на цей телефон',
+    /** A spectator's phone takes the seat of a player who is not there. */
+    reseat: 'Віддати місце у грі',
     reseatTitle: 'Чиє місце займає {name}?',
-    reseatNone: 'Немає гравців поза зв’язком.',
+    reseatNone: 'Усі гравці на зв’язку.',
   },
   paused: 'Пауза',
-  end: {
-    stopped: 'Гру завершено без переможця',
-  },
+  stopped: 'Гру завершено',
 };

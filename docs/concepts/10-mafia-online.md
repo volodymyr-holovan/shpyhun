@@ -1,5 +1,7 @@
 # Concept 10: online «Мафія»
 
+> The screens and texts were replaced by the redesign (`12-redesign.md`); the rules, the protocol and the vault below are unchanged.
+
 Status: v2, revised after two independent critiques (logic/security and game/UX), December 2026. Stages M0–M4 are built (`src/games/mafia/online/`, `src/core/net/vault.ts`); online Mafia is open since 1.5.0, after the security review of the vault and a device check with six phones on the public relays (a build with `VITE_MAFIA_ONLINE=0` turns it off). §18 lists what the review changed.
 
 M2 notes (what the build settled):

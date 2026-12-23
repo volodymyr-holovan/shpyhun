@@ -1,7 +1,7 @@
 {
   "id": "places-classic",
   "name": "Класика",
-  "description": "Місця, де бував кожен. Шпигун теж, але він не зізнається.",
+  "description": "",
   "tag": "місця",
   "difficulty": 1,
   "locations": [

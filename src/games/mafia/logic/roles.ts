@@ -74,8 +74,3 @@ export const WAKE_ORDER: readonly RoleId[] = ['courtesan', 'mafia', 'don', 'mani
 export function isMafia(r: RoleId): boolean {
   return ROLES[r].team === 'mafia';
 }
-
-/** Roles that are a single card (everything but civilians and ordinary mafia). */
-export function isUnique(r: RoleId): boolean {
-  return r !== 'civilian' && r !== 'mafia';
-}

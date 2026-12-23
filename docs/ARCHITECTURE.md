@@ -4,9 +4,10 @@ Shpyhun is a single-page web app (Vite + Preact + signals + TypeScript) that shi
 
 ```
 src/
-  main.tsx            boot: styles → storage → theme → language → navigation → render
+  main.tsx            boot: styles → storage → language → navigation → render
   room-link.ts        opening a room link (`#r=<code>&g=<game>`): strip, validate, ask, lead to the join screen
   app.tsx             app shell: renders the current route (core screen or a game's screen)
+  backup.ts           one backup file for every game (Spy at the top level, as before 1.6; the others under `games`)
   boot.ts             bootApp() / resetApp(): open storage once, boot settings and every game
   i18n/catalog.ts     merged message catalog (all namespaces, all languages)
   sw.js               service-worker template (PWA only; vite.config.ts fills in the asset list)
@@ -18,10 +19,10 @@ src/
     screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
                       online/ (the online screens every game shares: entry, search, band, connection, sheets, late-join prompt; lazy)
     net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store (lazy)
-    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats)
-    styles/           tokens (colours, type), base, components, fonts
-    ui/               components, icons, nav (screen stack + back handling), theme, device (haptics, sound, wake lock), scale (tablets), deal (the shared secret deal: useReveal, PassButton, RevealPad)
-    assets/           fonts (subset), grain textures
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today)
+    styles/           tokens (colours, type), base, components, fonts, menu, home (start screens), pages (rules, settings), stage (a game in progress)
+    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's screens as a chunk), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the shared secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), taps (what the fingers have just been doing), fit (the largest text that fits its box)
+    assets/           fonts (Alegreya Sans, subset by scripts/build-fonts.py)
   games/
     types.ts          GameDefinition: what a game provides to the shell
     registry.ts       GAMES list, START_ROUTE, route → game lookup
@@ -47,7 +48,7 @@ src/
       styles/         theme (tokens under :root.game-mafia), screens, setup, info, game
       i18n/uk/        Ukrainian messages (namespace `mafia`): roles, voice lines, rules
     bunker/           «Бункер» (docs/concepts/09-bunker.md): logic, content (cards, lint, war policy), state, screens, online/ (lazy), i18n/uk/
-    tlumach/          «Тлумач» (docs/concepts/11-tlumach.md), offline only
+    tlumach/          «Alias» (docs/concepts/11-tlumach.md), offline only
       logic/          engine (pure: turn, last word, review, circles; told the milliseconds left), words (drawing, the memory of shown words), names, persist
       content/        uk/{easy,normal,hard}.json (lazy chunks), lint (word rules shared with scripts/check-content.mjs)
       state/store.ts  tlumach:setup, tlumach:game (written at once), tlumach:seen; the clock (performance.now, never stored)
@@ -61,6 +62,10 @@ tests/                unit (Vitest), e2e (Playwright)
 ## Dependency direction
 
 `core` never imports a game's runtime code, with three deliberate exceptions at the edges: `boot.ts`, `app.tsx` and `core/platform/native.ts` ask the **registry** which game owns a route. Types flow the other way only through `games/routes.ts` (type-only). Games import from `core` freely and never from each other.
+
+## What loads when
+
+The menu is drawn from the entry chunk: the core, every game's `index.tsx` (name, picture, saved state) and its messages. A game's screens and CSS are one chunk per game (`core/ui/lazy-game.tsx`), which `main.tsx` fetches in idle time right after the first paint; a tap that comes earlier waits for its game. Online play and the word lists of «Alias» are further chunks, fetched when they are needed. In the web version the service worker keeps all of them for offline use, and an update downloads only the files whose content has changed.
 
 ## Navigation
 
@@ -104,6 +109,6 @@ All user-visible text goes through `t()` / `tn()` with type-checked keys; see [I
 ## Builds
 
 - Web: `npm run build` → `dist/` with a strict CSP and a service worker for offline use. Paths are relative, so it runs in any folder; `VITE_PUBLIC_URL` is its public address ([RELEASING.md](RELEASING.md#the-web-version)).
-- Android: `scripts/android-build.sh` → web build, `cap sync`, Gradle (R8-minified, signed release APK ≈ 1 MB).
+- Android: `scripts/android-build.sh` → web build, `cap sync`, Gradle (R8-minified, signed release APK ≈ 2.9 MB, 1.8 MB of it the narrator's voice and the Mafia cards); files only a browser asks for are left out by `scripts/android-postsync.mjs`.
 - iOS: `npm run ios:sync`, then Xcode on a Mac ([IOS.md](IOS.md)).
 - Version: `package.json` `version` is the single source (Android `versionName`/`versionCode`, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`, the Settings screen).

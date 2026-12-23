@@ -6,6 +6,7 @@ import { cleanLine, dedupeKey } from '../../../core/logic/text';
 import { LIMITS, uniqueName, type ModuleData, cleanList, parseDifficulty, type Difficulty } from '../logic/modules';
 import { randomId } from '../../../core/logic/random';
 import { roster, parseRoster, presentNames, bootRoster, type Person } from '../../../core/state/roster';
+import { playersFor, rememberPeople } from '../../../core/state/table';
 import { t, tn } from '../../../core/i18n';
 import { BUILTIN_MODULES, type BuiltinModule } from '../data/builtin';
 import { buildPool, sortUk, type PoolModule } from '../logic/pool';
@@ -21,6 +22,7 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   RECENT_CAP,
+  TABLE_LIST,
   type Game,
   type History,
   type Mode,
@@ -203,6 +205,7 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   // Too old, or from the future (clock changed): don't resume.
   if (now - createdAt > GAME_MAX_AGE_MS || createdAt - now > 5 * 60 * 1000) return null;
   const timerTotal = int(own(raw, 'timerTotal'), 0, 6 * TIMER_MAX_SEC * 1000, 0);
+  const timerLeft = int(own(raw, 'timerLeft'), 0, timerTotal, timerTotal);
   const endsAt = own(raw, 'timerEndsAt');
   const counts = (k: string) => {
     const a = own(raw, k);
@@ -210,7 +213,14 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   };
   const list = own(raw, 'list');
   const hint = own(raw, 'themeHint');
-  const phase = oneOf(own(raw, 'phase'), ['deal', 'ready', 'round', 'reveal'] as const, 'deal');
+  const shownSpy = bool(own(raw, 'shownSpy'), false);
+  const shownPlace = bool(own(raw, 'shownPlace'), false);
+  const saved = oneOf(own(raw, 'phase'), ['deal', 'ready', 'round', 'vote', 'reveal'] as const, 'deal');
+  const phase = saved === 'vote' && shownSpy && shownPlace ? 'reveal' : saved;
+  const stamp = (k: string) => {
+    const v = own(raw, k);
+    return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+  };
   return {
     v: 1,
     id: typeof own(raw, 'id') === 'string' ? (own(raw, 'id') as string).slice(0, 40) : randomId('g'),
@@ -233,7 +243,14 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
     checks: counts('checks'),
     timerTotal,
     timerEndsAt: typeof endsAt === 'number' && Number.isFinite(endsAt) ? endsAt : null,
-    timerLeft: int(own(raw, 'timerLeft'), 0, timerTotal, timerTotal),
+    timerLeft,
+    // 1.5.0 did not say: a clock that runs or has lost time was started.
+    clockStarted: bool(own(raw, 'clockStarted'), typeof endsAt === 'number' || timerLeft < timerTotal),
+    awayAt: stamp('awayAt'),
+    awayEndsAt: stamp('awayEndsAt'),
+    voteResume: bool(own(raw, 'voteResume'), false),
+    shownSpy,
+    shownPlace,
   };
 }
 
@@ -246,15 +263,6 @@ export const history = signal<History>(EMPTY_HISTORY);
 export const game = signal<Game | null>(null);
 /** One-off notes already shown (stored under 'spy:tips'). */
 export const tips = signal<string[]>([]);
-/** Games were played before this launch (history existed at boot): returning players get "what's new" notes. */
-const playedBefore = signal(false);
-
-/** 1.2: the role now stays until «Передати». Shown once, on the first deal, to players who knew the old flow. */
-export const showDealNews = computed(() => playedBefore.value && !tips.value.includes('deal-v2'));
-
-export function markDealNewsSeen(): void {
-  if (!tips.value.includes('deal-v2')) tips.value = [...tips.value, 'deal-v2'];
-}
 export const ready = signal(false);
 
 /**
@@ -291,10 +299,7 @@ export function bootSpy(raw: ReadonlyMap<string, string>, read: Reader): void {
     setup.value = read('setup', parseSetup) ?? DEFAULT_SETUP;
     builtinPrefs.value = read('builtinPrefs', parseBuiltinPrefs) ?? [];
     history.value = read('history', parseHistory) ?? EMPTY_HISTORY;
-    playedBefore.value = history.value.recent.length > 0;
     tips.value = (read('spy:tips', (v) => (Array.isArray(v) ? strArr(v, 50) : null)) ?? []).map((x) => x.slice(0, 40));
-    // A first-time player never knew the old flow: the 1.2 note is not news to them.
-    if (!playedBefore.value && !tips.value.includes('deal-v2')) tips.value = [...tips.value, 'deal-v2'];
     userModules.value = mods;
     // An expired or invalid game is dropped quietly, not reported as corruption.
     const g = raw.get('game');
@@ -304,7 +309,8 @@ export function bootSpy(raw: ReadonlyMap<string, string>, read: Reader): void {
     } catch {
       parsed = null;
     }
-    game.value = parsed;
+    // A game saved by 1.5 on its «put the phone down» screen: that screen is gone, the round is open.
+    game.value = parsed?.phase === 'ready' ? { ...parsed, phase: 'round' } : parsed;
   });
   startPersisting();
   ready.value = true;
@@ -566,10 +572,35 @@ export function defaultName(i: number): string {
   return t('spy.logic.names.player', { n: i + 1 });
 }
 
+/** Names written on the covers tonight, by seat: they stay for the next rounds, until the app is closed. */
+export const written = signal<readonly (string | undefined)[]>([]);
+
+export function writeName(i: number, name: string): void {
+  const before = players.value[i];
+  const next = written.value.slice();
+  next[i] = name;
+  written.value = next;
+  // The rounds this seat has played keep counting for the next deals.
+  const after = players.value[i];
+  if (!before || !after || before === after) return;
+  const same = (p: string) => (p === before ? after : p);
+  const h = history.value;
+  history.value = { ...h, spyRounds: h.spyRounds.map((r) => r.map(same)), lastStarter: h.lastStarter && same(h.lastStarter) };
+}
+
 /** Labels of tonight's players in seating order; names made unique. */
 export const players = computed<string[]>(() => {
   const s = setup.value;
-  if (!s.useNames) return Array.from({ length: s.count }, (_, i) => defaultName(i));
+  if (!s.useNames) {
+    const taken = new Set<string>();
+    return Array.from({ length: s.count }, (_, i) => {
+      const own = written.value[i] ?? defaultName(i);
+      let name = own; // somebody may have written «Гравець 6» on seat 1
+      for (let k = 2; taken.has(name.toLocaleLowerCase('uk')); k++) name = `${own} ${k}`;
+      taken.add(name.toLocaleLowerCase('uk'));
+      return name;
+    });
+  }
   return presentNames(roster.value, MAX_PLAYERS);
 });
 
@@ -594,6 +625,18 @@ export function patchSetup(patch: Partial<Setup>): void {
 
 export function patchRules(patch: Partial<Rules>): void {
   setup.value = { ...setup.value, rules: parseRules({ ...setup.value.rules, ...patch }) };
+}
+
+/** The number of players, said by hand: every game remembers it. */
+export function setCount(count: number): void {
+  patchSetup({ count });
+  rememberPeople(setup.value.count);
+}
+
+/** A new game takes the number of people already in the room. */
+export function seatTable(): void {
+  const n = playersFor(MIN_PLAYERS, MAX_PLAYERS);
+  if (n !== null && n !== setup.value.count) patchSetup({ count: n });
 }
 
 /** Selected modules that still exist (stale ids dropped) and still have locations. */
@@ -625,7 +668,8 @@ export function startGame(): Game {
       spyCount: effectiveSpies.value,
       pool: activePool.value,
       moduleName: (id) => getModule(id)?.name ?? '',
-      rules: s.rules,
+      // The table always gets a list it can hide in; the stored size is only read by online rooms.
+      rules: { ...s.rules, listSize: TABLE_LIST },
       timerMs: timerSecondsFor(s, names.length) * 1000,
     },
     history.value,
@@ -734,7 +778,7 @@ export function resetSpy(): void {
     history.value = EMPTY_HISTORY;
     game.value = null;
     tips.value = [];
-    playedBefore.value = false;
+    written.value = [];
   });
 }
 

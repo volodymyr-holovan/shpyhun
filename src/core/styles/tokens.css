@@ -1,28 +1,29 @@
 /*
- * «Нічний архів» tokens (docs/concepts/08-spy-redesign.md). Night: off-white paper type on a
- * graphite desk; raised surfaces (folders, sheets) are a step lighter, never shadowed. Day:
- * black ink on cream stock, for the menu, settings and the module library when the phone is
- * light. ONE accent, the signal orange, and it only ever marks the primary action.
+ * «Звіринець» (docs/concepts/12-redesign.md). Every game owns a colour and it fills the screen;
+ * the palettes live in src/games/<id>/styles/theme.css, scoped to :root.game-<id>, and are checked
+ * for contrast by tests/unit/palette.test.ts. What follows is the app's own: slate, for the
+ * settings and anything outside a game.
  *
- * Game screens (data-stage="dark", and <html class="stage-dark"> while one is up) are always
- * night, in both themes: a white card in a dark room lights up a face.
- *
- * Token names predate the redesign: --stock = ground, --ink = paper text, --fluoro = signal.
+ *   --ground   the screen                     --act      act here: the one yolk-coloured thing
+ *   --raised   sheets, dialogs (opaque)       --on-act   text on it
+ *   --tone     quiet buttons, fields, rows    --paper, --coral   the other two inks
+ *   --pressed  the same, under a finger       --shade    the dark ink of the drawings
+ *   --ink, --ink-2   text, secondary text     --edge     the outline a control cannot do without
  */
 
 :root {
-  --face-poster: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  --face-text: 'Geologica Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --face-text: 'Alegreya Sans', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --face-display: var(--face-text);
 
   --col: 480px;          /* the app column, centred on wide screens */
   --pad: 20px;           /* screen margin */
-  --rule: 1px;           /* hairline */
-  --rule-bold: 2px;      /* selected outline */
-  --line: 1.5px;         /* control border */
-  --cut: 3px;            /* corner radius: paper is cut, not rounded */
-  --bar-h: 56px;         /* primary action height */
-  --bar-tall: 64px;      /* the deal's primary action */
+  --bar-h: 54px;         /* a button */
+  --bar-tall: 62px;      /* the action of the screen */
   --tap: 48px;           /* smallest target */
+  /* Cut by hand, so never four equal corners on anything large. */
+  --cut: 9px 11px 8px 12px;
+  --cut-lg: 13px 10px 14px 9px;
+  --cut-card: 22px 20px 23px 19px;
   /* Safe area (camera island / notch, status bar, home indicator, landscape cutouts).
      Always use these tokens, never env() directly: scripts/layout-sweep.mjs overrides them
      to check every screen against a phone with a camera island. On Android the native side
@@ -33,6 +34,35 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --topbar-h: 56px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --big: clamp(2.75rem, 15vw, 4rem); /* the one large line of a screen */
+
+  /* A small spring for things that land (a card, a crow); browsers without linear() get the curve. */
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1.08);
+
+  --ground: #33404a;
+  --raised: #455058;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.25);
+  --sheet-tone: rgba(251, 245, 230, 0.12);     /* the same two on a sheet, which is lighter already */
+  --sheet-pressed: rgba(251, 245, 230, 0.19);
+  --paper: #fbf5e6;      /* the drawings, on every ground */
+  --coral: #ee5b3d;      /* once in a drawing; a destructive choice in a dialog */
+  --ink: #fbf5e6;
+  --ink-2: #e7e4d9;
+  --edge: #9b9e9b;
+  --shade: #242d34;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(18, 23, 27, 0.66);
+  --bg: #33404a;         /* the page behind the column, and the browser's and phone's own bars */
+  color-scheme: dark;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.32 14%, 0.72 28%, 0.95 40%, 1.03 52%, 1.035 60%, 1.01 78%, 1);
+  }
 }
 
 @media (max-width: 359px) {
@@ -44,51 +74,4 @@
   :root {
     --pad: 28px;
   }
-}
-
-/* NIGHT: the archive. Also the forced stage for game screens. */
-:root,
-:root[data-theme='dark'],
-:root.stage-dark,
-[data-stage='dark'] {
-  --stock: #101113;       /* the ground: graphite, not black, not navy */
-  --wall: #0b0c0d;        /* around the column on wide screens */
-  --folder: #18191c;      /* the one raised surface: folders, sheets, selectable rows */
-  --lift: #212226;        /* pressed rows, sheet on sheet */
-  --ink: #ebe6da;         /* paper: primary text, 15.2:1 on stock */
-  --ink-half: #aaa69e;    /* secondary text, 7.8:1 */
-  --ink-3: #8c8983;       /* metadata and field labels, 5.4:1 — never a control label */
-  --edge: #6c6d72;        /* control borders, 3.7:1 */
-  --hairline: #2d2e32;    /* decorative rules only (1.5:1) — never a control border */
-  --fluoro: #f2641f;      /* the signal: act here */
-  --fluoro-press: #d6530f;
-  --on-fluoro: #101113;   /* 6.0:1 on the signal */
-  --focus: #ebe6da;       /* focus ring: paper, so it never reads as "act here" */
-  --scrim: rgba(6, 7, 8, 0.74);
-  --text-wght: 450;
-  --bg: #101113;          /* read by theme.ts for the browser bar colour */
-  --grain: none;
-  color-scheme: dark;
-}
-
-/* DAY: black ink on cream stock (menu, settings, library; never a game screen). */
-:root[data-theme='light']:not(.stage-dark) {
-  --stock: #ece5d3;
-  --wall: #ddd4bf;
-  --folder: #e4dcc8;
-  --lift: #dcd3bd;
-  --ink: #1a1611;
-  --ink-half: #5b5247;    /* 6:1 on stock */
-  --ink-3: #6a6155;       /* 4.9:1 */
-  --edge: #8a8070;        /* 3.1:1 */
-  --hairline: #c9bfaa;
-  --fluoro: #ff5b14;      /* fills only: fluoro on cream is 2.5:1, never text */
-  --fluoro-press: #e24a08;
-  --on-fluoro: #1a1611;
-  --focus: #1a1611;
-  --scrim: rgba(26, 22, 17, 0.5);
-  --text-wght: 400;
-  --bg: #ece5d3;
-  --grain: url('../assets/grain/day.png');
-  color-scheme: light;
 }

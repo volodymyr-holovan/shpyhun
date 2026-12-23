@@ -36,9 +36,10 @@ export function OnlineLazy() {
   if (P) return <P />;
   if (C) return <C />;
   return (
-    <Screen name="online" game="mafia" dark>
-      <div class="stage stage--center">
-        <p class="note">{failed ? t('core.online.loadFailed') : t('core.online.loading')}</p>
+    <Screen name="online" game="mafia" stage>
+      <div class="play">
+        <div class="band" />
+        <p class="lead">{failed ? t('core.online.loadFailed') : t('core.online.loading')}</p>
       </div>
     </Screen>
   );

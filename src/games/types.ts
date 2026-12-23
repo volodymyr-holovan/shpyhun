@@ -18,7 +18,7 @@ export interface GameDefinition {
   descriptionKey: TextKey;
   /** Smallest and largest group the game supports (shown on the game menu). */
   players: readonly [min: number, max: number];
-  /** The game's poster on the game menu, in the game's own look (inside a button). */
+  /** The game's picture on its field of the game menu (an SVG that keeps to the right half). */
   tile(): ComponentChildren;
   /** True while a started game waits to be continued (marked on the menu). */
   hasUnfinished(): boolean;
@@ -26,8 +26,12 @@ export interface GameDefinition {
   home: Route;
   /** Online play: where a room link leads. Unset when this build does not offer it. */
   online?: Route;
-  /** Render a route that belongs to this game, or null when it isn't one of its routes. */
+  /**
+   * Render a route that belongs to this game, or null when it isn't one of its routes. The screens are a
+   * chunk of their own (core/ui/lazy-game.tsx); `load` fetches it, main.tsx calls it after the first paint.
+   */
   render(route: Route): ComponentChildren | null;
+  load(): Promise<void>;
   /** Routes that show secret information: screenshots and the recents preview are blocked there. */
   isSecret(route: Route): boolean;
   /**
@@ -37,6 +41,13 @@ export interface GameDefinition {
   boot(raw: ReadonlyMap<string, string>, read: Reader): void;
   /** Back gesture guard (e.g. "leave the round?"). Return true to allow leaving. */
   backGuard?(): boolean;
+  /**
+   * What a backup keeps of this game: its setup and the player's own sets, never a game in progress.
+   * Spy has none here: its part stands at the top level of the file, where versions before 1.6 read it.
+   */
+  backup?(): unknown;
+  /** Take a backup's part back. The value comes from a file: parse it as defensively as at boot. */
+  restore?(raw: unknown): void;
   /** "Reset everything": put this game's in-memory state back to defaults (storage is wiped by the core). */
   reset(): void;
 }

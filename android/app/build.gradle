@@ -24,6 +24,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
         versionName appVersion
+        // The app's own words are in the web part; the libraries bring theirs in 80 languages.
+        resourceConfigurations += ['uk', 'en']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -50,6 +52,10 @@ android {
                 signingConfig = signingConfigs.release
             }
         }
+    }
+    packaging {
+        // Kotlin's metadata and tooling notes: nothing reads them on a phone.
+        resources.excludes += ['kotlin/**', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin', 'org/**/*.properties']
     }
     // One APK for every phone and tablet (arm, x86, all densities).
     dependenciesInfo {

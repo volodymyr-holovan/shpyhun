@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Redacted document: three ink lines, one fluoro strip. Same art as public/icon-maskable.svg, scaled into the adaptive-icon safe zone. -->
+<!-- The white crow, close up. Written by scripts/render-icons.mjs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
-    <group android:pivotX="256" android:pivotY="256" android:scaleX="0.86" android:scaleY="0.86" android:translateX="-17">
-        <path android:fillColor="#EAE2CF" android:pathData="M136,164h240v44h-240z" />
-        <path android:fillColor="#EAE2CF" android:pathData="M136,234h174v44h-174z" />
-        <path android:fillColor="#EAE2CF" android:pathData="M136,304h216v44h-216z" />
-        <group android:rotation="-8" android:pivotX="350" android:pivotY="247">
-            <path android:fillColor="#FF5B14" android:pathData="M290,218h120v58h-120z" />
-        </group>
+    <group android:translateX="358.7" android:translateY="466" android:scaleX="-2.733" android:scaleY="2.733">
+        <path android:fillColor="#FBF5E6" android:fillType="evenOdd" android:pathData="M-4 -92C-18 -84 -33 -68 -50 -53C-70 -36 -92 -20 -112 -6L-117 2C-116 5 -113 5.5 -110 4.5L-112 9C-110 12 -107 11.5 -104 10L-104.5 14C-102 17 -98 15.5 -95 13.5C-80 5 -62 -8 -46 -13C-38 -15.7 -32 -16.6 -26 -16.8C-22 -14.6 -18 -12.6 -14.5 -11L-15 -3L-8 -3L-8.5 -11.5C-6 -13 -3 -15 -1 -18C3 -18 6 -18 9 -18.5C12 -15 14 -13 16 -11.5L15.5 -3L22.5 -3L22 -12C27 -16 32 -22 36 -29C43 -41 48 -54 48.5 -68L42 -86L-2 -84ZM-15.5 -5C-16.5 -3 -20.5 -2.5 -22.5 0C-24.5 2.5 -23.5 6 -22 7.5C-21.3 5 -20 3 -17.5 2.2L-14.1 1.6C-15.1 4 -14.7 7 -13.3 9C-12.3 6.8 -11.3 4.6 -9.9 2.2L-7.1 2C-7.3 4.6 -6.7 7.2 -5.1 9C-4.5 6.6 -3.9 4.4 -2.7 2.8C-0.9 3.4 0.7 5 1.5 7.6C3.1 5 3.3 1.8 1.1 -0.4C-1.5 -2.6 -6.5 -3 -7.5 -5ZM15 -5C14 -3 10 -2.5 8 0C6 2.5 7 6 8.5 7.5C9.2 5 10.5 3 13 2.2L16.4 1.6C15.4 4 15.8 7 17.2 9C18.2 6.8 19.2 4.6 20.6 2.2L23.4 2C23.2 4.6 23.8 7.2 25.4 9C26 6.6 26.6 4.4 27.8 2.8C29.6 3.4 31.2 5 32 7.6C33.6 5 33.8 1.8 31.6 -0.4C29 -2.6 24 -3 23 -5ZM15 -61Q-36.8 -31 -88 0Q-30.1 -19.7 15 -61ZM27 -57Q-14.8 -31.9 -60 -13.5Q-9.5 -21.2 27 -57ZM30 -42Q0.5 -28.8 -31 -22Q3.7 -19.3 30 -42Z" />
+        <path android:fillColor="#FBF5E6" android:fillType="evenOdd" android:pathData="M-12.5 -86.3C-4 -92.2 5 -109 26 -109C36 -109 43 -105.5 49 -101.5C60 -100 72 -96.5 81 -90.5C84.5 -88 86 -85 85.5 -82.5C76 -86 66 -87 57 -86.5C53.5 -84 50 -80 48.8 -74.5C48.4 -72.5 48.6 -70 48.5 -66L6 -64ZM50.5 -92.8Q62.8 -87.4 76 -89.4Q63.4 -92.2 50.5 -92.8ZM46.5 -101Q41.4 -93.3 45.4 -85Q46.6 -93 46.5 -101ZM31.7 -96.5A3.8 3.8 0 1 0 39.3 -96.5A3.8 3.8 0 1 0 31.7 -96.5Z" />
     </group>
 </vector>

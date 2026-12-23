@@ -9,7 +9,7 @@ import type { MafiaOnline } from '../store';
 import { EMPTY_ROOM, MAFIA_ONLINE_V, NOBODY, TIMES, asksFor, mafiaRules, nameAt, sliceFor, validSeats, viewFor, type MafiaOnlineSettings, type MafiaRoom, type NightSec } from '../logic';
 import type { Member } from '../../../../core/net/store';
 import type { GameCtx } from '../../../../core/net/types';
-import { DEFAULT_RULES } from '../../logic/engine';
+import { DEFAULT_RULES, type Winner } from '../../logic/engine';
 import { isMafia, type RoleId } from '../../logic/roles';
 import { onlinePreview } from '../../screens/OnlineLazy';
 import { OnlineScreen } from './Online';
@@ -18,7 +18,7 @@ import { navigate, resetTo } from '../../../../core/ui/nav';
 export interface MafiaPreviewState {
   net?: 'idle' | 'searching' | 'failed' | 'joined';
   asking?: boolean;
-  phase?: 'lobby' | 'deal' | 'wait' | 'night' | 'result' | 'news' | 'verdict' | 'last' | 'day' | 'vote' | 'revote' | 'allout' | 'defence' | 'end' | 'spectator';
+  phase?: 'lobby' | 'deal' | 'wait' | 'night' | 'result' | 'news' | 'verdict' | 'last' | 'day' | 'vote' | 'revote' | 'defence' | 'kamikaze' | 'end' | 'spectator';
   admin?: boolean;
   players?: number;
   /** This phone is a mafioso (the card shows the family). */
@@ -30,6 +30,12 @@ export interface MafiaPreviewState {
   form?: 'done' | 'locked' | 'paused';
   /** The night: a Cupid's acquaintance night (night 0) instead of Night 1. */
   cupid?: boolean;
+  /** The end: who has won (else the admin has stopped the game). */
+  won?: Winner;
+  /** The phones that hold the game are gone. */
+  locked?: boolean;
+  /** The clock of the step, in seconds. */
+  left?: number;
   /** This phone sits at this seat (overrides `role`/`mafia`). */
   seat?: number;
 }
@@ -117,11 +123,11 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
         act(all[3]!, 'mafia:nominate', st({ seat: 4 }));
         act(me, 'mafia:nominate', st({ seat: 5 }));
       }
-      if (['vote', 'revote', 'allout', 'verdict', 'last', 'defence', 'end'].includes(phase)) {
-        const tie = phase === 'revote' || phase === 'allout' || phase === 'defence';
-        if (tie) settings.rules.raiseAll = true;
+      if (['vote', 'revote', 'verdict', 'last', 'defence', 'kamikaze', 'end'].includes(phase)) {
+        const tie = phase === 'revote' || phase === 'defence';
+        const kamikaze = r.secret!.game.players.findIndex((p) => p.role === 'kamikaze');
         act(all[0]!, 'mafia:settings', { round: r.round, settings });
-        const noms = tie ? [2, 3] : phase === 'vote' ? all.map((_, i) => i).filter((i) => i % 2 === 1) : [victimSeat];
+        const noms = tie ? [2, 3] : phase === 'vote' ? all.map((_, i) => i).filter((i) => i % 2 === 1) : [phase === 'kamikaze' ? kamikaze : victimSeat];
         noms.forEach((s, i) => act(all[(s + 1) % n]!, 'mafia:nominate', st({ seat: s, i })));
         act(all[0]!, 'mafia:next', st());
         if (phase === 'vote') {
@@ -131,21 +137,18 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
           all.forEach((p, i) => act(p, 'mafia:ballot', st({ target: tie ? noms[i % 2] : i === 2 ? NOBODY : noms[0] })));
           now += 1;
           act(all[0]!, 'mafia:vote-close', st());
-          if (phase === 'revote' || phase === 'allout') {
+          if (phase === 'revote') {
             act(all[0]!, 'mafia:next', st());
             act(all[0]!, 'mafia:next', st());
-            if (phase === 'allout') {
-              all.forEach((p, i) => act(p, 'mafia:ballot', st({ target: noms[i % 2] })));
-              act(all[0]!, 'mafia:vote-close', st());
-              act(me, 'mafia:ballot', st({ target: 1 }));
-            }
           }
-          if (phase === 'last') act(all[0]!, 'mafia:next', st());
+          if (phase === 'last' || phase === 'kamikaze') act(all[0]!, 'mafia:next', st());
           if (phase === 'end') act(all[0]!, 'mafia:end', { gid: r.gid });
+          if (o.won && r.pub) r = { ...r, pub: { ...r.pub, winner: o.won, stopped: false } };
         }
       }
     }
   }
+  if (o.left !== undefined && r.pub) r = { ...r, pub: { ...r.pub, ends: now + o.left * 1000 } };
   const room = r;
   const view = viewFor(room, me, members, pids, now);
   const mySeat = view.mySeat;
@@ -164,7 +167,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     error: signal(o.net === 'failed' ? 'not-found' : null),
     code: signal(o.net === 'idle' ? null : '4821-0937-5512'),
     me: signal(me),
-    room: signal({ members: pids, asks: [] } as unknown),
+    room: signal({ members: pids, asks: [], game: room } as unknown),
     members: signal(list),
     amHost: signal(!!o.admin),
     amAdmin: signal(!!o.admin),
@@ -197,6 +200,14 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     slice: signal(mySeat >= 0 ? sliceFor(room, mySeat) : null),
     now: signal(now),
     canDeal: computed(() => !!o.admin && n >= 5),
+    lock: signal({ locked: !!o.locked, holders: o.locked ? ['Олена', 'Тарас'] : [], holderPids: [] }),
+    voice: signal('off'),
+    localMute: signal(false),
+    setLocalMute: noop,
+    voiced: () => true,
+    markVoiced: noop,
+    reseat: noop,
+    abandon: noop,
     nightSec: signal(60),
     picks: signal(shownPicks),
     pick: () => true,

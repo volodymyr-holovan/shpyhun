@@ -36,10 +36,6 @@ export function setVoiceEnabled(on: boolean): void {
   if (!on) stopVoice();
 }
 
-export function hasRecording(id: VoiceId): boolean {
-  return !!files[`./assets/voice/${id}.m4a`];
-}
-
 /** The line as text (shown on screen while it plays). */
 export function lineText(id: VoiceId): string {
   return t(`mafia.voice.${id}` as TextKey);

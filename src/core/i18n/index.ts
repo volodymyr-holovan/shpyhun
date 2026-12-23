@@ -157,12 +157,3 @@ export function tn(key: PluralKey, n: number, params?: { [name: string]: string 
   if (bare || form.includes('{n}')) return text;
   return `${n} ${text}`;
 }
-
-/** Locale-aware number formatting ("1 234"). */
-export function formatNumber(n: number): string {
-  try {
-    return new Intl.NumberFormat(locale.value).format(n);
-  } catch {
-    return String(n);
-  }
-}

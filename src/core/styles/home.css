@@ -1,0 +1,189 @@
+/*
+ * The start screen of a game (core/ui/home.tsx). Shared parts first, then each game's own page:
+ * the name and the picture trade places, and the ground under the picture runs on under the buttons.
+ */
+.home {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.home__top {
+  display: flex;
+  justify-content: space-between;
+  flex: none;
+  padding: calc(4px + var(--safe-t)) calc(var(--pad) - 12px) 0;
+}
+.home__name {
+  flex: none;
+  padding: 0 var(--pad);
+  font: 900 clamp(3.5rem, 19vw, 5.25rem)/0.95 var(--face-display);
+  letter-spacing: -0.01em;
+}
+.home__art {
+  position: relative;
+  flex: 1;
+  min-height: 90px;
+}
+.home__art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.home__foot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: none;
+  padding: 18px var(--pad) max(18px, calc(var(--safe-b) + 8px));
+}
+.home__state {
+  margin-bottom: 4px;
+}
+.home__state b {
+  font-weight: 900;
+}
+/* The ground runs from edge to edge on any screen; the words and the buttons keep one column. */
+.home__top,
+.home__name,
+.home__foot {
+  padding-inline: max(calc(var(--pad) + var(--safe-l)), calc((100% - 560px) / 2)) max(calc(var(--pad) + var(--safe-r)), calc((100% - 560px) / 2));
+}
+.home__top {
+  padding-inline: max(calc(var(--pad) - 12px + var(--safe-l)), calc((100% - 584px) / 2)) max(calc(var(--pad) - 12px + var(--safe-r)), calc((100% - 584px) / 2));
+}
+/* The scenes run wider than the frame; nothing of them may make the page scroll sideways. */
+.screen--home,
+.screen--mafia-home,
+.screen--bunker-home,
+.screen--tlumach-home {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Шпигун: the name on top, the wire across the middle, air under it. */
+.home--spy .home__foot {
+  padding-top: clamp(20px, 7vh, 72px);
+}
+
+/* Мафія: the flock on its ridge against the wine sky; the name and the buttons are down in the dark. */
+.home--mafia .home__top {
+  order: 0;
+}
+.home--mafia .home__art {
+  order: 1;
+}
+.home--mafia .home__name {
+  order: 2;
+  position: relative;
+  padding-top: 26px;
+  /* The serif's ф hangs lower than the line. */
+  padding-bottom: 8px;
+  background: var(--shade);
+}
+.home--mafia .home__foot {
+  order: 3;
+  background: var(--shade);
+}
+.home--mafia .btn:not(.btn--primary) {
+  background: rgba(251, 245, 230, 0.18);
+}
+
+/* Бункер: a strip of sand with the name, and everything else is under the ground. */
+.home--bunker .home__foot {
+  --ink: #fbf5e6;
+  --focus: #fbf5e6;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.28);
+  background: var(--earth);
+  color: var(--ink);
+}
+
+/* Alias: the bird is the page; the name sits low, beside the hanging tail. */
+.home--tlumach .home__art {
+  order: 1;
+}
+.home--tlumach .home__name {
+  order: 2;
+  position: relative;
+}
+.home--tlumach .home__foot {
+  order: 3;
+}
+
+/* The shortest phones with a game that waits: the air goes first, then some of the picture. */
+@media (orientation: portrait) and (max-height: 580px) {
+  .home__art {
+    min-height: 72px;
+  }
+  .home .home__foot {
+    gap: 8px;
+    padding-top: 12px;
+  }
+}
+
+/*
+ * Wide and low: the picture keeps the left, the ways in stand on a plain panel at the right. The panel
+ * is the ground the picture already has (Mafia's hill, Bunker's earth), so the two read as one page.
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  .home {
+    --panel: var(--deep);
+    --side: calc(max(320px, 43%) + var(--safe-r));
+    position: relative;
+    display: grid;
+    grid-template: 'top top' auto 'art name' auto 'art foot' 1fr / 1fr var(--side);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .home::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--side);
+    background: var(--panel);
+  }
+  .home--mafia {
+    --panel: var(--shade);
+  }
+  .home--bunker {
+    --panel: var(--earth);
+  }
+  .home__top {
+    position: relative;
+    grid-area: top;
+    padding-inline: calc(var(--pad) - 12px + var(--safe-l)) calc(var(--pad) - 12px + var(--safe-r));
+    color: var(--ink);
+  }
+  .home--bunker .home__top > :last-child,
+  .home--bunker .home__name {
+    color: var(--paper);
+  }
+  .home .home__name {
+    position: relative;
+    grid-area: name;
+    justify-self: start;
+    margin-top: -36px;
+    padding: 0 0 0 28px;
+    background: none;
+    font-size: clamp(2.75rem, 14vh, 4rem);
+  }
+  .home__art {
+    grid-area: art;
+    overflow: hidden;
+    overflow: clip;
+    margin-top: -44px;
+  }
+  .home .home__foot {
+    grid-area: foot;
+    align-self: end;
+    padding: 14px calc(var(--pad) + var(--safe-r)) max(16px, calc(var(--safe-b) + 6px)) 28px;
+    background: none;
+  }
+}

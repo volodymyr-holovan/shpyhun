@@ -16,7 +16,7 @@ export function seeded(seed: number): () => number {
   };
 }
 
-export const body: BodyFormat = (sex, age, detail) => `${sex === 'm' ? 'Чоловік' : 'Жінка'} · ${age} · ${detail.charAt(0).toLocaleLowerCase('uk')}${detail.slice(1)}`;
+export const body: BodyFormat = (sex, age, detail) => `${sex === 'm' ? 'Чоловік' : 'Жінка'}, ${age}, ${detail.charAt(0).toLocaleLowerCase('uk')}${detail.slice(1)}`;
 
 export const BASE: BunkerModule = sanitizeModule(baseJson, { id: 'base' })!.module;
 export const ADULT: BunkerModule = sanitizeModule(adultJson, { id: 'adult' })!.module;

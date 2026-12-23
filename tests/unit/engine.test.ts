@@ -3,25 +3,34 @@ import {
   addMinute,
   autoSpies,
   autoTimerMinutes,
+  AWAY_MS,
+  backToTalk,
+  callVote,
   cardFor,
   clampSpies,
+  clockWaits,
+  comeBack,
+  countAbsence,
   createGame,
   dealNext,
   DEFAULT_RULES,
   EMPTY_HISTORY,
   extraOpens,
   GameError,
+  goAway,
   isSpy,
   isTimerRunning,
   locationWeights,
   MAX_PLAYERS,
   maxSpies,
   MIN_PLAYERS,
+  openAnswer,
   pauseTimer,
   RECENT_CAP,
   rechecks,
   recordCheck,
   recordOpen,
+  renameSeat,
   resumeTimer,
   reveal,
   spyWeights,
@@ -35,6 +44,9 @@ import {
 import { sortUk, type PoolItem } from '../../src/games/spy/logic/pool';
 import { dedupeKey } from '../../src/core/logic/text';
 import type { U32Source } from '../../src/core/logic/random';
+
+/** What a card says about the set in play. */
+const setNote = (g: Game): string => (g.themeHint ? `Набір «${g.themeHint}»` : 'Набір невідомий');
 
 function xorshift(seed = 0x1234567): U32Source {
   let x = seed | 0 || 1;
@@ -272,6 +284,22 @@ describe('createGame — weighted randomness (20 000 seeded games)', () => {
     expect(start.get('C')! / otherStarters).toBeLessThan(0.34);
   });
 
+  it('associations: a spy starts about half as often as a civilian; questions: as often', () => {
+    const rate = (mode: 'words' | 'questions') => {
+      const rng = xorshift(91);
+      const players = ['A', 'B', 'C', 'D', 'E'];
+      let spy = 0;
+      const N = 20_000;
+      for (let i = 0; i < N; i++) {
+        const { game: g } = createGame(cfg({ players, spyCount: 1, mode }), EMPTY_HISTORY, NOW, rng);
+        if (g.spies.includes(g.starter)) spy++;
+      }
+      return spy / N;
+    };
+    expect(rate('words')).toBeCloseTo(0.5 / 4.5, 1.7); // ±0.01
+    expect(rate('questions')).toBeCloseTo(1 / 5, 1.7);
+  });
+
   it('a soft-weighted location can still come up (never fully excluded)', () => {
     const rng = xorshift(3);
     const pool = POOL.slice(0, 2);
@@ -308,8 +336,8 @@ describe('cardFor', () => {
   it('civilian sees the location and "Тема: <module>" (or "Тема: невідома" when it has no name)', () => {
     const g = make({});
     const civ = [0, 1, 2, 3, 4].find((i) => !isSpy(g, i))!;
-    expect(cardFor(g, civ)).toEqual({ title: g.location, note: 'Тема: Місця', spy: false });
-    expect(cardFor({ ...g, moduleName: '' }, civ)).toEqual({ title: g.location, note: 'Тема: невідома', spy: false });
+    expect(cardFor(g, civ)).toEqual({ title: g.location, note: 'Набір «Місця»', spy: false });
+    expect(cardFor({ ...g, moduleName: '' }, civ)).toEqual({ title: g.location, note: 'Набір невідомий', spy: false });
   });
 
   it('spy card never shows the location', () => {
@@ -326,7 +354,7 @@ describe('cardFor', () => {
     expect(g.spies).toHaveLength(3);
     for (const s of g.spies) {
       const note = cardFor(g, s).note;
-      expect(note.startsWith(`Тема: ${g.themeHint ?? 'невідома'} · Інші шпигуни: `)).toBe(true);
+      expect(note.startsWith(`${setNote(g)}. Інші шпигуни: `)).toBe(true);
       for (const o of g.spies) {
         if (o === s) expect(note).not.toContain(g.players[o]!);
         else expect(note).toContain(g.players[o]!);
@@ -334,20 +362,20 @@ describe('cardFor', () => {
     }
     const two = make({ players: labels(9), spyCount: 2 }, { spiesKnowEachOther: true });
     const [a, b] = two.spies as [number, number];
-    expect(cardFor(two, a).note).toBe(`Тема: ${two.themeHint ?? 'невідома'} · Ще один шпигун: ${two.players[b]}`);
+    expect(cardFor(two, a).note).toBe(`${setNote(two)}. Ще один шпигун: ${two.players[b]}`);
   });
 
   it('a lone spy with spiesKnowEachOther gets the normal spy note', () => {
     const g = make({}, { spiesKnowEachOther: true });
-    expect(cardFor(g, g.spies[0]!)).toEqual({ title: 'Ти шпигун', note: `Тема: ${g.themeHint ?? 'невідома'}`, spy: true });
+    expect(cardFor(g, g.spies[0]!)).toEqual({ title: 'Ти шпигун', note: setNote(g), spy: true });
   });
 
   it('several modules: the spy sees the theme only with spyKnowsTheme; one module: always (it is public)', () => {
     const g = make({ pool: multiModulePool }, { spyKnowsTheme: true });
-    expect(cardFor(g, g.spies[0]!)).toEqual({ title: 'Ти шпигун', note: `Тема: ${g.moduleName}`, spy: true });
+    expect(cardFor(g, g.spies[0]!)).toEqual({ title: 'Ти шпигун', note: `Набір «${g.moduleName}»`, spy: true });
     const hidden = make({ pool: multiModulePool }, { spyKnowsTheme: false });
     expect(hidden.themeHint).toBeNull();
-    expect(cardFor(hidden, hidden.spies[0]!).note).toBe('Тема: невідома');
+    expect(cardFor(hidden, hidden.spies[0]!).note).toBe('Набір невідомий');
     const single = make({}, { spyKnowsTheme: false });
     expect(single.themeHint).toBe(single.moduleName);
     // Same wording as the civilians' card: nothing to tell the spy apart by.
@@ -358,7 +386,7 @@ describe('cardFor', () => {
   it('the theme hint is shown even when spies also know each other', () => {
     const g = make({ pool: multiModulePool, players: labels(10), spyCount: 2 }, { spyKnowsTheme: true, spiesKnowEachOther: true });
     expect(g.themeHint).not.toBeNull();
-    expect(cardFor(g, g.spies[0]!).note).toBe(`Тема: ${g.themeHint} · Ще один шпигун: ${g.players[g.spies[1]!]}`);
+    expect(cardFor(g, g.spies[0]!).note).toBe(`Набір «${g.themeHint}». Ще один шпигун: ${g.players[g.spies[1]!]}`);
   });
 });
 
@@ -370,6 +398,8 @@ describe('transitions', () => {
     for (let i = 0; i < x.players.length; i++) x = dealNext(recordOpen(x, i));
     return x;
   };
+  /** Online: everybody has looked, the clock starts by itself. */
+  const begin = (g: Game, now: number): Game => startRound({ ...dealAll(g), phase: 'ready' }, now);
 
   it('recordOpen counts only the current card during the deal', () => {
     const g = fresh();
@@ -388,12 +418,29 @@ describe('transitions', () => {
     expect(dealNext(next)).toBe(next);
   });
 
-  it('after the last card the phase becomes "ready"', () => {
-    const r = dealAll(fresh());
-    expect(r.phase).toBe('ready');
+  it('after the last card the round is open at once, its clock waiting for a tap', () => {
+    const r = dealAll(fresh(60_000));
+    expect(r.phase).toBe('round');
+    expect(clockWaits(r)).toBe(true);
+    expect(timeLeft(r, NOW + 500_000)).toBe(60_000);
+    expect(clockWaits(resumeTimer(r, NOW))).toBe(false);
+    expect(clockWaits(dealAll(fresh(0)))).toBe(false);
     expect(r.dealIdx).toBe(2);
     expect(dealNext(r)).toBe(r);
     expect(recordOpen(r, 2)).toBe(r);
+  });
+
+  it('a clock that was started stays started, even paused with a full minute added', () => {
+    const paused = pauseTimer(resumeTimer(dealAll(fresh(60_000)), NOW), NOW);
+    expect(clockWaits(paused)).toBe(false);
+    expect(clockWaits(addMinute(paused, NOW))).toBe(false);
+    // A minute added before the start does not start it.
+    expect(clockWaits(addMinute(dealAll(fresh(60_000)), NOW))).toBe(true);
+  });
+
+  it('a phone clock set back never shows more time than the round has', () => {
+    const r = resumeTimer(dealAll(fresh(60_000)), NOW);
+    expect(timeLeft(r, NOW - 3_600_000)).toBe(60_000);
   });
 
   it('extraOpens lists cards opened more than once', () => {
@@ -402,15 +449,13 @@ describe('transitions', () => {
   });
 
   it('startRound only from "ready"; sets timerEndsAt only with a timer', () => {
-    const noTimer = dealAll(fresh(0));
-    const r1 = startRound(noTimer, NOW);
+    const r1 = begin(fresh(0), NOW);
     expect(r1.phase).toBe('round');
     expect(r1.timerEndsAt).toBeNull();
     expect(timeLeft(r1, NOW + 5000)).toBe(0);
     expect(isTimerRunning(r1)).toBe(false);
 
-    const timed = dealAll(fresh(60_000));
-    const r2 = startRound(timed, NOW);
+    const r2 = begin(fresh(60_000), NOW);
     expect(r2.timerEndsAt).toBe(NOW + 60_000);
     expect(isTimerRunning(r2)).toBe(true);
 
@@ -420,7 +465,7 @@ describe('transitions', () => {
   });
 
   it('timeLeft / pause / resume / addMinute with an injected clock', () => {
-    const r = startRound(dealAll(fresh(120_000)), NOW);
+    const r = begin(fresh(120_000), NOW);
     expect(timeLeft(r, NOW + 20_000)).toBe(100_000);
     expect(timeLeft(r, NOW + 500_000)).toBe(0);
 
@@ -446,7 +491,7 @@ describe('transitions', () => {
   });
 
   it('addMinute after the timer ran out restarts it; resume of an exhausted timer is a no-op', () => {
-    const r = startRound(dealAll(fresh(60_000)), NOW);
+    const r = begin(fresh(60_000), NOW);
     const late = NOW + 90_000;
     const more = addMinute(r, late);
     expect(more.timerEndsAt).toBe(late + 60_000);
@@ -457,32 +502,32 @@ describe('transitions', () => {
   });
 
   it('timer actions are no-ops without a timer or outside the round', () => {
-    const noTimer = startRound(dealAll(fresh(0)), NOW);
+    const noTimer = begin(fresh(0), NOW);
     expect(addMinute(noTimer, NOW)).toBe(noTimer);
     expect(pauseTimer(noTimer, NOW)).toBe(noTimer);
     expect(resumeTimer(noTimer, NOW)).toBe(noTimer);
-    const ready = dealAll(fresh(60_000));
-    expect(addMinute(ready, NOW)).toBe(ready);
-    expect(pauseTimer(ready, NOW)).toBe(ready);
-    expect(resumeTimer(ready, NOW)).toBe(ready);
+    const deal = fresh(60_000);
+    expect(addMinute(deal, NOW)).toBe(deal);
+    expect(pauseTimer(deal, NOW)).toBe(deal);
+    expect(resumeTimer(deal, NOW)).toBe(deal);
   });
 
   it('recordCheck respects allowRecheck, the phase and the index range', () => {
-    const allowed = startRound(dealAll(fresh(0, { allowRecheck: true })), NOW);
+    const allowed = dealAll(fresh(0, { allowRecheck: true }));
     const checked = recordCheck(recordCheck(allowed, 2), 2);
     expect(checked.checks).toEqual([0, 0, 2]);
     expect(rechecks(checked)).toEqual([{ name: 'Гравець 3', count: 2 }]);
     expect(recordCheck(allowed, -1)).toBe(allowed);
     expect(recordCheck(allowed, 3)).toBe(allowed);
 
-    const denied = startRound(dealAll(fresh(0, { allowRecheck: false })), NOW);
+    const denied = dealAll(fresh(0, { allowRecheck: false }));
     expect(recordCheck(denied, 0)).toBe(denied);
-    const ready = dealAll(fresh(0, { allowRecheck: true }));
-    expect(recordCheck(ready, 0)).toBe(ready);
+    const deal = fresh(0, { allowRecheck: true });
+    expect(recordCheck(deal, 0)).toBe(deal);
   });
 
-  it('reveal works from "round" and "ready" only and freezes the timer', () => {
-    const round = startRound(dealAll(fresh(120_000)), NOW);
+  it('reveal works after the deal only and freezes the timer', () => {
+    const round = begin(fresh(120_000), NOW);
     const shown = reveal(round, NOW + 30_000);
     expect(shown.phase).toBe('reveal');
     expect(shown.timerEndsAt).toBeNull();
@@ -495,18 +540,77 @@ describe('transitions', () => {
     expect(reveal(deal, NOW)).toBe(deal);
   });
 
+  it('a short glance away changes nothing; a long absence stops the clock where it was left', () => {
+    const r = begin(fresh(120_000), NOW);
+    const left = goAway(r, NOW + 10_000);
+    expect(goAway(left, NOW + 15_000)).toBe(left);
+    const glance = comeBack(left, NOW + 10_000 + AWAY_MS - 1);
+    expect(timeLeft(glance, NOW + 40_000)).toBe(80_000);
+    expect(isTimerRunning(glance)).toBe(true);
+
+    const back = comeBack(left, NOW + 70_000);
+    expect(isTimerRunning(back)).toBe(false);
+    expect(timeLeft(back, NOW + 70_000)).toBe(110_000);
+    expect(clockWaits(back)).toBe(false);
+    // «Продовжити»: from where it was left. «Час ішов»: as if it had never stopped.
+    expect(timeLeft(resumeTimer(back, NOW + 70_000), NOW + 70_000)).toBe(110_000);
+    const counted = countAbsence(back, NOW + 70_000);
+    expect(isTimerRunning(counted)).toBe(true);
+    expect(timeLeft(counted, NOW + 70_000)).toBe(50_000);
+    const late = countAbsence(back, NOW + 900_000);
+    expect(timeLeft(late, NOW + 900_000)).toBe(0);
+    expect(isTimerRunning(late)).toBe(false);
+    // Nothing runs: leaving and coming back leave no trace.
+    const still = begin(fresh(0), NOW);
+    expect(goAway(still, NOW)).toBe(still);
+    expect(comeBack(still, NOW + 99_000)).toBe(still);
+  });
+
+  it('the vote holds two closed answers; talking on is possible until one of them is open', () => {
+    const r = begin(fresh(120_000), NOW);
+    const v = callVote(r, NOW + 20_000);
+    expect(v.phase).toBe('vote');
+    expect([v.shownSpy, v.shownPlace]).toEqual([false, false]);
+    expect(isTimerRunning(v)).toBe(false);
+    const talk = backToTalk(v, NOW + 60_000);
+    expect(talk.phase).toBe('round');
+    expect(timeLeft(talk, NOW + 60_000)).toBe(100_000);
+    // A paused clock stays paused.
+    expect(isTimerRunning(backToTalk(callVote(pauseTimer(r, NOW + 20_000), NOW + 30_000), NOW + 40_000))).toBe(false);
+
+    const spyShown = openAnswer(v, 'spy');
+    expect(spyShown.phase).toBe('vote');
+    expect(backToTalk(spyShown, NOW + 60_000)).toBe(spyShown);
+    expect(openAnswer(spyShown, 'place').phase).toBe('reveal');
+    expect(openAnswer(openAnswer(v, 'place'), 'spy').phase).toBe('reveal');
+    expect(openAnswer(r, 'spy')).toBe(r);
+    expect(callVote(v, NOW)).toBe(v);
+  });
+
+  it('a name can be written on the cover only before the card is opened, and stays unique', () => {
+    const g = dealNext(recordOpen(renameSeat(fresh(), 0, 'Оля'), 0));
+    expect(g.players[0]).toBe('Оля');
+    expect(renameSeat(g, 0, 'Іра')).toBe(g);
+    expect(renameSeat(g, 1, '')).toBe(g);
+    expect(renameSeat(g, 1, 'оля').players[1]).toBe('оля 2');
+    const opened = recordOpen(g, 1);
+    expect(renameSeat(opened, 1, 'Іра')).toBe(opened);
+  });
+
   it('transitions never mutate their input (every intermediate state is deep-frozen)', () => {
     const g = fresh(60_000);
     const f = <T,>(x: T): T => deepFreeze(x);
     expect(() => {
       let x = g;
       for (let i = 0; i < 3; i++) x = f(dealNext(f(recordOpen(f(recordOpen(x, i)), i))));
-      x = f(startRound(x, NOW));
+      x = f(resumeTimer(x, NOW));
+      x = f(comeBack(f(goAway(x, NOW)), NOW + 1));
       x = f(pauseTimer(x, NOW + 1));
       x = f(resumeTimer(x, NOW + 2));
       x = f(addMinute(x, NOW + 3));
       x = f(recordCheck(x, 0));
-      x = f(reveal(x, NOW + 4));
+      x = f(backToTalk(f(callVote(x, NOW + 4)), NOW + 5));
+      x = f(openAnswer(f(openAnswer(f(callVote(x, NOW + 6)), 'spy')), 'place'));
       expect(x.phase).toBe('reveal');
     }).not.toThrow();
     expect(g.phase).toBe('deal');

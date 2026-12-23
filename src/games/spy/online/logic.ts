@@ -23,6 +23,7 @@ import {
   resumeTimer,
   reveal,
   startRound,
+  TABLE_LIST,
   timeLeft,
   type Card,
   type Game,
@@ -39,8 +40,6 @@ import type { U32Source } from '../../../core/logic/random';
 /** Online limits (§4.3): the write budget per relay and a vote grid that fits 320 px. */
 export const ONLINE_MIN = 3;
 export const ONLINE_MAX = 16;
-/** A whole-pool list longer than this is cut to a 30-location subset, to keep snapshots small. */
-const MAX_LIST = 150;
 const NAME_MAX = 24;
 const PID_RE = /^[0-9a-f]{64}$/;
 
@@ -138,7 +137,6 @@ export interface DealInput {
 export function createDeal(i: DealInput): { game: Game; history: History } {
   const names = i.seats.map((p) => nameOf(i.room, p, i.members));
   const n = names.length;
-  const listSize = i.settings.rules.listSize === 0 && i.pool.length > MAX_LIST ? 30 : i.settings.rules.listSize;
   const timerSec = i.settings.timer === -1 ? autoTimerMinutes(i.settings.mode, n) * 60 : i.settings.timer;
   const { game, history } = createGame(
     {
@@ -147,7 +145,8 @@ export function createDeal(i: DealInput): { game: Game; history: History } {
       spyCount: i.settings.spies === 0 ? autoSpies(n) : clampSpies(i.settings.spies, n),
       pool: i.pool,
       moduleName: i.moduleName,
-      rules: { ...i.settings.rules, listSize },
+      // The same table list as offline: enough to hide in, and small in a snapshot.
+      rules: { ...i.settings.rules, listSize: TABLE_LIST },
       timerMs: timerSec * 1000,
     },
     i.room.history,
@@ -253,7 +252,10 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
     case 'spy:start':
       return c.admin && phase === 'deal' ? start(r, c.now) : r;
     case 'spy:check':
-      return (phase === 'round' || phase === 'vote' || phase === 'results') && seat >= 0 ? { ...r, game: recordCheck(g!, seat) } : r;
+      if (seat < 0 || !g) return r;
+      // In the deal a look counts once «Сховати» has said that this player is ready.
+      if (phase === 'deal' && r.ready.includes(i.pid)) return { ...r, game: { ...recordCheck({ ...g, phase: 'round' }, seat), phase: g.phase } };
+      return phase === 'round' || phase === 'vote' || phase === 'results' ? { ...r, game: recordCheck(g, seat) } : r;
     case 'spy:pause':
       return c.admin && phase === 'round' ? { ...r, game: pauseTimer(g!, c.now) } : r;
     case 'spy:resume':
@@ -261,7 +263,8 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
     case 'spy:minute':
       return c.admin && phase === 'round' ? { ...r, game: addMinute(g!, c.now) } : r;
     case 'spy:vote-open':
-      return c.admin && phase === 'round' ? { ...r, game: pauseTimer(g!, c.now), vote: { open: true, ballots: {} } } : r;
+      // Also from the tally: after a tie the table votes again.
+      return c.admin && (phase === 'round' || phase === 'results') ? { ...r, game: pauseTimer(g!, c.now), vote: { open: true, ballots: {} } } : r;
     case 'spy:vote': {
       const target = own(d, 'target');
       if (phase !== 'vote' || seat < 0 || !isPid(target) || target === i.pid || seatOf(r, target) < 0) return r;
@@ -283,6 +286,9 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
     }
     case 'spy:reveal':
       return c.admin && phase !== 'lobby' && phase !== 'reveal' ? endRound(r, c.now) : r;
+    case 'spy:lobby':
+      // «До кімнати»: the finished round is put away, so the admin can change the game and the people.
+      return c.admin && phase === 'reveal' ? { ...r, game: null, seats: [], ready: [], vote: null, guess: null } : r;
     default:
       return r;
   }
@@ -381,7 +387,7 @@ export interface SpyView {
   } | null;
   guess: { by: string; text: string; ok: boolean } | null;
   /** Only in the reveal phase. */
-  reveal: { location: string; spies: string[]; theme: string } | null;
+  reveal: { location: string; spies: string[]; spyPids: Pid[]; theme: string } | null;
 }
 
 export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: number): SpyView {
@@ -435,7 +441,7 @@ export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: numbe
     guess: r.guess ? { by: nameOf(r, r.guess.by, members), text: r.guess.text, ok: r.guess.ok } : null,
     reveal:
       g && phase === 'reveal'
-        ? { location: g.location, spies: g.spies.map((s) => g.players[s]!), theme: g.moduleName }
+        ? { location: g.location, spies: g.spies.map((s) => g.players[s]!), spyPids: g.spies.map((s) => r.seats[s]!), theme: g.moduleName }
         : null,
   };
 }

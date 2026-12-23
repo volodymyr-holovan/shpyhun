@@ -663,7 +663,7 @@ export function Editor({ id }: { id: string }) {
   const totalRoom = LIMITS.totalLocations - totalUserLocations.value;
 
   return (
-    <Screen name="module">
+    <Screen name="module" game="spy">
       <TopBar title={t('spy.library.editor.title')}>
         <IconButton icon="share" label={t('spy.library.editor.share')} onClick={() => setExportOpen(true)} />
         <IconButton icon="more" label={t('spy.library.editor.moreActions')} class="icon-btn--menu" onClick={() => setMenuOpen(true)} />

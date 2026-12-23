@@ -1,57 +1,89 @@
 /**
- * Ukrainian text of «Тлумач» (namespace `tlumach`, merged in src/i18n/catalog.ts).
+ * Ukrainian text of Alias (namespace `tlumach`, merged in src/i18n/catalog.ts).
  * Team names are free text, so no message makes a verb agree with one: «Хід команди» and the name
- * under it, never «{name} пояснюють».
+ * under it, never «{name} пояснюють». «Пояснює Оля» is fine: the present tense has no gender.
  */
 export const tlumach = {
-  title: 'Тлумач',
+  title: 'Alias',
   description: 'Поясніть слово команді, не називаючи його. На час.',
-  /** The dictionary entry on the poster and the home screen. */
-  entry: {
-    pos: 'ч.',
-    def: 'Той, хто пояснює слово, не називаючи його.',
-  },
   home: {
-    back: 'Ігри',
     rules: 'Правила',
-    sectionsLabel: 'Розділи',
-    newGame: 'Нова гра',
-    continue: 'Продовжити',
-    drop: 'Скинути',
-    dropTitle: 'Скинути гру?',
-    dropBody: 'Рахунок незавершеної гри зникне.',
-    dropKeep: 'Залишити',
+    /** Where an unfinished game stopped, after «Гру не завершено.». */
+    resumeReady: 'Далі {name}.',
+    resumeTurn: 'Хід команди «{name}» на паузі.',
+    resumeLast: 'Лишилося сказати, хто вгадав останнє слово.',
+    resumeReview: 'Лишилося перевірити слова.',
   },
   levels: {
     easy: 'Легкі',
     normal: 'Звичайні',
     hard: 'Складні',
-    easyHint: 'Підходять і дітям',
-    hardHint: 'Почуття, риси, вислови',
+    easyHint: 'Їх пояснять і діти.',
+    normalHint: 'Речі, місця, професії, побут.',
+    hardHint: 'Почуття, риси, крилаті вислови.',
+    /** Under the last level that is on: why it cannot be switched off. */
+    lastOn: 'Хоч якісь слова мають лишитися.',
   },
   setup: {
     title: 'Нова гра',
-    teams: 'Команд',
+    /** Under the big number. */
+    teamsUnit: { one: 'команда', few: 'команди', many: 'команд', other: 'команди' },
     teamsStepper: 'команди',
-    rename: 'Змінити назву: {name}',
-    renameTitle: 'Назва команди',
-    shuffle: 'Інші назви',
-    words: 'Слова',
-    score: 'Час і бали',
-    /** Value of the row: «60 с · до 30». */
-    scoreValue: '{sec} · до {n}',
+
+    /** «Грають Їжаки, Комети та ще 2». */
+    sayTeams: 'Грають {value}',
+    listJoin: ', ',
+    listMore: '{names} та ще {n}',
+    /** One line per team once the players are split: «Їжаки: Оля, Тарас». */
+    saySquad: '{value}: {people}',
+    saySelf: 'Хто з ким, вирішуєте {value}',
+    saySelfValue: 'самі',
+    sayPhone: 'Хто з ким, вирішив {value}',
+    sayPhoneValue: 'телефон',
+    sayWords: 'Слова {value}',
+    /** Keyed by the levels that are on. */
+    words: {
+      easy: 'легкі',
+      normal: 'звичайні',
+      hard: 'складні',
+      easyNormal: 'легкі й звичайні',
+      easyHard: 'легкі й складні',
+      normalHard: 'звичайні й складні',
+      all: 'будь-які',
+    },
+    sayTime: 'На хід {value}',
+    sayTarget: 'Граємо до {value}',
+    points: { one: '{n} бала', few: '{n} балів', many: '{n} балів', other: '{n} бала' },
+    /** Only when the rule differs from the usual one. */
+    sayNoPenalty: 'Пропуск {value}',
+    sayNoPenaltyValue: 'нічого не коштує',
+    sayOwnLast: 'Останнє слово {value}',
+    sayOwnLastValue: 'лише для своєї команди',
+
+    teamsTitle: 'Команди',
+    rename: '{name}. Змінити назву',
+    renameField: 'Назва команди',
+    otherNames: 'Інші назви',
+    reshuffle: 'Перемішати',
+    moveHint: 'Торкніться імені, і людина перейде в іншу команду.',
+    move: '{name}. Перевести в іншу команду',
+    split: 'Поділити',
+    splitNote: 'Позначте, хто сьогодні грає, і телефон навмання поділить вас на команди.',
+    tooFew: 'У кожній команді має бути хоча б двоє.',
+    moreTeams: 'Для ще однієї команди бракує людей.',
+
+    wordsTitle: 'Які слова',
+    timeTitle: 'Скільки триває хід',
+    targetTitle: 'До скількох граємо',
     sec: '{n} с',
-    time: 'Час на хід',
-    target: 'Грати до',
-    targetAuto: 'Авто',
-    /** The targets are 20, 30 and 50, so one form is enough. */
-    targetHint: 'За кількістю команд. Зараз — до {n} балів.',
-    lastForAll: 'Останнє слово — для всіх',
-    lastForAllHint: 'Коли час вийшов, його вгадують усі команди.',
+    targetAuto: 'Радимо: {n}',
+    targetHint: 'Що більше команд, то ближча ціль.',
+    lastForAll: 'Останнє слово для всіх',
+    lastForAllHint: 'Коли час вийшов, його вгадує весь стіл.',
     penalty: 'Пропуск коштує бал',
     done: 'Готово',
-    next: 'Далі',
-    loading: 'Завантажуємо слова…',
+    next: 'Поїхали',
+    loading: 'Гортаємо словник…',
   },
   words: {
     failed: 'Слова не завантажилися.',
@@ -59,12 +91,16 @@ export const tlumach = {
   },
   ready: {
     turnOf: 'Хід команди',
+    /** The name is underlined: a tap on it calls the next person of the team. */
+    explains: 'Пояснює {value}',
+    explainsNext: 'Пояснює {name}. Хай пояснює хтось інший',
     /** First circle: whoever takes the phone learns which team they are. */
-    take: 'Беріть телефон: це ваша команда.',
-    rule: 'Не кажіть саме слово, спільнокореневі й переклад. Суперник поруч стежить.',
+    take: 'Беріть телефон, це ваша команда.',
+    rule: 'Саме слово, спільнокореневі й переклад казати не можна. Хтось із суперників сидить поруч і стежить.',
     rotate: 'Пояснюйте по черзі.',
-    reached: { one: 'Є {n} бал! Дограємо коло.', few: 'Є {n} бали! Дограємо коло.', many: 'Є {n} балів! Дограємо коло.', other: 'Є {n} бала! Дограємо коло.' },
-    extra: 'Додаткове коло',
+    goal: 'Граємо до {n}',
+    reached: { one: 'Є {n} бал! Дограємо коло', few: 'Є {n} бали! Дограємо коло', many: 'Є {n} балів! Дограємо коло', other: 'Є {n} бала! Дограємо коло' },
+    extra: 'Нічия! Додаткове коло',
     scores: 'Рахунок',
     soundOff: 'Звук вимкнено. Увімкнути',
     start: 'Почати хід',
@@ -74,14 +110,15 @@ export const tlumach = {
   turn: {
     pause: 'Пауза',
     word: 'Слово: {word}',
-    secondsLeft: 'Залишилося: {n} с',
+    secondsLeft: 'Лишилося {n} с',
     ok: 'Вгадали',
     skip: 'Пропуск',
+    /** Beside «Пропуск» when it costs a point. */
     minus: '−1',
     /** Announced to screen readers only. */
     over: 'Час вийшов',
     covered: 'Пауза',
-    coveredLeft: 'Ще {n} с',
+    coveredNote: 'Слово сховане, час стоїть.',
     resume: 'Продовжити',
   },
   last: {
@@ -91,28 +128,32 @@ export const tlumach = {
   },
   review: {
     /** Total of the turn for screen readers; the figure stands next to the team's name. */
-    total: 'За хід: {n}',
-    hint: 'Помилка? Торкніться слова.',
+    total: 'За хід {n}',
+    hint: 'Щось не так? Торкніться слова.',
     empty: 'Жодного слова за хід.',
     change: '{word}: {mark}. Змінити',
     changed: 'змінено',
     late: 'не встигли',
-    lastWord: 'для всіх',
     nobody: 'ніхто',
-    next: 'Далі: {name}',
-    result: 'Підсумок',
+    next: 'Далі {name}',
+    result: 'Хто переміг?',
   },
   end: {
-    win: 'Перемога',
+    win: 'Перемога!',
     score: 'Рахунок',
     unequal: 'Коло не дограно.',
-    again: 'Ще раз',
+    again: 'Ще гра',
     list: 'Список слів',
+    /** Back to the setup screen. */
+    setup: 'Як граємо',
   },
   menu: {
     title: 'Меню гри',
     open: 'Меню гри',
     list: 'Назад до списку слів',
+    people: 'Хто грає',
+    /** Over the list of people in the middle of a game. */
+    peopleNote: 'Рахунок лишиться. Хто прийшов, сяде в меншу команду.',
     finish: 'Завершити зараз',
     finishTitle: 'Завершити гру?',
     finishBody: 'Покажемо рахунок, який є.',
@@ -120,26 +161,27 @@ export const tlumach = {
     finishBodyTurn: 'Цей хід не зарахується.',
     finishYes: 'Завершити',
     finishNo: 'Грати далі',
-    exit: 'До меню',
+    exit: 'Вийти з гри',
+    toMenu: 'До меню',
     leaveTitle: 'Вийти з гри?',
-    leaveBody: 'Її можна продовжити.',
+    leaveBody: 'Її можна буде продовжити.',
     leaveStay: 'Грати далі',
-    ended: 'Гри немає.',
+    ended: 'Гри немає',
   },
   rules: {
     title: 'Правила',
     sections: {
       turn: {
         h: 'Хід',
-        p: 'Одна людина бере телефон і пояснює слова своїй команді, поки йде час. Вгадали — торкніться «Вгадали», і з’явиться наступне. Не виходить — «Пропуск». Щоразу пояснює інша людина.',
+        p: 'Одна людина бере телефон і пояснює слова своїй команді, поки йде час. Сказали слово — «Вгадали», і вже є наступне. Не виходить — «Пропуск». Щоразу пояснює інша людина.',
       },
       forbidden: {
         h: 'Чого не можна',
-        p: 'Казати саме слово, спільнокореневі, переклад іншою мовою, показувати на предмет. Жести й звуки можна. Обмовилися — «Пропуск».',
+        p: 'Казати саме слово, спільнокореневі чи переклад іншою мовою. Показувати на предмет. Жести й звуки можна. Обмовилися — «Пропуск».',
       },
       counts: {
         h: 'Коли вгадано',
-        p: 'Потрібне саме це слово; число й відмінок не важать. У вислові мають прозвучати всі слова.',
+        p: 'Коли прозвучало саме це слово. Число й відмінок не важать. У вислові мають бути всі слова.',
       },
       watch: {
         h: 'Хто стежить',
@@ -147,15 +189,19 @@ export const tlumach = {
       },
       points: {
         h: 'Бали',
-        p: 'Вгадане слово — плюс один, пропуск — мінус один, але за хід не буває менше нуля. Після ходу список слів бачать усі: помилку можна виправити дотиком.',
+        p: 'Вгадане слово дає бал, пропуск забирає, але менше нуля за хід не буває. Після ходу всі слова бачить увесь стіл. Натиснули не те? Торкніться слова й виправте.',
       },
       last: {
         h: 'Останнє слово',
-        p: 'Коли час вийшов, слово на екрані ще 15 секунд вгадують усі команди. Бал отримує та, яку почули першою. Водночас — ніхто.',
+        p: 'Коли час вийшов, слово з екрана ще 15 секунд вгадують усі команди. Бал бере та, яку почули першою. Якщо разом, то ніхто.',
+      },
+      people: {
+        h: 'Хто з ким',
+        p: 'Сідайте як хочете або впишіть імена, і телефон поділить вас навмання. Тоді він ще й скаже, чия черга пояснювати.',
       },
       end: {
         h: 'Кінець',
-        p: 'Коли хтось набрав потрібні бали, коло дограють, щоб усі мали порівну ходів. Перемагає найбільший рахунок, а при нічиїй лідери грають ще коло.',
+        p: 'Коли хтось набрав потрібні бали, коло дограють, щоб усі мали порівну ходів. Перемагає найбільший рахунок. Нічия? Лідери грають ще коло.',
       },
     },
   },

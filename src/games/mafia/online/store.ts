@@ -37,7 +37,7 @@ export const RESYNC_MS = 6_000;
 const K_MUTE = 'mafia:onlineMute';
 const K_VOICED = 'mafia:onlineVoiced';
 const VOICED_MAX = 64;
-/** No ballot yet (a ballot is a seat, NOBODY = −1, or 0/1 in round 3). */
+/** No ballot yet (a ballot is a seat or NOBODY = −1). */
 const NO_TARGET = -99;
 
 export interface MafiaOnline {
@@ -121,7 +121,7 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
     gameId: 'mafia',
     rules: mafiaRules,
     parseGame: parseMafiaRoom,
-    isGame: (g) => !!g && typeof g === 'object' && (g as { g?: unknown }).g === 'mafia',
+    kindOf: (g) => (!!g && typeof g === 'object' && (g as { g?: unknown }).g === 'mafia' ? 'ours' : 'other-game'),
     maxMembers: ONLINE_MAX,
     ...opts,
   });

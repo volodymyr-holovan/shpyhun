@@ -1,163 +1,270 @@
 /**
- * «Тлумач» setup (docs/concepts/11-tlumach.md §2.2): everything has a default, so «Далі» works at
- * once. The number of teams is the one big number; the word levels are right here, because they decide
- * whether children can play.
+ * Alias setup. The number of teams is the one big number and it has a default; the rest is said, one
+ * clause to a line, and a line opens its sheet. Splitting the players is one of those lines, never a step.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { BottomBar, Button, Row, Screen, Segmented, Sheet, Stepper, Toggle, TopBar } from '../../../core/ui/components';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { BottomBar, Button, Say, Screen, Segmented, Sheet, Stepper, Toggle, TopBar } from '../../../core/ui/components';
+import { NextButton } from '../../../core/ui/deal';
 import { navigate } from '../../../core/ui/nav';
-import { t } from '../../../core/i18n';
-import { LEVELS } from '../content/lint';
+import { t, tn, type TextKey } from '../../../core/i18n';
+import { LEVELS, type Level } from '../content/lint';
 import { MAX_TEAMS, MIN_TEAMS, SECONDS, TARGETS } from '../logic/engine';
-import { TEAM_NAME_MAX } from '../logic/names';
-import { loadWords, newGame, patchSetup, retryWords, setTeamCount, setTeamName, setup, shuffleNames, targetFor, toggleLevel, wordsState } from '../state/store';
+import { canRedraw, TEAM_NAME_MAX } from '../logic/names';
+import { playable } from '../logic/squads';
+import {
+  loadWords,
+  maxTeams,
+  movePlayer,
+  newGame,
+  otherNames,
+  patchSetup,
+  retryWords,
+  seatPeople,
+  setTeamCount,
+  setTeamName,
+  setup,
+  splitPeople,
+  targetFor,
+  toggleLevel,
+  unsplit,
+  wordsState,
+} from '../state/store';
+import { SquadPeople } from './People';
 
-const HINTS = { easy: 'tlumach.levels.easyHint', normal: undefined, hard: 'tlumach.levels.hardHint' } as const;
+type SetupSheet = 'teams' | 'people' | 'words' | 'time' | 'target';
+
+/** «Їжаки, Комети та ще 2». */
+function listSome(names: readonly string[], show = 2): string {
+  const head = names.slice(0, show).join(t('tlumach.setup.listJoin'));
+  return names.length > show ? t('tlumach.setup.listMore', { names: head, n: names.length - show }) : head;
+}
+
+function levelsSaid(on: readonly Level[]): string {
+  const [first, second, third] = LEVELS.filter((l) => on.includes(l));
+  if (third) return t('tlumach.setup.words.all');
+  return t(`tlumach.setup.words.${first}${second ? second[0]!.toUpperCase() + second.slice(1) : ''}` as TextKey);
+}
 
 export function SetupScreen() {
   const s = setup.value;
-  const [sheet, setSheet] = useState(false);
-  const [rename, setRename] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<SetupSheet | null>(null);
   useEffect(() => {
     void loadWords();
   }, []);
+  const close = () => setSheet(null);
   const state = wordsState.value;
+  const short = !!s.squads && !playable(s.squads);
+  const max = maxTeams();
   const next = () => {
     newGame();
     navigate({ name: 'tlumach/game' });
   };
   return (
-    <Screen name="tlumach-setup" game="tlumach" night>
+    <Screen name="tlumach-setup" game="tlumach" class="screen--setup">
       <TopBar title={t('tlumach.setup.title')} />
-      <div class="tl-setup">
-        <section class="tl-setup__count">
-          <p class="tl-label">{t('tlumach.setup.teams')}</p>
-          <Stepper size="lg" label={t('tlumach.setup.teamsStepper')} value={s.teams.length} min={MIN_TEAMS} max={MAX_TEAMS} onChange={setTeamCount} />
-          <div class="tl-names">
-            {s.teams.map((name, i) => (
-              <button type="button" class="tl-names__one" key={i} aria-label={t('tlumach.setup.rename', { name })} onClick={() => setRename(i)}>
-                <span dir="auto">{name}</span>
-              </button>
-            ))}
-          </div>
-          <button type="button" class="tl-link" onClick={shuffleNames}>
-            {t('tlumach.setup.shuffle')}
-          </button>
-        </section>
-        <section class="tl-setup__words">
-          <p class="tl-label">{t('tlumach.setup.words')}</p>
-          {LEVELS.map((l) => (
-            <Toggle
-              key={l}
-              checked={s.levels.includes(l)}
-              // The last level stays on: a game needs words.
-              disabled={s.levels.length === 1 && s.levels[0] === l}
-              onChange={(on) => toggleLevel(l, on)}
-              label={t(`tlumach.levels.${l}`)}
-              hint={HINTS[l] ? t(HINTS[l]) : undefined}
-            />
-          ))}
-        </section>
-        <div class="tl-setup__rows">
-          <Row label={t('tlumach.setup.score')} value={t('tlumach.setup.scoreValue', { sec: t('tlumach.setup.sec', { n: s.sec }), n: targetFor(s) })} onClick={() => setSheet(true)} />
+      <div class="setup">
+        <div class="people-count">
+          <Stepper size="lg" label={t('tlumach.setup.teamsStepper')} value={s.teams.length} min={MIN_TEAMS} max={max} onChange={setTeamCount} />
+          <p class="people-count__unit">{tn('tlumach.setup.teamsUnit', s.teams.length, { bare: true })}</p>
+          {max < MAX_TEAMS && s.teams.length === max && <p class="note">{t('tlumach.setup.moreTeams')}</p>}
+        </div>
+        <div class="says">
+          {s.squads ? (
+            s.squads.map((people, i) => (
+              <Say key={i} text={t('tlumach.setup.saySquad', { value: '{value}', people: people.join(t('tlumach.setup.listJoin')) })} value={s.teams[i]!} onClick={() => setSheet('teams')} />
+            ))
+          ) : (
+            <Say text={t('tlumach.setup.sayTeams')} value={listSome(s.teams)} onClick={() => setSheet('teams')} />
+          )}
+          {s.squads ? (
+            <Say text={t('tlumach.setup.sayPhone')} value={t('tlumach.setup.sayPhoneValue')} onClick={() => setSheet('people')} />
+          ) : (
+            <Say text={t('tlumach.setup.saySelf')} value={t('tlumach.setup.saySelfValue')} onClick={() => setSheet('people')} />
+          )}
+          <Say text={t('tlumach.setup.sayWords')} value={levelsSaid(s.levels)} onClick={() => setSheet('words')} />
+          <Say text={t('tlumach.setup.sayTime')} value={tn('core.units.second', s.sec)} onClick={() => setSheet('time')} />
+          <Say text={t('tlumach.setup.sayTarget')} value={tn('tlumach.setup.points', targetFor(s))} onClick={() => setSheet('target')} />
+          {!s.penalty && <Say text={t('tlumach.setup.sayNoPenalty')} value={t('tlumach.setup.sayNoPenaltyValue')} onClick={() => setSheet('target')} />}
+          {!s.lastForAll && <Say text={t('tlumach.setup.sayOwnLast')} value={t('tlumach.setup.sayOwnLastValue')} onClick={() => setSheet('target')} />}
         </div>
       </div>
 
       {state === 'failed' ? (
         <BottomBar note={t('tlumach.words.failed')}>
-          <Button kind="primary" size="lg" block onClick={retryWords}>
+          <Button kind="primary" block onClick={retryWords}>
             {t('tlumach.words.retry')}
           </Button>
         </BottomBar>
       ) : (
-        <BottomBar>
-          <Button kind="primary" size="lg" block disabled={state !== 'ready'} onClick={next}>
+        <BottomBar note={short ? t('tlumach.setup.tooFew') : undefined}>
+          <NextButton quick disabled={state !== 'ready' || short} onTap={next}>
             {state === 'ready' ? t('tlumach.setup.next') : t('tlumach.setup.loading')}
-          </Button>
+          </NextButton>
         </BottomBar>
       )}
 
-      {rename !== null && <RenameSheet i={rename} key={rename} onClose={() => setRename(null)} />}
-      <ScoreSheet open={sheet} onClose={() => setSheet(false)} />
+      <TeamsSheet open={sheet === 'teams'} onClose={close} />
+      <SquadPeople
+        open={sheet === 'people'}
+        teams={s.teams.length}
+        note={t('tlumach.setup.splitNote')}
+        action={t(s.squads ? 'tlumach.setup.done' : 'tlumach.setup.split')}
+        onAction={() => {
+          // Already split: whoever came or left is seated, the teams stay. Otherwise: who is with whom.
+          if (setup.value.squads) seatPeople();
+          else splitPeople();
+          setSheet('teams');
+        }}
+        onNoNames={() => {
+          unsplit();
+          close();
+        }}
+        onClose={() => {
+          seatPeople();
+          close();
+        }}
+      />
+      <WordsSheet open={sheet === 'words'} onClose={close} />
+      <TimeSheet open={sheet === 'time'} onClose={close} />
+      <TargetSheet open={sheet === 'target'} onClose={close} />
     </Screen>
   );
 }
 
-function RenameSheet({ i, onClose }: { i: number; onClose: () => void }) {
-  const current = setup.value.teams[i] ?? '';
-  const [name, setName] = useState(current);
-  // The sheet has put the focus here; the old name is selected, so typing replaces it. (Selecting in the
-  // focus event itself does not hold in Safari.)
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => field.current?.select(), []);
-  const save = () => {
-    if (name !== current) setTeamName(i, name);
+/* ─────────────────────────── Sheets ─────────────────────────── */
+
+const Done = ({ onClick }: { onClick: () => void }) => (
+  <Button kind="primary" block onClick={onClick}>
+    {t('tlumach.setup.done')}
+  </Button>
+);
+
+/** The teams: a tap on a name writes another; when the players are split, everybody is under their team. */
+function TeamsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { teams, squads } = setup.value;
+  const [editing, setEditing] = useState<number | null>(null);
+  const short = !!squads && !playable(squads);
+  const close = () => {
+    setEditing(null);
     onClose();
   };
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={t('tlumach.setup.renameTitle')}
-      footer={
-        <Button kind="primary" block onClick={save}>
-          {t('tlumach.setup.done')}
-        </Button>
-      }
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <input
-          ref={field}
-          class="field"
-          data-autofocus=""
-          value={name}
-          maxLength={TEAM_NAME_MAX}
-          placeholder={current}
-          aria-label={t('tlumach.setup.renameTitle')}
-          autocomplete="off"
-          autocapitalize="sentences"
-          enterKeyHint="done"
-          onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-        />
-      </form>
+    <Sheet open={open} onClose={close} title={t('tlumach.setup.teamsTitle')} footer={<Done onClick={close} />}>
+      <ul class={squads ? 'squads squads--split' : 'squads'}>
+        {teams.map((name, i) => (
+          <li class="squad" key={i}>
+            {editing === i ? (
+              <NameField key={`edit-${i}`} name={name} onSave={(v) => setTeamName(i, v)} onDone={() => setEditing(null)} />
+            ) : (
+              <button type="button" class="squad__name" aria-label={t('tlumach.setup.rename', { name })} onClick={() => setEditing(i)}>
+                <span dir="auto">{name}</span>
+              </button>
+            )}
+            {squads && (
+              <div class="chips">
+                {squads[i]!.map((p) => (
+                  <button type="button" class="chip" key={p} aria-label={t('tlumach.setup.move', { name: p })} disabled={squads[i]!.length < 2} onClick={() => movePlayer(p)}>
+                    <span dir="auto">{p}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {squads && <p class={short ? 'block__warn' : 'block__hint'}>{t(short ? 'tlumach.setup.tooFew' : 'tlumach.setup.moveHint')}</p>}
+      <div class="pair">
+        {canRedraw(teams) && <Button onClick={otherNames}>{t('tlumach.setup.otherNames')}</Button>}
+        {squads && <Button onClick={splitPeople}>{t('tlumach.setup.reshuffle')}</Button>}
+      </div>
     </Sheet>
   );
 }
 
-function ScoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function NameField({ name, onSave, onDone }: { name: string; onSave: (v: string) => void; onDone: () => void }) {
+  const [draft, setDraft] = useState(name);
+  const field = useRef<HTMLInputElement>(null);
+  // The old name is selected, so typing replaces it. Before the paint: a quick first letter would be selected too.
+  useLayoutEffect(() => {
+    field.current?.focus({ preventScroll: true });
+    field.current?.select();
+  }, []);
+  const save = () => {
+    if (draft !== name) onSave(draft);
+    onDone();
+  };
+  return (
+    <input
+      ref={field}
+      class="field"
+      value={draft}
+      maxLength={TEAM_NAME_MAX}
+      placeholder={name}
+      aria-label={t('tlumach.setup.renameField')}
+      autocomplete="off"
+      autocapitalize="sentences"
+      enterKeyHint="done"
+      onInput={(e) => setDraft((e.currentTarget as HTMLInputElement).value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
+      }}
+    />
+  );
+}
+
+function WordsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const on = setup.value.levels;
+  return (
+    <Sheet open={open} onClose={onClose} title={t('tlumach.setup.wordsTitle')} footer={<Done onClick={onClose} />}>
+      <div>
+        {LEVELS.map((l) => {
+          const only = on.length === 1 && on[0] === l;
+          return (
+            <Toggle
+              key={l}
+              checked={on.includes(l)}
+              // The last level stays on, and the line under it says why.
+              disabled={only}
+              onChange={(v) => toggleLevel(l, v)}
+              label={t(`tlumach.levels.${l}`)}
+              hint={t(only ? 'tlumach.levels.lastOn' : `tlumach.levels.${l}Hint`)}
+            />
+          );
+        })}
+      </div>
+    </Sheet>
+  );
+}
+
+function TimeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={t('tlumach.setup.timeTitle')} footer={<Done onClick={onClose} />}>
+      <Segmented<number>
+        label={t('tlumach.setup.timeTitle')}
+        value={setup.value.sec}
+        onChange={(sec) => patchSetup({ sec })}
+        options={SECONDS.map((v) => ({ value: v, label: t('tlumach.setup.sec', { n: v }) }))}
+      />
+    </Sheet>
+  );
+}
+
+function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t('tlumach.setup.score')}
-      footer={
-        <Button kind="primary" block onClick={onClose}>
-          {t('tlumach.setup.done')}
-        </Button>
-      }
-    >
+    <Sheet open={open} onClose={onClose} title={t('tlumach.setup.targetTitle')} footer={<Done onClick={onClose} />}>
+      <Segmented<number | 'auto'>
+        label={t('tlumach.setup.targetTitle')}
+        value={s.target}
+        onChange={(target) => patchSetup({ target })}
+        options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: targetFor(s) }) }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
+      />
+      {s.target === 'auto' && <p class="block__hint">{t('tlumach.setup.targetHint')}</p>}
       <div>
-        <p class="tl-label">{t('tlumach.setup.time')}</p>
-        <Segmented<number> label={t('tlumach.setup.time')} value={s.sec} onChange={(sec) => patchSetup({ sec })} options={SECONDS.map((v) => ({ value: v, label: t('tlumach.setup.sec', { n: v }) }))} />
+        <Toggle checked={s.lastForAll} onChange={(lastForAll) => patchSetup({ lastForAll })} label={t('tlumach.setup.lastForAll')} hint={t('tlumach.setup.lastForAllHint')} />
+        <Toggle checked={s.penalty} onChange={(penalty) => patchSetup({ penalty })} label={t('tlumach.setup.penalty')} />
       </div>
-      <div>
-        <p class="tl-label">{t('tlumach.setup.target')}</p>
-        <Segmented<number | 'auto'>
-          label={t('tlumach.setup.target')}
-          value={s.target}
-          onChange={(target) => patchSetup({ target })}
-          options={[{ value: 'auto', label: t('tlumach.setup.targetAuto') }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
-        />
-        {s.target === 'auto' && <p class="tl-note">{t('tlumach.setup.targetHint', { n: targetFor(s) })}</p>}
-      </div>
-      <Toggle checked={s.lastForAll} onChange={(lastForAll) => patchSetup({ lastForAll })} label={t('tlumach.setup.lastForAll')} hint={t('tlumach.setup.lastForAllHint')} />
-      <Toggle checked={s.penalty} onChange={(penalty) => patchSetup({ penalty })} label={t('tlumach.setup.penalty')} />
     </Sheet>
   );
 }

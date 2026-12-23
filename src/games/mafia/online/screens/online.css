@@ -1,425 +1,227 @@
-/* ═════════════ Online «Мафія» (concept 10 §10): the shared online column in Mafia's night ═════════════
- * Builds on src/core/screens/online/online.css (band, people, vote grid) and the Mafia game styles
- * (.mg-deal, .mcard, .mg-paper, .mg-dead). Every rule is scoped to the Mafia online screen.
+/*
+ * Online «Мафія»: what the shared room (core/screens/online/online.css) and the game's own screens
+ * (styles/game.css, .mg-*) do not have.
  */
 
-:root.game-mafia .screen--online {
-  --face-poster: var(--face-display);
-}
-/* Playfair's figures are wider than the Spy poster face: the code keeps to one line at 320 px. */
-.screen--online .mo-panel .online-code-hero,
-.screen--online .mo-panel.online-code-hero {
-  font-size: clamp(1.75rem, 9.4vw, 3rem);
-}
-.mo-panel {
-  padding: 18px 16px;
-  border: var(--rule) solid var(--brass);
-  border-radius: var(--cut);
-  background: var(--folder);
-}
-.mo-band__btn {
-  margin-left: 0;
-  margin-right: 0;
-  color: var(--ink);
-}
-.screen--online .band .mo-band__btn + .conn,
-.screen--online .band .mo-band__btn {
-  margin-left: 0;
-}
-.mo-center {
-  justify-content: center;
-  gap: 16px;
-}
-.mo-big {
-  font: 800 clamp(1.5rem, 7vw, 2rem) / 1.15 var(--face-display);
-  overflow-wrap: anywhere;
-}
-.mo-title {
-  margin-bottom: 14px;
-  font: 800 clamp(1.5rem, 7vw, 2rem) / 1.1 var(--face-display);
-  overflow-wrap: anywhere;
-}
-.mo-lineup {
-  font-size: 1rem;
-  line-height: 1.45;
-}
-.mo-skipped,
-.mo-summary {
-  margin-top: 6px;
-  font-size: 0.875rem;
-}
-.mo-adminrow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-.mo-adminrow .field-label {
-  flex-basis: 100%;
-}
-.mo-seg {
-  display: flex;
-  gap: 6px;
-}
-
-/* The own card: the Mafia card as large as the space allows, the control in the thumb zone. */
-.mo-deal {
+/* As in the game on one phone: what is long scrolls inside, and the dark ground runs to the edges of the glass. */
+:root.game-mafia .screen--online[data-stage] {
   height: 100vh;
   height: 100dvh;
-}
-.mo-deal .mo-card {
-  display: contents;
-}
-.mo-recheck .mo-card {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  height: min(70vh, 560px);
-}
-.mo-recheck .mg-deal__controls {
-  height: auto;
-  padding-bottom: 0;
-}
-
-/* Countdown: big serif digits and a thin bar (room time; the same on every phone). */
-.mo-clock {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.mo-clock__label {
-  font: 700 1.125rem/1.25 var(--face-display);
-  overflow-wrap: anywhere;
-}
-.mo-clock__time {
-  font: 900 clamp(3rem, 18vw, 5rem)/1 var(--face-display);
-  font-variant-numeric: tabular-nums;
-}
-.mo-clock.is-paused .mo-clock__time {
-  font-size: clamp(2rem, 10vw, 3rem);
-  color: var(--ink-half);
-}
-.mo-clock.is-over .mo-clock__time {
-  color: var(--fluoro);
-}
-.mo-clock__bar {
-  height: 3px;
-  background: var(--hairline);
-}
-.mo-clock__bar i {
-  display: block;
-  height: 100%;
-  background: var(--sodium);
-  transform-origin: left;
-  transition: transform 250ms linear;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mo-clock__bar i {
-    transition: none;
-  }
-}
-
-/* Nominees: one line of chips, in nomination order. */
-.mo-noms {
-  margin-bottom: 12px;
-}
-.mo-noms .field-label {
-  margin-bottom: 6px;
-}
-.mo-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.mo-chip {
-  padding: 4px 10px;
-  border: var(--rule) solid var(--sodium);
-  border-radius: var(--cut);
-  font-size: 0.9375rem;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.mo-hint {
-  margin-bottom: 8px;
-}
-.mo-grid .choice.is-nom {
-  box-shadow: inset 0 0 0 1px var(--sodium);
-}
-.mo-grid .choice.is-on {
-  box-shadow: inset 0 0 0 2px var(--fluoro);
-}
-.mo-grid .choice:disabled {
-  opacity: 0.55;
-}
-.mo-grid .choice {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-.mo-grid .choice__hint {
-  flex-basis: 100%;
-  font-size: 0.75rem;
-}
-
-/* The morning paper and the end, scrolling inside the column. */
-.mo-news {
-  gap: 14px;
-}
-.mo-ballots ul {
-  list-style: none;
-  display: grid;
-  gap: 4px;
-  margin-top: 6px;
-}
-.mo-ballots li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 0.9375rem;
-}
-.mo-ballots li span,
-.mo-ballots li b {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.mo-ballots b {
-  text-align: right;
-}
-.mo-ballots li.is-off {
-  color: var(--ink-half);
-}
-.mo-sheet-head {
-  margin-top: 8px;
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-  .mo-recheck .mo-card {
-    height: auto;
-    grid-template-rows: auto auto;
-  }
-  .mo-recheck .mg-deal__stage {
-    height: 62vh;
-  }
-  .mo-clock__time {
-    font-size: min(3rem, 16vh);
-  }
-}
-
-/* The holder's name shrinks to the card (a grid track sized by its content would grow with it). */
-.mo-card .mcard__text {
-  grid-template-columns: minmax(0, 1fr);
-}
-.mo-card .mcard__holder {
-  min-width: 0;
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .mo-deal > .band {
-    grid-column: 1 / 3;
-  }
-  /* A short card keeps the role and what the player knows; the one-line description gives way. */
-  .mo-card .mcard__short {
-    display: none;
-  }
-}
-
-/* A narrow dock (the landscape side column) wraps a long action instead of cutting it. */
-:root.game-mafia .screen--online .dock .btn {
-  flex-wrap: wrap;
-  column-gap: 0;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  white-space: normal;
-  text-align: center;
-}
-:root.game-mafia .screen--online .dock .btn__label {
-  white-space: normal;
+  min-height: 0;
   overflow: visible;
-  text-overflow: clip;
 }
-@media (orientation: landscape) and (max-height: 520px) {
-  .screen--online .mo-panel .online-code-hero {
-    font-size: min(2.25rem, 4.6vw, 11vh);
-  }
+.mo-myrole {
+  margin-left: auto;
 }
-
-/* ═════════════ The night (concept §5.2): one form, one layout and one colour for every role ═════════════ */
-.mo-night__body {
-  gap: 10px;
-  padding-top: 4px;
+.mo-myrole + .conn {
+  margin-left: 0;
 }
-.mo-night__intro {
-  color: var(--ink-half);
-  font-size: 0.8125rem;
-  line-height: 1.35;
+.mo-holders {
+  margin-top: 14px;
 }
-/* Covered: a quiet folder with the night's name; «Торкнись, щоб відкрити» sits in the thumb zone. */
-.mo-cover {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  min-height: 120px;
-  border: var(--rule) solid var(--brass);
-  border-radius: var(--cut);
-  background: var(--folder);
+.mo-menu__people {
+  margin-top: 22px;
 }
-.mo-cover__title {
-  font: 900 clamp(2.5rem, 14vw, 4rem) / 1 var(--face-display);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.mo-form {
-  display: grid;
-  gap: 10px;
-}
-.mo-form__q {
-  font: 800 clamp(1.375rem, 6.4vw, 1.75rem) / 1.1 var(--face-display);
-  overflow-wrap: anywhere;
-}
-.mo-form__mine {
-  color: var(--ink-half);
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-}
-.mo-form__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.mo-form__grid .mo-pick {
-  min-height: 44px;
-  padding: 6px 10px;
-}
-.mo-form__grid .mo-pick .choice__title {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.9375rem;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.mo-form__grid .mo-pick.is-on {
-  box-shadow: inset 0 0 0 2px var(--fluoro);
-}
-.mo-form__change {
-  display: block;
-  width: 100%;
-  min-height: var(--tap);
-  padding: 10px 12px;
-  border: var(--rule) solid var(--hairline);
-  border-radius: var(--cut);
-  background: none;
-  color: var(--ink);
-  font: 650 1.0625rem/1.35 var(--face-text);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.mo-form__change:disabled {
-  color: var(--ink);
-  opacity: 1;
-}
-.mo-form__changeword {
-  color: var(--fluoro);
-  white-space: nowrap;
-}
-/* The same line in the same place for every role; empty until a refused tap. */
-.mo-form__refuse {
-  min-height: 1.35em;
-  color: var(--ink);
-  font-size: 0.875rem;
-  line-height: 1.35;
-}
-/* The shared line: small and dim (the family's extra words are a residual for groups sitting together). */
-.mo-form__shared {
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-  line-height: 1.35;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-/* The shared line and «Сховати» share the bottom row (one row less: 16 names fit a 320 × 568 phone). */
-.mo-form__foot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-}
-.mo-form__foot .mo-form__shared {
-  flex: 1;
-  min-width: 0;
-}
-.mo-form__hide {
-  flex: none;
-  min-height: var(--tap);
-  padding: 0 18px;
-}
-/* The night result: one font and one place for every role. */
-.mo-result__line {
-  font: 800 clamp(1.5rem, 7vw, 2rem) / 1.2 var(--face-display);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-/* «Мої нотатки» under the own card. */
+/* The own card adds what the checks have shown: the text may take more of it than the portrait. */
 .mo-notes {
-  margin-top: 12px;
+  margin-top: 10px;
+  max-height: 9.2em;
+  overflow-y: auto;
+  line-height: 1.3;
+}
+.mo-notes h3 {
+  font: 900 1.1875rem/1.2 var(--face-display);
 }
 .mo-notes ul {
   list-style: none;
+}
+/* What the night gave: the only words on the screen, as large as they fit. */
+.role-card.mo-form--result {
+  justify-content: safe center;
+}
+.mo-form--result .mo-result {
+  font-size: clamp(2rem, 10.5vw, 3.25rem);
+  line-height: 1.04;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* A word under the name: «висунуто», «алібі». */
+.mg-picks .pick small {
+  display: block;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+/* The clock and its buttons take one line: the names are what the day is about. */
+.mo-day .timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+}
+.mo-day .timer__digits {
+  font-size: min(24vw, 13vh, 7rem);
+}
+.mo-day .timer--long .timer__digits {
+  font-size: min(20vw, 13vh, 7rem);
+}
+.mo-day .timer__controls {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+}
+.mo-day .mg-body .big {
+  font-size: clamp(1.875rem, 10vw, 3.25rem);
+}
+.mo-vote__count {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── The night: one form, one layout and one colour for every role ───────────── */
+
+.role-card.mo-form {
+  gap: 14px;
+  max-height: none;
+  margin: 0;
+  padding: 4px 0 8px;
+  border-radius: 0;
+  background: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mo-form > * {
+  flex-shrink: 0;
+}
+.mo-form__mine {
+  padding: 0 var(--pad);
+}
+.mo-form > .mo-form__change {
+  align-self: flex-start;
+  margin: 0 var(--pad);
+}
+.mo-night__shared {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mo-night__refused {
+  font-weight: 800;
+  line-height: 1.25;
+}
+.mo-night__dock:not(.is-open) .mo-night__said {
+  text-align: center;
+}
+/* Open: the clock and «Сховати» share a row, so the names keep the height. */
+.mo-night__dock.is-open {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+/* One height for every role, whatever it says: the family's lines (the target, who advises whom) and a
+   refusal must not move the screen, or a neighbour sees from afar whose phone has them. */
+.is-open > .mo-night__said {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 5.3em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.is-open > .mo-night__said::before,
+.is-open > .mo-night__said::after {
+  flex: 1;
+  content: '';
+}
+.dock > .mo-night__hide {
+  flex: none;
+  width: auto;
+  min-width: 130px;
+}
+
+/* ───────────── Who voted for whom ───────────── */
+
+.mo-ballots {
+  padding: 0 var(--pad);
+}
+.mg-end__roles .mo-ballots {
+  padding: 14px 0 0;
+}
+.mo-ballots h2 {
+  margin-bottom: 8px;
+  font: 900 1.5rem/1.1 var(--face-display);
+}
+.mo-ballots ul {
   display: grid;
-  gap: 4px;
-  margin-top: 6px;
-  font-size: 0.9375rem;
+  gap: 10px;
+  list-style: none;
 }
+.mo-ballots li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.mo-ballots b {
+  font-weight: 800;
+  font-size: 1.1875rem;
+}
+.mo-ballots b + b {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.mo-ballots span {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+}
+.mo-ballots .note {
+  margin-top: 10px;
+}
+
 @media (orientation: portrait) and (max-height: 640px) {
-  .mo-night__body {
-    gap: 8px;
+  .role-card.mo-form {
+    gap: 10px;
   }
-  .mo-form {
-    gap: 8px;
+  .mo-form .mg-picks {
+    gap: 6px;
   }
-  .mo-form__q {
-    font-size: 1.25rem;
-  }
-  .mo-form__grid {
-    gap: 4px;
-  }
-  .mo-form__grid .mo-pick {
-    min-height: 38px;
-    padding: 4px 8px;
-  }
-  .mo-form__grid .mo-pick .choice__title {
-    font-size: 0.875rem;
-  }
-  .mo-night__intro {
-    font-size: 0.75rem;
+  .mo-form .mg-picks .pick {
+    min-height: 44px;
+    padding: 4px 12px 6px;
   }
 }
-@media (orientation: landscape) and (max-height: 520px) {
-  /* The open form has no dock: it takes the whole width, the names in more columns. */
-  .mo-night > .mo-night__body:last-child {
-    grid-column: 1 / -1;
+@media (orientation: landscape) and (max-height: 560px) {
+  .mo-day .timer .timer__digits {
+    font-size: 21vh;
   }
-  .mo-night__body {
-    gap: 6px;
+  .mo-day .mg-body .big {
+    font-size: 1.75rem;
   }
-  .mo-night__intro {
-    font-size: 0.75rem;
+  .mo-form--result .mo-result {
+    font-size: clamp(2rem, 13vh, 3rem);
   }
-  .mo-form {
-    gap: 6px;
+  .mo-night__dock.is-open {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .mo-form__q {
-    font-size: 1.25rem;
+  .is-open > .mo-night__said {
+    flex: none;
   }
-  .mo-form__grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 4px;
+  .dock > .mo-night__hide {
+    width: 100%;
   }
-  .mo-form__grid .mo-pick {
-    min-height: 38px;
-    padding: 4px 8px;
+  .role-card.mo-form {
+    padding: 0 0 max(14px, var(--safe-b));
+    gap: 10px;
   }
-  .mo-cover {
-    min-height: 0;
-  }
-  .mo-cover__title {
-    font-size: min(3rem, 14vh);
+  .mo-form .mg-picks .pick {
+    min-height: 44px;
+    padding: 4px 12px 6px;
   }
 }

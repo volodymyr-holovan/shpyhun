@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import { signal } from '@preact/signals';
-import { Screen } from '../../../core/ui/components';
+import { Screen, TopBar } from '../../../core/ui/components';
 import { t } from '../../../core/i18n';
 
 type Loaded = ComponentType;
@@ -36,10 +36,9 @@ export function OnlineLazy() {
   if (P) return <P />;
   if (C) return <C />;
   return (
-    <Screen name="online" night>
-      <div class="stage stage--center">
-        <p class="note">{failed ? t('core.online.loadFailed') : t('core.online.loading')}</p>
-      </div>
+    <Screen name="online" game="spy">
+      <TopBar title={t('core.online.title')} />
+      <p class="lead">{failed ? t('core.online.loadFailed') : t('core.online.loading')}</p>
     </Screen>
   );
 }

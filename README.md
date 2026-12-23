@@ -5,18 +5,19 @@ Party games for one phone, offline, in Ukrainian; «Шпигун», «Мафія
 - **«Шпигун»**: everyone sees the same secret location except the spy, who has to blend in.
 - **«Мафія»**: the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
 - **«Бункер»**: a catastrophe, a shelter with room for half the group and a secret dossier each. The players argue about who gets in; the phone deals, keeps the public record and helps to vote ([concept](docs/concepts/09-bunker.md)).
-- **«Тлумач»**: teams explain words against the clock. The explainer holds the phone; almost 1,900 words in three levels, one of them for children; the last word is open to everyone ([concept](docs/concepts/11-tlumach.md)).
+- **«Alias»**: teams explain words against the clock. The explainer holds the phone; almost 1,900 words in three levels, one of them for children; the last word is open to everyone ([concept](docs/concepts/11-tlumach.md)).
 
 ## «Шпигун»
 
 The app deals the roles secretly, runs an optional timer and keeps your location sets; the game itself happens out loud.
 
-- **Fastest start**: enter the number of players and deal. Names and the timer are optional.
+- **Fastest start**: the number of players and «Роздати ролі», nothing else. The whole setup is one sentence whose words can be tapped; names, the timer and several spies are optional.
 - **Two modes**: associations (one word each) and questions (players question each other).
 - **3 to 99 players** on one device.
-- **20 built-in modules** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own modules, with import and export through files or plain text for messengers.
+- **20 built-in sets** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own sets, with import and export through files or plain text for messengers. (The code calls a set a "module".)
+- **A whole round on the phone**: the clock, who asks first, a vote (everyone points at once; online, on each phone), the spy's last guess, and a finale that opens the answers one by one.
 - **Secrecy**: a tap opens your role and it stays until you press «Передати», which hides it and hands the phone on in one move; a hand-over guard against double taps; roles hidden the moment the app loses focus; screenshots blocked during the game on Android; public counters when someone re-checks their role.
-- **Difficulty per module** (easy / medium / hard), shown in the library and the module picker; rate your own modules in the editor.
+- **Difficulty per set** (easy / medium / hard), shown in the library and the picker; rate your own sets in the editor.
 - **Offline, private**: no accounts, no ads, no analytics. The network is used for the Android update check against this repository's releases and for online rooms, which players open themselves.
 - Ukrainian UI; the code is ready for more languages ([docs/I18N.md](docs/I18N.md)) and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 
@@ -60,7 +61,7 @@ Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub r
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Product, design and engineering rules for every change (for people and AI assistants) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code layout, navigation, state, secrecy model, platform layer |
-| [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md) | How to add another game and the future game menu |
+| [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md) | How to add another game |
 | [docs/I18N.md](docs/I18N.md) | Message catalogs, plurals, adding a language |
 | [docs/IOS.md](docs/IOS.md) | iOS project status and release checklist |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Tooling, tests, device testing |
@@ -70,7 +71,7 @@ Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub r
 
 ## Tech
 
-Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 1 MB; the web bundle is about 60 KB gzipped plus 70 KB of subset fonts.
+Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 3 MB, most of it the narrator's voice and the Mafia cards. The web version draws its menu from about 120 KB (gzipped) plus 105 KB of subset fonts and fetches the games right after it.
 
 ## License
 
@@ -80,4 +81,4 @@ All rights reserved. The source is public for transparency and review; contact t
 
 - **Mafia narrator**: generated locally with [VoiceStudio](https://github.com/debpalash/VoiceStudio) (k2-fsa OmniVoice, model weights **CC BY-NC**: the recordings may only be used non-commercially) from the voice «Mykyta» of the Ukrainian [OpenTTS-UK](https://huggingface.co/datasets/Yehor/opentts-uk) dataset (Apache-2.0). Details and the commands to re-make a line: [docs/research/mafia-voice.md](docs/research/mafia-voice.md).
 - **Mafia role cards**: drawn for this app in VectorCraft from generated SVG scenes ([docs/research/mafia-art.md](docs/research/mafia-art.md)).
-- **Fonts**: Sofia Sans Extra Condensed, Geologica, Playfair Display (all SIL Open Font License).
+- **Fonts**: Alegreya Sans and Alegreya by Juan Pablo del Peral, Huerta Tipográfica (SIL Open Font License).

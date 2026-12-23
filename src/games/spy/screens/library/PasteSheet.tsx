@@ -220,7 +220,7 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
         {pv && (
           <>
             <p class="paste__stats" aria-live="polite">
-              {stats.join(' · ')}
+              {stats.join(', ')}
             </p>
             {pv.tooLong > 0 && <p class="paste__note">{t('spy.library.paste.tooLong', { max: LIMITS.location })}</p>}
             {pv.overflow > 0 && (
