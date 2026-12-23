@@ -48,19 +48,21 @@ Every phone in a room runs the rules, so two versions with different rules must 
 
 ## The web version
 
-`.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages at <https://volodymyr-holovan.github.io/shpyhun/>. Once it is live, it runs on `v*` tags, so every Android release also updates the site, and by hand (*Actions → Pages → Run workflow*). Until the owner sets the repository variable `PUBLISH_WEB`, release tags skip it and nothing is published.
+Live since 23 December 2026 at <https://volodymyr-holovan.github.io/shpyhun/>. `.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages on every `v*` tag, so each Android release also updates the site. By hand: *Actions → Pages → Run workflow*.
 
-### Going live (once, the owner)
+What makes it run, all in the repository's settings:
 
-1. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
-2. *Settings → Environments → github-pages → Deployment branches and tags*: add a **tag** rule `v*`. GitHub allows only the default branch there at first and would reject release tags.
-3. *Settings → Secrets and variables → Actions → Variables*: add `PUBLISH_WEB` = `true`, so release tags publish the site too. Then *Actions → Pages → Run workflow* on `main` for the first deploy.
-4. Open the address on a real iPhone and an Android phone: deal a round, try it in flight mode, send a room link through Telegram.
-5. Add a file `.env.production` with the line `VITE_PUBLIC_URL=https://volodymyr-holovan.github.io/shpyhun/` and commit it. From the next release the Android app shares room links too. Without it the app shares only the code, as before.
+- *Pages → Build and deployment → Source*: **GitHub Actions**;
+- *Environments → github-pages*: deployments are allowed from `main` and from tags `v*`;
+- *Secrets and variables → Actions → Variables*: `PUBLISH_WEB` = `true`. Without it release tags skip the site.
+
+To take the site down: *Settings → Pages → Unpublish site*, and delete `PUBLISH_WEB`.
+
+Not checked yet on real phones: open the address on an iPhone and an Android phone, deal a round, try it in flight mode, send a room link through Telegram.
 
 ### The address
 
-`VITE_PUBLIC_URL` is the build's public address. It goes into shared links, the preview tags for chats and the menu's share button. The build uses relative paths, so the same `dist/` works at a domain root or in a subfolder. For a custom domain set the repository variable `PUBLIC_URL` (*Settings → Secrets and variables → Actions → Variables*), which overrides the default in `pages.yml`, and update `.env.production`. Players' modules are stored per address: after a move they stay behind at the old one, so decide on a domain early.
+`VITE_PUBLIC_URL` is the build's public address, set in `.env.production` for every build, the Android app included. It goes into shared links, the preview tags for chats and the menu's share button. The build uses relative paths, so the same `dist/` works at a domain root or in a subfolder. For a custom domain set the repository variable `PUBLIC_URL` (*Settings → Secrets and variables → Actions → Variables*), which overrides the default in `pages.yml`, and update `.env.production`. Players' modules are stored per address: after a move they stay behind at the old one, so decide on a domain early.
 
 ### Updates on the site
 

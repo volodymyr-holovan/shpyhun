@@ -27,9 +27,9 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 
 The app then updates itself: on start (at most every 6 hours) or from *Settings → Updates* it checks this repository's releases, downloads a newer APK, verifies that it is signed with the same key and hands it to the Android installer. No update is offered in the middle of a game.
 
-**iOS**: prepared, not released yet ([docs/IOS.md](docs/IOS.md)).
+**iPhone and iPad**: open <https://volodymyr-holovan.github.io/shpyhun/> in Safari, then *Share → Add to Home Screen*. It opens full screen like an app, works offline and updates itself. A native iOS app is prepared but not released ([docs/IOS.md](docs/IOS.md)).
 
-**Any phone or computer, in the browser**: <https://volodymyr-holovan.github.io/shpyhun/> (opens once the owner enables it, see [docs/RELEASING.md](docs/RELEASING.md#the-web-version)). Nothing to install, works offline after the first visit, and can be added to the home screen. To run it locally: `npm run build && npm run preview`, then open http://localhost:4173.
+**Any phone or computer, in the browser**: <https://volodymyr-holovan.github.io/shpyhun/> ([how it is published](docs/RELEASING.md#the-web-version)). Nothing to install, works offline after the first visit, and can be added to the home screen. To run it locally: `npm run build && npm run preview`, then open http://localhost:4173.
 
 **Room links**: «Поділитися» in an online lobby sends the room code and a link such as `…/shpyhun/#r=482109375512&g=spy`. It opens the web version on the join screen with the code filled in; the player joins with one tap. The code sits after `#`, a part browsers never send to the web host, and the app removes it from the address bar at once.
 

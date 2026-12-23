@@ -1,6 +1,5 @@
 # The public web version (docs/RELEASING.md, "The web version"): builds dist/ and deploys it to
-# GitHub Pages on release tags. Nothing runs on tags until the owner sets the repository variable
-# PUBLISH_WEB=true, so releases before that stay green and nothing is published.
+# GitHub Pages on release tags, while the repository variable PUBLISH_WEB is `true`.
 name: Pages
 
 on:
