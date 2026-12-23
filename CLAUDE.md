@@ -5,7 +5,7 @@ These rules apply to every task in this repository unless the owner's request ex
 ## The product
 
 - **Shpyhun («Шпигун»)** is a pass-and-play party game for one phone: everyone except the spy sees the same location. The app only deals roles secretly, runs an optional timer and manages location sets ("modules"). People play out loud; the app never judges the game.
-- It is a **collection of party games** behind a game menu (see `docs/ADDING-A-GAME.md`): «Шпигун», «Мафія» (`docs/concepts/06-mafia.md`), «Бункер» (`docs/concepts/09-bunker.md`) and «Тлумач» (`docs/concepts/11-tlumach.md`, word explaining in teams, offline only). Mafia deals secret roles and either serves as the host's notebook or hosts the game itself, speaking the commands in recorded Ukrainian.
+- It is a **collection of party games** behind a game menu (see `docs/ADDING-A-GAME.md`): «Шпигун», «Мафія» (`docs/concepts/06-mafia.md`), «Бункер» (`docs/concepts/09-bunker.md`) and «Alias» (`docs/concepts/11-tlumach.md`, word explaining in teams, offline only; the name is Latin and never declined, the id in code stays `tlumach`). Mafia deals secret roles and either serves as the host's notebook or hosts the game itself, speaking the commands in recorded Ukrainian.
 - Two Spy modes: **associations** (each player says one word about the location) and **questions** (players ask each other questions).
 
 ## Non-negotiable product rules
@@ -19,11 +19,14 @@ These rules apply to every task in this repository unless the owner's request ex
 
 ## Design
 
-- Visual direction «Нічний плакат» (night poster): condensed poster type, cream ink on near-black stock, **one** fluoro-orange accent that always means "act here". Game screens are always dark.
-- It must read as **spy / secrecy** (dossier mood, «Цілком таємно», operation code lines) while staying calm and restrained. **No redaction bars** (marker-like strips over text): the owner found them distracting. Also no fedoras, Matrix green, grunge stamps or other clichés.
-- It must **not look AI-generated or template-like**: no generic gradients, glassmorphism, emoji icons, stock card grids or default component-library looks. Prefer decisions a human designer would make for this product: real typographic hierarchy, deliberate asymmetry, tactile details. See `docs/research/design-human.md`.
+- Visual direction «Звіринець» (the menagerie, `docs/concepts/12-redesign.md`): every game is a saying about somebody who is not what they seem, told as a paper cut (a white crow, a wolf in sheep's clothing, a hamster in its burrow, a parrot with a pegged beak). Each game owns **one colour that fills the whole screen**: bright on screens for everybody, deep once cards are dealt. There is one appearance, no light and dark themes.
+- **Yolk yellow always means "act here"** and is used for nothing else. Coral appears once in a drawing and on destructive choices. Quiet buttons are a step of tone.
+- Drawings are flat silhouettes in three inks, written as code. On game screens they show the state of the game (one crow per player, one lit window per living player), never decoration. Mafia's painted portraits stay as they are.
+- Type: Alegreya Sans, and Alegreya for Mafia's headings. Sentence case, no capitals for style, no small label above a heading. The setup is said in short clauses, not filled in as a form.
+- Secrecy is shown calmly, through the game's own world, never through official papers: no «Цілком таємно», folders or operation codes («досьє» is only what «Бункер» calls a player's cards). **No redaction bars** (marker-like strips over text): the owner found them distracting. Also no fedoras, Matrix green, grunge stamps or other clichés.
+- It must **not look AI-generated or template-like**: no gradients, shadows, hairlines, outlined boxes (the keyboard focus ring stays), glassmorphism, emoji icons, stock card grids or default component-library looks, and no near-black ground with a single bright accent. Prefer decisions a human designer would make for this product: real typographic hierarchy, deliberate asymmetry, tactile details. See `docs/concepts/12-redesign.md` §1 and `docs/research/design-human.md`.
 - **Remove what doesn't help play.** No decorative subtitles, marketing copy or explanatory text that a player doesn't need at that moment. Every element on a screen must earn its place.
-- **Every screen size**: 320 px phones to 13" tablets, portrait and landscape, light and dark themes. No overlapping elements, no clipped text, no horizontal scrolling, and no vertical scrolling on screens that should fit (the deal and the role card must fit without scrolling on short phones).
+- **Every screen size**: 320 px phones to 13" tablets, portrait and landscape. No overlapping elements, no clipped text, no horizontal scrolling, and no vertical scrolling on screens that should fit (the deal and the role card must fit without scrolling on short phones).
 - **Functional before pretty.** Nothing readable or tappable under a camera island/notch, the status bar, the home indicator or a landscape cutout: use the `--safe-t/b/l/r` tokens, never `env()` directly (on Android the app is laid out inside the safe area natively). Actions people need during play sit in the thumb zone at the bottom; the top band is for status and rarely used menus.
 - **Motion is fast but smooth**: short durations (≈120–250 ms), eased, driven by transforms/opacity, never stepwise or janky. Respect `prefers-reduced-motion`.
 
