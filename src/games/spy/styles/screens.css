@@ -467,8 +467,8 @@
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
-/* A short poster (three games on a short phone): the folder without its tab. */
-@container game-tile (max-height: 135px) {
+/* Browsers without container queries (before iOS 16, WebView 105) get the compact poster everywhere. */
+@supports not (container-type: size) {
   .spy-tile {
     padding: 10px 16px 34px;
   }
@@ -482,5 +482,39 @@
   }
   .spy-tile__logo {
     font-size: 44px;
+  }
+}
+@container game-tile (max-height: 175px) {
+  .spy-tile__logo {
+    font-size: 68px;
+  }
+}
+/* A short poster (three games on a short phone): the folder without its tab. */
+@container game-tile (max-height: 149px) {
+  .spy-tile {
+    padding: 10px 16px 34px;
+  }
+  .spy-tile__tab {
+    display: none;
+  }
+  .spy-tile__folder {
+    margin-top: 0;
+    padding: 8px 14px 10px;
+    border-radius: var(--cut);
+  }
+  .spy-tile__logo {
+    font-size: 44px;
+  }
+}
+@container game-tile (max-height: 100px) {
+  .spy-tile {
+    padding: 8px 16px;
+  }
+  .spy-tile__folder {
+    align-self: flex-start;
+    padding-right: 16px;
+  }
+  .spy-tile__logo {
+    font-size: 40px;
   }
 }

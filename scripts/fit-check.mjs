@@ -4,7 +4,7 @@
 // widest letters, the longest «Вік і тіло») in the deal, the re-check, the picker, the exclusion and
 // the public card (1 and 2 reveals), then every built-in item on the public card and every
 // catastrophe on the briefing: nothing may scroll, every dossier value must fit its two-line row.
-// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker]
+// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ONLY = process.argv[2] ?? '';
 const browser = await chromium.launch({ channel: 'chrome' });
 let failures = 0;
-for (const [w, h] of ONLY === 'bunker' ? [] : SIZES) {
+for (const [w, h] of ONLY && ONLY !== 'spy' ? [] : SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.goto('http://localhost:5173/');
   await page.waitForFunction(() => !!window.__shpyhun);
@@ -78,7 +78,7 @@ const cats = bmods.flatMap((m) => m.catastrophe ?? []);
 const WIDE = 'Щжшюмщж шюмщжшю мщжшюмщ жшюмщжш';
 const WIDE_BODY = 'Чоловік · 18 років · щжшюмщжш шюмщжшюмщ'; // the longest «Вік і тіло»: sex, age, a 20-char detail
 
-for (const [w, h] of ONLY === 'spy' ? [] : SIZES) {
+for (const [w, h] of ONLY && ONLY !== 'bunker' ? [] : SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.goto('http://localhost:5173/');
   await page.waitForFunction(() => !!window.__shpyhun?.bstore);
@@ -232,6 +232,58 @@ for (const [w, h] of ONLY === 'spy' ? [] : SIZES) {
   console.log(`bunker ${w}×${h}: ${bad.length ? bad.length + ' problems' : `worst case and all ${items.length} items, ${cats.length} catastrophes fit`}`, bad.slice(0, 12));
   await page.close();
 }
+
+/* ─────────────────────────── «Тлумач»: every word, alone and over six team buttons ─────────────────────────── */
+
+const allWords = ['easy', 'normal', 'hard'].flatMap((l) => JSON.parse(readFileSync(`src/games/tlumach/content/uk/${l}.json`, 'utf8')));
+await Promise.all(
+  (ONLY && ONLY !== 'tlumach' ? [] : SIZES).map(async ([w, h]) => {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    await page.goto('http://localhost:5173/');
+    await page.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
+    const bad = await page.evaluate(async (words) => {
+      const { tstore: st, tengine: e, nav: n } = window.__shpyhun;
+      // Preact renders in a microtask or a short timeout: wait until the word is really on screen.
+      const shown = async (word) => {
+        for (let i = 0; i < 40; i++) {
+          const el = document.querySelector('.tl-word .fit');
+          if (el && el.textContent === word) return el;
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        return null;
+      };
+      const out = [];
+      await st.loadWords();
+      const teams = ['Восьминоги', 'Команда Олени', 'Їжаки', 'Вареники', 'Метелики', 'Пінгвіни'];
+      const cfg = { sec: 90, target: 30, penalty: true, lastForAll: true, levels: ['easy'] };
+      const turn = e.start(e.createGame(teams, cfg, 0), () => 'слово');
+      const last = e.timeUp(turn, 5000);
+      n.resetTo({ name: 'tlumach/home' });
+      for (const [name, g] of [['turn', turn], ['last', last]]) {
+        for (const word of words) {
+          st.play.value = { ...g, turn: { ...g.turn, cur: word } };
+          st.syncClock();
+          if (n.route.value.name !== 'tlumach/game') n.navigate({ name: 'tlumach/game' });
+          const el = await shown(word);
+          if (!el) {
+            out.push(`${name}: not shown: ${word}`);
+            continue;
+          }
+          const box = el.parentElement;
+          const size = parseFloat(getComputedStyle(el).fontSize);
+          if (el.scrollWidth > box.clientWidth + 1 || el.scrollHeight > box.clientHeight + 1) out.push(`${name}: overflows: ${word}`);
+          else if (size < 38) out.push(`${name}: only ${size}px: ${word}`);
+          if (document.documentElement.scrollHeight > innerHeight + 1) out.push(`${name}: scrolls: ${word}`);
+        }
+      }
+      st.endGame();
+      return out;
+    }, allWords);
+    failures += bad.length;
+    console.log(`tlumach ${w}×${h}: ${bad.length ? bad.length + ' problems' : `all ${allWords.length} words fit`}`, bad.slice(0, 12));
+    await page.close();
+  }),
+);
 
 await browser.close();
 process.exit(failures ? 1 : 0);

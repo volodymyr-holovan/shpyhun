@@ -5,5 +5,6 @@
 import type { SpyRoute } from './spy/routes';
 import type { MafiaRoute } from './mafia/routes';
 import type { BunkerRoute } from './bunker/routes';
+import type { TlumachRoute } from './tlumach/routes';
 
-export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute;
+export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute;

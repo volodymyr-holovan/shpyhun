@@ -189,6 +189,7 @@ const STATES = [
 ];
 // «Бункер» keeps its states in its own file (scripts/sweep/bunker-states.mjs).
 (await import('./sweep/bunker-states.mjs')).addBunker(STATES, MUST_FIT);
+(await import('./sweep/tlumach-states.mjs')).addTlumach(STATES, MUST_FIT);
 (await import('./sweep/web-states.mjs')).addWeb(STATES);
 
 async function clickText(p, text) {
@@ -334,8 +335,12 @@ function audit([mustFit, ins]) {
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const report = [];
-for (const theme of ['light', 'dark']) {
-  for (const vp of VIEWPORTS) {
+/** Viewport × theme pairs, a few at a time: each has its own browser context, so they cannot disturb one another. */
+const JOBS = ['light', 'dark'].flatMap((theme) => VIEWPORTS.map((vp) => ({ theme, vp })));
+const PARALLEL = 6;
+const worker = async () => {
+  for (let job = JOBS.shift(); job; job = JOBS.shift()) {
+    const { theme, vp } = job;
     const ctx = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
       isMobile: vp.mobile,
@@ -379,8 +384,10 @@ for (const theme of ['light', 'dark']) {
     }
     await ctx.close();
   }
-}
+};
+await Promise.all(Array.from({ length: PARALLEL }, worker));
 await browser.close();
+report.sort((a, b) => a.key.localeCompare(b.key));
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
 for (const r of report) console.log(`${r.key}\n  - ${r.issues.join('\n  - ')}`);
 console.log(`\n${report.length} states with issues (screenshots in ${OUT})`);

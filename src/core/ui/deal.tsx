@@ -238,7 +238,8 @@ export function GuardedButton({
     }, Math.max(0, armAt - performance.now()));
     return () => clearTimeout(tm);
   }, [armAt]);
-  const ready = () => armed && performance.now() - lastLayerClosedAt() > HANDOVER_GUARD_MS;
+  // armAt is checked here too: the effect that disarms runs after the paint, a fast second tap before it.
+  const ready = () => armed && armAt !== null && performance.now() >= armAt && performance.now() - lastLayerClosedAt() > HANDOVER_GUARD_MS;
   return (
     <button
       ref={ref}

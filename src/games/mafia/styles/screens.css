@@ -37,6 +37,14 @@
 .game-tile--mafia .game-tile__meta {
   z-index: 1;
 }
+/* The lowest poster is one line (src/core/styles/menu.css): the name in the middle of it. */
+@container game-tile (max-height: 100px) {
+  .mafia-tile__name {
+    bottom: 50%;
+    font-size: 36px;
+    transform: translateY(50%);
+  }
+}
 
 /* ───────── Home ───────── */
 .mhome {

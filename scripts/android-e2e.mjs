@@ -445,6 +445,63 @@ async function online(game = 'spy', appRoot = process.cwd()) {
   }
 }
 
+/**
+ * «Тлумач» with real touches: a turn is started, answered and interrupted. Screenshots are blocked
+ * while a word can be on screen, leaving the app covers the word, and the time spent in the
+ * background is not taken from the turn.
+ */
+async function tlumach() {
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'pm', 'clear', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+  await isVisible(L('.game-tile--tlumach'), 8000);
+  await tap(L('.game-tile--tlumach'));
+  check('tlumach: no FLAG_SECURE on its home', secureFlag() === false);
+  await tap(btn('Нова гра'));
+  await isVisible(btn('Далі'), 8000);
+  await tap(btn('Далі'));
+  check('tlumach: the hand-over names a team', await isVisible(text('Хід команди'), 5000));
+  await sleep(500);
+  check('tlumach: FLAG_SECURE before the first word', secureFlag() === true);
+  await tap(btn('Почати хід'));
+  check('tlumach: the count shows no word', (await isVisible(text('Поверніть екран до себе'), 1500)) && (await count('.tl-word')) === 0);
+  check('tlumach: the word appears', await isVisible(L('.tl-word .fit'), 5000));
+  await sleep(500);
+  const word = () => ev(() => document.querySelector('.tl-word .fit')?.textContent ?? '');
+  const stored = () => ev(() => JSON.parse(localStorage.getItem('shpyhun.v1.tlumach:game') ?? 'null'));
+  const first = await word();
+  await tap(btn('Вгадали'));
+  const second = await word();
+  check('tlumach: «Вгадали» brings a new word', first !== '' && second !== '' && first !== second, `${first} → ${second}`);
+  await tap(btn('Пропуск'));
+  const words = (await stored()).turn.words.map((w) => w.m).join(',');
+  check('tlumach: the taps are counted', words === 'ok,skip', words);
+  const third = await word();
+  await key('KEYCODE_HOME');
+  const left = (await stored()).turn;
+  check('tlumach: leaving the app covers the word', left.hidden === true, `${Math.round(left.left / 1000)} s left`);
+  await sleep(90_000);
+  launcher();
+  await sleep(2500);
+  await connect();
+  check('tlumach: 90 s in the background cost nothing', (await stored()).turn.left === left.left && (await isVisible(text('Пауза'), 3000)) && (await count('.tl-word')) === 0);
+  await tap(btn('Продовжити'));
+  check('tlumach: the same word comes back', (await word()) === third);
+  await key('KEYCODE_BACK');
+  check('tlumach: back covers the word and asks', (await isVisible(text('Вийти з гри?'), 3000)) && (await count('.tl-word')) === 0);
+  await tap(btn('Грати далі'));
+  await sleep(500);
+  await tap(L('.tl-band__end'));
+  await tap(btn('Завершити зараз'));
+  await tap(L('[role="alertdialog"] button', 'Завершити'));
+  check('tlumach: ending by hand shows the score', await isVisible(text('Рахунок'), 3000));
+  await sleep(500);
+  check('tlumach: the result may be photographed', secureFlag() === false);
+  await screenshot('tlumach-end');
+}
+
 async function mafia() {
   adb('shell', 'am', 'force-stop', PKG);
   launcher();
@@ -574,6 +631,7 @@ async function mafiaStress() {
 try {
   if (process.argv[2] === 'mafia-stress') await mafiaStress();
   else if (process.argv[2] === 'keyboard') await keyboard();
+  else if (process.argv[2] === 'tlumach') await tlumach();
   else if (process.argv[2] === 'online') await online(process.argv[3] ?? 'spy', process.argv[4]);
   else if (process.argv[2] === 'tour') await tour(process.argv[3] ?? 'tour');
   else await run();

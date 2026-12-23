@@ -5,7 +5,8 @@ const PORT = 4174;
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
-  expect: { timeout: 5_000 },
+  // An upper bound only: several online phones run at once, and a loaded machine answers late.
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   retries: 0,
   reporter: [['list']],

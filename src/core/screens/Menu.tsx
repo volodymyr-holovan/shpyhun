@@ -67,7 +67,7 @@ export function MenuScreen() {
         <div class="menu__notices">
           <Notices />
         </div>
-        <nav class="menu__games" aria-label={t('core.menu.gamesLabel')}>
+        <nav class="menu__games" style={{ '--n': GAMES.length }} aria-label={t('core.menu.gamesLabel')}>
           {GAMES.map((g) => {
             const [min, max] = g.players;
             const unfinished = g.hasUnfinished();
@@ -82,7 +82,7 @@ export function MenuScreen() {
                 <span class="game-tile__art" aria-hidden="true">
                   {g.tile()}
                 </span>
-                <span class="game-tile__meta" aria-hidden="true">
+                <span class={unfinished ? 'game-tile__meta is-unfinished' : 'game-tile__meta'} aria-hidden="true">
                   <span class="game-tile__players">{t('core.menu.playersRange', { min, max, noun: tn('core.units.player', max, { bare: true }) })}</span>
                   {unfinished && <span class="game-tile__unfinished">{t('core.menu.unfinished')}</span>}
                 </span>

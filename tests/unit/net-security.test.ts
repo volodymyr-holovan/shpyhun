@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net';
 import { OnlineSession } from '../../src/core/net/session';
 import { newDeviceSecret, roomIdentity } from '../../src/core/net/identity';
 import { dayKeys, randomBytes, roomIdOf, seal, toB64, utcDay, utf8, wrapKey } from '../../src/core/net/crypto';
-import { KIND, signEvent } from '../../src/core/net/event';
+import { KIND, signEvent, verifyEvent } from '../../src/core/net/event';
 import { encodeMsg } from '../../src/core/net/protocol';
 import { RelayPool } from '../../src/core/net/transport';
 import { RelayConn } from '../../src/core/net/nostr';
@@ -152,12 +152,17 @@ describe('hostile relays (I2)', () => {
     cleanup.push(() => pool.close());
     pool.setTopics(['00'.repeat(16)]);
     const id = roomIdentity(newDeviceSecret(), 'r');
-    const evs = Array.from({ length: 500 }, (_, i) => signEvent(id, 'ab'.repeat(16), `x${i}`, 1));
-    const t0 = performance.now();
-    for (const e of evs) (pool as unknown as { receive(e: unknown): void }).receive(e);
-    // A Schnorr verification costs about a millisecond; 500 of them would take far longer.
-    expect(performance.now() - t0).toBeLessThan(100);
-  });
+    const evs = Array.from({ length: 60 }, (_, i) => signEvent(id, 'ab'.repeat(16), `x${i}`, 1));
+    const time = (f: (e: unknown) => void) => {
+      const t0 = performance.now();
+      for (const e of evs) f(e);
+      return performance.now() - t0;
+    };
+    // Measured against real verifications on the same machine, not against a clock: a busy one is slower at both.
+    const verifying = time((e) => expect(verifyEvent(e)).toBe(true));
+    const receiving = time((e) => (pool as unknown as { receive(e: unknown): void }).receive(e));
+    expect(receiving).toBeLessThan(verifying / 5);
+  }, 20_000);
 
   it('drops a relay that floods events', async () => {
     const topic = 'cd'.repeat(16);

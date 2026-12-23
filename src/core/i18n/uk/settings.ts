@@ -14,7 +14,7 @@ export const settings = {
   haptics: 'Вібрація',
   /** Shown in the browser only (not in the Android app). */
   hapticsHintWeb: 'На iPhone у браузері вібрація не працює — там буде лише звук.',
-  sound: 'Звук, коли час вийшов',
+  sound: 'Звуки гри',
   keepAwake: 'Не гасити екран під час гри',
 
   /** Browsers only, hidden once the app is on the home screen. */

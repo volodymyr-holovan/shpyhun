@@ -1,9 +1,11 @@
 # Shpyhun («Шпигун»)
 
-Party games for one phone, offline, in Ukrainian. The app opens on a game menu:
+Party games for one phone, offline, in Ukrainian; «Шпигун», «Мафія» and «Бункер» can also be played online by a room code. The app opens on a game menu:
 
 - **«Шпигун»**: everyone sees the same secret location except the spy, who has to blend in.
 - **«Мафія»**: the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
+- **«Бункер»**: a catastrophe, a shelter with room for half the group and a secret dossier each. The players argue about who gets in; the phone deals, keeps the public record and helps to vote ([concept](docs/concepts/09-bunker.md)).
+- **«Тлумач»**: teams explain words against the clock. The explainer holds the phone; almost 1,900 words in three levels, one of them for children; the last word is open to everyone ([concept](docs/concepts/11-tlumach.md)).
 
 ## «Шпигун»
 

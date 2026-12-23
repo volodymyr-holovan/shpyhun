@@ -52,8 +52,8 @@
   height: 14px;
   border-bottom: 1px solid #34302a;
 }
-/* A short poster (three games on a short phone): the card without its header line. */
-@container game-tile (max-height: 135px) {
+/* Browsers without container queries (before iOS 16, WebView 105) get the compact poster everywhere. */
+@supports not (container-type: size) {
   .bunker-tile {
     padding: 10px 16px 34px;
   }
@@ -68,6 +68,41 @@
   .bunker-tile__logo {
     padding-top: 0;
     font-size: 44px;
+  }
+}
+@container game-tile (max-height: 175px) {
+  .bunker-tile__logo {
+    font-size: 66px;
+  }
+}
+/* A short poster (three games on a short phone): the card without its header line. */
+@container game-tile (max-height: 149px) {
+  .bunker-tile {
+    padding: 10px 16px 34px;
+  }
+  .bunker-tile__head,
+  .bunker-tile__hole,
+  .bunker-tile__rule {
+    display: none;
+  }
+  .bunker-tile__card {
+    padding: 6px 14px 8px;
+  }
+  .bunker-tile__logo {
+    padding-top: 0;
+    font-size: 44px;
+  }
+}
+@container game-tile (max-height: 100px) {
+  .bunker-tile {
+    padding: 8px 16px;
+  }
+  .bunker-tile__card {
+    align-self: flex-start;
+    padding-right: 16px;
+  }
+  .bunker-tile__logo {
+    font-size: 40px;
   }
 }
 

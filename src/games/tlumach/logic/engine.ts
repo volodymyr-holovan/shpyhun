@@ -1,0 +1,262 @@
+/**
+ * «Тлумач» rules (docs/concepts/11-tlumach.md §1, §3): pure functions over one JSON value.
+ *
+ * The engine never reads a clock: every step that cares is told the milliseconds left. A step that
+ * does not apply in the current phase returns the very same object. Words come from a `draw`
+ * callback, called only once the step is accepted, so an ignored tap never burns a word.
+ */
+import type { Level } from '../content/lint';
+
+export const MIN_TEAMS = 2;
+export const MAX_TEAMS = 6;
+export const SECONDS = [45, 60, 90] as const;
+export const TARGETS = [20, 30, 50] as const;
+/** The shared last word: how long the whole table may guess. */
+export const LAST_MS = 15_000;
+/** A word on screen for less than this when the time runs out was never really in play. */
+export const FRESH_MS = 2_000;
+/** «Ніхто» took the last word. */
+export const NOBODY = -1;
+
+/** ok +1 · skip −1 (0 with the penalty off) · none 0: taken out by the table, or unresolved at the signal. */
+export type Mark = 'ok' | 'skip' | 'none';
+export type Phase = 'ready' | 'turn' | 'last' | 'review' | 'end';
+
+export interface TurnWord {
+  w: string;
+  m: Mark;
+  /** On screen when the time ran out: it can be counted or not, but nobody skipped it. */
+  late?: true;
+  /** The mark it had, when the review changed it (gone again when it is put back). */
+  o?: Mark;
+}
+
+export interface Turn {
+  words: TurnWord[];
+  /** The word on screen (`turn`, `last`); empty in the review. */
+  cur: string;
+  /** Milliseconds left at the last step: of the turn, or of the shared last word. */
+  left: number;
+  /** The word is covered: paused, focus lost, or loaded from storage. */
+  hidden: boolean;
+  /** The shared last word and who took it (a team, NOBODY, or null while it is open). */
+  last: { w: string; to: number | null; /** Who had it before the review changed that. */ o?: number } | null;
+}
+
+export interface Config {
+  sec: number;
+  target: number;
+  /** «Пропуск» costs a point. */
+  penalty: boolean;
+  /** After the signal the word is open to every team. */
+  lastForAll: boolean;
+  levels: Level[];
+}
+
+export interface Game {
+  v: 1;
+  teams: string[];
+  scores: number[];
+  cfg: Config;
+  /** Circle number, from 1. */
+  round: number;
+  /** Teams playing this circle, in turn order (all of them, or the tied leaders in an extra circle). */
+  order: number[];
+  /** Whose turn: an index into `order`. */
+  pos: number;
+  extra: boolean;
+  /** The team that opened the game; «Ще раз» moves on from it. */
+  starter: number;
+  phase: Phase;
+  turn: Turn | null;
+  /** Ended by hand: the table is shown without a winner. */
+  early: boolean;
+  /** The game as it was in the last review, so the list can be reopened until the next turn starts. */
+  back: Omit<Game, 'back'> | null;
+}
+
+export type Draw = () => string;
+
+/** The automatic target: more teams, fewer points, about the same evening. */
+export const autoTarget = (teams: number): number => (teams <= 3 ? 30 : 20);
+
+/** Every team once, starting from `first`. */
+const circle = (n: number, first: number): number[] => Array.from({ length: n }, (_, i) => (first + i) % n);
+
+export function createGame(teams: readonly string[], cfg: Config, starter: number): Game {
+  const n = teams.length;
+  if (n < MIN_TEAMS || n > MAX_TEAMS) throw new RangeError(`teams: ${n}`);
+  return {
+    v: 1,
+    teams: teams.slice(),
+    scores: teams.map(() => 0),
+    cfg: { ...cfg, levels: cfg.levels.slice() },
+    round: 1,
+    order: circle(n, starter),
+    pos: 0,
+    extra: false,
+    starter,
+    phase: 'ready',
+    turn: null,
+    early: false,
+    back: null,
+  };
+}
+
+/** The team whose turn it is (or was, in the review). */
+export const teamNow = (g: Game): number => g.order[g.pos]!;
+
+/* ─────────────────────────── The turn ─────────────────────────── */
+
+export function start(g: Game, draw: Draw): Game {
+  if (g.phase !== 'ready') return g;
+  return { ...g, phase: 'turn', back: null, turn: { words: [], cur: draw(), left: g.cfg.sec * 1000, hidden: false, last: null } };
+}
+
+/** «Вгадали» or «Пропуск» with `left` ms on the clock. At zero the tap came too late: the turn is over. */
+export function answer(g: Game, m: 'ok' | 'skip', left: number, draw: Draw, shownFor = FRESH_MS): Game {
+  if (g.phase !== 'turn' || g.turn!.hidden) return g;
+  if (left <= 0) return timeUp(g, shownFor);
+  const t = g.turn!;
+  return { ...g, turn: { ...t, words: [...t.words, { w: t.cur, m }], cur: draw(), left: clampLeft(t, left) } };
+}
+
+/** The clock can only run down, whatever the caller measured. */
+const clampLeft = (t: Turn, left: number): number => Math.max(0, Math.min(t.left, Math.round(left)));
+
+/** Pause, blur, a call, back: the clock stops and the word is covered. Safe to repeat. */
+export function cover(g: Game, left: number): Game {
+  if ((g.phase !== 'turn' && g.phase !== 'last') || g.turn!.hidden) return g;
+  // Interrupted during the shared last word: it stays covered for good, only the question remains.
+  const rest = g.phase === 'last' ? 0 : clampLeft(g.turn!, left);
+  return { ...g, turn: { ...g.turn!, left: rest, hidden: true } };
+}
+
+export function uncover(g: Game): Game {
+  if (g.phase !== 'turn' || !g.turn!.hidden) return g;
+  return { ...g, turn: { ...g.turn!, hidden: false } };
+}
+
+/**
+ * The time ran out. In the turn: a word that has just appeared is dropped (`dropped()` names it),
+ * otherwise it is offered to everyone or listed as «не встигли». In `last`: the word is covered.
+ */
+export function timeUp(g: Game, shownFor: number): Game {
+  const t = g.turn;
+  if (g.phase === 'last' && t) return t.left === 0 && t.hidden ? g : { ...g, turn: { ...t, left: 0, hidden: true } };
+  if (g.phase !== 'turn' || !t || t.hidden) return g;
+  if (shownFor < FRESH_MS) return { ...g, phase: 'review', turn: { ...t, cur: '', left: 0 } };
+  if (g.cfg.lastForAll) return { ...g, phase: 'last', turn: { ...t, left: LAST_MS, last: { w: t.cur, to: null } } };
+  return { ...g, phase: 'review', turn: { ...t, words: [...t.words, { w: t.cur, m: 'none', late: true }], cur: '', left: 0 } };
+}
+
+/** Teams that may take the shared last word: in an extra circle only those still playing. */
+export const lastTakers = (g: Game): number[] => (g.extra ? g.teams.map((_, i) => i).filter((i) => g.order.includes(i)) : g.teams.map((_, i) => i));
+
+/** Who guessed the shared last word: a team or NOBODY. Works again in the review, to correct it. */
+export function takeLast(g: Game, to: number): Game {
+  const t = g.turn;
+  if ((g.phase !== 'last' && g.phase !== 'review') || !t?.last) return g;
+  if (to !== NOBODY && !lastTakers(g).includes(to)) return g;
+  if (g.phase === 'review' && t.last.to === to) return g;
+  const was = t.last.o ?? t.last.to;
+  const last = { w: t.last.w, to, ...(was !== null && was !== to ? { o: was } : {}) };
+  return { ...g, phase: 'review', turn: { ...t, cur: '', left: 0, hidden: false, last } };
+}
+
+/* ─────────────────────────── The review ─────────────────────────── */
+
+const NEXT: Record<Mark, Mark> = { ok: 'skip', skip: 'none', none: 'ok' };
+
+/** One tap on a listed word: +1 → −1 → 0 → +1; with the penalty off +1 ↔ 0; a late word 0 ↔ +1. */
+export function mark(g: Game, i: number): Game {
+  const w = g.turn?.words[i];
+  if (g.phase !== 'review' || !w) return g;
+  let m: Mark;
+  if (w.late) m = w.m === 'ok' ? 'none' : 'ok';
+  else if (g.cfg.penalty) m = NEXT[w.m];
+  else m = w.m === 'ok' ? 'skip' : 'ok';
+  const was = w.o ?? w.m;
+  const next: TurnWord = { w: w.w, m, ...(w.late ? { late: true as const } : {}), ...(was !== m ? { o: was } : {}) };
+  const words = g.turn!.words.map((x, k) => (k === i ? next : x));
+  return { ...g, turn: { ...g.turn!, words } };
+}
+
+const pointsOf = (g: Game, m: Mark): number => (m === 'ok' ? 1 : m === 'skip' && g.cfg.penalty ? -1 : 0);
+
+/** The turn's points for its own team. Never below zero, so a score never falls. */
+export function turnTotal(g: Game): number {
+  const t = g.turn;
+  if (!t) return 0;
+  const own = Math.max(0, t.words.reduce((s, w) => s + pointsOf(g, w.m), 0));
+  return own + (t.last?.to === teamNow(g) ? 1 : 0);
+}
+
+/* ─────────────────────────── The score ─────────────────────────── */
+
+const strip = (g: Game): Omit<Game, 'back'> => {
+  const { back: _, ...rest } = g;
+  return rest;
+};
+
+/** Teams with the best score among those still playing. */
+export function leaders(g: Game): number[] {
+  const best = Math.max(...g.order.map((i) => g.scores[i]!));
+  return g.order.filter((i) => g.scores[i] === best);
+}
+
+/** Has anyone reached the target? (The circle is played to its end all the same.) */
+export const reached = (g: Game): boolean => g.scores.some((s) => s >= g.cfg.target);
+
+/** «Далі»: add the turn to the score and move on: next team, next circle, an extra circle, or the end. */
+export function commit(g: Game): Game {
+  if (g.phase !== 'review' || !g.turn) return g;
+  const team = teamNow(g);
+  const scores = g.scores.slice();
+  scores[team] = scores[team]! + turnTotal(g);
+  const to = g.turn.last?.to;
+  if (typeof to === 'number' && to !== NOBODY && to !== team) scores[to] = scores[to]! + 1;
+  const next: Game = { ...g, scores, phase: 'ready', turn: null, back: strip(g), pos: g.pos + 1 };
+  if (next.pos < g.order.length) return next;
+  // The circle is complete: everybody has had the same number of turns.
+  if (!g.extra && !reached(next)) return { ...next, round: g.round + 1, pos: 0 };
+  const top = leaders(next);
+  if (top.length === 1) return { ...next, phase: 'end', pos: 0, order: top };
+  return { ...next, round: g.round + 1, pos: 0, order: top, extra: true };
+}
+
+/** Reopen the last list, until the next turn starts. */
+export function uncommit(g: Game): Game {
+  if ((g.phase !== 'ready' && g.phase !== 'end') || !g.back) return g;
+  return { ...g.back, back: null };
+}
+
+/** «Завершити зараз»: the listed turn counts, a running one does not. A natural end stays an end with a winner. */
+export function finish(g: Game): Game {
+  if (g.phase === 'end') return g;
+  const c = g.phase === 'review' ? commit(g) : g;
+  if (c.phase === 'end') return c;
+  return { ...c, phase: 'end', turn: null, early: true };
+}
+
+/** Did some teams have fewer turns when the game was ended by hand? */
+export const unequal = (g: Game): boolean => g.early && g.pos !== 0;
+
+/** The winner, or null when the game was ended by hand. */
+export const winner = (g: Game): number | null => (g.phase === 'end' && !g.early ? g.order[0]! : null);
+
+/** The same teams and settings from zero; the next team starts. */
+export function rematch(g: Game): Game {
+  if (g.phase !== 'end') return g;
+  return createGame(g.teams, g.cfg, (g.starter + 1) % g.teams.length);
+}
+
+/** Teams from first to last; equal scores keep their order. */
+export const standings = (g: Game): number[] => g.teams.map((_, i) => i).sort((a, b) => g.scores[b]! - g.scores[a]! || a - b);
+
+/** Every word of the running turn, so it counts as seen after a reload. */
+export const turnWords = (g: Game | null): string[] => {
+  const t = g?.turn ?? null;
+  if (!t) return [];
+  return [...t.words.map((w) => w.w), ...(t.cur ? [t.cur] : []), ...(t.last ? [t.last.w] : [])];
+};

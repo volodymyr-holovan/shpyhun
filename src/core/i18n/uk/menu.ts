@@ -4,7 +4,7 @@ export const menu = {
   settings: 'Налаштування',
   share: 'Поділитися іграми',
   /** Share text; the address follows on its own line. */
-  shareText: '«Шпигун», «Мафія» і «Бункер» — ігри для компанії. Відкриваються на будь-якому телефоні:',
+  shareText: '«Шпигун», «Мафія», «Бункер» і «Тлумач» — ігри для компанії. Відкриваються на будь-якому телефоні:',
   shareCopied: 'Посилання скопійовано',
   unfinished: 'Незавершена гра',
   playersRange: '{min}–{max} {noun}',

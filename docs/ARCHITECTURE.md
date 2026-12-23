@@ -46,6 +46,12 @@ src/
       assets/         cards/, voice/ (AAC lines), fonts/ (Playfair Display subset)
       styles/         theme (tokens under :root.game-mafia), screens, setup, info, game
       i18n/uk/        Ukrainian messages (namespace `mafia`): roles, voice lines, rules
+    bunker/           «Бункер» (docs/concepts/09-bunker.md): logic, content (cards, lint, war policy), state, screens, online/ (lazy), i18n/uk/
+    tlumach/          «Тлумач» (docs/concepts/11-tlumach.md), offline only
+      logic/          engine (pure: turn, last word, review, circles; told the milliseconds left), words (drawing, the memory of shown words), names, persist
+      content/        uk/{easy,normal,hard}.json (lazy chunks), lint (word rules shared with scripts/check-content.mjs)
+      state/store.ts  tlumach:setup, tlumach:game (written at once), tlumach:seen; the clock (performance.now, never stored)
+      screens/        Home, Setup, Rules, Game (shell), Turn (hand-over, count, word, pause, last word), Review (list, end)
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks

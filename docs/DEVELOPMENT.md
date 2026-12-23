@@ -19,9 +19,9 @@ To try the app on real phones in the same Wi-Fi, run `npm run dev:phones`. It se
 |---|---|
 | `npm run typecheck` | TypeScript, including every i18n key |
 | `npm test` | unit tests: engine, pool, store, modules, text, i18n-dependent output, scale, updater |
-| `npm run check:content` | built-in modules: schema, duplicates, typography |
+| `npm run check:content` | built-in modules, cards and words of every game: schema, duplicates, typography, taboos (`node scripts/check-content.mjs starts` lists «Тлумач» words that begin alike) |
 | `npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome` | e2e game flows in three browser engines (builds and serves on :4174) |
-| `node scripts/fit-check.mjs` | every built-in location on the open role card and the reveal at 320×515, 320×568 and 360×640: nothing may scroll (needs `npm run dev`) |
+| `node scripts/fit-check.mjs [spy\|bunker\|tlumach]` | every built-in location, card and word on its screen at 320×515, 320×568 and 360×640: nothing may overflow or scroll (needs `npm run dev`; the three games can run side by side) |
 | `node scripts/layout-sweep.mjs [outDir] [filter] insets` | the same with safe areas of real phones (camera island, home indicator, landscape cutouts): nothing readable or tappable may sit under them |
 | `node scripts/layout-sweep.mjs [outDir] [filter]` | every screen and sheet at 12 viewport sizes × 2 themes: horizontal overflow, scrolling on screens that must fit, clipped text, overlapping elements; saves screenshots (needs `npm run dev`; uses the `window.__shpyhun` hook that dev builds expose) |
 
@@ -40,6 +40,7 @@ scripts/android-build.sh debug|release|both   # web build → cap sync → Gradl
 scripts/android-run.sh debug 8                # install on the running emulator, launch, screenshot after 8 s
 node scripts/android-e2e.mjs                  # device suite: real taps through adb, assertions through DevTools (debug build)
 node scripts/android-e2e.mjs tour <tag>       # screenshots of the main screens in the current display configuration
+node scripts/android-e2e.mjs tlumach          # «Тлумач»: real touches, blocked screenshots, 90 s in the background cost no time
 node scripts/android-e2e.mjs keyboard         # on-screen keyboard over the names field
 node scripts/android-e2e.mjs online           # online Spy on the public relays: the app creates a room, join it from two browser origins (p2.localhost…) within 3 min
 node scripts/android-smoke-release.mjs        # smoke test of the signed release build (no DevTools there)

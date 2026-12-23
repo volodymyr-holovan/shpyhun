@@ -1,6 +1,6 @@
 # Adding a game
 
-The app is built to hold several party games behind one menu. Spy is the first; this is how to add the next one. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
+The app holds several party games behind one menu. This is how to add the next one; «Тлумач» (`src/games/tlumach`) is the smallest complete example: offline only, one screen per phase. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
 ## 1. Folder
 
@@ -68,7 +68,7 @@ The app opens on the game menu (`core/screens/Menu.tsx`, core route `menu`). Eac
 poster there:
 
 - `players: [min, max]` is shown under the poster;
-- `tile()` returns the poster content, inside the menu's button, in the game's own look;
+- `tile()` returns the poster content, inside the menu's button, in the game's own look. The posters share the height of the screen, so each needs container queries (`@container game-tile`) for low tiles: under 150 px without its small label, under 100 px one line with the name only (the player count then stands beside it);
 - `hasUnfinished()` marks the poster «Незавершена гра».
 
 The web version names the games in `index.html`, `public/manifest.webmanifest`, `core.menu.shareText` and the

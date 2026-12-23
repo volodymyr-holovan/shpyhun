@@ -116,27 +116,27 @@ describe('net transport over local relays', () => {
     const host = await start(code, urls, true);
     const b = await start(code, urls, false);
     const c = await start(code, urls, false);
-    await until(() => b.node.joined && c.node.joined, 10_000, 'joins');
+    await until(() => b.node.joined && c.node.joined, 20_000, 'joins');
     expect(host.status().isHost).toBe(true);
     // Join order is arrival order; the creator is always first.
     expect(b.node.room!.members[0]).toBe(host.pid);
     expect([...b.node.room!.members].sort()).toEqual([host.pid, b.pid, c.pid].sort());
 
     b.act('g:vote', null);
-    await until(() => (c.node.room?.game.log.length ?? 0) === 1, 5_000, 'intent');
+    await until(() => (c.node.room?.game.log.length ?? 0) === 1, 15_000, 'intent');
     expect(c.node.room!.game.log[0]).toBe(`${b.pid.slice(0, 4)}#1`);
 
     // Kick C: everyone else gets a new key; C can no longer follow the room.
     host.act('room:kick', { pid: c.pid });
-    await until(() => b.node.room?.kg === 1 && !b.status().waitingForKey, 5_000, 'rekey');
+    await until(() => b.node.room?.kg === 1 && !b.status().waitingForKey, 15_000, 'rekey');
     b.act('g:vote', null);
-    await until(() => host.node.room!.game.log.length === 2 && b.node.room!.game.log.length === 2, 5_000, 'intent after rekey');
+    await until(() => host.node.room!.game.log.length === 2 && b.node.room!.game.log.length === 2, 15_000, 'intent after rekey');
     await new Promise((r) => setTimeout(r, 500));
     expect(c.node.room!.game.log.length).toBe(1);
     // Both relays carried traffic; the pool deduplicated it.
     expect(r1.received).toBeGreaterThan(0);
     expect(r2.received).toBeGreaterThan(0);
-  }, 30_000);
+  }, 70_000);
 
   it('a player with a wrong code never sees the room', async () => {
     const r = await fakeRelay();

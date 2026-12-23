@@ -5,7 +5,10 @@
 .menu {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  /* The vh line first: WebViews before 108 know no dvh and would drop the declaration. The insets are
+     inside the padding below. */
+  min-height: 100vh;
+  min-height: 100dvh;
   padding: calc(4px + var(--safe-t)) var(--pad) calc(16px + var(--safe-b));
 }
 .menu__top {
@@ -25,18 +28,31 @@
 .menu__games {
   flex: 1;
   display: grid;
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 14px;
+  /* 150 px a poster where there is room; on short phones the posters (--n of them, set by Menu.tsx)
+     share the height left after the top row, the paddings and the gaps, so the menu never scrolls. The
+     height belongs to the row, not to a min-height on the poster: the container queries of the posters
+     are evaluated against a wrong height otherwise. */
+  grid-auto-rows: minmax(clamp(76px, calc((100vh - var(--safe-t) - var(--safe-b) - 72px - (var(--n) - 1) * var(--menu-gap)) / var(--n)), 150px), 1fr);
+  --menu-gap: 14px;
+  gap: var(--menu-gap);
   min-height: 0;
+}
+/* Not a second declaration above: one with var() is never dropped by a browser that lacks dvh. */
+@supports (height: 100dvh) {
+  .menu__games {
+    grid-auto-rows: minmax(clamp(76px, calc((100dvh - var(--safe-t) - var(--safe-b) - 72px - (var(--n) - 1) * var(--menu-gap)) / var(--n)), 150px), 1fr);
+  }
+}
+@media (max-height: 700px) {
+  .menu__games {
+    --menu-gap: 10px;
+  }
 }
 
 .game-tile {
   position: relative;
   display: block;
   width: 100%;
-  /* 150 px where there is room; on short phones three posters share the height that is left
-     after the top row and the paddings, so the menu never scrolls. */
-  min-height: clamp(104px, calc((100dvh - var(--safe-t) - var(--safe-b) - 120px) / 3), 150px);
   overflow: hidden;
   border-radius: var(--cut);
   text-align: left;
@@ -71,11 +87,34 @@
   font-size: 0.8125rem;
 }
 
-/* Side by side when there is width to spare. */
-@media (orientation: landscape) and (min-width: 560px), (min-width: 900px) {
+/* The lowest poster is one line: the name, and beside it the player count or, when it waits, the badge. */
+@container game-tile (max-height: 100px) {
+  .game-tile__meta {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    align-items: center;
+    max-width: 48%;
+  }
+  .game-tile__meta.is-unfinished .game-tile__players {
+    display: none;
+  }
+}
+
+/* A narrow poster has room for one of the two: the badge says more. */
+@container game-tile (max-width: 280px) {
+  .game-tile__meta.is-unfinished .game-tile__players {
+    display: none;
+  }
+}
+
+/* Two by two when the screen is wide and low: a landscape phone. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen--menu {
+    max-width: 920px;
+  }
   .menu__games {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(104px, 1fr);
   }
 }
