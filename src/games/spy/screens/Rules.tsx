@@ -32,6 +32,13 @@ export function RulesScreen() {
         </section>
 
         <section>
+          <h2>{t('spy.rules.nearTitle')}</h2>
+          <p>{t('spy.rules.near1')}</p>
+          <p>{t('spy.rules.near2')}</p>
+          <p>{t('spy.rules.near3')}</p>
+        </section>
+
+        <section>
           <h2>{t('spy.rules.voteTitle')}</h2>
           <p>{t('spy.rules.vote1')}</p>
           <p>{t('spy.rules.vote2')}</p>

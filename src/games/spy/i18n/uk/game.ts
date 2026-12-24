@@ -11,6 +11,8 @@ export const game = {
     roundTitle: 'Перервати раунд?',
     dealText: 'Якщо хтось побачив чужу роль, роздайте ще раз: буде нова локація й нові шпигуни.',
     roundText: 'Нова роздача — це нова локація й нові шпигуни.',
+    dealTextNear: 'Якщо хтось побачив чуже слово, роздайте ще раз: буде нова пара слів і нові шпигуни.',
+    roundTextNear: 'Нова роздача — це нова пара слів і нові шпигуни.',
     continue: 'Грати далі',
     redeal: 'Роздати ще раз',
     /** Opens the list of players; dealing again follows from there. */
@@ -24,10 +26,13 @@ export const game = {
   deal: {
     /** The card was seen, then hidden (app left, back button, a minute untouched, reload). */
     hintHidden: 'Роль сховано. Якщо відкриєте ще раз, під час раунду всі побачать, що ви дивилися двічі.',
+    hintHiddenNear: 'Слово сховано. Якщо відкриєте ще раз, під час раунду всі побачать, що ви дивилися двічі.',
     /** The quiet button of the hidden state: look again (counted publicly). */
     again: 'Глянути ще раз',
     passAria: 'Сховати роль і передати. Далі {name}',
     hideAria: 'Сховати роль і покласти телефон на стіл',
+    passAriaNear: 'Сховати слово і передати. Далі {name}',
+    hideAriaNear: 'Сховати слово і покласти телефон на стіл',
   },
 
   round: {
@@ -35,6 +40,7 @@ export const game = {
     starterWords: 'Починає',
     starterQuestions: 'Перше запитання ставить',
     ruleWords: 'Одне слово про локацію, і далі по колу.',
+    ruleNear: 'Одне слово про своє, і далі по колу.',
     ruleQuestions: 'Хто відповів, той питає далі. Того, хто щойно питав вас, питати не можна.',
     /** The clock waits for this tap. */
     startClock: 'Запустити таймер',
@@ -52,12 +58,14 @@ export const game = {
     /** {list}: core.deal.audit… */
     auditOpens: 'Під час роздачі дивилися ще раз: {list}',
     auditChecks: 'Перевіряли роль: {list}',
+    auditChecksNear: 'Перевіряли слово: {list}',
     auditItem: '{name} ×{count}',
     /** One look: the name alone. */
     auditOnce: '{name}',
     auditSeparator: ', ',
     locations: 'Локації',
     myRole: 'Моя роль',
+    myWord: 'Моє слово',
     vote: 'Голосуємо',
     locationsTitle: 'Локації раунду',
     /** Under the title: one of these was dealt. */
@@ -65,6 +73,7 @@ export const game = {
     searchLocation: 'Пошук локації',
     nothingFound: 'Нічого не знайшлося.',
     recheckTitle: 'Чия роль?',
+    recheckTitleNear: 'Чиє слово?',
   },
 
   /** The end: the two answers lie closed, anyone turns them over in any order. */
@@ -76,11 +85,18 @@ export const game = {
     spy: 'Шпигун',
     spies: 'Шпигуни',
     place: 'Локація',
+    /** «Схоже слово»: what everybody but the spy had. */
+    word: 'Слово решти',
+    /** After «Шпигун»: the word the spy had. */
+    withWord: 'зі словом «{word}»',
     openSpy: 'Відкрити, хто шпигун',
     openPlace: 'Відкрити локацію',
+    openWord: 'Відкрити слово решти',
     /** The spy is open, the location still closed. */
     canGuess: 'Шпигуне, яка це локація?',
     canGuessMany: 'Шпигуни, яка це локація?',
+    canGuessNear: 'Шпигуне, яке слово в решти?',
+    canGuessNearMany: 'Шпигуни, яке слово в решти?',
     /** The location is open first (the spy named it), the spy still closed. */
     placeFirst: 'То хто шпигун?',
     back: 'Ще поговоримо',
@@ -99,7 +115,9 @@ export const game = {
   card: {
     hintSpy: 'Не видай себе. Слухай і вгадай, про що всі говорять.',
     hintCivilian: 'Це знають усі, крім шпигуна. Говори натяками.',
+    hintNear: 'Може, саме в тебе. Говори натяками.',
     /** The cover's primary action (a tap). */
     open: 'Відкрити роль',
+    openNear: 'Відкрити слово',
   },
 };

@@ -11,10 +11,10 @@ export { useReveal };
 /** The role word in place of a location: «Шпигун» for every spy. */
 export const spyWord = (): string => t('spy.logic.card.spyRole');
 
-export const faceOf = (card: Card): CardFace => ({
+export const faceOf = (card: Card, near = false): CardFace => ({
   word: card.spy ? spyWord() : card.title,
   note: card.note,
-  hint: t(card.spy ? 'spy.game.card.hintSpy' : 'spy.game.card.hintCivilian'),
+  hint: t(near ? 'spy.game.card.hintNear' : card.spy ? 'spy.game.card.hintSpy' : 'spy.game.card.hintCivilian'),
 });
 
 /**

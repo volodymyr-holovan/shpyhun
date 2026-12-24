@@ -13,7 +13,7 @@ Party games for one phone, offline, in Ukrainian; «Шпигун», «Мафія
 The app deals the roles secretly, runs an optional timer and keeps your location sets; the game itself happens out loud.
 
 - **Fastest start**: the number of players and «Роздати ролі», nothing else. The whole setup is one sentence whose words can be tapped; names, the timer and several spies are optional.
-- **Two modes**: associations (one word each) and questions (players question each other).
+- **Three modes**: associations (one word each), questions (players question each other) and a similar word: everybody has one, the spy's is a little different, and nobody knows whose it is, the spy included ([concept](docs/concepts/14-near-word.md); one phone only).
 - **3 to 99 players** on one device.
 - **20 built-in sets** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own sets, with import and export through files or plain text for messengers. (The code calls a set a "module".)
 - **A whole round on the phone**: the clock, who asks first, a vote (everyone points at once; online, on each phone), the spy's last guess, and a finale that opens the answers one by one.

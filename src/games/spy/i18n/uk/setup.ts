@@ -15,6 +15,10 @@ export const setup = {
   sayWordsValue: 'асоціації',
   sayQuestions: 'Ставимо {value}',
   sayQuestionsValue: 'запитання',
+  /** «Схоже слово»; {value}. */
+  sayNear: 'У шпигуна {value}',
+  sayNearMany: 'У шпигунів {value}',
+  sayNearValue: 'схоже слово',
   sayNoTimer: 'Раунд {value}',
   sayNoTimerValue: 'без таймера',
   /** {value}: "6 хвилин". */
@@ -39,6 +43,7 @@ export const setup = {
   sayKnow: 'Шпигуни {value}',
   sayKnowValue: 'знають одне одного',
   sayNoCheck: 'Роль {value}',
+  sayNoCheckNear: 'Слово {value}',
   sayNoCheckValue: 'дивимося лише раз',
 
   /** {min}: the minimum number of players (the noun stays in this form). */
@@ -49,6 +54,7 @@ export const setup = {
   blockerTooFewLocations: 'Потрібно щонайменше дві локації. Додайте ще набір.',
   dealFailed: 'Не вдалося роздати ролі.',
   dealButton: 'Роздати ролі',
+  dealButtonNear: 'Роздати слова',
   done: 'Готово',
 
   modeSheetTitle: 'Як граємо',
@@ -57,6 +63,8 @@ export const setup = {
   modeQuestions: 'Запитання',
   modeWordsHint: 'По колу кожен каже одне слово про локацію.',
   modeQuestionsHint: 'Гравці ставлять одне одному запитання про локацію.',
+  modeNear: 'Схоже слово',
+  modeNearHint: 'Слово є в кожного, та в шпигуна трохи інше. Хто шпигун, не знає навіть він.',
   extraRules: 'Домовленості',
   spyKnowsThemeLabel: 'Шпигун знає набір',
   spyKnowsThemeHint: 'На його картці написано, з якого набору локація.',
@@ -65,6 +73,7 @@ export const setup = {
   spiesKnowEachOtherHint: 'Кожен шпигун бачить імена інших.',
   spiesKnowEachOtherNeedsSpies: 'Діє, коли шпигунів двоє або більше.',
   allowRecheckLabel: 'Роль можна глянути ще раз',
+  allowRecheckLabelNear: 'Слово можна глянути ще раз',
   allowRecheckHint: 'Посеред раунду. Телефон покаже всім, хто це був.',
 
   spiesTitle: 'Скільки шпигунів',

@@ -10,6 +10,7 @@ import { seatNames, written, writeSeat } from '../../../core/state/seats';
 import { playersFor, rememberPeople } from '../../../core/state/table';
 import { t, tn } from '../../../core/i18n';
 import { BUILTIN_MODULES, type BuiltinModule } from '../data/builtin';
+import { NEAR_PAIRS } from '../content/near-uk';
 import { buildPool, sortUk, type PoolModule } from '../logic/pool';
 import {
   autoSpies,
@@ -125,7 +126,7 @@ export function parseSetup(raw: unknown): Setup | null {
   const d = DEFAULT_SETUP;
   const ids = own(raw, 'moduleIds');
   return {
-    mode: oneOf(own(raw, 'mode'), ['words', 'questions'] as const, d.mode),
+    mode: oneOf(own(raw, 'mode'), ['words', 'questions', 'near'] as const, d.mode),
     useNames: bool(own(raw, 'useNames'), d.useNames),
     count: int(own(raw, 'count'), MIN_PLAYERS, MAX_PLAYERS, d.count),
     spies: int(own(raw, 'spies'), 0, MAX_PLAYERS, d.spies),
@@ -202,6 +203,9 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   if (spies.length < 1 || spies.length > maxSpies(n)) return null;
   const location = cleanLine(own(raw, 'location'), LIMITS.location);
   if (!location) return null;
+  const mode = oneOf(own(raw, 'mode'), ['words', 'questions', 'near'] as const, 'words');
+  const near = mode === 'near' ? cleanLine(own(raw, 'near'), LIMITS.location) : null;
+  if (near !== null && (!near || near === location)) return null;
   const createdAt = int(own(raw, 'createdAt'), 0, Number.MAX_SAFE_INTEGER, 0);
   // Too old, or from the future (clock changed): don't resume.
   if (now - createdAt > GAME_MAX_AGE_MS || createdAt - now > 5 * 60 * 1000) return null;
@@ -226,16 +230,17 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
     v: 1,
     id: typeof own(raw, 'id') === 'string' ? (own(raw, 'id') as string).slice(0, 40) : randomId('g'),
     createdAt,
-    mode: oneOf(own(raw, 'mode'), ['words', 'questions'] as const, 'words'),
+    mode,
     players,
     spies,
     location,
+    near,
     locationKey: dedupeKey(location),
     moduleName: cleanLine(own(raw, 'moduleName'), LIMITS.moduleName),
     themeHint: typeof hint === 'string' ? cleanLine(hint, LIMITS.moduleName) || null : null,
-    spiesKnowEachOther: bool(own(raw, 'spiesKnowEachOther'), false),
+    spiesKnowEachOther: near === null && bool(own(raw, 'spiesKnowEachOther'), false),
     allowRecheck: bool(own(raw, 'allowRecheck'), true),
-    list: restoreList(list, location),
+    list: near === null ? restoreList(list, location) : null,
     moduleIds: strArr(own(raw, 'moduleIds'), 1000).filter((x) => ID_RE.test(x)),
     starter: int(own(raw, 'starter'), 0, n - 1, 0),
     phase,
@@ -633,7 +638,7 @@ export const activePool = computed(() =>
 );
 
 export function timerSecondsFor(s: Setup, n: number): number {
-  const v = s.mode === 'words' ? s.timerWords : s.timerQuestions;
+  const v = s.mode === 'questions' ? s.timerQuestions : s.timerWords;
   return v === TIMER_AUTO ? autoTimerMinutes(s.mode, n) * 60 : v;
 }
 
@@ -650,6 +655,7 @@ export function startGame(): Game {
       players: names,
       spyCount: effectiveSpies.value,
       pool: activePool.value,
+      pairs: NEAR_PAIRS,
       moduleName: (id) => getModule(id)?.name ?? '',
       // The table always gets a list it can hide in; the stored size is only read by online rooms.
       rules: { ...s.rules, listSize: TABLE_LIST },

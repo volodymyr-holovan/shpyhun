@@ -81,7 +81,9 @@ export function GameSaid({
   return (
     <>
       <Say text={t('spy.setup.saySpies')} value={spiesInWords(spies)} onClick={open('spies')} />
-      {mode === 'words' ? (
+      {mode === 'near' ? (
+        <Say text={t(spies > 1 ? 'spy.setup.sayNearMany' : 'spy.setup.sayNear')} value={t('spy.setup.sayNearValue')} onClick={open('mode')} />
+      ) : mode === 'words' ? (
         <Say text={t('spy.setup.sayWords')} value={t('spy.setup.sayWordsValue')} onClick={open('mode')} />
       ) : (
         <Say text={t('spy.setup.sayQuestions')} value={t('spy.setup.sayQuestionsValue')} onClick={open('mode')} />
@@ -91,7 +93,7 @@ export function GameSaid({
       ) : (
         <Say text={t('spy.setup.sayNoTimer')} value={t('spy.setup.sayNoTimerValue')} onClick={open('timer')} />
       )}
-      {named.length ? (
+      {mode === 'near' ? null : named.length ? (
         <Say
           text={t(named.length > 1 ? 'spy.setup.saySets' : 'spy.setup.saySet')}
           value={listSome(named)}
@@ -101,9 +103,9 @@ export function GameSaid({
       ) : (
         <Say text={t('spy.setup.sayNoSets')} value={t('spy.setup.sayNoSetsValue')} onClick={open('modules')} />
       )}
-      {rules.spyKnowsTheme && sets.length > 1 && <Say text={t('spy.setup.sayTheme')} value={t('spy.setup.sayThemeValue')} onClick={open('mode')} />}
-      {rules.spiesKnowEachOther && spies > 1 && <Say text={t('spy.setup.sayKnow')} value={t('spy.setup.sayKnowValue')} onClick={open('mode')} />}
-      {!rules.allowRecheck && <Say text={t('spy.setup.sayNoCheck')} value={t('spy.setup.sayNoCheckValue')} onClick={open('mode')} />}
+      {mode !== 'near' && rules.spyKnowsTheme && sets.length > 1 && <Say text={t('spy.setup.sayTheme')} value={t('spy.setup.sayThemeValue')} onClick={open('mode')} />}
+      {mode !== 'near' && rules.spiesKnowEachOther && spies > 1 && <Say text={t('spy.setup.sayKnow')} value={t('spy.setup.sayKnowValue')} onClick={open('mode')} />}
+      {!rules.allowRecheck && <Say text={t(mode === 'near' ? 'spy.setup.sayNoCheckNear' : 'spy.setup.sayNoCheck')} value={t('spy.setup.sayNoCheckValue')} onClick={open('mode')} />}
     </>
   );
 }
@@ -118,6 +120,7 @@ export function SetupScreen() {
 
   let blocker = '';
   if (n < MIN_PLAYERS) blocker = t(roster.value.length < MIN_PLAYERS ? 'spy.setup.blockerAddNames' : 'spy.setup.blockerMinPlayers', { min: MIN_PLAYERS });
+  else if (s.mode === 'near') blocker = '';
   else if (health === 'empty') blocker = t('spy.setup.blockerNoModules');
   else if (health === 'tooSmall') blocker = t('spy.setup.blockerTooFewLocations');
 
@@ -156,12 +159,12 @@ export function SetupScreen() {
       <BottomBar note={blocker || undefined}>
         {/* It comes up under the tap on «Нова гра». */}
         <NextButton quick disabled={!!blocker} onTap={deal}>
-          {t('spy.setup.dealButton')}
+          {t(s.mode === 'near' ? 'spy.setup.dealButtonNear' : 'spy.setup.dealButton')}
         </NextButton>
       </BottomBar>
 
       <PeopleSheet {...people} open={sheet === 'names'} onClose={() => setSheet(null)} />
-      <ModeSheet open={sheet === 'mode'} onClose={() => setSheet(null)} />
+      <ModeSheet near open={sheet === 'mode'} onClose={() => setSheet(null)} />
       <SpiesSheet open={sheet === 'spies'} onClose={() => setSheet(null)} />
       <TimerSheet open={sheet === 'timer'} onClose={() => setSheet(null)} />
       <ModulesSheet open={sheet === 'modules'} onClose={() => setSheet(null)} />
@@ -251,32 +254,40 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
   );
 }
 
-export function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `near`: «Схоже слово» may be chosen (one phone only, docs/concepts/14-near-word.md §6). */
+export function ModeSheet({ open, onClose, near = false }: { open: boolean; onClose: () => void; near?: boolean }) {
   const s = setup.value;
   const r = s.rules;
+  const mode = near || s.mode !== 'near' ? s.mode : 'words';
   const multi = activeModules.value.length >= 2;
   const spies = effectiveSpies.value;
   return (
     <Sheet open={open} onClose={onClose} title={t('spy.setup.modeSheetTitle')} footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}>
       <div class="choices" role="radiogroup" aria-label={t('spy.setup.modeLabel')}>
-        <Choice on={s.mode === 'words'} title={t('spy.setup.modeWords')} hint={t('spy.setup.modeWordsHint')} onPick={() => patchSetup({ mode: 'words' })} />
-        <Choice on={s.mode === 'questions'} title={t('spy.setup.modeQuestions')} hint={t('spy.setup.modeQuestionsHint')} onPick={() => patchSetup({ mode: 'questions' })} />
+        <Choice on={mode === 'words'} title={t('spy.setup.modeWords')} hint={t('spy.setup.modeWordsHint')} onPick={() => patchSetup({ mode: 'words' })} />
+        <Choice on={mode === 'questions'} title={t('spy.setup.modeQuestions')} hint={t('spy.setup.modeQuestionsHint')} onPick={() => patchSetup({ mode: 'questions' })} />
+        {near && <Choice on={mode === 'near'} title={t('spy.setup.modeNear')} hint={t('spy.setup.modeNearHint')} onPick={() => patchSetup({ mode: 'near' })} />}
       </div>
       <div class="block block--toggles">
         <h3 class="block__title">{t('spy.setup.extraRules')}</h3>
-        <Toggle
-          checked={r.spyKnowsTheme}
-          onChange={(v) => patchRules({ spyKnowsTheme: v })}
-          label={t('spy.setup.spyKnowsThemeLabel')}
-          hint={multi ? t('spy.setup.spyKnowsThemeHint') : t('spy.setup.spyKnowsThemeNeedsModules')}
-        />
-        <Toggle
-          checked={r.spiesKnowEachOther}
-          onChange={(v) => patchRules({ spiesKnowEachOther: v })}
-          label={t('spy.setup.spiesKnowEachOtherLabel')}
-          hint={spies >= 2 ? t('spy.setup.spiesKnowEachOtherHint') : t('spy.setup.spiesKnowEachOtherNeedsSpies')}
-        />
-        <Toggle checked={r.allowRecheck} onChange={(v) => patchRules({ allowRecheck: v })} label={t('spy.setup.allowRecheckLabel')} hint={t('spy.setup.allowRecheckHint')} />
+        {/* What a spy knows means nothing when nobody knows who the spy is. */}
+        {mode !== 'near' && (
+          <>
+            <Toggle
+              checked={r.spyKnowsTheme}
+              onChange={(v) => patchRules({ spyKnowsTheme: v })}
+              label={t('spy.setup.spyKnowsThemeLabel')}
+              hint={multi ? t('spy.setup.spyKnowsThemeHint') : t('spy.setup.spyKnowsThemeNeedsModules')}
+            />
+            <Toggle
+              checked={r.spiesKnowEachOther}
+              onChange={(v) => patchRules({ spiesKnowEachOther: v })}
+              label={t('spy.setup.spiesKnowEachOtherLabel')}
+              hint={spies >= 2 ? t('spy.setup.spiesKnowEachOtherHint') : t('spy.setup.spiesKnowEachOtherNeedsSpies')}
+            />
+          </>
+        )}
+        <Toggle checked={r.allowRecheck} onChange={(v) => patchRules({ allowRecheck: v })} label={t(mode === 'near' ? 'spy.setup.allowRecheckLabelNear' : 'spy.setup.allowRecheckLabel')} hint={t('spy.setup.allowRecheckHint')} />
       </div>
     </Sheet>
   );
@@ -316,8 +327,9 @@ export function SpiesSheet({ open, onClose, players: count }: { open: boolean; o
 export function TimerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   const n = Math.max(MIN_PLAYERS, playerCount.value);
-  const raw = s.mode === 'words' ? s.timerWords : s.timerQuestions;
-  const set = (v: number) => patchSetup(s.mode === 'words' ? { timerWords: v } : { timerQuestions: v });
+  const asking = s.mode === 'questions';
+  const raw = asking ? s.timerQuestions : s.timerWords;
+  const set = (v: number) => patchSetup(asking ? { timerQuestions: v } : { timerWords: v });
   const kind = raw === 0 ? 'off' : raw === TIMER_AUTO ? 'auto' : 'custom';
   const auto = autoTimerMinutes(s.mode, n);
   const minutes = raw > 0 ? Math.round(raw / 60) : auto;
@@ -325,7 +337,7 @@ export function TimerSheet({ open, onClose }: { open: boolean; onClose: () => vo
     <Sheet
       open={open}
       onClose={onClose}
-      title={t(s.mode === 'words' ? 'spy.setup.timerTitleWords' : 'spy.setup.timerTitleQuestions')}
+      title={t(asking ? 'spy.setup.timerTitleQuestions' : 'spy.setup.timerTitleWords')}
       footer={<Button kind="primary" block onClick={onClose}>{t('spy.setup.done')}</Button>}
     >
       <Segmented
@@ -343,7 +355,7 @@ export function TimerSheet({ open, onClose }: { open: boolean; onClose: () => vo
           <Stepper label={t('spy.setup.minutesStepperLabel')} value={minutes} min={1} max={60} onChange={(m) => set(m * 60)} />
         </div>
       )}
-      <p class="block__hint">{s.mode === 'words' ? t('spy.setup.timerHintWords') : t('spy.setup.timerHintQuestions')}</p>
+      <p class="block__hint">{t(asking ? 'spy.setup.timerHintQuestions' : 'spy.setup.timerHintWords')}</p>
     </Sheet>
   );
 }

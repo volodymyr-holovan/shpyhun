@@ -6,7 +6,8 @@ import { randInt, type U32Source, cryptoU32, randomId, weightedIndex, weightedSa
 import { type PoolItem, sortUk } from './pool';
 import { t, tn } from '../../../core/i18n';
 
-export type Mode = 'words' | 'questions';
+/** `near` is «Схоже слово» (docs/concepts/14-near-word.md): everybody has a word, the spy's is a little different. */
+export type Mode = 'words' | 'questions' | 'near';
 /**
  * `ready`: everybody has a role and the round has not begun. Since 1.6 one phone never stops there (the
  * last «Сховати» opens the round); online rooms still pass through it, and versions before 1.6 sent it.
@@ -51,7 +52,9 @@ export interface GameConfig {
   /** Player labels in seating order. */
   players: string[];
   spyCount: number;
+  /** Not used by `near`, which draws from `pairs`. */
   pool: readonly PoolItem[];
+  pairs?: readonly (readonly [string, string])[];
   moduleName: (id: string) => string;
   /** `listSize`: any number here; the setup only ever stores 0, 20 or 30. */
   rules: Omit<Rules, 'listSize'> & { listSize: number };
@@ -67,6 +70,8 @@ export interface Game {
   players: string[];
   spies: number[];
   location: string;
+  /** `near`: the spies' own word; `location` is everybody else's. */
+  near: string | null;
   locationKey: string;
   moduleName: string;
   /** Shown on spy cards when the theme rule applies; null otherwise. */
@@ -167,12 +172,16 @@ export function createGame(
 ): { game: Game; history: History } {
   const n = cfg.players.length;
   if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new GameError(t('spy.logic.errors.playerRange', { min: MIN_PLAYERS, players: tn('core.units.player', MAX_PLAYERS) }));
-  if (cfg.pool.length < 2) throw new GameError(t('spy.logic.errors.tooFewLocations'));
+  const pairs = cfg.mode === 'near' ? (cfg.pairs ?? []) : null;
+  const pool: readonly PoolItem[] = pairs ? pairs.map((p) => ({ key: `~${p.join('/')}`, text: p[0], moduleIds: [] })) : cfg.pool;
+  if (pool.length < 2) throw new GameError(t('spy.logic.errors.tooFewLocations'));
 
   const spyCount = clampSpies(cfg.spyCount, n);
-  const loc = cfg.pool[weightedIndex(locationWeights(cfg.pool, history.recent), rng)]!;
-  const moduleId = loc.moduleIds[randInt(loc.moduleIds.length, rng)]!;
-  const moduleName = cfg.moduleName(moduleId);
+  const at = weightedIndex(locationWeights(pool, history.recent), rng);
+  const loc = pool[at]!;
+  // Either word of a pair may be the spy's.
+  const pair = pairs ? (randInt(2, rng) ? pairs[at]! : ([pairs[at]![1], pairs[at]![0]] as const)) : null;
+  const moduleName = pair ? '' : cfg.moduleName(loc.moduleIds[randInt(loc.moduleIds.length, rng)]!);
   const spies = weightedSample(spyWeights(cfg.players, history.spyRounds), spyCount, rng).sort((a, b) => a - b);
   const starter = weightedIndex(
     cfg.players.map((p, i) => (p === history.lastStarter ? W_STARTER_LAST : W_NORMAL) * (cfg.mode === 'words' && spies.includes(i) ? STARTER_SPY : 1)),
@@ -180,15 +189,17 @@ export function createGame(
   );
 
   const modulesInPool = new Set<string>();
-  for (const p of cfg.pool) for (const id of p.moduleIds) modulesInPool.add(id);
+  for (const p of pool) for (const id of p.moduleIds) modulesInPool.add(id);
   // With a single module the theme is public anyway (it heads the location list), so the spy
   // sees it too — otherwise «Тема: Класика» vs «Тема: невідома» would expose the spy.
   const themeHint = moduleName && (modulesInPool.size === 1 || cfg.rules.spyKnowsTheme) ? moduleName : null;
 
   // The public list is frozen into the game: editing or hiding modules mid-round
   // must never shrink it down to the answer.
-  let list: string[];
-  if (cfg.rules.listSize > 0 && cfg.pool.length > cfg.rules.listSize) {
+  let list: string[] | null;
+  // Two words on a list would tell the spy everything.
+  if (pair) list = null;
+  else if (cfg.rules.listSize > 0 && cfg.pool.length > cfg.rules.listSize) {
     const others = cfg.pool.filter((p) => p.key !== loc.key);
     const picked = weightedSample(others.map(() => 1), cfg.rules.listSize - 1, rng).map((i) => others[i]!.text);
     list = sortUk([...picked, loc.text]);
@@ -201,11 +212,12 @@ export function createGame(
     mode: cfg.mode,
     players: cfg.players.slice(),
     spies,
-    location: loc.text,
+    location: pair ? pair[0] : loc.text,
+    near: pair ? pair[1] : null,
     locationKey: loc.key,
     moduleName,
     themeHint,
-    spiesKnowEachOther: cfg.rules.spiesKnowEachOther,
+    spiesKnowEachOther: !pair && cfg.rules.spiesKnowEachOther,
     allowRecheck: cfg.rules.allowRecheck,
     list,
     moduleIds: [...modulesInPool],
@@ -260,6 +272,8 @@ export function spyTitle(): string {
  * keep the language they were dealt in. That is acceptable: nothing about the roles changes.
  */
 export function cardFor(g: Game, i: number): Card {
+  // Nobody is told who the spy is, the spy included: the cards differ in the word and in nothing else.
+  if (g.near !== null) return { title: isSpy(g, i) ? g.near : g.location, note: t('spy.logic.card.near'), spy: false };
   // Civilians and spies get the same line about the set, so the small print's shape leaks nothing.
   const set = (name: string | null) => (name ? t('spy.logic.card.theme', { theme: name }) : t('spy.logic.card.themeUnknown'));
   if (!isSpy(g, i)) return { title: g.location, note: set(g.moduleName), spy: false };

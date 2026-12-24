@@ -27,6 +27,7 @@ import { Button, Dialog, IconButton, Screen, Sheet, SearchField, toast, FitText 
 import { PeopleSheet } from '../../../../core/ui/people';
 import { Answer, AnswerNames, AnswerWord, type AnswerProps } from '../../../../core/ui/answer';
 import { auditList, PassRound, RecheckSheet } from '../../../../core/ui/pass-round';
+import { NEAR_PAIRS } from '../../content/near-uk';
 import { CoverCrow, faceOf, noteRoom, spyWord } from './RoleCard';
 import { CountingWire } from '../../drawings';
 import { usePeople } from '../Setup';
@@ -107,6 +108,7 @@ export function GameScreen() {
     );
   }
 
+  const near = g.near !== null;
   const redeal = () => {
     setLeave(null);
     setPeopleOpen(false);
@@ -149,7 +151,7 @@ export function GameScreen() {
           },
         ]}
       >
-        <p>{leave === 'deal' ? t('spy.game.leave.dealText') : t('spy.game.leave.roundText')}</p>
+        <p>{t(leave === 'deal' ? (near ? 'spy.game.leave.dealTextNear' : 'spy.game.leave.dealText') : near ? 'spy.game.leave.roundTextNear' : 'spy.game.leave.roundText')}</p>
       </Dialog>
       {/* From the ⋯ menu a new deal follows; after the reveal the change waits for «Ще раунд». */}
       <PeopleSheet {...people} open={peopleOpen} onClose={() => setPeopleOpen(false)} action={{ label: t('spy.game.leave.redeal'), onClick: redeal }} />
@@ -160,11 +162,12 @@ export function GameScreen() {
 /* ─────────────────────────── Deal ─────────────────────────── */
 
 function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
+  const near = g.near !== null;
   const i = g.dealIdx;
   const texts = useRoundList(g);
   const room = useNoteRoom(g);
   const lang = locale.value; // the card's wording follows the UI language
-  const face = useMemo(() => faceOf(cardFor(g, i)), [g.id, i, lang]);
+  const face = useMemo(() => faceOf(cardFor(g, i), near), [g.id, i, lang]);
   const change = (fn: (x: GameState) => GameState) => {
     const cur = game.value;
     if (cur) setGame(fn(cur));
@@ -184,11 +187,11 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
       count={<CountingWire n={g.players.length} landed={g.players.map((_, k) => k < i)} />}
       canName={!setup.value.useNames}
       words={{
-        open: t('spy.game.card.open'),
-        hidden: t('spy.game.deal.hintHidden'),
+        open: t(near ? 'spy.game.card.openNear' : 'spy.game.card.open'),
+        hidden: t(near ? 'spy.game.deal.hintHiddenNear' : 'spy.game.deal.hintHidden'),
         again: t('spy.game.deal.again'),
-        passAria: (name) => t('spy.game.deal.passAria', { name }),
-        hideAria: t('spy.game.deal.hideAria'),
+        passAria: (name) => t(near ? 'spy.game.deal.passAriaNear' : 'spy.game.deal.passAria', { name }),
+        hideAria: t(near ? 'spy.game.deal.hideAriaNear' : 'spy.game.deal.hideAria'),
       }}
       onOpen={() => change((x) => recordOpen(x, i))}
       onPass={() => change(dealNext)}
@@ -215,13 +218,15 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const list = useRoundList(g);
   const opens = auditList(extraOpens(g));
   const checks = auditList(rechecks(g));
-  const listed = useRoom(list.length <= TABLE_LIST_MAX ? (hasTimer ? 980 : 780) : Infinity, `${g.id}-${opens}-${checks}-${away}`);
+  // «Схоже слово» has no list: both words on it would tell the spy everything.
+  const near = g.near !== null;
+  const listed = useRoom(!near && list.length <= TABLE_LIST_MAX ? (hasTimer ? 980 : 780) : Infinity, `${g.id}-${opens}-${checks}-${away}`);
   const [listOpen, setListOpen] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
   const [since] = useState(() => performance.now());
 
   const starter = g.players[g.starter]!;
-  const words = g.mode === 'words';
+  const asking = g.mode === 'questions';
   const start = () => {
     primeAudio(); // iOS: audio must be unlocked by a tap before the clock can sound
     update(resumeTimer);
@@ -262,12 +267,12 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
           ) : (
             <>
               <h1 class="round__starter">
-                {words ? t('spy.game.round.starterWords') : t('spy.game.round.starterQuestions')}{' '}
+                {t(asking ? 'spy.game.round.starterQuestions' : 'spy.game.round.starterWords')}{' '}
                 <span class="round__name">
                   <FitText text={starter} max={!listed ? 92 : window.innerHeight >= 1000 ? 84 : 48} min={34} key={listed ? 'small' : 'large'} />
                 </span>
               </h1>
-              <p class="lead">{words ? t('spy.game.round.ruleWords') : t('spy.game.round.ruleQuestions')}</p>
+              <p class="lead">{t(near ? 'spy.game.round.ruleNear' : asking ? 'spy.game.round.ruleQuestions' : 'spy.game.round.ruleWords')}</p>
             </>
           )}
         </section>
@@ -277,7 +282,7 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
         {(opens || checks) && (
           <div class="round__audit">
             {opens && <p>{t('spy.game.round.auditOpens', { list: opens })}</p>}
-            {checks && <p>{t('spy.game.round.auditChecks', { list: checks })}</p>}
+            {checks && <p>{t(near ? 'spy.game.round.auditChecksNear' : 'spy.game.round.auditChecks', { list: checks })}</p>}
           </div>
         )}
       </div>
@@ -286,8 +291,8 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
 
       <div class="dock">
         <div class="pair">
-          {!listed && <Button onClick={() => setListOpen(true)}>{t('spy.game.round.locations')}</Button>}
-          {g.allowRecheck && <Button onClick={() => setCheckOpen(true)}>{t('spy.game.round.myRole')}</Button>}
+          {!listed && !near && <Button onClick={() => setListOpen(true)}>{t('spy.game.round.locations')}</Button>}
+          {g.allowRecheck && <Button onClick={() => setCheckOpen(true)}>{t(near ? 'spy.game.round.myWord' : 'spy.game.round.myRole')}</Button>}
         </div>
         {away ? (
           <>
@@ -310,15 +315,19 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
         )}
       </div>
 
-      <LocationsSheet list={list} open={listOpen} onClose={() => setListOpen(false)} />
+      {!near && <LocationsSheet list={list} open={listOpen} onClose={() => setListOpen(false)} />}
       {g.allowRecheck && <Recheck g={g} open={checkOpen} onClose={() => setCheckOpen(false)} />}
     </div>
   );
 }
 
-/** The public list the spy guesses from. Same for everyone; nothing marks the answer. */
+/**
+ * The public list the spy guesses from. Same for everyone; nothing marks the answer. For «Схоже слово» it
+ * is never shown: all the words there are, so the size of the letters says nothing about the other word.
+ */
 function useRoundList(g: GameState): string[] {
   return useMemo(() => {
+    if (g.near !== null) return [...NEAR_PAIRS.flat(), g.location, g.near];
     if (g.list) return g.list;
     const ids = new Set(g.moduleIds);
     const mods = library.value.filter((m) => ids.has(m.id));
@@ -388,6 +397,7 @@ export function LocationsSheet({ list, open, onClose }: { list: readonly string[
 }
 
 function Recheck({ g, open, onClose }: { g: GameState; open: boolean; onClose: () => void }) {
+  const near = g.near !== null;
   const texts = useRoundList(g);
   const room = useNoteRoom(g);
   return (
@@ -395,15 +405,15 @@ function Recheck({ g, open, onClose }: { g: GameState; open: boolean; onClose: (
       open={open}
       onClose={onClose}
       players={g.players}
-      faceOf={(i) => faceOf(cardFor(g, i))}
+      faceOf={(i) => faceOf(cardFor(g, i), near)}
       round={g.id}
       texts={texts}
       odd={spyWord()}
       room={room}
       art={<CoverCrow />}
-      title={t('spy.game.round.recheckTitle')}
-      mine={t('spy.game.round.myRole')}
-      pad={t('spy.game.card.open')}
+      title={t(near ? 'spy.game.round.recheckTitleNear' : 'spy.game.round.recheckTitle')}
+      mine={t(near ? 'spy.game.round.myWord' : 'spy.game.round.myRole')}
+      pad={t(near ? 'spy.game.card.openNear' : 'spy.game.card.open')}
       onCheck={(i) => {
         const cur = game.value;
         if (cur) setGame(recordCheck(cur, i));
@@ -447,7 +457,9 @@ function Vote({ g, onMenu }: { g: GameState; onMenu: () => void }) {
     haptic(18);
     update((x) => openAnswer(x, which));
   };
-  const heading = spy ? t(many ? 'spy.game.vote.canGuessMany' : 'spy.game.vote.canGuess') : place ? t('spy.game.vote.placeFirst') : t(many ? 'spy.game.vote.titleMany' : 'spy.game.vote.title');
+  const near = g.near !== null;
+  const guess = near ? (many ? 'spy.game.vote.canGuessNearMany' : 'spy.game.vote.canGuessNear') : many ? 'spy.game.vote.canGuessMany' : 'spy.game.vote.canGuess';
+  const heading = spy ? t(guess) : place ? t('spy.game.vote.placeFirst') : t(many ? 'spy.game.vote.titleMany' : 'spy.game.vote.title');
 
   return (
     <div class={done ? 'play finale is-done' : 'play finale'}>
@@ -465,8 +477,8 @@ function Vote({ g, onMenu }: { g: GameState; onMenu: () => void }) {
       <CountingWire n={g.players.length} landed={g.players.map(() => true)} white={spy ? g.spies : []} />
 
       <div class="answers">
-        <SpyAnswer names={g.spies.map((i) => g.players[i]!)} shown={spy} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('spy')} />
-        <PlaceAnswer location={g.location} set={g.moduleName} shown={place} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('place')} />
+        <SpyAnswer names={g.spies.map((i) => g.players[i]!)} word={g.near} shown={spy} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('spy')} />
+        <PlaceAnswer location={g.location} set={g.moduleName} near={near} shown={place} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('place')} />
       </div>
 
       <div class="dock">
@@ -498,17 +510,18 @@ function Vote({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   );
 }
 
-export function SpyAnswer({ names, ...p }: AnswerProps & { names: readonly string[] }) {
+/** `word`: what the spy had on the card in «Схоже слово». */
+export function SpyAnswer({ names, word, ...p }: AnswerProps & { names: readonly string[]; word?: string | null }) {
   return (
-    <Answer {...p} word={names.length > 1 ? t('spy.game.vote.spies') : t('spy.game.vote.spy')} aria={t('spy.game.vote.openSpy')}>
+    <Answer {...p} word={names.length > 1 ? t('spy.game.vote.spies') : t('spy.game.vote.spy')} note={p.shown && word ? t('spy.game.vote.withWord', { word }) : undefined} aria={t('spy.game.vote.openSpy')}>
       {p.shown && <AnswerNames names={names} />}
     </Answer>
   );
 }
 
-export function PlaceAnswer({ location, set, ...p }: AnswerProps & { location: string; set: string }) {
+export function PlaceAnswer({ location, set, near = false, ...p }: AnswerProps & { location: string; set: string; near?: boolean }) {
   return (
-    <Answer {...p} word={t('spy.game.vote.place')} note={set && t('spy.game.reveal.fromSet', { name: set })} aria={t('spy.game.vote.openPlace')}>
+    <Answer {...p} word={t(near ? 'spy.game.vote.word' : 'spy.game.vote.place')} note={set && t('spy.game.reveal.fromSet', { name: set })} aria={t(near ? 'spy.game.vote.openWord' : 'spy.game.vote.openPlace')}>
       {p.shown && <AnswerWord text={location} />}
     </Answer>
   );

@@ -45,9 +45,10 @@ export interface SpyOnline {
 export function settingsFromSetup(allowGuess = true): SpySettings {
   const s = setup.value;
   return {
-    mode: s.mode,
+    // «Схоже слово» is for one phone: an older app in the room would tell the spy.
+    mode: s.mode === 'questions' ? 'questions' : 'words',
     spies: s.spies,
-    timer: s.mode === 'words' ? s.timerWords : s.timerQuestions,
+    timer: s.mode === 'questions' ? s.timerQuestions : s.timerWords,
     modules: activeModules.value.map((m) => m.name),
     rules: s.rules,
     allowGuess,

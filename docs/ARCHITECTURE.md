@@ -35,6 +35,7 @@ src/
       screens/        Home, Setup, Rules, game/ (deal, round, reveal), library/ (modules, editor, import/export)
       styles/         screens, game, library
       content/uk/     built-in location modules (JSON)
+      content/        near-uk.ts (pairs for «Схоже слово»), near-lint (their rules, shared with scripts/check-content.mjs)
       i18n/uk/        Ukrainian messages (namespace `spy`)
     mafia/            «Мафія» (docs/concepts/06-mafia.md)
       routes.ts       mafia/home, mafia/setup, mafia/roles, mafia/rules, mafia/game

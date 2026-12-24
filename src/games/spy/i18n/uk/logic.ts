@@ -22,6 +22,8 @@ export const logic = {
     /** Small line of every card: which set the location came from. */
     theme: 'Набір «{theme}»',
     themeUnknown: 'Набір невідомий',
+    /** «Схоже слово»: the same small line on every card, the spy's included. */
+    near: 'У когось слово трохи інше',
     /** Spy card, one other spy; {names} is the list of names. */
     anotherSpy: 'Ще один шпигун: {names}',
     /** Spy card, two or more other spies. */

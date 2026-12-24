@@ -251,3 +251,51 @@ test('corrupted storage does not break the app', async ({ page }) => {
   await openSpy(page);
   await expect(page.getByRole('button', { name: 'Нова гра' })).toBeVisible();
 });
+
+/* ─────────────────────────── «Схоже слово» ─────────────────────────── */
+
+test('a similar word: nobody is told who the spy is, there is no list, and the end says both words', async ({ page }) => {
+  await page.getByRole('button', { name: 'Нова гра' }).click();
+  await setPlayers(page, 5);
+  await page.getByRole('button', { name: 'Називаємо асоціації' }).click();
+  await page.getByRole('radio', { name: /^Схоже слово/ }).click();
+  await expect(page.locator('.sheet').getByRole('switch')).toHaveCount(1);
+  await page.locator('.sheet').getByRole('button', { name: 'Готово' }).click();
+  await expect(page.getByRole('button', { name: 'У шпигуна схоже слово' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Загадуємо/ })).toHaveCount(0);
+  await breathe(page);
+  await page.getByRole('button', { name: 'Роздати слова' }).click();
+
+  await expect(page.locator('.reveal-pad').first()).toHaveText('Відкрити слово');
+  const cards = await dealAll(page, 5);
+  const count = new Map<string, number>();
+  for (const c of cards) count.set(c.title, (count.get(c.title) ?? 0) + 1);
+  expect([...count.values()].sort()).toEqual([1, 4]);
+  // The cards differ in the word alone.
+  expect(new Set(cards.map((c) => c.note))).toEqual(new Set(['У когось слово трохи інше']));
+  expect(new Set(cards.map((c) => `${c.box.width}x${c.box.height}`)).size).toBe(1);
+  const odd = cards.findIndex((c) => count.get(c.title) === 1);
+  const both = [...count.keys()];
+
+  await expect(page.getByText('Одне слово про своє, і далі по колу.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Локації' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Моє слово' })).toBeVisible();
+  for (const w of both) expect(await page.locator('.screen').innerHTML()).not.toContain(w);
+
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Голосуємо' }).click();
+  await page.waitForTimeout(700);
+  for (const w of both) expect(await page.locator('.screen').innerHTML()).not.toContain(w);
+  await page.getByRole('button', { name: 'Відкрити, хто шпигун' }).click();
+  await expect(page.getByRole('heading', { name: 'Шпигуне, яке слово в решти?' })).toBeVisible();
+  await expect(page.locator('.answer').first()).toContainText(`зі словом «${cards[odd]!.title}»`);
+  await expect(page.locator('.answer').first()).toContainText(new RegExp(`Гравець\\s${odd + 1}`));
+  const table = cards[odd === 0 ? 1 : 0]!.title;
+  expect(await page.locator('.screen').innerHTML()).not.toContain(table);
+  await page.getByRole('button', { name: 'Відкрити слово решти' }).click();
+  await expect(page.locator('.answer').last()).toContainText(table);
+  // The choice stays for the next round and the next start.
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Ще раунд' }).click();
+  await expect(page.locator('.reveal-pad').first()).toHaveText('Відкрити слово');
+});

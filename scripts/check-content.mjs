@@ -295,5 +295,23 @@ const artist = await import('../src/games/artist/content/lint.ts');
   }
 }
 
-console.log(`${files.length + bfiles.length + tfiles + 1} modules checked, ${errors} error(s), ${warnings} warning(s).`);
+/* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */
+
+const { NEAR_PAIRS } = await import('../src/games/spy/content/near-uk.ts');
+const near = await import('../src/games/spy/content/near-lint.ts');
+{
+  const f = 'near-uk.ts';
+  if (NEAR_PAIRS.length < near.PAIRS_MIN) err(f, `${NEAR_PAIRS.length} pairs, the minimum is ${near.PAIRS_MIN}`);
+  const seen = new Set();
+  for (const pair of NEAR_PAIRS) {
+    for (const p of near.pairProblems(pair)) err(f, `${pair.join(' / ')}: ${p}`);
+    for (const w of pair) {
+      for (const h of policy.warHits(w)) err(f, `war-adjacent «${h}» in «${w}»`);
+      if (seen.has(key(w))) err(f, `«${w}» stands in two pairs`);
+      seen.add(key(w));
+    }
+  }
+}
+
+console.log(`${files.length + bfiles.length + tfiles + 2} modules checked, ${errors} error(s), ${warnings} warning(s).`);
 process.exit(errors ? 1 : 0);

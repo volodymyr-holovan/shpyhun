@@ -57,8 +57,8 @@ const store = 'window.__shpyhun.store';
 const engine = 'window.__shpyhun.engine';
 
 /** An offline Spy round after the deal (or during it with `deal`), changed by `steps` (JS over g, e = engine). */
-const spyAt = (steps, { deal = false, count = 6, timerWords = 0 } = {}) =>
-  `(async()=>{const s=${store};const e=${engine};s.endGame();s.patchSetup({useNames:false,count:${count},timerWords:${timerWords}});s.startGame();let g=s.game.value;${deal ? '' : 'for(let i=0;i<g.players.length;i++)g=e.dealNext(e.recordOpen(g,g.dealIdx));'}${steps};s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`;
+const spyAt = (steps, { deal = false, count = 6, timerWords = 0, mode = 'words' } = {}) =>
+  `(async()=>{const s=${store};const e=${engine};s.endGame();s.patchSetup({useNames:false,mode:'${mode}',count:${count},timerWords:${timerWords}});s.startGame();let g=s.game.value;${deal ? '' : 'for(let i=0;i<g.players.length;i++)g=e.dealNext(e.recordOpen(g,g.dealIdx));'}${steps};s.setGame(g);const n=${nav};n.resetTo({name:'spy/game'})})()`;
 
 /** An online room shown from a still preview (src/games/spy/online/screens/preview.ts), no relays. */
 const online = (state, then) => async (p) => {
@@ -123,6 +123,17 @@ const STATES = [
   { id: 'card', go: async (p) => { await p.evaluate(`(async()=>{const s=${store};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'spy/game'})})()`); await holdPad(p); }, release: true },
   { id: 'leave', go: async (p) => { await p.evaluate(`(async()=>{const s=${store};s.endGame();s.startGame();const n=${nav};n.resetTo({name:'spy/game'})})()`); await p.waitForTimeout(200); await p.evaluate(`(async()=>{const n=${nav};n.goBack()})()`); } },
   { id: 'card-long', go: async (p) => { await p.evaluate(spyAt(`g={...g,location:'Спостережний майданчик',dealIdx:g.players.findIndex((_x,i)=>!g.spies.includes(i))}`, { deal: true })); await holdPad(p); }, release: true },
+  // «Схоже слово»
+  { id: 'near-setup', go: async (p) => p.evaluate(`(async()=>{const s=${store};s.endGame();s.patchSetup({mode:'near',count:9,useNames:false});const n=${nav};n.resetTo({name:'spy/setup'})})()`), after: spyWords },
+  { id: 'near-sheet', go: async (p) => { await p.evaluate(`(async()=>{const s=${store};s.endGame();s.patchSetup({mode:'near',count:5});const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'схоже слово'); }, after: spyWords },
+  { id: 'near-card', go: async (p) => { await p.evaluate(spyAt(`g={...g,location:'Північне сяйво',near:'Веселка',dealIdx:g.spies[0]?0:1}`, { deal: true, mode: 'near' })); await holdPad(p); }, release: true, after: spyWords },
+  { id: 'near-card-spy', go: async (p) => { await p.evaluate(spyAt(`g={...g,location:'Веселка',near:'Північне сяйво',dealIdx:g.spies[0]}`, { deal: true, mode: 'near' })); await holdPad(p); }, release: true, after: spyWords },
+  { id: 'near-round', go: async (p) => p.evaluate(spyAt('g=e.recordCheck(g,0)', { mode: 'near' })), after: spyWords },
+  { id: 'near-round-clock', go: async (p) => p.evaluate(spyAt('g=e.resumeTimer(g,Date.now())', { mode: 'near', timerWords: 300 })), after: spyWords },
+  { id: 'near-recheck', go: async (p) => { await p.evaluate(spyAt('g=e.recordCheck(g,0)', { mode: 'near' })); await clickText(p, 'Моє слово'); }, after: spyWords },
+  { id: 'near-spy', go: async (p) => p.evaluate(spyAt(`g={...g,location:'Веселка',near:'Північне сяйво'};g=e.openAnswer(e.callVote(g,Date.now()),'spy')`, { mode: 'near' })), after: spyWords },
+  { id: 'near-end', go: async (p) => p.evaluate(spyAt(`g={...g,location:'Гарячий шоколад',near:'Какао'};g=e.openAnswer(e.openAnswer(e.callVote(g,Date.now()),'spy'),'place')`, { mode: 'near' })), after: spyWords },
+  { id: 'near-end-two', go: async (p) => p.evaluate(spyAt(`g={...g,location:'Веселка',near:'Північне сяйво'};g=e.openAnswer(e.openAnswer(e.callVote(g,Date.now()),'spy'),'place')`, { mode: 'near', count: 12 })), after: spyWords },
   { id: 'round', go: async (p) => p.evaluate(spyAt('g=e.recordCheck(g,0)')) },
   { id: 'round-clock', go: async (p) => p.evaluate(spyAt('g=e.resumeTimer(e.recordCheck(g,0),Date.now())', { timerWords: 420 })) },
   { id: 'round-clock-long', go: async (p) => p.evaluate(spyAt('g=e.resumeTimer(g,Date.now())', { timerWords: 2700 })) },
@@ -146,6 +157,11 @@ async function clickText(p, text) {
   const el = p.locator('button, [role="button"]', { hasText: text }).first();
   await el.click({ timeout: 3000 });
   await p.waitForTimeout(350);
+}
+
+/** The other states of Spy are in associations. */
+async function spyWords(p) {
+  await p.evaluate(`${store}.patchSetup({mode:'words'})`);
 }
 
 async function holdPad(p) {
