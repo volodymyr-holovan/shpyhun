@@ -9,7 +9,7 @@ import { blip, haptic } from '../../../core/ui/device';
 import { t, type TextKey } from '../../../core/i18n';
 import { FreeArt } from '../drawings';
 import { commit, inHat, lastTakers, NOBODY, teamNow, tied, turnTotal, unequal, winner, type Game, type TurnWord } from '../logic/engine';
-import { flipWord, giveLast, nextTurn, playAgain, reopenList } from '../state/store';
+import { flipWord, giveLast, nextTurn, playAgain, reopenList, retryWords, wordsState } from '../state/store';
 import { nameSize, Race, signed, useFontSize } from './parts';
 
 const GUARD_MS = 700;
@@ -167,9 +167,19 @@ export function End({ g, onExit, onSetup }: { g: Game; onExit: () => void; onSet
           {g.back && <Button onClick={reopenList}>{t('tlumach.end.list')}</Button>}
           <Button onClick={onSetup}>{t('tlumach.end.setup')}</Button>
         </div>
-        <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={playAgain}>
-          <span class="btn__label">{t('tlumach.end.again')}</span>
-        </GuardedButton>
+        {/* A new hat needs new words. */}
+        {g.hat && wordsState.value === 'failed' ? (
+          <>
+            <p class="note">{t('tlumach.words.failed')}</p>
+            <Button kind="primary" block onClick={retryWords}>
+              {t('tlumach.words.retry')}
+            </Button>
+          </>
+        ) : (
+          <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={playAgain}>
+            <span class="btn__label">{t('tlumach.end.again')}</span>
+          </GuardedButton>
+        )}
       </div>
     </div>
   );

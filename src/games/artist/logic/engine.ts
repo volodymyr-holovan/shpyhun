@@ -185,7 +185,7 @@ export function addLine(g: Game, line: Points): Game {
 }
 export const skipTurn = (g: Game): Game => addLine(g, []);
 
-/** «Повернути попередню лінію»: the phone was passed too soon. Also from the talk, before anybody votes. */
+/** «Стерти попередню лінію»: the phone was passed too soon. Also from the talk, before anybody votes. */
 export function takeBack(g: Game): Game {
   return (g.phase === 'draw' || g.phase === 'talk') && g.lines.length > 0 ? { ...g, phase: 'draw', lines: g.lines.slice(0, -1) } : g;
 }

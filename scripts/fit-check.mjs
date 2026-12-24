@@ -4,9 +4,12 @@
 // widest letters, the longest «Вік і тіло») in the deal, the re-check, the picker, the exclusion and
 // the public card (1 and 2 reveals), then every built-in item on the public card and every
 // catastrophe on the briefing: nothing may scroll, every value of a dossier must fit its row.
+// «Схоже слово» (docs/concepts/14-near-word.md): every word on the card and every pair at the end, both
+// ways round, in one size of letters.
 // Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import { NEAR_PAIRS } from '../src/games/spy/content/near-uk.ts';
 
 const dir = 'src/games/spy/content/uk';
 const mods = readdirSync(dir).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
@@ -92,6 +95,60 @@ if (spyJobs.length) for (const [size, bad] of found) {
   failures += bad.length;
   console.log(`${size}: ${bad.length ? bad.length + ' problems' : 'all ' + locs.length + ' locations fit'}`, bad.slice(0, 10));
 }
+
+/* ─────────────────────────── «Схоже слово» ─────────────────────────── */
+
+await pool(ONLY && ONLY !== 'spy' ? [] : SIZES.flatMap((z) => [0, 1].map((k) => [...z, k])), async ([w, h, side]) => {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  await page.addInitScript(fastClock);
+  await page.addInitScript(WAIT);
+  await page.goto(BASE);
+  await page.waitForFunction(() => !!window.__shpyhun);
+  // Half of the pairs' words on the card, and all the pairs at the end with the spy on this side.
+  const pairs = NEAR_PAIRS.map((p) => (side ? [p[1], p[0]] : [p[0], p[1]]));
+  const bad = await page.evaluate(async (pairs) => {
+    const { store: s, engine: e, nav: n } = window.__shpyhun;
+    const { wait } = window;
+    const out = [];
+    const sizes = new Set();
+    const cut = (sel) => [...document.querySelectorAll(sel)].some((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth);
+    s.endGame();
+    s.patchSetup({ mode: 'near', count: 5, useNames: false });
+    s.startGame();
+    const g0 = s.game.value;
+    n.resetTo({ name: 'spy/game' });
+    await wait(600);
+    const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' };
+    const civs = g0.players.map((_, k) => k).filter((k) => !g0.spies.includes(k));
+    let flip = 0;
+    for (const [word, near] of pairs) {
+      s.setGame({ ...g0, location: word, near, dealIdx: civs[flip++ % 2] });
+      await wait(960); // hand-over guard
+      document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerdown', pointer));
+      await wait(40);
+      document.dispatchEvent(new PointerEvent('pointerup', pointer));
+      await wait(280);
+      const title = document.querySelector('.role-card:not(.role-card--cover) .role-card__title');
+      if (!title) { out.push(`card not shown: ${word}`); continue; }
+      sizes.add(getComputedStyle(title).fontSize);
+      if (document.documentElement.scrollHeight - innerHeight > 1 || cut('.role-card__title')) out.push(`card: ${word}`);
+    }
+    if (sizes.size !== 1) out.push(`the card's letters differ: ${[...sizes].join(', ')}`);
+    let g = g0;
+    for (let i = 0; i < g.players.length; i++) g = e.dealNext(e.recordOpen(g, g.dealIdx));
+    g = e.reveal(e.startRound(g, Date.now()), Date.now());
+    for (const [word, near] of pairs) {
+      s.setGame({ ...g, location: word, near });
+      await wait(80);
+      if (document.documentElement.scrollHeight - innerHeight > 1 || cut('.answer__what, .answer__set, .answer__place, .answer__names')) out.push(`end: ${word} / ${near}`);
+    }
+    s.patchSetup({ mode: 'words' });
+    return out;
+  }, pairs);
+  failures += bad.length;
+  console.log(`similar word ${w}×${h}, side ${side + 1}: ${bad.length ? bad.length + ' problems' : `all ${pairs.length} pairs fit`}`, bad.slice(0, 10));
+  await page.close();
+});
 
 /* ─────────────────────────── «Бункер» ─────────────────────────── */
 

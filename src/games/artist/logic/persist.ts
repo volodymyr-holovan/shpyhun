@@ -95,6 +95,8 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   const drawn = lines.length === n * laps;
   if (!phase || (phase === 'deal' ? lines.length > 0 : phase === 'draw' ? drawn : !drawn)) return null;
   const id = own(raw, 'id');
+  const shownOdd = bool(own(raw, 'shownOdd'), false);
+  const shownWord = bool(own(raw, 'shownWord'), false);
   return {
     v: 1,
     id: typeof id === 'string' && id ? id.slice(0, 40) : 'a',
@@ -106,12 +108,13 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
     texts,
     laps,
     first,
-    phase,
+    // Both answers open is the end, whatever is stored.
+    phase: phase === 'vote' && shownOdd && shownWord ? 'end' : phase,
     dealIdx,
     opens,
     checks,
     lines: lines.map((l) => l.slice()),
-    shownOdd: bool(own(raw, 'shownOdd'), false),
-    shownWord: bool(own(raw, 'shownWord'), false),
+    shownOdd,
+    shownWord,
   };
 }

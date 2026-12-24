@@ -19,18 +19,19 @@ The deal, the round, the clock, the vote and the two closed answers are the same
 | Setup | A third choice in «Як граємо». The clause reads «У шпигуна схоже слово». Sets and the two agreements about what a spy knows do not apply, so their lines are not there |
 | Card | The word; «У когось слово трохи інше.»; «Може, саме в тебе. Говори натяками.» The same for everybody |
 | Round | No «Локації»: a list with both words in it would tell the spy everything. «Моє слово» instead of «Моя роль» |
-| End | «Шпигун» with «зі словом «Чай»», and «Слово» |
+| End | «Шпигун» with «зі словом «Чай»», and «Слово решти» |
 
 ## 4. Secrecy
 
 - The card says nothing about the role, because the app may not hint: no other colour, no other line, no other screen reader text.
 - **The size of the letters may not tell either.** The deal fits all cards of a round to the longest text. With only two words, a short word in small letters would say «the other one is longer». So the size is fitted to the whole bank of words, and it is the same in every round.
+- **Nor may the number of lines.** The card puts a word to a line, so both sides of a pair have the same number of words: with one line against two, a glance at the odd card across the table names the spy.
 - A spy starts the round as often as anybody. In associations the spy starts half as often, because the first word leans on nothing; here everybody has a word to lean on.
 - Several spies share one word and do not know one another.
 
 ## 5. Words
 
-`src/games/spy/content/near-uk.ts`: pairs of common things. A good pair shares most of its associations and differs in some, so that two honest rounds of words are needed. Either side may go to the spy. Every word stands in one pair only. `npm run check:content` checks spelling marks, length, repeats and words with the same beginning inside a pair.
+`src/games/spy/content/near-uk.ts`: pairs of common things. A good pair shares most of its associations and differs in some, so that two honest rounds of words are needed. Either side may go to the spy. No word with a second meaning («Бабка», «Батарея»): its owner would talk about another thing altogether. Every word stands in one pair only. `npm run check:content` checks spelling marks, length, repeats, the number of words and words with the same beginning inside a pair.
 
 The history keeps the last pairs together with the last locations, and a recent pair is seven times less likely.
 

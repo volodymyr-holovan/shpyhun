@@ -25,6 +25,7 @@ import {
   isOdd,
   linesInAll,
   looksAgain,
+  MIN_PLAYERS,
   openAnswer,
   recordCheck,
   recordOpen,
@@ -92,7 +93,7 @@ export function GameScreen() {
 
   const redeal = () => {
     close();
-    if (deal()) toast(t('artist.menu.redealt'));
+    toast(deal() ? t('artist.menu.redealt') : t('artist.setup.tooFew', { min: MIN_PLAYERS }));
   };
 
   return (
@@ -247,11 +248,12 @@ function Draw({ g }: { g: Game }) {
   const k = g.lines.length;
   const seat = drawerOf(g, k);
   const last = k === linesInAll(g) - 1;
-  // One line per turn. A draft belongs to its turn: after a hand-over, a skip or a step back there is none.
+  // One line per turn. A draft belongs to its turn, not to its number: after a hand-over, a skip or a step
+  // back there is none.
   const turn = useRef({ k: -1, at: 0 });
   if (turn.current.k !== k) turn.current = { k, at: performance.now() };
-  const [draft, setDraft] = useState<{ k: number; line: Points; at: number } | null>(null);
-  const mine = draft?.k === k ? draft : null;
+  const [draft, setDraft] = useState<{ turn: object; line: Points; at: number } | null>(null);
+  const mine = draft?.turn === turn.current ? draft : null;
   const armAt = mine && mine.at + LINE_GUARD_MS;
 
   const pass = () => {
@@ -269,7 +271,7 @@ function Draw({ g }: { g: Game }) {
         </span>
       </h1>
       <div class="art__stage">
-        <Paper g={g} now={seat} hand={{ armAt: turn.current.at + SHEET_GUARD_MS, draft: mine?.line ?? null, onDraft: (line) => setDraft(line && { k, line, at: performance.now() }) }} />
+        <Paper g={g} now={seat} hand={{ armAt: turn.current.at + SHEET_GUARD_MS, draft: mine?.line ?? null, onDraft: (line) => setDraft(line && { turn: turn.current, line, at: performance.now() }) }} />
         {k === 0 && !mine && <p class="art__hint">{t('artist.draw.hint')}</p>}
       </div>
       <div class="dock art__dock">

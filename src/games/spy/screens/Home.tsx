@@ -9,7 +9,7 @@ import { formatClock } from '../../../core/ui/clock';
 /** Where an unfinished game stopped. */
 function stateText(): string {
   const g = game.value!;
-  if (g.phase === 'deal') return t('spy.home.resumeDeal', { current: g.opens.filter((n) => n > 0).length, total: g.players.length });
+  if (g.phase === 'deal') return t(g.near === null ? 'spy.home.resumeDeal' : 'spy.home.resumeDealNear', { current: g.opens.filter((n) => n > 0).length, total: g.players.length });
   if (g.phase === 'vote') return t('spy.home.resumeVote');
   if (g.timerTotal === 0) return '';
   const left = timeLeft(g, Date.now());

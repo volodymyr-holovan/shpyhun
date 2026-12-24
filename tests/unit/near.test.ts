@@ -130,5 +130,6 @@ describe('the pairs', () => {
     expect(pairProblems(['Лист', 'Листівка'])).toEqual(['both words begin alike']);
     expect(pairProblems(["Хом'як", 'миша'])).toHaveLength(2);
     expect(pairProblems(['Мікрохвильовка', 'Плита'])).toHaveLength(1);
+    expect(pairProblems(['Північне сяйво', 'Веселка'])).toEqual(['one word against two: the cards look different']);
   });
 });

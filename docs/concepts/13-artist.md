@@ -43,7 +43,7 @@ The same card for everybody: name, the big word, «Тема: тварини», o
 - Above the sheet: whose turn it is, as large as the room allows.
 - The two buttons are always there and wait until there is a line, so nothing moves when it is drawn. «Стерти» gives the sheet back, «Передати» commits the line. No second tap to begin: the next player draws at once.
 - After a hand-over the sheet ignores touches for half a second. A touch shorter than 3 % of the sheet is a brush, not a line.
-- ⋯: «Моя картка» (for whoever forgot the word; the count of second looks is public, as in Spy), «Повернути попередню лінію», «Пропустити чергу», «Роздати ще раз», «Змінити гравців», «Вийти з гри».
+- ⋯: «Моя картка» (for whoever forgot the word; the count of second looks is public, as in Spy), «Стерти попередню лінію», «Пропустити чергу», «Роздати ще раз», «Змінити гравців», «Вийти з гри».
 
 Drawing is not press-and-hold (rule 6): nothing here waits for time, and every control is a tap.
 

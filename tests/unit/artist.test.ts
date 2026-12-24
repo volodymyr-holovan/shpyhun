@@ -353,6 +353,8 @@ describe('stored values', () => {
     expect(parseGame(copy(g), NOW)).toEqual(g);
     for (const patch of bad) expect(parseGame({ ...copy(g), ...patch }, NOW), JSON.stringify(patch).slice(0, 60)).toBeNull();
     for (const junk of [null, 3, 'x', [], {}]) expect(parseGame(junk, NOW)).toBeNull();
+    // Both answers open is the end: a vote like that would have no way on.
+    expect(parseGame({ ...copy(callVote(drawn(make(5).game))), shownOdd: true, shownWord: true }, NOW)?.phase).toBe('end');
   });
 
   it('a setup and a history are repaired field by field', () => {

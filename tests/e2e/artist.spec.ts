@@ -170,8 +170,11 @@ test('the menu: a line back, a turn skipped, a second look that everybody sees',
   const g = (await stored(page))!;
   await turn(page, 0);
   await turn(page, 1);
-  await menu(page, 'Повернути попередню лінію');
+  await menu(page, 'Стерти попередню лінію');
   await expect(lines(page)).toHaveCount(1);
+  // The line is gone from the sheet too, and its owner draws a new one.
+  await expect(draft(page)).toHaveAttribute('d', '');
+  await expect(pass(page)).not.toHaveClass(/is-armed/);
   await expect(page.locator('.toast')).toContainText('Лінію стерто');
   await expect(page.locator('.band__meta')).toContainText('Лінія 2 із 9');
   await breathe(page);
@@ -191,7 +194,7 @@ test('the menu: a line back, a turn skipped, a second look that everybody sees',
   await expect(lines(page)).toHaveCount(8);
 
   // The last line may have been passed too soon as well.
-  await menu(page, 'Повернути попередню лінію');
+  await menu(page, 'Стерти попередню лінію');
   await expect(page.locator('.paper--live')).toBeVisible();
   await expect(page.locator('.band__meta')).toContainText('Лінія 9 із 9');
 });
@@ -204,7 +207,7 @@ test('a drawing waits: after a reload, on the start screen and in the menu of ga
   await page.reload();
   await expect(page.locator('.game-tile--artist')).toContainText('Незавершена гра');
   await page.locator('.game-tile--artist').click();
-  await expect(page.locator('.home__state')).toContainText('Намальовано 2 із 9 ліній.');
+  await expect(page.locator('.home__state')).toContainText('Намальовано ліній: 2 із 9.');
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await expect(lines(page)).toHaveCount(2);
   // Back asks what to do; the drawing stays where it is.

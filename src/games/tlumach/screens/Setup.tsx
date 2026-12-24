@@ -291,7 +291,7 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         label={t('tlumach.setup.targetTitle')}
         value={s.target}
         onChange={(target) => patchSetup({ target })}
-        options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: targetFor(s) }) }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
+        options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: targetFor({ ...s, target: 'auto' }) }) }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
       />
       {s.target === 'auto' && <p class="block__hint">{t('tlumach.setup.targetHint')}</p>}
       <div>

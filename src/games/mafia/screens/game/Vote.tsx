@@ -55,6 +55,8 @@ const alibiText = (g: MafiaGame, seat: number) => t('mafia.game.vote.alibi', { n
 function Quick({ g, band, onCount }: { g: MafiaGame; band: ComponentChildren; onCount: () => void }) {
   const [sel, setSel] = useState<number | null>(null);
   const alibi = sel !== null && sel === g.alibi;
+  // Room for the alibi in every game that may have one: its height must not tell that there is one today.
+  const room = g.players.some((p) => p.role === 'courtesan');
   const name = sel === null ? '' : g.players[sel]!.name;
   return (
     <div class="play mg-vote">
@@ -72,7 +74,7 @@ function Quick({ g, band, onCount }: { g: MafiaGame; band: ComponentChildren; on
         />
       </div>
       <div class="dock">
-        <div class={g.alibi === null ? 'note mg-hands__down' : 'note mg-hands__down has-alibi'}>
+        <div class={room ? 'note mg-hands__down has-alibi' : 'note mg-hands__down'}>
           <p aria-live="polite">{alibi ? alibiText(g, sel) : t('mafia.game.vote.tieRule')}</p>
           <button type="button" class="chip" onClick={onCount}>
             {t('mafia.game.vote.count')}
