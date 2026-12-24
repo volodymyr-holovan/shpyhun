@@ -80,7 +80,7 @@ export const setup = {
   // The day
   timerTitle: 'Скільки говоримо вдень',
   timerOff: 'Без таймера',
-  timerAuto: 'Радимо: {n} хв',
+  timerAuto: 'Радимо: {n} хв',
   timerManual: 'Свій час',
   timerStepper: 'хвилини',
 

@@ -195,8 +195,8 @@ export const game = {
     /** The same button before anybody is chosen. */
     outNobody: 'Вибуває…',
     nobody: 'Ніхто',
-    tieRule: 'Порівну? Рівні виправдовуються, потім усі голосують ще раз.',
-    alibi: '{name}: алібі, сьогодні вигнати не можна.',
+    tieRule: 'Порівну? Тоді виправдання.',
+    alibi: '{name} має алібі, вигнати не можна.',
     alibiMark: 'алібі',
     count: 'Порахувати руки',
     pick: 'Без підрахунку',

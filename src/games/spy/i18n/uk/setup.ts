@@ -80,7 +80,7 @@ export const setup = {
   timerTitleQuestions: 'Час на запитання',
   timerLabel: 'Тривалість раунду',
   noTimer: 'Без таймера',
-  timerAuto: 'Радимо: {n} хв',
+  timerAuto: 'Радимо: {n} хв',
   timerOwn: 'Свій час',
   minutesStepperLabel: 'хвилини',
   timerHintWords: 'Кола йдуть швидко, тож можна й без таймера.',

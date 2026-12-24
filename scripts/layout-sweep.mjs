@@ -149,7 +149,7 @@ async function clickText(p, text) {
 }
 
 async function holdPad(p) {
-  await p.waitForTimeout(550); // hand-over guard
+  await p.waitForTimeout(950); // hand-over guard
   const pad = p.locator('.reveal-pad').first();
   const b = await pad.boundingBox();
   await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -157,6 +157,7 @@ async function holdPad(p) {
   await p.mouse.down();
   await p.waitForTimeout(60);
   await p.mouse.up();
+  await p.locator('.reveal-pad:not(.reveal-pad--strip)').waitFor({ state: 'detached', timeout: 2000 }); // the card is open, not its cover
   await p.waitForTimeout(300);
 }
 
@@ -206,6 +207,14 @@ function audit([mustFit, ins]) {
     }
     const r = e.getBoundingClientRect();
     if (r.right > vw + 1 ) out.push(`off-screen right "${e.textContent.trim().slice(0, 30)}" (${e.className || e.tagName}) by ${Math.round(r.right - vw)}px`);
+  }
+  // The controls at the bottom keep the margin of the page.
+  for (const dock of scope.querySelectorAll('.dock')) {
+    const edge = dock.getBoundingClientRect().right - parseFloat(getComputedStyle(dock).paddingRight);
+    for (const e of dock.querySelectorAll('button, p')) {
+      const over = e.getBoundingClientRect().right - edge;
+      if (visible(e) && over > 1) out.push(`sticks out of the dock by ${Math.round(over)}px: "${e.textContent.trim().slice(0, 25)}"`);
+    }
   }
   // A menu tile is a band of colour from edge to edge, meant to run under the status bar and the settings
   // button; what must stay clear is its text.

@@ -70,14 +70,14 @@ function Quick({ g, band, onCount }: { g: MafiaGame; band: ComponentChildren; on
             if (s !== sel && s === g.alibi && speaks()) void queue(['vote_alibi']);
           }}
         />
-        <p class="note mg-pad" aria-live="polite">
-          {alibi ? alibiText(g, sel) : t('mafia.game.vote.tieRule')}
-        </p>
       </div>
       <div class="dock">
-        <button type="button" class="chip mg-vote__count" onClick={onCount}>
-          {t('mafia.game.vote.count')}
-        </button>
+        <div class={g.alibi === null ? 'note mg-hands__down' : 'note mg-hands__down has-alibi'}>
+          <p aria-live="polite">{alibi ? alibiText(g, sel) : t('mafia.game.vote.tieRule')}</p>
+          <button type="button" class="chip" onClick={onCount}>
+            {t('mafia.game.vote.count')}
+          </button>
+        </div>
         <div class="pair mg-verdict">
           <NextButton kind="secondary" onTap={() => step((x) => verdict(x, null))}>
             {t('mafia.game.vote.nobody')}

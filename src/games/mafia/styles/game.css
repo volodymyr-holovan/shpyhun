@@ -325,9 +325,6 @@
 
 /* ───────────── Vote ───────────── */
 
-.mg-vote__count {
-  align-self: flex-start;
-}
 .mg-verdict {
   grid-auto-flow: initial;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -377,10 +374,23 @@
   justify-content: space-between;
   gap: 12px;
 }
+.mg-hands__down > .chip {
+  flex: none;
+}
+.mg-hands__down > p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The longest thing said here is an alibi: nothing moves when it is. */
+.mg-hands__down.has-alibi {
+  min-height: 3.9em;
+}
 
 /* ───────────── The end ───────────── */
 
 .mg-end__title {
+  /* «мирні жителі» on one line: every line here is a row of players less. */
+  font-size: min(var(--big), 11.6vw);
   margin-bottom: 8px;
 }
 .mg-end__scroll {
@@ -406,6 +416,9 @@
   flex-shrink: 0;
 }
 .mg-end__scroll > .mg-winners {
+  /* Many players: the drawing gives way to who was who. */
+  flex-shrink: 1;
+  min-height: 12vh;
   margin-top: auto;
 }
 .mg-end__roles {
