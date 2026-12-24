@@ -591,7 +591,7 @@ async function artist() {
   // From the very edge of the screen: with gesture navigation the system takes such a touch for «back».
   await stroke(-0.06, 0.5, 0.5, 0.5);
   check('artist: a gesture from the edge leaves the sheet in its place', await isVisible(L('.paper--live'), 2000));
-  if (await count('.sheet')) await tap(btn('Закрити'));
+  if (await count('.sheet')) await tap(L('.sheet [aria-label="Закрити"]'));
   if (await count('.pass.is-armed')) await tap(btn('Стерти'));
   await sleep(600);
   await key('KEYCODE_HOME');
