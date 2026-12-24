@@ -98,7 +98,7 @@ export function OnlineScreen({ m }: { m: MafiaOnline }) {
   const onLeave = () => setLeaveAsk(true);
 
   let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry shell={m.shell} privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
+  if (phase === 'idle' || phase === 'failed') body = <Entry shell={m.shell} game="mafia" privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
   else if (phase === 'searching' || !view) body = <Searching shell={m.shell} onLeave={onLeave} />;
   else if (view.phase === 'lobby') body = <Lobby m={m} v={view} onLeave={onLeave} onConn={onConn} />;
   else body = <Game m={m} v={view} slice={slice} onConn={onConn} onLeave={onLeave} />;

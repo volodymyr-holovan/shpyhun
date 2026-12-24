@@ -82,7 +82,7 @@ export function showOnline(o: PreviewState): void {
   const net = {
     phase: signal(o.net ?? 'joined'),
     error: signal(o.error ?? null),
-    code: signal(o.net === 'idle' ? null : '4821-0937-5512'),
+    code: signal(o.net === 'idle' ? null : 'A7K3M'),
     me: signal(me),
     room: signal(null),
     members: signal(members),
@@ -94,6 +94,7 @@ export function showOnline(o: PreviewState): void {
     asking: signal(false),
     slice: signal(null),
     resumable: signal(null),
+    strayed: signal(null),
     roomNow: () => Date.now(),
     create: async () => {},
     join: async () => true,

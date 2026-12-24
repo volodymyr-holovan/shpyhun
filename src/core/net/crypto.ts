@@ -1,6 +1,6 @@
 /**
  * Cryptography for online play (docs/concepts/07-online.md §3–§4, §6.2):
- * - the 12-digit code → PBKDF2 (WebCrypto) → HKDF → room id, join topic, join key;
+ * - the room code → PBKDF2 (WebCrypto) → HKDF → room id, join topic, join key;
  * - the random 256-bit room key → HKDF → room and inbox topics, the envelope key;
  * - AES-256-GCM envelopes (WebCrypto) with the topic and sender key as associated data;
  * - the room key wrapped for one player with secp256k1 ECDH → HKDF → AES-GCM (NIP-44 style).
@@ -16,10 +16,13 @@ secp.hashes.hmacSha256 = (key, msg) => hmac(sha256, key, msg);
 
 export { sha256, hmac, secp };
 
-/** PBKDF2 cost for the join code (§4.1): it only slows scanning relays for join topics. */
-export const JOIN_ITERATIONS = 100_000;
 /**
- * The join salt carries the UTC day (the security review's I5): a precomputed table of all 10^12
+ * PBKDF2 cost for the join code (§4.1): it only slows scanning relays for join topics. A short code gets
+ * more of it, as much as an old phone does not notice; an old 12-digit code keeps what its room used.
+ */
+const joinIterations = (code: string) => (code.length === 12 ? 100_000 : 300_000);
+/**
+ * The join salt carries the UTC day (the security review's I5): a precomputed table of all the
  * codes is then good for one day only, and a join topic seen on a relay stops pointing at the room
  * the next day. Devices listen on yesterday's, today's and tomorrow's topics (clock skew, midnight).
  */
@@ -96,8 +99,8 @@ export function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/** The code (12 digits, normalised) and a UTC day → the day's join topic and the key protecting `hello`/`welcome`. */
-export async function dayKeys(code: string, day: string, iterations = JOIN_ITERATIONS): Promise<DayKeys> {
+/** The code (in its one spelling, core/logic/room-code.ts) and a UTC day → the day's join topic and the key protecting `hello`/`welcome`. */
+export async function dayKeys(code: string, day: string, iterations = joinIterations(code)): Promise<DayKeys> {
   const base = await crypto.subtle.importKey('raw', utf8(code), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf8(JOIN_SALT + day), iterations }, base, 256);
   const s = new Uint8Array(bits);

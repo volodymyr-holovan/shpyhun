@@ -12,6 +12,12 @@ export const settings = {
   homeScreenIos: 'Щоб відкривати гру як застосунок, у Safari натисніть «Поширити», а тоді «На Початковий екран».',
   homeScreenAndroid: 'Щоб відкривати гру як застосунок, додайте її на головний екран у меню Chrome.',
 
+  /** Android 12 and later: which app opens a room link. The quoted button is the system's own. */
+  linksTitle: 'Посилання на кімнати',
+  linksOn: 'Відкриваються в застосунку.',
+  linksOff: 'Зараз відкриваються в браузері. Щоб відкривались у застосунку, у налаштуваннях телефона натисніть «Додати посилання» й позначте volodymyr-holovan.github.io.',
+  linksButton: 'Налаштування телефона',
+
   backupTitle: 'Резервна копія',
   backupHintNative:
     'Ваші набори, список гравців і налаштування всіх ігор в одному файлі. Знадобиться, щоб перенести все на інший телефон.',

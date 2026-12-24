@@ -93,7 +93,7 @@ export function OnlineScreen({ b }: { b: BunkerOnline }) {
   const onConn = () => setConnOpen(true);
   const onLeave = () => setLeaveAsk(true);
   let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry shell={b.shell} privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
+  if (phase === 'idle' || phase === 'failed') body = <Entry shell={b.shell} game="bunker" privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
   else if (phase === 'searching' || !view) body = <Searching shell={b.shell} onLeave={onLeave} />;
   else if (!view.game) body = <Lobby b={b} v={view} onLeave={onLeave} onConn={onConn} />;
   else body = <Game b={b} v={view} g={view.game} onConn={onConn} onLeave={onLeave} key={view.no} />;

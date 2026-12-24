@@ -25,6 +25,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Room links (src/core/platform/link.ts). autoVerify opens them here without a question once
+                 https://volodymyr-holovan.github.io/.well-known/assetlinks.json names this app
+                 (docs/RELEASING.md); until then the player allows it in the system's settings. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="volodymyr-holovan.github.io" android:pathPrefix="/shpyhun/" />
+            </intent-filter>
+            <!-- «Відкрити в застосунку» on the web version's join screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="shpyhun" android:host="join" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -41,7 +57,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Internet is used only to check GitHub for a new version and download it; the game itself is offline. -->
+    <!-- Internet: online rooms, and checking GitHub for a new version. A game on one phone needs none. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Hand a downloaded update to the system installer (the user confirms it there). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

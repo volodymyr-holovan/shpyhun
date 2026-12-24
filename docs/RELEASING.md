@@ -38,6 +38,7 @@ Every phone in a room runs the rules, so two versions with different rules must 
 - **Mafia**: raise `MAFIA_ONLINE_V` (`src/games/mafia/online/logic.ts`). The lobby names the phones that need an update and the deal waits for them.
 - **Bunker**: change `ROOM_TAG` (`src/games/bunker/online/logic.ts`). A phone with another tag leaves with «Кімнату створено в іншій версії застосунку»; version 1.5.0 says «Це код кімнати іншої гри».
 - **Spy**: nothing to raise as long as a saved room of the last release still plays on.
+- **Room codes**: 1.6.1 made them short. A room it creates cannot be entered from 1.6.0, whose field takes digits only; 1.6.1 enters rooms of both.
 
 ## The signing key
 
@@ -63,6 +64,12 @@ Not checked yet on real phones: open the address on an iPhone and an Android pho
 ### The address
 
 `VITE_PUBLIC_URL` is the build's public address, set in `.env.production` for every build, the Android app included. It goes into shared links, the preview tags for chats and the menu's share button. The build uses relative paths, so the same `dist/` works at a domain root or in a subfolder. For a custom domain set the repository variable `PUBLIC_URL` (*Settings → Secrets and variables → Actions → Variables*), which overrides the default in `pages.yml`, and update `.env.production`. Players' modules are stored per address: after a move they stay behind at the old one, so decide on a domain early.
+
+### Links that open the app
+
+Android opens a link to the site in the app by itself only when the site says the app is its own, in a file at the **root of the host**: `https://volodymyr-holovan.github.io/.well-known/assetlinks.json`. The root of a `github.io` address belongs to a repository named `volodymyr-holovan.github.io`, which does not exist yet. Until it does, players allow the links in the app's settings, and «Відкрити в застосунку» on the web join screen works without that.
+
+The file names the package `com.volodymyrholovan.shpyhun` and the SHA-256 of the release certificate (`apksigner verify --print-certs` on a released APK). Android reads it when the app is installed or updated; `adb shell pm get-app-links com.volodymyrholovan.shpyhun` then says `verified`. An address with a custom domain needs the file there and the new host in `AndroidManifest.xml` and `DevicePlugin.LINK_HOST`.
 
 ### Updates on the site
 

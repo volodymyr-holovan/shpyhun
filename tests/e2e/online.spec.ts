@@ -70,14 +70,15 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   await setName(a, names[0]!);
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   const hero = a.locator('.online-code-hero');
-  await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
+  await expect(hero).toHaveText(/^(?=.*[A-Z])[0-9A-Z]{5}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
 
-  // Two players join: one types the code, one pastes a whole share text.
+  // Two players join: one types the code on a Ukrainian keyboard, one pastes a whole share text.
   const b = await phone(browser, project);
   await setName(b, names[1]!);
-  await b.locator('#online-code').fill(code.replace(/-/g, ''));
-  await b.getByRole('button', { name: 'Приєднатися' }).click();
+  await b.locator('#online-code').pressSequentially(code.toLowerCase().replace(/[a-z]/g, (l) => 'авсекмртх'['abcekmptx'.indexOf(l)]!));
+  await expect(b.locator('#online-code')).toHaveValue(code);
+  await b.locator('#online-code').press('Enter');
   const c = await phone(browser, project);
   await setName(c, names[2]!);
   await c.locator('#online-code').fill(`Код кімнати «Шпигуна»: ${code}`);

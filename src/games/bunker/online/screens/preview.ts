@@ -156,7 +156,7 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
   const net = {
     phase: signal(phase),
     error: signal(null),
-    code: signal(phase === 'idle' ? null : '4821-0937-5512'),
+    code: signal(phase === 'idle' ? null : 'A7K3M'),
     me: signal(me),
     room: signal({ members: roster, game: room }),
     members: signal(members),
@@ -167,6 +167,7 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
     profileName: signal('Олена'),
     asking: signal(false),
     resumable: signal(null),
+    strayed: signal(null),
     roomNow: () => now,
     dismiss: noop,
     act: noop,

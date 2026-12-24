@@ -1,16 +1,18 @@
 /** Room links: building, parsing hostile fragments, and the address they start with. */
 import { describe, expect, it } from 'vitest';
-import { cleanAddress, parseRoomLink, roomLink } from '../../src/core/platform/link';
-import { normaliseCode } from '../../src/core/net/code';
+import { appIntent, cleanAddress, parseAppLink, parseRoomLink, roomLink } from '../../src/core/platform/link';
 
-const CODE = '482109375512';
+const CODE = 'A7K3M';
+/** Rooms of versions before 1.6.1. */
+const OLD = '482109375512';
 const BAD = { game: null, code: null };
 
 describe('parseRoomLink', () => {
   it('reads a link this app made, in either order', () => {
     expect(parseRoomLink(`#r=${CODE}&g=spy`)).toEqual({ game: 'spy', code: CODE });
     expect(parseRoomLink(`#g=bunker&r=${CODE}`)).toEqual({ game: 'bunker', code: CODE });
-    expect(normaliseCode(CODE)).toBe(CODE);
+    expect(parseRoomLink(`#r=${OLD}&g=spy`)).toEqual({ game: 'spy', code: OLD });
+    expect(parseRoomLink('#r=a7k3m&g=spy')).toEqual({ game: 'spy', code: CODE });
   });
 
   it('is not interested in other fragments', () => {
@@ -18,7 +20,7 @@ describe('parseRoomLink', () => {
   });
 
   it('refuses malformed codes and keeps the game, so its join screen can show the error', () => {
-    for (const c of ['', '1', '48210937551', '4821093755123', '4821-0937-5512', '48210937551a', ' 48210937551', '%34821093755', '-82109375512', '4.2109375e11'])
+    for (const c of ['', '1', 'A7K3', 'A7K3MM', 'A7-K3M', 'QWERT', 'А7К3М' /* Cyrillic */, '48210', '48210937551', '4821093755123', '4821-0937-5512', '48210937551a', ' 48210937551', '%34821093755', '-82109375512', '4.2109375e11'])
       expect(parseRoomLink(`#r=${c}&g=spy`), c).toEqual({ game: 'spy', code: null });
   });
 
@@ -69,5 +71,26 @@ describe('cleanAddress', () => {
 
   it('refuses everything else', () => {
     for (const s of [undefined, '', 'games.example', 'http://games.example/', 'javascript:alert(1)', 'https://u:p@games.example/', 'https://games.example/?a=1', 'https://games.example/#x', 'https://' + 'a'.repeat(300)]) expect(cleanAddress(s)).toBeNull();
+  });
+});
+
+describe('links the phone hands to the installed app', () => {
+  const HOME = 'https://games.example/shpyhun/';
+
+  it('reads the web address of a room and the app\'s own scheme', () => {
+    for (const u of [`${HOME}#r=${CODE}&g=mafia`, `https://games.example/shpyhun#r=${CODE}&g=mafia`, `shpyhun://join/#r=${CODE}&g=mafia`, `shpyhun://join#r=${CODE}&g=mafia`])
+      expect(parseAppLink(u, HOME), u).toEqual({ game: 'mafia', code: CODE });
+  });
+
+  it('is not interested in anything else', () => {
+    for (const u of ['', HOME, 'shpyhun://join', `https://evil.example/shpyhun/#r=${CODE}&g=spy`, `http://games.example/shpyhun/#r=${CODE}&g=spy`, `${HOME}?x=1#r=${CODE}&g=spy`, `shpyhun://settings/#r=${CODE}&g=spy`, `javascript:alert(1)#r=${CODE}&g=spy`, `${HOME}#top`, `${HOME}#r=${CODE}&g=spy${'x'.repeat(500)}`])
+      expect(parseAppLink(u, HOME), u).toBeNull();
+    expect(parseAppLink(`${HOME}#r=${CODE}&g=spy`, null)).toBeNull();
+  });
+
+  it('builds an intent whose data is such a link', () => {
+    const [data, rest] = appIntent('bunker', CODE).split('#Intent;');
+    expect(parseAppLink(data!.replace('intent://', 'shpyhun://'), null)).toEqual({ game: 'bunker', code: CODE });
+    expect(rest).toMatch(/^scheme=shpyhun;package=com\.volodymyrholovan\.shpyhun;S\.browser_fallback_url=https%3A%2F%2F[^;]+;end$/);
   });
 });

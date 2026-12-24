@@ -21,7 +21,8 @@ Nothing in the offline path may import `src/core/net/**` or `src/games/spy/onlin
 |---|---|---|
 | `net.phase` | `'idle' \| 'searching' \| 'joined' \| 'failed'` | No room; joining (up to 30 s); in the room; stopped with `error`. |
 | `net.error` | `'no-relay' \| 'not-found' \| 'kicked' \| null` | Why `failed`. |
-| `net.code` | `string \| null` | The code, formatted «4821-0937-5512». |
+| `net.strayed` | `{ game, code } \| null` | The code is of another game's room: the entry goes there and clears it. |
+| `net.code` | `string \| null` | The code as shown: «A7K3M»; an old one «4821-0937-5512». |
 | `net.me` | `Pid \| null` | This phone's player id. |
 | `net.members` | `Member[]` | Players in join order. Each member has: `pid`; `presence` (`'online' \| 'unstable' \| 'offline'`); `host`; `admin` (holds the rights); `acting` (acts for an absent admin); `me`. Names come from `spy.view.players`. |
 | `net.amHost` | `boolean` | This phone holds the game. It shows only in the connection sheet. |
@@ -65,7 +66,7 @@ All of them are taps. Confirm the destructive ones (kick, transfer, guess, closi
 | Action | Who | When |
 |---|---|---|
 | `spy.createRoom()` → code | anyone | no room |
-| `spy.joinRoom(text)` → false if the text has no 12 digits | anyone | no room |
+| `spy.joinRoom(text)` → false if the text holds no code | anyone | no room |
 | `spy.net.resume()` | anyone | `resumable` set |
 | `spy.setName(name)` | anyone | any time (optional; default «Гравець N») |
 | `spy.net.leave()` | anyone | in a room; a host hands the room to the next player first |
@@ -107,7 +108,7 @@ Secret screens (cover, card, guess picker) are routes declared in `isSecret`, so
 | `error = 'no-relay'` | `core.online.errors.noRelay` | «Немає зв’язку з сервером кімнат. Перевір інтернет.» + «Ще раз» (`core.online.retry`) |
 | `error = 'not-found'` | `core.online.errors.notFound` | «Кімнату не знайдено. Перевір код.» + «Ще раз» |
 | `error = 'kicked'` | `core.online.errors.kicked` | «Адмін вилучив тебе з кімнати.» |
-| `joinRoom` returned false | `core.online.errors.badCode` | «Код — це 12 цифр.» |
+| `joinRoom` returned false | `core.online.errors.badCode` | «У коді має бути 5 літер і цифр.» |
 | `status.clockIssue` / notice `clock` | `core.online.errors.clock` | «Перевір час на телефоні: він помітно відстає або поспішає.» |
 | `phase = 'searching'` | `core.online.searching` | «Шукаємо кімнату…» |
 | `status.host = 'waiting'` | `core.online.waitingHost` | «Чекаємо на хоста…» |

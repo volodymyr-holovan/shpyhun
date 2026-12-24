@@ -31,7 +31,7 @@ The app then updates itself: on start (at most every 6 hours) or from *Settings 
 
 **Any phone or computer, in the browser**: <https://volodymyr-holovan.github.io/shpyhun/> ([how it is published](docs/RELEASING.md#the-web-version)). Nothing to install, works offline after the first visit, and can be added to the home screen. To run it locally: `npm run build && npm run preview`, then open http://localhost:4173.
 
-**Room links**: «Поділитися» in an online lobby sends the room code and a link such as `…/shpyhun/#r=482109375512&g=spy`. It opens the web version on the join screen with the code filled in; the player joins with one tap. The code sits after `#`, a part browsers never send to the web host, and the app removes it from the address bar at once.
+**Room links**: «Поділитися» in an online lobby sends the room code and a link such as `…/shpyhun/#r=A7K3M&g=spy`. It opens the join screen with the code filled in, in the browser or in the installed Android app (allow it once in *Settings → «Посилання на кімнати»*); the player joins with one tap. The code sits after `#`, a part browsers never send to the web host, and the app removes it from the address bar at once.
 
 ## Develop
 

@@ -4,7 +4,7 @@
  */
 import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';
-import { newCode } from '../../../core/net/code';
+import { newCode } from '../../../core/logic/room-code';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { truncate } from '../../../core/logic/text';
 import { shortfall, type Shortfall } from '../logic/deal';

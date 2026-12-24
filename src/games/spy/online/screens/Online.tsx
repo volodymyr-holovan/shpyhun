@@ -148,7 +148,7 @@ function Band({ meta = '', onConn, onBack, spy }: { meta?: ComponentChildren; on
 
 function Entry({ spy }: { spy: SpyOnline }) {
   const privacy = !tips.value.includes('online-privacy');
-  return <CoreEntry shell={shellOf(spy)} privacy={privacy} onPrivacySeen={() => (tips.value = [...tips.value, 'online-privacy'])} />;
+  return <CoreEntry shell={shellOf(spy)} game="spy" privacy={privacy} onPrivacySeen={() => (tips.value = [...tips.value, 'online-privacy'])} />;
 }
 
 /* ─────────────────────────── Lobby ─────────────────────────── */

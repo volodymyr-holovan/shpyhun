@@ -5,7 +5,7 @@
 export const online = {
   /** Default name by join order. */
   player: 'Гравець {n}',
-  /** Share-sheet text; {code} is formatted «4821-0937-5512». */
+  /** Share-sheet text; {code} is a code such as «A7K3M». */
   shareText: 'Код кімнати «Мафії»: {code}',
   lobby: {
     needPlayers: 'Роздамо ролі, коли вас буде щонайменше {min}.',

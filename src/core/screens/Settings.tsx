@@ -1,10 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { settings, patchSettings } from '../state/settings';
 import { makeBackup, readBackup, applyBackup, type Backup } from '../../backup';
 import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
 import { Button, Dialog, Screen, Toggle, TopBar, toast } from '../ui/components';
-import { inNativeShell, phoneBrowser, pickTextFile, saveFile } from '../platform/platform';
+import { inNativeShell, nativeApi, phoneBrowser, pickTextFile, saveFile, type LinkState } from '../platform/platform';
 import { resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
 import { UpdateSettings } from './UpdateCard';
@@ -16,6 +16,31 @@ function openedFrom(): string | undefined {
   const st = stack.value;
   const prev = st[st.length - 2];
   return prev && gameOf(prev)?.id;
+}
+
+/** Android decides which app opens a room link; the app can only say how it stands and lead to that page. */
+function LinkSettings() {
+  const [state, setState] = useState<LinkState>('none');
+  useEffect(() => {
+    const read = () => {
+      if (document.visibilityState !== 'visible') return;
+      void nativeApi()?.linkState().then(setState, () => {});
+    };
+    read();
+    // Back from the system's settings.
+    document.addEventListener('visibilitychange', read);
+    return () => document.removeEventListener('visibilitychange', read);
+  }, []);
+  if (state === 'none') return null;
+  return (
+    <section class="block">
+      <h2 class="block__title">{t('core.settings.linksTitle')}</h2>
+      <p class="block__hint">{state === 'on' ? t('core.settings.linksOn') : t('core.settings.linksOff')}</p>
+      <div class="block__buttons">
+        <Button onClick={() => nativeApi()?.openLinkSettings()}>{t('core.settings.linksButton')}</Button>
+      </div>
+    </section>
+  );
 }
 
 export function SettingsScreen() {
@@ -53,6 +78,8 @@ export function SettingsScreen() {
           <Toggle checked={st.sound} onChange={(sound) => patchSettings({ sound })} label={t('core.settings.sound')} />
           <Toggle checked={st.keepAwake} onChange={(keepAwake) => patchSettings({ keepAwake })} label={t('core.settings.keepAwake')} />
         </section>
+
+        <LinkSettings />
 
         <section class="block">
           <h2 class="block__title">{t('core.settings.backupTitle')}</h2>

@@ -13,8 +13,10 @@ import { redirectRelays, startRelay, type FakeRelay } from './relay';
 import { breathe, openSpy } from './helpers';
 
 const SLOW = { timeout: 30_000 };
-const CODE = '482109375512';
-const SHOWN = '4821-0937-5512';
+const CODE = 'A7K3M';
+/** A room of a version before 1.6.1: twelve digits. */
+const OLD_CODE = '482109375512';
+const OLD_LOOK = '4821-0937-5512';
 const NOT_FOUND = 'Кімнату не знайдено. Перевір код.';
 
 /** Like GitHub Pages: static files under /shpyhun/, and nothing else on the host. */
@@ -87,7 +89,7 @@ const shared = (page: Page) => page.evaluate(() => (window as unknown as { __sha
 
 /** No code in the address bar, nor in the history entry's state. */
 async function expectStripped(page: Page): Promise<void> {
-  expect(await page.evaluate(() => location.href + JSON.stringify(history.state))).not.toMatch(/#|4821/);
+  expect(await page.evaluate(() => location.href + JSON.stringify(history.state))).not.toMatch(/#|A7K3M|4821/);
 }
 
 for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункера'], ['mafia', 'Мафії']] as const) {
@@ -103,8 +105,7 @@ for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункер
     const code = ((await a.locator('.online-code-hero').textContent(SLOW)) ?? '').trim();
     await a.getByRole('button', { name: 'Поділитися', exact: true }).click();
     const text = await shared(a);
-    const digits = code.replace(/-/g, '');
-    expect(text).toBe(`Код кімнати «${title}»: ${code}\nhttps://games.example/shpyhun/#r=${digits}&g=${game}`);
+    expect(text).toBe(`Код кімнати «${title}»: ${code}\nhttps://games.example/shpyhun/#r=${code}&g=${game}`);
 
     const b = await (await phone(browser, info)).newPage();
     await b.goto(text.split('\n')[1]!.replace('https://games.example/shpyhun/', host.url));
@@ -120,7 +121,6 @@ for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункер
     expect(host.log.length).toBeGreaterThan(5);
     for (const line of host.log) {
       expect(line).toMatch(/^GET \/shpyhun\/[\w./-]* /);
-      expect(line).not.toContain(digits);
       expect(line).not.toContain(code);
       expect(decodeURIComponent(line.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'))).not.toContain('Олена');
     }
@@ -130,8 +130,11 @@ for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункер
 }
 
 test('a link opens the join screen; back leads to the game and the menu; a reload forgets it', async ({ page }) => {
+  await page.goto(`/#r=${OLD_CODE}&g=spy`);
+  await expect(page.locator('#online-code')).toHaveValue(OLD_LOOK);
+  await page.goto('about:blank');
   await page.goto(`/#r=${CODE}&g=spy`);
-  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await expect(page.locator('#online-code')).toHaveValue(CODE);
   await expectStripped(page);
   await page.goBack();
   await expect(page.locator('.screen--home')).toBeVisible();
@@ -142,10 +145,10 @@ test('a link opens the join screen; back leads to the game and the menu; a reloa
 });
 
 test('damaged links show the normal join errors', async ({ page }) => {
-  for (const bad of ['123', '4821093755121234', SHOWN]) {
+  for (const bad of ['123', 'A7K3', 'A7K3MM', '4821093755121234', OLD_LOOK]) {
     await page.goto('about:blank');
     await page.goto(`/#r=${bad}&g=bunker`);
-    await expect(page.getByRole('alert')).toHaveText('У коді має бути 12 цифр.');
+    await expect(page.getByRole('alert')).toHaveText('У коді має бути 5 літер і цифр.');
     await expect(page.locator('#online-code')).toHaveValue('');
     await expectStripped(page);
   }
@@ -180,9 +183,10 @@ test('a link never interrupts an unfinished round without asking', async ({ page
   await page.goto('about:blank');
   await page.goto(`/#r=${CODE}&g=bunker`);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Приєднатися' }).click();
-  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await expect(page.locator('#online-code')).toHaveValue(CODE);
   await page.goto('/');
   await expect(page.locator('.game-tile--spy')).toContainText('Незавершена гра');
+  await expect(page.locator('.game-tile--spy')).toHaveAccessibleName('Шпигун. Незавершена гра.');
 });
 
 test('a link to another room asks before the room this phone is in is left', async ({ browser }, info) => {
@@ -198,7 +202,7 @@ test('a link to another room asks before the room this phone is in is left', asy
   const ask = page.getByRole('alertdialog');
 
   // Its own link: nothing to ask.
-  await page.evaluate((h) => (location.hash = h), `r=${mine.replace(/-/g, '')}&g=spy`);
+  await page.evaluate((h) => (location.hash = h), `r=${mine}&g=spy`);
   await page.waitForTimeout(800);
   await expect(ask).toHaveCount(0);
   await expect(page.locator('.people__row')).toHaveCount(1);
@@ -207,7 +211,7 @@ test('a link to another room asks before the room this phone is in is left', asy
   await page.waitForTimeout(1500);
   await page.goto('about:blank');
   await page.goto(`/#r=${CODE}&g=bunker`);
-  await expect(ask).toContainText(`ще в кімнаті ${mine.replace(/-/g, '-\u2060')} («Шпигун»)`);
+  await expect(ask).toContainText(`ще в кімнаті ${mine} («Шпигун»)`);
   await ask.getByRole('button', { name: 'Повернутися до гри' }).click();
   await page.getByRole('button', { name: `Повернутися в кімнату ${mine}` }).click();
   await expect(page.locator('.people__row')).toHaveCount(1, SLOW);
@@ -215,8 +219,62 @@ test('a link to another room asks before the room this phone is in is left', asy
   // Live again: joining leaves it and fills in the new code.
   await page.evaluate((h) => (location.hash = h), `r=${CODE}&g=spy`);
   await ask.getByRole('button', { name: 'Приєднатися' }).click();
-  await expect(page.locator('#online-code')).toHaveValue(SHOWN, SLOW);
+  await expect(page.locator('#online-code')).toHaveValue(CODE, SLOW);
   await context.close();
+});
+
+test('«Приєднатися» is always there: it leads to the field, then says what is wrong with the code', async ({ page }) => {
+  for (const game of ['spy', 'mafia', 'bunker']) {
+    await page.goto('/');
+    await page.locator(`.game-tile--${game}`).click();
+    await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+    const join = page.getByRole('button', { name: 'Приєднатися' });
+    const field = page.locator('#online-code');
+    await expect(join).toBeInViewport({ ratio: 1 });
+    await join.click();
+    await expect(field).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await field.pressSequentially('ав3');
+    await expect(field).toHaveValue('AB3');
+    await join.click();
+    await expect(page.getByRole('alert')).toHaveText('У коді має бути 5 літер і цифр.');
+    await expect(field).toBeFocused();
+  }
+});
+
+test('a code of another game\'s room, typed in the wrong game, leads into that room', async ({ browser }, info) => {
+  test.setTimeout(90_000);
+  const a = await (await phone(browser, info)).newPage();
+  const b = await (await phone(browser, info)).newPage();
+  for (const [p, game] of [[a, 'mafia'], [b, 'spy']] as const) {
+    await p.goto('/');
+    await p.locator(`.game-tile--${game}`).click();
+    await p.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  }
+  await a.getByRole('button', { name: 'Створити кімнату' }).click();
+  const code = ((await a.locator('.online-code-hero').textContent(SLOW)) ?? '').trim();
+  await b.locator('#online-name').fill('Тарас');
+  await b.locator('#online-code').fill(code);
+  await b.getByRole('button', { name: 'Приєднатися' }).click();
+  await expect(b.getByText('Це кімната гри «Мафія»')).toBeVisible(SLOW);
+  await expect(b.locator('.online-code-hero')).toHaveText(code, SLOW);
+  await expect(b.locator('.people__row', { hasText: 'Тарас' })).toBeVisible(SLOW);
+  await expect(a.locator('.people__row')).toHaveCount(2, SLOW);
+  for (const p of [a, b]) await p.context().close();
+});
+
+test('a room link in an Android browser offers the installed app', async ({ page }, info) => {
+  await page.goto(`/#r=${CODE}&g=mafia`);
+  const app = page.getByRole('link', { name: 'Відкрити в застосунку' });
+  await expect(page.locator('#online-code')).toHaveValue(CODE);
+  if (info.project.name !== 'android-chrome') return void (await expect(app).toHaveCount(0));
+  await expect(app).toHaveAttribute('href', /^intent:\/\/join\/#r=A7K3M&g=mafia#Intent;scheme=shpyhun;/);
+  // Not on the ordinary way in.
+  await page.reload();
+  await page.locator('.game-tile--mafia').click();
+  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  await expect(page.locator('#online-code')).toBeVisible();
+  await expect(app).toHaveCount(0);
 });
 
 test('the menu shares the plain address', async ({ page }) => {
@@ -303,7 +361,7 @@ test('a build with online Mafia turned off: a Mafia link ends in the normal erro
   await expect(page.getByRole('button', { name: 'Грати з різних телефонів' })).toHaveCount(0);
   await page.goto('about:blank');
   await page.goto(`${host.url}#r=${CODE}&g=spy`);
-  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await expect(page.locator('#online-code')).toHaveValue(CODE);
   await page.close();
   host.close();
 });
@@ -318,7 +376,7 @@ test('after a link was answered, back still walks through the app and never leav
   await page.goto(`/#r=${CODE}&g=bunker`);
   // The question is the only layer over the menu: it closes and the join screen opens in one go.
   await page.getByRole('alertdialog').getByRole('button', { name: 'Приєднатися' }).click();
-  await expect(page.locator('#online-code')).toHaveValue(SHOWN);
+  await expect(page.locator('#online-code')).toHaveValue(CODE);
   for (let i = 0; i < 2; i++) {
     // Twice more over the running app: each link replaces the screen, none piles up.
     await breathe(page);

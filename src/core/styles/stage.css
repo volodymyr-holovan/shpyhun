@@ -326,3 +326,24 @@
     --big: clamp(2rem, 13vh, 3.25rem);
   }
 }
+
+/* ───────────── The frame of a room (core/screens/online) ─────────────
+ * Here and not with the rest of the online styles, which come with their chunk: the screen that waits
+ * for the chunk (core/ui/lazy-online.tsx) must already stand the way the entry will.
+ */
+.online-entry .band__meta,
+.online-lobby .band__meta {
+  font: 900 1.6875rem/1.1 var(--face-display);
+  letter-spacing: -0.01em;
+}
+@media (min-width: 900px) {
+  .screen.screen--online {
+    max-width: 600px;
+    --pad: 28px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen.screen--online {
+    max-width: 940px;
+  }
+}

@@ -42,7 +42,7 @@ async function create(browser: Browser, info: TestInfo, name: string): Promise<{
   await page.locator('#online-name').fill(name);
   await page.getByRole('button', { name: 'Створити кімнату' }).click();
   const hero = page.locator('.online-code-hero');
-  await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
+  await expect(hero).toHaveText(/^(?=.*[A-Z])[0-9A-Z]{5}$/, SLOW);
   return { page, code: ((await hero.textContent()) ?? '').trim() };
 }
 

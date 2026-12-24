@@ -148,16 +148,18 @@ coturn is not needed while there is no WebRTC lane.
 
 **The code**
 
-- **12 digits**, shown as `4821-0937-5512` (≈ 40 bits).
-- Typed with `inputmode="numeric"`, because Ukrainian keyboards produce Cyrillic look-alikes for Latin letters. Pasted text is accepted and its digits extracted.
+- **Five letters and digits**, such as `A7K3M` (`src/core/logic/room-code.ts`; the owner's decision in 1.6.1, until then 12 digits). The letters are the ones drawn alike in Latin and Cyrillic (A B C E K M P T X), so a code is pressed as it is seen on either keyboard. There is always a letter in it and never three in a row, so it spells no word: 1.8 million codes (≈ 21 bits).
+- The field takes capitals and small letters, both alphabets, a letter that sounds the same («бе», «ве») and O, I, З for 0, 1, 3; it shows the one spelling. A whole invitation or link can be pasted.
+- Old 12-digit codes still open a room, so a phone with 1.6.0 can create one that a newer phone joins. The other way round does not work: 1.6.0 cannot type a letter.
 - Read aloud or pasted into Discord. «Поділитися» uses the system share sheet. The code is never put in a URL query; since the web version, a room link carries it in the fragment (`#r=…&g=…`), which is not sent to the host.
 
 **The code only finds the room and protects joining.**
 
-- `PBKDF2-SHA256(code, salt "shpyhun/join/v2/" + UTC day, 100 000 iterations)` → HKDF → that day's `topicJoin` and `kJoin`. Devices listen on yesterday's, today's and tomorrow's join topics (clock skew, midnight); a joiner says hello on today's. With the day in the salt, a precomputed table of all codes is good for one day only, and a join topic seen on a relay stops pointing at the room the next day (security review I5).
+- `PBKDF2-SHA256(code, salt "shpyhun/join/v2/" + UTC day, 300 000 iterations)` (100 000 for an old 12-digit code, whose room uses that many) → HKDF → that day's `topicJoin` and `kJoin`. Devices listen on yesterday's, today's and tomorrow's join topics (clock skew, midnight); a joiner says hello on today's. With the day in the salt, a precomputed table of all codes is good for one day only, and a join topic seen on a relay stops pointing at the room the next day (security review I5).
 - The room id (identities, the admin chain) is `HKDF(code)`: it never leaves the devices in clear, so it needs no slow derivation.
 - `hello` messages travel on `topicJoin`, encrypted with `kJoin`.
-- The code no longer protects the game itself; the work factor only slows scanning relays for join topics.
+- The code does not protect the game itself; the work factor only slows scanning relays for join topics.
+- **What a short code costs.** Somebody who watches a public relay can try all the codes of a day in about a minute on one graphics card and learn which one a join topic belongs to. That gets them to the door, not into the game: in the lobby they stand on everybody's list as one more player, whom the admin can remove; once a game has started the admin must let them in; and the game travels under the random room key, which only admitted phones hold. For a party game that is a fair price for a code that can be shouted across a room.
 
 **The room key carries the game.**
 
@@ -168,6 +170,7 @@ coturn is not needed while there is no WebRTC lane.
   - in the lobby, the host admits automatically;
   - after a game starts, a new `pid` needs the admin's approval («Олег хоче приєднатися»);
   - known `pid`s are re-admitted silently.
+  - a `pid` that left and typed the code again counts its actions on from what the room has acked; anything queued before the first snapshot is numbered then.
 - **Rekey on kick.** When a player is removed, the host creates `K′` (`kg+1`) and sends it in `welcome` to every remaining `pid`. Traffic moves to the new topics.
   - A member who was offline during the rekey sends `hello` on `topicJoin` when back and receives the current key.
   - Kicked `pid`s are listed in the room state and ignored.
@@ -178,7 +181,8 @@ coturn is not needed while there is no WebRTC lane.
 1. **Create.** On a game's home: «Грати онлайн» → «Створити кімнату».
    - The device generates the code and `K`, becomes host, admin and player 1, and opens the lobby.
    - The room carries the game id; the game is fixed for the room's life.
-2. **Join.** «Приєднатися» on the game menu → the code.
+2. **Join.** The code field and «Приєднатися» stand first on the entry of every online game; «Створити кімнату» is in the dock. Exactly one of the two is yellow: joining as soon as the code is whole.
+   - A code of another game's room is no dead end: the app says whose room it is, goes to that game and joins there (`NetStore.strayed`, `openOtherGame` in `src/room-link.ts`).
    - The device derives `topicJoin` and sends `hello`, repeated every 3 s for up to **30 s**, while showing «Шукаємо кімнату…».
    - Failures are told apart:
      - **No relay reachable** («Немає зв’язку з сервером кімнат», with «Ще раз»): no socket opened within 10 s.
@@ -533,7 +537,6 @@ MafiaOnline = { game: MafiaGame, seats: pid[], ready: pid[],
 ```
 src/core/net/
   crypto.ts      WebCrypto: PBKDF2, HKDF, AES-GCM; ECDH via @noble/secp256k1; base64
-  code.ts        12-digit codes: generate, normalise (digits from pasted text), format
   identity.ts    device secret, per-room key pair, signing
   nostr.ts       minimal NIP-01 client: EVENT/REQ/CLOSE, OK/NOTICE/CLOSED, backoff, clock errors
   relays.ts      curated list (+ build-time extra), rendezvous ranking, health, rotation
@@ -758,7 +761,7 @@ Run on two Ukrainian operators and with 8+ phones on one home Wi-Fi:
   - no night progress or presence dots;
   - the engine's `mafiaTarget` rule;
   - offline voters counted as «Нікого» only after the admin confirms.
-- **I5.** A 12-digit numeric code with `inputmode=numeric`; pasted text accepted.
+- **I5.** A 12-digit numeric code with `inputmode=numeric`; pasted text accepted. (Since 1.6.1 five letters and digits, §4.1.)
 - **I6.** «Шукаємо кімнату…» for 30 s; "no relay" and "no host" are told apart.
 - **I7.** The 16 cap is tied to the write budget and stage-0 measurements; 16-name vote lists use a two-column grid.
 - **Minor.**
@@ -802,7 +805,7 @@ Run on two Ukrainian operators and with 8+ phones on one home Wi-Fi:
   - session work is bounded at 200 jobs.
 - **I3, floods:** a host admits at most 16 members, and the welcome bookkeeping is bounded.
 - **I4:** documented limit (§5.3).
-- **I5, join salt:** the join salt carries the UTC day.
+- **I5, join salt:** the join salt carries the UTC day. Since 1.6.1 codes are short and the join key takes 300 000 iterations; §4.1 says what that does and does not protect.
 - **Minor:**
   - M1: events more than 10 minutes off are dropped;
   - M2: reconnect backoff resets only after 10 s open or a message;

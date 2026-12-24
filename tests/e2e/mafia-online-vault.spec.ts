@@ -121,7 +121,7 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   const a = await phone(browser, project, names[0]!);
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   const hero = a.locator('.online-code-hero');
-  await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
+  await expect(hero).toHaveText(/^(?=.*[A-Z])[0-9A-Z]{5}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
   const says = a.locator('.says');
   const done = () => a.getByRole('dialog').getByRole('button', { name: 'Готово' }).click();
@@ -201,7 +201,7 @@ test('online Mafia vault: the host and the standby go silent — locked, then a 
   const a = await phone(browser, project, names[0]!);
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   const hero = a.locator('.online-code-hero');
-  await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
+  await expect(hero).toHaveText(/^(?=.*[A-Z])[0-9A-Z]{5}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
   const others: Page[] = [];
   for (const n of names.slice(1)) {

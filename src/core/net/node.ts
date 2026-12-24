@@ -941,8 +941,15 @@ export class RoomNode<G> {
       // A new host may have started from an older state: re-send whatever it does not ack.
       this.sentSeq = 0;
     }
-    this.recordAck(msg.ep, msg.from, msg.rev, msg.state.acks[this.me] ?? 0);
-    this.nextSeq = Math.max(this.nextSeq, (msg.state.acks[this.me] ?? 0) + 1);
+    const ack = msg.state.acks[this.me] ?? 0;
+    this.recordAck(msg.ep, msg.from, msg.rev, ack);
+    if (!prevRoom) {
+      // Nothing queued before the first snapshot was ever sent, while the room may remember this device
+      // from an earlier visit (it left and typed the code again, or came through another game's entry):
+      // count on from there, or the host would take the new actions for old ones.
+      this.pending = this.pending.map((i, n) => ({ ...i, seq: ack + 1 + n }));
+      this.nextSeq = ack + 1 + this.pending.length;
+    } else this.nextSeq = Math.max(this.nextSeq, ack + 1);
     if (this.vault) {
       // A holder opens the box (kept aside, not in the room it follows); a new deal is reported at once.
       if (this.vault.adopted(this.room, prevRoom, now).report && this.joined) this.announce = true;

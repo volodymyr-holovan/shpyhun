@@ -44,7 +44,7 @@ afterEach(async () => {
   for (const f of cleanup.splice(0).reverse()) await f();
 });
 
-async function store(url: string, kindOf?: NetStoreOptions<SpyRoom>['kindOf']): Promise<NetStore<SpyRoom>> {
+async function store(url: string, kindOf?: NetStoreOptions<SpyRoom>['kindOf'], giveUp = 2000): Promise<NetStore<SpyRoom>> {
   const s = await createNetStore<SpyRoom>({
     gameId: 'spy',
     rules: spyRules,
@@ -53,7 +53,7 @@ async function store(url: string, kindOf?: NetStoreOptions<SpyRoom>['kindOf']): 
     maxMembers: 16,
     memory: true,
     session: { relays: [url], iterations: 1000, tickMs: 40 },
-    search: { noRelay: 1000, giveUp: 2000 },
+    search: { noRelay: 1000, giveUp },
   });
   cleanup.push(() => s.leave());
   return s;
@@ -81,17 +81,41 @@ describe('net store', () => {
     expect(b.resumable.value).toBeNull();
   }, 20_000);
 
+  it('a phone that left and typed the code again is heard from its first action on', async () => {
+    const r = await fakeRelay();
+    cleanup.push(() => r.close());
+    const a = await store(r.url);
+    // The host answers one phone once in 3 s.
+    const b = await store(r.url, undefined, 12_000);
+    await a.create('A7K3M', EMPTY_ROOM);
+    const named = (n: string) => Object.values(a.room.value!.game.names).includes(n);
+    await b.join('A7K3M');
+    b.act('spy:name', { name: 'Тарас' });
+    await until(() => named('Тарас'), 10_000, 'the first name');
+    b.act('spy:name', { name: 'Тарас Б.' });
+    await until(() => named('Тарас Б.'), 10_000, 'the second name');
+    await b.leave();
+    await b.join('A7K3M');
+    b.act('spy:name', { name: 'Богдан' });
+    await until(() => named('Богдан'), 10_000, 'the name after coming back');
+    b.act('spy:name', { name: 'Богдана' });
+    await until(() => named('Богдана'), 10_000, 'the next one');
+    expect(a.members.value).toHaveLength(2);
+  }, 45_000);
+
   // Real sockets and short patience: on a busy machine the search can give up first, hence the retries.
   it('a room of another version or game is left at once, with the reason', { timeout: 30_000, retry: 2 }, async () => {
     const r = await fakeRelay();
     cleanup.push(() => r.close());
     const a = await store(r.url);
-    await a.create('123412341234', EMPTY_ROOM);
+    await a.create('A7K3M', EMPTY_ROOM);
     for (const [kind, error] of [['other-version', 'other-version'], ['other-game', 'wrong-game']] as const) {
       const b = await store(r.url, () => kind);
-      await b.join('123412341234');
+      await b.join('A7K3M');
       await until(() => b.phase.value === 'failed', 10_000, kind);
       expect(b.error.value).toBe(error);
+      // The entry goes on to the game whose room it is; a state without a tag is of Spy.
+      expect(b.strayed.value).toEqual(kind === 'other-game' ? { game: 'spy', code: 'A7K3M' } : null);
       expect(b.resumable.value).toBeNull();
       expect(b.room.value).toBeNull();
     }

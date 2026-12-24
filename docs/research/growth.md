@@ -183,7 +183,7 @@ Until the owner approves the public address, everything except step 1's final sw
 ### Scope
 
 1. **Publishing.** A workflow that builds and deploys `dist/` to GitHub Pages **on release tags only**, after the same checks as CI. Pages is switched on by the owner.
-2. **Room links.** `…/#r=482109375512&g=spy`. The code sits in the fragment, so it never reaches the web host. The app reads it at boot, validates it with `normaliseCode`, removes it from the address bar and history, and opens the join screen with the code filled in. The player confirms with one tap; a link never joins by itself and never interrupts an unfinished round without asking.
+2. **Room links.** `…/#r=A7K3M&g=spy`. The code sits in the fragment, so it never reaches the web host. The app reads it at boot, validates it with `isRoomCode`, removes it from the address bar and history, and opens the join screen with the code filled in. The player confirms with one tap; a link never joins by itself and never interrupts an unfinished round without asking.
 3. **Sharing.** «Поділитися» in the lobby (today it sends only the code) sends the link and the readable code. A share action in the game menu sends the plain address.
 4. **First impression.** Title, description and manifest for a collection of games, PNG icons at 192 and 512, a static preview image for chats.
 5. **Home-screen hint.** One quiet line in Settings on how to keep the app on the phone, and on iPhone a warning in the module library that Safari may delete modules after 7 days. No pop-up, nothing before the first deal.

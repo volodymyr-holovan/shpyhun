@@ -3,7 +3,7 @@
  * the player chooses «Грати онлайн» or «Приєднатися», so offline users never download it.
  */
 export { OnlineSession, type SessionOptions, type SessionStatus } from './session';
-export { newCode, normaliseCode, formatCode, CODE_DIGITS } from './code';
+export { newCode, readCode, formatCode, CODE_LENGTH } from '../logic/room-code';
 export { newDeviceSecret } from './identity';
 export { RELAYS, allRelays } from './relays';
 export { actingAdmin, chainHead, isAdmin } from './admin';

@@ -13,7 +13,7 @@ import { initNav, route, setBackGuard, setRootRoute } from './core/ui/nav';
 import { backGuardFor, GAMES, START_ROUTE } from './games/registry';
 import { bootApp } from './boot';
 import { registerServiceWorker } from './core/ui/sw-register';
-import { inNativeShell, requestPersistence } from './core/platform/platform';
+import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
 import { t } from './core/i18n';
@@ -21,7 +21,7 @@ import { t } from './core/i18n';
 async function start(): Promise<void> {
   if (inFrame()) return showFramed();
   // First of all: the room code must not stay in the address bar or the history.
-  const link = takeRoomLink();
+  let link = takeRoomLink();
   if (inNativeShell()) {
     // The Android shell: back button, files, vibration, tablet scale. Browsers never execute this chunk.
     await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
@@ -33,6 +33,7 @@ async function start(): Promise<void> {
   initNav([START_ROUTE]);
   setBackGuard(() => backGuardFor(route.value)?.() ?? true);
   watchRoomLinks();
+  link ??= (await nativeApi()?.links((l) => void openRoomLink(l)).catch(() => null)) ?? null;
   if (link) await openRoomLink(link);
   render(<App />, document.getElementById('app')!);
   void loadGames();

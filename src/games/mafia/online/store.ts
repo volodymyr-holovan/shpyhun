@@ -5,7 +5,7 @@
 import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';
 import { readStored, schedule } from '../../../core/state/storage';
-import { newCode } from '../../../core/net/code';
+import { newCode } from '../../../core/logic/room-code';
 import type { Pid } from '../../../core/net/types';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { DEFAULT_RULES } from '../logic/engine';

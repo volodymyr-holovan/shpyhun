@@ -75,7 +75,14 @@ Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) h
 
 ## Room links
 
-`…/#r=482109375512&g=spy` leads to the join screen of the game `g` (`GameDefinition.online`) with the code filled in. `main.tsx` takes the fragment off the address bar before anything else; `room-link.ts` checks it and hands the code to the shared `Entry` through `core/state/join.ts`. It asks first when a round on this phone, a room it is in, or a room it can return to is unfinished. A link opened over the running app arrives as `hashchange` and goes the same way. None of this imports `src/core/net`.
+`…/#r=A7K3M&g=spy` leads to the join screen of the game `g` (`GameDefinition.online`) with the code filled in. `main.tsx` takes the fragment off the address bar before anything else; `room-link.ts` checks it and hands the code to the shared `Entry` through `core/state/join.ts`. It asks first when a round on this phone, a room it is in, or a room it can return to is unfinished. A link opened over the running app arrives as `hashchange` and goes the same way. None of this imports `src/core/net`.
+
+**In the installed app** the same links arrive from the system. The Android manifest claims `https://volodymyr-holovan.github.io/shpyhun/…` and `shpyhun://join/#…`; `nativeApi().links()` (`platform/native.ts`) reads the one the app was started with and listens for later ones, `parseAppLink` checks them, and `openRoomLink` does the rest. A link is used once: `MainActivity` drops it when the app is reopened from the recents or rebuilt by the system.
+
+- **Which app opens a web address is Android's decision.** Without a statement on the site (see [RELEASING.md](RELEASING.md#links-that-open-the-app)) the player allows it once: *Settings → «Посилання на кімнати»* shows the state (`DomainVerificationManager`, Android 12 and later) and leads to the system's page.
+- **In an Android browser** the join screen offers «Відкрити в застосунку», an `intent:` address with the `shpyhun` scheme; without the app it leads to the download page.
+- **iPhone**: a home-screen web app cannot take links over; they open in Safari and work there. The native iOS app has the `shpyhun` scheme ready.
+- **Computers**: an installed web app reuses its open window (`launch_handler` in the web manifest).
 
 ## State and storage
 

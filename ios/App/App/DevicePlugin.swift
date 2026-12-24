@@ -12,7 +12,7 @@ class MainViewController: CAPBridgeViewController {
 
 /**
  * iOS side of the `Device` plugin (Android: DevicePlugin.java). Same JS interface:
- * setSecure, setKeepAwake, vibrate, saveDocument, openDocument, getWindow, setWindowColor.
+ * setSecure, setKeepAwake, vibrate, saveDocument, openDocument, getWindow, setWindowColor, linkState, openLinkSettings.
  *
  * iOS cannot block screenshots. While a secret screen is up, the app-switcher snapshot is
  * covered and a "captured" event tells the page to hide the role when screen recording
@@ -29,7 +29,9 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
         CAPPluginMethod(name: "saveDocument", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openDocument", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getWindow", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setWindowColor", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setWindowColor", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "linkState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openLinkSettings", returnType: CAPPluginReturnPromise)
     ]
 
     private static let maxReadBytes = 8_000_000
@@ -244,6 +246,16 @@ public class DevicePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate
         }
     }
 
+    /// iOS has no such setting: a link belongs to the app once its site names the app (docs/IOS.md).
+    @objc func linkState(_ call: CAPPluginCall) {
+        call.resolve(["state": "none"])
+    }
+
+    @objc func openLinkSettings(_ call: CAPPluginCall) {
+        call.resolve()
+    }
+
+    /// `dark` (light icons in the bars) is Android's: here the page sets them through SystemBars.
     @objc func setWindowColor(_ call: CAPPluginCall) {
         guard let hex = call.getString("color"), let color = DevicePlugin.color(hex) else {
             call.resolve()

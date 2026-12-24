@@ -3,6 +3,7 @@
  * with the code filled in. It never joins by itself, and asks before leaving anything unfinished.
  */
 import { batch } from '@preact/signals';
+import { formatCode, readCode } from './core/logic/room-code';
 import { parseRoomLink, type RoomLink } from './core/platform/link';
 import { dropEntry, navigate, resetTo, route } from './core/ui/nav';
 import { joinAsk, joinCode, linkError, liveRoom } from './core/state/join';
@@ -36,7 +37,7 @@ export async function openRoomLink(link: RoomLink): Promise<void> {
   if (!game?.online) return fail('core.online.errors.notFound');
 
   const live = liveRoom();
-  if (live && link.code && live.game === game.id && digits(live.room.code.value) === link.code) {
+  if (live && link.code && live.game === game.id && readCode(live.room.code.value ?? '') === link.code) {
     if (route.value.name !== game.online.name) open(game, null);
     return; // already in this room
   }
@@ -63,9 +64,9 @@ export async function openRoomLink(link: RoomLink): Promise<void> {
   };
 }
 
-function open(game: GameDefinition, link: RoomLink | null): void {
+function open(game: GameDefinition, link: RoomLink | null, go = false): void {
   batch(() => {
-    joinCode.value = link && { code: link.code };
+    joinCode.value = link && { code: link.code, go };
     resetTo(game.home);
     navigate(game.online!);
   });
@@ -76,7 +77,14 @@ function fail(why: TextKey): void {
   else toast(t(why));
 }
 
-const digits = (code: unknown) => (typeof code === 'string' && code.length <= 20 ? code.replace(/[^0-9]/g, '') : '');
+/** The code typed in one game's entry opened another game's room: go to that game and join there. */
+export function openOtherGame(id: string, code: string): boolean {
+  const game = GAMES.find((g) => g.id === id);
+  if (!game?.online) return false;
+  toast(t('core.online.otherGame', { game: t(game.titleKey) }));
+  open(game, { game: id, code }, true);
+  return true;
+}
 
 /** What joining would leave behind: a room this phone is in, a room it can return to, or a game on this phone. */
 async function unfinished(target: GameDefinition, code: string | null): Promise<{ game: GameDefinition; room: string | null } | null> {
@@ -84,7 +92,7 @@ async function unfinished(target: GameDefinition, code: string | null): Promise<
   const liveGame = live && GAMES.find((g) => g.id === live.game);
   if (liveGame) return { game: liveGame, room: live.room.code.value ?? '' };
   const saved = await savedRoom();
-  if (saved && !(saved.game === target && saved.code === code)) return { game: saved.game, room: saved.code.replace(/^(\d{4})(\d{4})/, '$1-$2-') };
+  if (saved && !(saved.game === target && saved.code === code)) return { game: saved.game, room: formatCode(saved.code) };
   const offline = GAMES.find((g) => g.hasUnfinished());
   return offline ? { game: offline, room: null } : null;
 }
@@ -104,8 +112,8 @@ async function savedRoom(): Promise<{ game: GameDefinition; code: string } | nul
   }
   if (!isObj(v)) return null;
   const game = GAMES.find((g) => g.id === own(v, 'game'));
-  const code = digits(own(v, 'code'));
+  const code = readCode(String(own(v, 'code') ?? ''));
   const at = own(v, 'savedAt');
-  if (!game?.online || code.length !== 12 || typeof at !== 'number' || Math.abs(Date.now() - at) > SAVED_ROOM_MS) return null;
+  if (!game?.online || !code || typeof at !== 'number' || Math.abs(Date.now() - at) > SAVED_ROOM_MS) return null;
   return { game, code };
 }

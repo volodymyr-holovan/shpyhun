@@ -165,7 +165,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
   const net = {
     phase: signal(o.net ?? 'joined'),
     error: signal(o.net === 'failed' ? 'not-found' : null),
-    code: signal(o.net === 'idle' ? null : '4821-0937-5512'),
+    code: signal(o.net === 'idle' ? null : 'A7K3M'),
     me: signal(me),
     room: signal({ members: pids, asks: [], game: room } as unknown),
     members: signal(list),
@@ -177,6 +177,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     asking: signal(!!o.asking),
     slice: signal(null),
     resumable: signal(null),
+    strayed: signal(null),
     roomNow: () => Date.now(),
     create: async () => {},
     join: async () => true,

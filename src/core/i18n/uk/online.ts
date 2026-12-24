@@ -7,14 +7,14 @@ export const online = {
   create: 'Створити кімнату',
   join: 'Приєднатися',
   codeLabel: 'Код кімнати',
-  /** Placeholder of the code field (12 digits). */
-  codeHint: '0000-0000-0000',
+  /** Placeholder of the code field: what a code looks like. */
+  codeHint: 'A7K3M',
   nameLabel: 'Твоє ім’я',
   nameHint: 'Необов’язково',
   share: 'Поділитися',
   /** Title of the system share sheet. */
   shareTitle: 'Запрошення в кімнату',
-  /** Share-sheet text; {code} is formatted «4821-0937-5512». The room link follows on its own line. */
+  /** Share-sheet text; {code} is a code such as «A7K3M». The room link follows on its own line. */
   shareText: 'Код кімнати «Шпигуна»: {code}',
   copy: 'Скопіювати код',
   copied: 'Код скопійовано',
@@ -25,8 +25,11 @@ export const online = {
   linkAskGame: 'На цьому телефоні є незавершена гра «{game}». Вона збережеться, до неї можна повернутися з меню.',
   linkAskRoom: 'Цей телефон ще в кімнаті {code} («{game}»). Щоб повернутися туди потім, знадобиться її код.',
   linkStay: 'Повернутися до гри',
+  /** The code led to a room of another game, and the app went there; {game} is its name. */
+  otherGame: 'Це кімната гри «{game}»',
+  /** A room link opened in an Android browser: the installed app can take it over. */
+  openApp: 'Відкрити в застосунку',
   leave: 'Вийти з кімнати',
-  retry: 'Ще раз',
   /** States. */
   searching: 'Шукаємо кімнату…',
   /** Joining a room with a game in progress: the admin has to let this phone in. */
@@ -48,7 +51,7 @@ export const online = {
     noRelay: 'Немає зв’язку з сервером кімнат. Перевір інтернет.',
     notFound: 'Кімнату не знайдено. Перевір код.',
     kicked: 'Адмін вилучив тебе з кімнати.',
-    badCode: 'У коді має бути 12 цифр.',
+    badCode: 'У коді має бути 5 літер і цифр.',
     clock: 'Перевір час на телефоні: він помітно відстає або поспішає.',
     denied: 'Адмін не пустив тебе в кімнату.',
     wrongGame: 'Це код кімнати іншої гри.',
@@ -77,7 +80,6 @@ export const online = {
     kickConfirm: 'Вилучити гравця {name} з кімнати?',
   },
   /** The online screens load on demand. */
-  loading: 'Завантаження…',
   loadFailed: 'Не вдалося завантажити онлайн-гру. Перевір інтернет і спробуй ще раз.',
   /** Back to a room after the app was closed; {code} is the room code. */
   resume: 'Повернутися в кімнату {code}',

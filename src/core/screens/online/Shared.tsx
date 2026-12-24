@@ -4,17 +4,19 @@
  * name and person sheets, the leave dialog and the late-join prompt. Each game wraps them in its own
  * `<Screen game>`, so they wear the game's look. Loaded only with a game's online chunk.
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Member, NetNotice, NetStore } from '../../net/store';
 import type { Pid } from '../../net/types';
 import { Button, Dialog, IconButton, Row, Sheet, toast } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { goBack } from '../../ui/nav';
-import { copyText, shareText } from '../../platform/platform';
+import { copyText, phoneBrowser, shareText } from '../../platform/platform';
 import { shareAddress } from '../../platform/address';
-import { roomLink } from '../../platform/link';
+import { appIntent, roomLink } from '../../platform/link';
+import { formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
 import { joinCode } from '../../state/join';
+import { openOtherGame } from '../../../room-link';
 import { t, tn } from '../../i18n';
 import './online.css';
 
@@ -31,21 +33,12 @@ export interface OnlineShell<G = unknown> {
 /** A late-join prompt put off with back or Escape comes again after this long. */
 const ASK_LATER_MS = 20_000;
 
-export function digitsOf(text: string): string {
-  return text.replace(/\D/g, '').slice(0, 12);
-}
-
-/** «482109375512» → «4821-0937-5512» (partial input too). */
-export function formatDigits(d: string): string {
-  return [d.slice(0, 4), d.slice(4, 8), d.slice(8, 12)].filter(Boolean).join('-');
-}
-
 /**
  * «Поділитися» in a lobby: the line with the readable code, then the link that opens the room on any
  * phone. The code comes first, so a whole pasted message still fills the code field.
  */
 export function shareRoom(game: string, text: string, code: string): void {
-  const link = roomLink(shareAddress(), game, digitsOf(code));
+  const link = roomLink(shareAddress(), game, readCode(code) ?? '');
   void shareText(t('core.online.shareTitle'), link ? `${text}\n${link}` : text).then((r) => {
     if (r === 'copied') toast(link ? t('core.online.inviteCopied') : t('core.online.copied'));
   });
@@ -162,24 +155,39 @@ export function LeaveDialog({ open, onClose, onLeave }: { open: boolean; onClose
 
 /* ─────────────────────────── Entry: create or join ─────────────────────────── */
 
-export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell<G>; privacy: boolean; onPrivacySeen: () => void }) {
+export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: OnlineShell<G>; game: string; privacy: boolean; onPrivacySeen: () => void }) {
   const net = shell.net;
   const linked = joinCode.value;
-  const [digits, setDigits] = useState(() => (linked ? (linked.code ?? '') : digitsOf(net.code.value ?? '')));
+  const field = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState(() => (linked ? (linked.code ?? '') : (readCode(net.code.value ?? '') ?? '')));
   const [name, setName] = useState(net.profileName.value);
   const [bad, setBad] = useState(linked?.code === null);
   const [busy, setBusy] = useState(false);
+  /** Opened by a link in an Android browser: the installed app may take it from here. */
+  const [toApp, setToApp] = useState(false);
   const err = net.phase.value === 'failed' ? net.error.value : null;
+  const strayed = net.strayed.value;
   const resumable = net.resumable.value;
-  const complete = digits.length === 12;
+  const complete = isRoomCode(code);
 
   // A room link: its code is filled in and «Приєднатися» waits for the tap.
   useEffect(() => {
     if (!linked) return;
-    setDigits(linked.code ?? '');
+    setCode(linked.code ?? '');
     setBad(!linked.code);
+    setToApp(!!linked.code && !linked.go && phoneBrowser() === 'android');
     joinCode.value = null;
+    if (linked.go && linked.code) void join(linked.code);
   }, [linked]);
+
+  // The code is of another game: its room is not lost, the app goes there.
+  useEffect(() => {
+    if (!strayed) return;
+    net.strayed.value = null;
+    if (!openOtherGame(strayed.game, strayed.code)) return;
+    net.phase.value = 'idle';
+    net.error.value = null;
+  }, [strayed]);
 
   const before = () => {
     if (name !== net.profileName.value) shell.setName(name);
@@ -195,17 +203,18 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
       setBusy(false);
     }
   };
-  const join = async () => {
+  const join = async (c = code) => {
     if (busy) return;
-    if (!complete) {
-      setBad(true);
+    if (!isRoomCode(c)) {
+      // The button is always there; without a code it leads to the field.
+      setBad(c !== '');
+      field.current?.focus();
       return;
     }
     setBusy(true);
     before();
     try {
-      const ok = await shell.joinRoom(digits);
-      setBad(!ok);
+      setBad(!(await shell.joinRoom(c)));
     } finally {
       setBusy(false);
     }
@@ -213,6 +222,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
 
   let error = '';
   if (bad) error = t('core.online.errors.badCode');
+  else if (strayed) error = '';
   else if (err === 'no-relay') error = t('core.online.errors.noRelay');
   else if (err === 'not-found') error = t('core.online.errors.notFound');
   else if (err === 'kicked') error = t('core.online.errors.kicked');
@@ -232,26 +242,33 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
         <label class="field-label" for="online-code">
           {t('core.online.codeLabel')}
         </label>
-        <input
-          id="online-code"
-          class="field online-code"
-          inputMode="numeric"
-          autocomplete="off"
-          enterKeyHint="go"
-          spellcheck={false}
-          placeholder={t('core.online.codeHint')}
-          value={formatDigits(digits)}
-          onInput={(e) => {
-            const el = e.currentTarget as HTMLInputElement;
-            const d = digitsOf(el.value);
-            setDigits(d);
-            setBad(false);
-            el.value = formatDigits(d);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void join();
-          }}
-        />
+        <div class="online-join">
+          <input
+            id="online-code"
+            ref={field}
+            class={code.length > 5 ? 'field online-code online-code--old' : 'field online-code'}
+            autocomplete="off"
+            autocapitalize="characters"
+            autocorrect="off"
+            enterKeyHint="go"
+            spellcheck={false}
+            placeholder={t('core.online.codeHint')}
+            value={formatCode(code)}
+            onInput={(e) => {
+              const el = e.currentTarget as HTMLInputElement;
+              const c = readCode(el.value) ?? typedCode(el.value);
+              setCode(c);
+              setBad(false);
+              if (el.value !== formatCode(c)) el.value = formatCode(c);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void join();
+            }}
+          />
+          <Button kind={complete ? 'primary' : 'secondary'} size="lg" disabled={busy} onClick={() => void join()}>
+            {t('core.online.join')}
+          </Button>
+        </div>
         {error && (
           <p class="online__error" role="alert">
             {error}
@@ -274,20 +291,14 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
         {privacy && <p class="note online__privacy">{t('core.online.privacy')}</p>}
       </div>
       <div class="dock">
-        {complete ? (
-          <>
-            <Button block disabled={busy} onClick={() => void create()}>
-              {t('core.online.create')}
-            </Button>
-            <Button kind="primary" size="lg" block disabled={busy} onClick={() => void join()}>
-              {err === 'no-relay' || err === 'not-found' ? t('core.online.retry') : t('core.online.join')}
-            </Button>
-          </>
-        ) : (
-          <Button kind="primary" size="lg" block disabled={busy} onClick={() => void create()}>
-            {t('core.online.create')}
-          </Button>
+        {toApp && complete && (
+          <a class="btn btn--ghost btn--block" href={appIntent(game, code)}>
+            <span class="btn__label">{t('core.online.openApp')}</span>
+          </a>
         )}
+        <Button kind={complete ? 'secondary' : 'primary'} size="lg" block disabled={busy} onClick={() => void create()}>
+          {t('core.online.create')}
+        </Button>
       </div>
     </div>
   );

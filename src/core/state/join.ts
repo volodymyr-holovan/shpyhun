@@ -6,8 +6,11 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
 import type { TextKey } from '../i18n';
 
-/** A code for the join screen to take over (null code: the link was damaged). It clears this. */
-export const joinCode = signal<{ code: string | null } | null>(null);
+/**
+ * A code for the join screen to take over (null code: the link was damaged). It clears this. `go`: the
+ * player has already tapped «Приєднатися», in another game's entry; there is nothing more to ask.
+ */
+export const joinCode = signal<{ code: string | null; go?: boolean } | null>(null);
 
 /** Why a link opened no join screen; shown on the menu until closed. */
 export const linkError = signal<TextKey | null>(null);
@@ -27,7 +30,7 @@ export const joinAsk = signal<JoinAsk | null>(null);
 /** What a game's net store tells about its room (structural: no import of src/core/net). */
 export interface LiveRoom {
   phase: ReadonlySignal<'idle' | 'searching' | 'joined' | 'failed'>;
-  /** Formatted «4821-0937-5512». */
+  /** As it is shown: «A7K3M». */
   code: ReadonlySignal<string | null>;
   leave(): Promise<void>;
 }

@@ -26,7 +26,7 @@ import { Vault } from './vault';
 import { realCipher } from './vault-cipher';
 
 export interface SessionOptions<G> {
-  /** 12 digits (normalised with code.ts). */
+  /** In its one spelling (core/logic/room-code.ts). */
   code: string;
   deviceSecret: Uint8Array;
   rules: GameRules<G>;

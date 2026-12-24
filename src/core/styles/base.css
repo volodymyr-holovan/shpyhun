@@ -170,6 +170,7 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
   align-items: center;
   min-height: var(--tap);
   padding: 0 4px;
+  color: inherit;
   font-weight: 800;
   text-decoration: underline;
   text-decoration-thickness: 2px;

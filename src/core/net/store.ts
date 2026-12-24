@@ -9,7 +9,7 @@ import { keepCorrupt, readStored, schedule } from '../state/storage';
 import { cleanLine } from '../logic/text';
 import { isObj, own } from '../state/data';
 import { chainHead } from './admin';
-import { formatCode, normaliseCode } from './code';
+import { formatCode, readCode } from '../logic/room-code';
 import { fromB64, toB64 } from './crypto';
 import { newDeviceSecret } from './identity';
 import { isRoomState } from './protocol';
@@ -112,6 +112,17 @@ export function parseProfile(raw: unknown): { name: string } | null {
   return { name: cleanLine(own(raw, 'name'), NAME_MAX) };
 }
 
+/**
+ * Whose room it is by the tag in its state: 'mafia', 'bunker-2' (a game may add its rules' version).
+ * Spy's rooms came first and have none.
+ */
+function roomGame(g: unknown): string | null {
+  if (!isObj(g)) return null;
+  const tag = own(g, 'g');
+  if (tag === undefined) return 'spy';
+  return typeof tag === 'string' ? (/^[a-z]{1,16}/.exec(tag)?.[0] ?? null) : null;
+}
+
 function isView(x: unknown): x is View {
   return isObj(x) && Array.isArray(x.succ) && isObj(x.ages) && typeof x.stable === 'number';
 }
@@ -120,7 +131,7 @@ function isView(x: unknown): x is View {
 export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G | null, now = Date.now()): StoredSession<G> | null {
   if (!isObj(raw) || own(raw, 'v') !== 1) return null;
   const game = own(raw, 'game');
-  const code = normaliseCode(String(own(raw, 'code') ?? ''));
+  const code = readCode(String(own(raw, 'code') ?? ''));
   const savedAt = own(raw, 'savedAt');
   const saved = own(raw, 'saved');
   if (typeof game !== 'string' || !code || typeof savedAt !== 'number' || !isObj(saved)) return null;
@@ -171,7 +182,7 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
 export interface NetStore<G> {
   phase: Signal<NetPhase>;
   error: Signal<NetError | null>;
-  /** The room code, formatted «4821-0937-5512». */
+  /** The room code as it is shown: «A7K3M». */
   code: Signal<string | null>;
   me: Signal<Pid | null>;
   room: Signal<RoomState<G> | null>;
@@ -197,6 +208,8 @@ export interface NetStore<G> {
    */
   vault: Signal<{ trusted: boolean; holders: Pid[] } | null>;
   resumable: Signal<Resumable | null>;
+  /** The code typed here belongs to a room of this other game: the entry goes there and clears it. */
+  strayed: Signal<{ game: string; code: string } | null>;
   /** Room time now (ms): timers. */
   roomNow(): number;
   create(code: string, game: G): Promise<void>;
@@ -313,10 +326,11 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     slice: signal(null),
     vault: signal(null),
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
+    strayed: signal(null),
     roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
     create: async (code, game) => start(code, { create: { game } }),
     join: async (input) => {
-      const code = normaliseCode(input);
+      const code = readCode(input);
       if (!code) return false;
       await start(code, {});
       return true;
@@ -513,6 +527,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       kind = o.kindOf ? o.kindOf(room.game) : 'ours';
     }
     if (room && kind !== 'ours') {
+      const other = kind === 'other-game' ? roomGame(room.game) : null;
+      if (other && code) s.strayed.value = { game: other, code };
       fail(kind === 'other-game' ? 'wrong-game' : 'other-version');
       return;
     }

@@ -1,5 +1,6 @@
 package com.volodymyrholovan.shpyhun;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +16,11 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // A room link opens its room once. Reopened from the recents or rebuilt by the system, the activity
+        // gets the same intent again, long after that evening is over.
+        Intent intent = getIntent();
+        boolean again = savedInstanceState != null || (intent != null && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0);
+        if (again && intent != null && intent.getData() != null) setIntent(new Intent(intent).setData(null));
         registerPlugin(DevicePlugin.class);
         registerPlugin(UpdaterPlugin.class);
         // super switches from the launch theme to the app theme; the window must not be built before that.

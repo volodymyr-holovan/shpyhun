@@ -78,7 +78,7 @@ test('online Mafia: lobby, deal, day, nomination, secret vote, elimination, late
   const a = await phone(browser, project, names[0]!);
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   const hero = a.locator('.online-code-hero');
-  await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
+  await expect(hero).toHaveText(/^(?=.*[A-Z])[0-9A-Z]{5}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
   // The lobby says the lineup for the current member count, and where the roles will be kept.
   await expect(a.locator('.says')).toContainText('У грі лікар, комісар');
@@ -217,7 +217,7 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   const a = await phone(browser, project, names[0]!);
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   const hero = a.locator('.online-code-hero');
-  await expect(hero).toHaveText(/^\d{4}-\d{4}-\d{4}$/, SLOW);
+  await expect(hero).toHaveText(/^(?=.*[A-Z])[0-9A-Z]{5}$/, SLOW);
   const code = ((await hero.textContent()) ?? '').trim();
   // 60 s: five scripted WebKit pages need the time to make every pick before the forms lock.
   await a.locator('.says button', { hasText: 'Ніч триває' }).click();

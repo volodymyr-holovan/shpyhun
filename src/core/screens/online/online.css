@@ -3,12 +3,6 @@
  * The content scrolls inside itself, so the dock never leaves the screen (16 players).
  */
 
-@media (min-width: 900px) {
-  .screen.screen--online {
-    max-width: 600px;
-    --pad: 28px;
-  }
-}
 .screen--online > .play {
   flex: none;
   height: 100vh;
@@ -43,13 +37,8 @@
 .online__toggle {
   margin-top: 6px;
 }
-.online-entry .band__meta,
-.online-lobby .band__meta {
-  font: 900 1.6875rem/1.1 var(--face-display);
-  letter-spacing: -0.01em;
-}
 
-/* The entry: the code, the name. */
+/* The entry: the code with its button, the name; a room of one's own is started from the dock. */
 .online__rows {
   margin-bottom: 14px;
 }
@@ -57,14 +46,41 @@
   font-weight: 800;
   font-size: 1.1875rem;
 }
-.online-entry .field + .field-label,
-.online__error + .field-label {
+.online-join ~ .field-label {
   margin-top: 16px;
 }
+.online-join {
+  display: flex;
+  gap: 8px;
+}
+/* Yellow moves from one button to the other as the code is typed; neither may change its size with it. */
+.online-entry .btn {
+  min-height: 60px;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.online-join .btn {
+  flex: none;
+  padding-inline: clamp(11px, 3.6vw, 20px);
+}
 .online-code {
-  min-height: 68px;
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
   font: 900 clamp(1.5rem, 7.6vw, 2rem) / 1.1 var(--face-text);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* What a code looks like, not a code. */
+.online-code::placeholder {
+  font-weight: 500;
+}
+/* A code of an older version is more than twice as long. */
+.online-code--old {
+  padding-inline: 10px;
+  font-size: clamp(0.9375rem, 4.7vw, 1.25rem);
+  letter-spacing: -0.01em;
 }
 .online__error {
   font-weight: 800;
@@ -257,7 +273,6 @@
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .screen--online {
-    max-width: 940px;
     height: 100vh;
     height: 100dvh;
     min-height: 0;

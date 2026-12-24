@@ -73,7 +73,7 @@ export function MenuScreen() {
                 type="button"
                 key={g.id}
                 class={`game-tile game-tile--${g.id}`}
-                aria-label={`${t(g.titleKey)}. ${t(g.descriptionKey)}`}
+                aria-label={`${t(g.titleKey)}. ${g.hasUnfinished() ? `${t('core.menu.unfinished')}.` : t(g.descriptionKey)}`}
                 onClick={(e) => {
                   const field = e.currentTarget as HTMLElement;
                   void flood(field, async () => g.load?.(), () => navigate(g.home));

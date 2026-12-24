@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import type { RoomLink } from './link';
 /**
  * Everything that differs between a browser and a future Capacitor build lives
  * here. The web implementation feature-detects and falls back gracefully.
@@ -6,6 +7,7 @@ import { signal } from '@preact/signals';
 
 export type ShareResult = 'shared' | 'copied' | 'downloaded' | 'cancelled' | 'failed';
 export type SaveResult = 'saved' | 'cancelled' | 'failed';
+export type LinkState = 'on' | 'off' | 'none';
 
 /** Native replacements, installed at boot by src/native.ts inside the Android app. */
 export interface NativeApi {
@@ -14,6 +16,11 @@ export interface NativeApi {
   pickFile(): Promise<PickResult>;
   vibrate(pattern: number[]): void;
   setKeepAwake(on: boolean): void;
+  /** Whether room links open in the installed app; 'none' where there is nothing to set. */
+  linkState(): Promise<LinkState>;
+  openLinkSettings(): void;
+  /** Room links the phone hands to the app: the one it was started with, and `fn` for every later one. */
+  links(fn: (link: RoomLink) => void): Promise<RoomLink | null>;
 }
 
 let native: NativeApi | null = null;

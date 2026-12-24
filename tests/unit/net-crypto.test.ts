@@ -4,7 +4,6 @@ import { hkdfSync, pbkdf2Sync } from 'node:crypto';
 import { dayKeys, derive, fromB64, open, randomBytes, roomIdOf, roomKeys, seal, toB64, toHex, utcDay, utf8, wrapKey } from '../../src/core/net/crypto';
 import { roomIdentity, verifier } from '../../src/core/net/identity';
 import { MAX_EVENT_BYTES, signEvent, verifyEvent } from '../../src/core/net/event';
-import { formatCode, newCode, normaliseCode } from '../../src/core/net/code';
 import { RELAYS, rankRelays } from '../../src/core/net/relays';
 import { MAX_BODY_BYTES, encodeMsg, parseMsg } from '../../src/core/net/protocol';
 
@@ -19,6 +18,13 @@ describe('key derivation', () => {
     expect(k.topicJoin).toBe(h(base, 'topic-join', 16));
     expect(toHex(k.kJoin)).toBe(h(base, 'k-join', 32));
     expect(roomIdOf(code)).toBe(h(Buffer.from(code), 'room-id/v2', 16));
+  });
+
+  it('gives a short code more rounds than an old one, whose rooms must still be found', async () => {
+    const base = (code: string, n: number) => pbkdf2Sync(code, 'shpyhun/join/v2/2026-12-24', n, 32, 'sha256');
+    const topic = (b: Buffer) => Buffer.from(hkdfSync('sha256', b, Buffer.alloc(0), 'shpyhun/topic-join', 16)).toString('hex');
+    expect((await dayKeys('482109375512', '2026-12-24')).topicJoin).toBe(topic(base('482109375512', 100_000)));
+    expect((await dayKeys('A7K3M', '2026-12-24')).topicJoin).toBe(topic(base('A7K3M', 300_000)));
   });
 
   it('changes the join topic every UTC day but keeps the room id', async () => {
@@ -92,21 +98,6 @@ describe('identity and signatures', () => {
     expect(verifyEvent({ ...e, tags: [['x', 'cd'.repeat(16)]] })).toBe(false);
     expect(verifyEvent({ ...e, kind: 1 })).toBe(false);
     expect(verifyEvent(null)).toBe(false);
-  });
-});
-
-describe('room codes', () => {
-  it('generates 12 digits and formats them in groups of four', () => {
-    for (let i = 0; i < 50; i++) expect(newCode()).toMatch(/^\d{12}$/);
-    expect(formatCode('482109375512')).toBe('4821-0937-5512');
-  });
-
-  it('takes the digits out of typed or pasted text', () => {
-    expect(normaliseCode('4821-0937-5512')).toBe('482109375512');
-    expect(normaliseCode('Код: 4821 0937 5512')).toBe('482109375512');
-    expect(normaliseCode('4821-0937-551')).toBeNull();
-    expect(normaliseCode('4821-0937-55120')).toBeNull();
-    expect(normaliseCode('1'.repeat(300))).toBeNull();
   });
 });
 

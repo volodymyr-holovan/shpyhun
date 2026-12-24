@@ -6,7 +6,9 @@ import { effect } from '@preact/signals';
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Share } from '@capacitor/share';
-import { decodeText, installNative, screenCaptured, type PickResult, type SaveResult } from './platform';
+import { decodeText, installNative, screenCaptured, type LinkState, type PickResult, type SaveResult } from './platform';
+import { PUBLIC_ADDRESS } from './address';
+import { parseAppLink } from './link';
 import { route, systemBack } from '../ui/nav';
 import { isSecretRoute } from '../../games/registry';
 import { flush } from '../state/storage';
@@ -22,7 +24,10 @@ interface DevicePlugin {
   saveDocument(o: { name: string; data: string; mime: string }): Promise<{ status: SaveResult }>;
   openDocument(): Promise<{ status: 'ok' | 'cancelled' | 'too-big' | 'unreadable'; name?: string; base64?: string }>;
   getWindow(): Promise<WindowInfo>;
-  setWindowColor(o: { color: string }): Promise<void>;
+  /** `dark`: a dark ground, so the bars' icons are light (Android sets them here; iOS through SystemBars). */
+  setWindowColor(o: { color: string; dark: boolean }): Promise<void>;
+  linkState(): Promise<{ state: LinkState }>;
+  openLinkSettings(): Promise<void>;
   addListener(event: 'window', fn: (w: WindowInfo) => void): Promise<PluginListenerHandle>;
   /** iOS only: screen recording / mirroring started or stopped. */
   addListener(event: 'captured', fn: (e: { on: boolean; screenshot?: boolean }) => void): Promise<PluginListenerHandle>;
@@ -112,6 +117,28 @@ export async function initNative(): Promise<void> {
     setKeepAwake(on) {
       quiet(Device.setKeepAwake({ on }));
     },
+    async linkState() {
+      return (await Device.linkState()).state;
+    },
+    openLinkSettings() {
+      quiet(Device.openLinkSettings());
+    },
+    async links(fn) {
+      // The link the app was started with is reported twice: here and as the first event.
+      let first = (await App.getLaunchUrl())?.url ?? null;
+      quiet(
+        App.addListener('appUrlOpen', ({ url }) => {
+          if (url === first) {
+            first = null;
+            return;
+          }
+          first = null;
+          const link = parseAppLink(url, PUBLIC_ADDRESS);
+          if (link) fn(link);
+        }),
+      );
+      return first ? parseAppLink(first, PUBLIC_ADDRESS) : null;
+    },
   });
 
   // Hardware / gesture back: close a sheet, step back a screen, or ask before leaving a game.
@@ -163,12 +190,12 @@ export async function initNative(): Promise<void> {
     barsColor = color;
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
     const dark = r * 0.299 + g * 0.587 + b * 0.114 < 140;
-    if (dark !== barsDark) {
+    // On Android setStyle would also flash the theme's own colour, so the colour and the icons go in one call.
+    if (platform === 'ios' && dark !== barsDark) {
       barsDark = dark;
       quiet(SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }));
     }
-    // Last: on Android setStyle also puts the theme's own colour back on the window.
-    quiet(Device.setWindowColor({ color }));
+    quiet(Device.setWindowColor({ color, dark }));
   };
   syncBars();
   new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

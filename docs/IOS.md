@@ -24,6 +24,7 @@ The iOS app is prepared but not yet released. Everything that can be done withou
 | Haptics | vibration patterns | Taptic impact (light/medium/heavy by length); long patterns use the system vibration |
 | Save / open files | system "Save as" / "Open" | `UIDocumentPickerViewController` (export / open, 3 MB cap) |
 | Back gesture | system back button → in-app back | none needed: every screen has a back arrow; edge-swipe navigation is off in the web view |
+| Room links | web address and `shpyhun://join` (*Settings → «Посилання на кімнати»*) | `shpyhun://join` only; the web address needs Associated Domains and an `apple-app-site-association` file on the site |
 | App updates | from GitHub Releases | App Store / TestFlight only (the in-app updater is disabled on iOS) |
 | Tablet scale | on | **off until checked on an iPad** (the native side, `getWindow`, is ready; enable it in `native.ts`) |
 

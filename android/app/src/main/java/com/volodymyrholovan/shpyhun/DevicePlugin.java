@@ -3,11 +3,14 @@ package com.volodymyrholovan.shpyhun;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.verify.domain.DomainVerificationManager;
+import android.content.pm.verify.domain.DomainVerificationUserState;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
+import android.provider.Settings;
 import android.view.View;
 import android.util.Base64;
 import android.os.Build;
@@ -25,6 +28,8 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -269,6 +274,48 @@ public class DevicePlugin extends Plugin {
         return name == null ? "file" : name;
     }
 
+    private static final String LINK_HOST = "volodymyr-holovan.github.io";
+
+    /**
+     * Whether room links open in this app: "on", "off", or "none" where there is nothing to set (before
+     * Android 12 the system asks by itself which app to use).
+     */
+    @PluginMethod
+    public void linkState(PluginCall call) {
+        String state = "none";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                DomainVerificationManager m = getContext().getSystemService(DomainVerificationManager.class);
+                DomainVerificationUserState u = m.getDomainVerificationUserState(getContext().getPackageName());
+                Integer host = u == null ? null : u.getHostToStateMap().get(LINK_HOST);
+                boolean on = u != null && u.isLinkHandlingAllowed() && host != null && host != DomainVerificationUserState.DOMAIN_STATE_NONE;
+                state = on ? "on" : "off";
+            } catch (Exception ignored) {
+                // a phone without this service: nothing to offer
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("state", state);
+        call.resolve(r);
+    }
+
+    /** The system's page «Open by default» of this app. */
+    @PluginMethod
+    public void openLinkSettings(PluginCall call) {
+        Uri app = Uri.parse("package:" + getContext().getPackageName());
+        String page = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS : Settings.ACTION_APPLICATION_DETAILS_SETTINGS;
+        try {
+            getActivity().startActivity(new Intent(page, app));
+        } catch (RuntimeException e) {
+            try {
+                getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+            } catch (RuntimeException ignored) {
+                // no settings page at all: nothing more to do
+            }
+        }
+        call.resolve();
+    }
+
     private int lastW = -1;
     private int lastH = -1;
 
@@ -319,20 +366,26 @@ public class DevicePlugin extends Plugin {
         call.resolve(windowInfo());
     }
 
-    /** Last colour set by the page; re-applied after rotation (the window falls back to the theme's dark background). */
+    /** Last colour set by the page; re-applied after rotation (SystemBars puts the theme's colour and icons back). */
     private Integer windowColor = null;
+    private boolean darkGround = true;
 
     private void applyWindowColor() {
         final Activity activity = getActivity();
         final Integer c = windowColor;
         if (activity == null || c == null) return;
         activity.runOnUiThread(() -> {
-            activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
-            activity.getWindow().getDecorView().setBackgroundColor(c);
+            // Never Window.setBackgroundDrawable: it resets the decor view's padding, which is what keeps the
+            // page inside the safe area, and the page jumps to the full height of the glass and back.
+            View decor = activity.getWindow().getDecorView();
+            decor.setBackgroundColor(c);
+            WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(activity.getWindow(), decor);
+            bars.setAppearanceLightStatusBars(!darkGround);
+            bars.setAppearanceLightNavigationBars(!darkGround);
         });
     }
 
-    /** Colour of the safe-area bands around the page (status bar, navigation bar, camera cutouts). */
+    /** Colour of the safe-area bands around the page (status bar, navigation bar, camera cutouts); `dark`: their icons are light. */
     @PluginMethod
     public void setWindowColor(PluginCall call) {
         try {
@@ -341,6 +394,7 @@ public class DevicePlugin extends Plugin {
             call.resolve();
             return;
         }
+        darkGround = !Boolean.FALSE.equals(call.getBoolean("dark", true));
         applyWindowColor();
         call.resolve();
     }

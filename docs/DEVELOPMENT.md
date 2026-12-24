@@ -22,6 +22,7 @@ To try the app on real phones in the same Wi-Fi, run `npm run dev:phones`. It se
 | `npm run check:content` | built-in modules, cards and words of every game: schema, duplicates, typography, taboos (`node scripts/check-content.mjs starts` lists «Alias» words that begin alike) |
 | `npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome` | e2e game flows in three browser engines (builds and serves on :4174) |
 | `node scripts/fit-check.mjs [spy\|bunker\|tlumach]` | every built-in location, card and word on its screen at 320×515, 320×568 and 360×640: nothing may overflow or scroll (needs `npm run dev`; the page's clock runs eight times faster, so a game takes under a minute or two) |
+| `node scripts/jump-check.mjs [url] [chrome\|webkit\|desktop] [slowdown]` | taps through every game and follows each box frame by frame: nothing may change its place or size once a screen is drawn (needs `npm run dev`; «plus» in «Мафія» and «Alias» is reported because the text itself changes) |
 | `node scripts/layout-sweep.mjs [outDir] [filter] insets` | the same with safe areas of real phones (camera island, home indicator, landscape cutouts): nothing readable or tappable may sit under them |
 | `node scripts/layout-sweep.mjs [outDir] [filter]` | every screen and sheet at 12 viewport sizes: horizontal overflow, scrolling on screens that must fit, clipped text, overlapping elements; saves screenshots (needs `npm run dev`; uses the `window.__shpyhun` hook that dev builds expose) |
 

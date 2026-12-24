@@ -66,7 +66,7 @@ const online = (state, then) => async (p) => {
 
 const STATES = [
   { id: 'online-entry', go: online({ net: 'idle' }) },
-  { id: 'online-entry-error', go: online({ net: 'failed', error: 'not-found' }, async (p) => p.locator('#online-code').fill('482109375512')) },
+  { id: 'online-entry-error', go: online({ net: 'failed', error: 'not-found' }, async (p) => p.locator('#online-code').fill('A7K3M')) },
   { id: 'online-searching', go: online({ net: 'searching' }) },
   { id: 'online-lobby', go: online({ phase: 'lobby', admin: true }) },
   { id: 'online-lobby-player', go: online({ phase: 'lobby', players: 8 }) },
