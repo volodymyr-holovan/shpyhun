@@ -6,9 +6,9 @@ import { useState } from 'preact/hooks';
 import { Button, FitText, IconButton, Sheet } from '../../../core/ui/components';
 import { GuardedButton, HANDOVER_GUARD_MS } from '../../../core/ui/deal';
 import { blip, haptic } from '../../../core/ui/device';
-import { t } from '../../../core/i18n';
+import { t, type TextKey } from '../../../core/i18n';
 import { FreeArt } from '../drawings';
-import { commit, lastTakers, NOBODY, teamNow, turnTotal, unequal, winner, type Game, type TurnWord } from '../logic/engine';
+import { commit, inHat, lastTakers, NOBODY, teamNow, tied, turnTotal, unequal, winner, type Game, type TurnWord } from '../logic/engine';
 import { flipWord, giveLast, nextTurn, playAgain, reopenList } from '../state/store';
 import { nameSize, Race, signed, useFontSize } from './parts';
 
@@ -20,6 +20,9 @@ function markText(g: Game, w: TurnWord): string {
   if (w.m === 'skip') return signed(g.cfg.penalty ? -1 : 0);
   return w.late ? t('tlumach.review.late') : signed(0);
 }
+
+/** Back in the hat, and not said aloud yet: the other teams will play it, so the table does not read it here. */
+const folded = (g: Game, w: TurnWord): boolean => g.hat !== null && w.m !== 'ok' && w.o !== 'ok';
 
 /** Three rising notes and three knocks: somebody has won. */
 function cheer(): void {
@@ -60,21 +63,23 @@ export function Review({ g, onMenu }: { g: Game; onMenu: () => void }) {
         </p>
       </header>
       <div class="tl-review__body">
+        {g.hat && inHat(g).length === 0 && <p class="lead tl-review__hat">{t(`tlumach.hat.empty${g.hat.stage + 1}` as TextKey)}</p>}
         <p class="note">{t(count ? 'tlumach.review.hint' : 'tlumach.review.empty')}</p>
         <ol class={count > 7 ? 'slips slips--many' : 'slips'}>
           {turn.words.map((w, i) => {
             const mark = markText(g, w);
+            const back = folded(g, w);
             return (
               <li key={i}>
                 <button
                   type="button"
-                  class={`slip is-${w.m}`}
-                  aria-label={t('tlumach.review.change', { word: w.w, mark })}
+                  class={`slip is-${w.m}${back ? ' is-folded' : ''}`}
+                  aria-label={t('tlumach.review.change', { word: back ? t('tlumach.hat.back') : w.w, mark })}
                   onClick={() => {
                     if (live() && flipWord(i)) haptic(8);
                   }}
                 >
-                  <span class="slip__word">{w.w}</span>
+                  <span class="slip__word">{back ? t('tlumach.hat.back') : w.w}</span>
                   {/* A guessed word is a slip of paper, which says it; the rest carry their mark. */}
                   {w.m !== 'ok' && <span class="slip__mark">{mark}</span>}
                   {w.o !== undefined && <span class="slip__note">{t('tlumach.review.changed')}</span>}
@@ -140,7 +145,7 @@ export function End({ g, onExit, onSetup }: { g: Game; onExit: () => void; onSet
       </div>
       <div class="tl-main">
         {win === null ? (
-          <h1 class="big">{t('tlumach.end.score')}</h1>
+          <h1 class="big">{t(tied(g) ? 'tlumach.end.tie' : 'tlumach.end.score')}</h1>
         ) : (
           <>
             <div class="tl-end__art">

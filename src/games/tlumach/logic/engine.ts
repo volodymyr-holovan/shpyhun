@@ -16,6 +16,8 @@ export const TARGETS = [20, 30, 50] as const;
 export const LAST_MS = 15_000;
 /** A word on screen for less than this when the time runs out was never really in play. */
 export const FRESH_MS = 2_000;
+/** Words in the hat (§14); «auto» counts them by the teams. */
+export const HAT_SIZES = [20, 40, 60] as const;
 /** «Ніхто» took the last word. */
 export const NOBODY = -1;
 
@@ -54,6 +56,18 @@ export interface Config {
   levels: Level[];
 }
 
+/** What is allowed to the explainer: words, gestures only, one word only. */
+export type Stage = 0 | 1 | 2;
+export const STAGES = 3;
+
+/** «Капелюх» (§14): the same words three times. */
+export interface Hat {
+  words: string[];
+  /** In the hat when the running turn began. What the turn has taken out of it leaves only on `commit`. */
+  left: string[];
+  stage: Stage;
+}
+
 /** Somebody in a team, and how many turns they have explained. */
 export interface Member {
   name: string;
@@ -69,6 +83,8 @@ export interface Game {
   /** Who explains now: an index into the squad of the team whose turn it is. 0 without names. */
   who: number;
   cfg: Config;
+  /** The hat, or null in the usual game. With a hat `cfg.target` and `cfg.lastForAll` mean nothing. */
+  hat: Hat | null;
   /** Circle number, from 1. */
   round: number;
   /** Teams playing this circle, in turn order (all of them, or the tied leaders in an extra circle). */
@@ -86,10 +102,13 @@ export interface Game {
   back: Omit<Game, 'back'> | null;
 }
 
-export type Draw = () => string;
+/** The next word: one of `from`, or any word nobody has seen (null, the usual game). */
+export type Draw = (from: readonly string[] | null) => string;
 
 /** The automatic target: more teams, fewer points, about the same evening. */
 export const autoTarget = (teams: number): number => (teams <= 3 ? 30 : 20);
+/** Enough words for every team to explain once before the hat is empty. */
+export const autoHat = (teams: number): number => Math.max(30, teams * 10);
 
 /** Every team once, starting from `first`. */
 const circle = (n: number, first: number): number[] => Array.from({ length: n }, (_, i) => (first + i) % n);
@@ -100,11 +119,22 @@ const nextUp = (squad: readonly Member[]): number => squad.reduce((best, m, i) =
 /** Name the explainer of the turn that is about to start. */
 const seat = (g: Game): Game => ({ ...g, who: g.squads && g.phase === 'ready' ? nextUp(g.squads[teamNow(g)]!) : 0 });
 
-/** `said`: turns people have explained before this game, so that a new one goes on from there. */
-export function createGame(teams: readonly string[], cfg: Config, starter: number, squads: readonly (readonly string[])[] | null = null, said: ReadonlyMap<string, number> = new Map()): Game {
+/**
+ * `said`: turns people have explained before this game, so that a new one goes on from there.
+ * `hat`: the words to be played three times, all different; null for the usual game.
+ */
+export function createGame(
+  teams: readonly string[],
+  cfg: Config,
+  starter: number,
+  squads: readonly (readonly string[])[] | null = null,
+  said: ReadonlyMap<string, number> = new Map(),
+  hat: readonly string[] | null = null,
+): Game {
   const n = teams.length;
   if (n < MIN_TEAMS || n > MAX_TEAMS) throw new RangeError(`teams: ${n}`);
   if (squads && (squads.length !== n || squads.some((s) => s.length < MIN_SQUAD))) throw new RangeError('squads');
+  if (hat && (hat.length === 0 || new Set(hat).size !== hat.length)) throw new RangeError('hat');
   return seat({
     v: 1,
     teams: teams.slice(),
@@ -118,6 +148,7 @@ export function createGame(teams: readonly string[], cfg: Config, starter: numbe
       : null,
     who: 0,
     cfg: { ...cfg, levels: cfg.levels.slice() },
+    hat: hat ? { words: hat.slice(), left: hat.slice(), stage: 0 } : null,
     round: 1,
     order: circle(n, starter),
     pos: 0,
@@ -170,11 +201,31 @@ export function changePeople(g: Game, names: readonly string[]): Game {
 /** The table goes on without names. */
 export const dropNames = (g: Game): Game => (g.phase === 'ready' && g.squads ? { ...g, squads: null, who: 0, back: null } : g);
 
+/* ─────────────────────────── The hat ─────────────────────────── */
+
+/** Words still in the hat after what this turn has guessed; the one on screen is among them. */
+export function inHat(g: Game): string[] {
+  if (!g.hat) return [];
+  const out = new Set((g.turn?.words ?? []).filter((w) => w.m === 'ok').map((w) => w.w));
+  return g.hat.left.filter((w) => !out.has(w));
+}
+
+/** The hat holds nothing but the word on screen: there is nothing to skip it for. */
+export const lastInHat = (g: Game): boolean => g.hat !== null && inHat(g).length === 1;
+
+/** What the next word may be: not the one just put back, and those skipped in this turn only when nothing else is left. */
+function pool(g: Game, just: string): string[] {
+  const all = inHat(g).filter((w) => w !== just);
+  const skipped = new Set(g.turn!.words.filter((w) => w.m !== 'ok').map((w) => w.w));
+  const fresh = all.filter((w) => !skipped.has(w));
+  return fresh.length ? fresh : all;
+}
+
 /* ─────────────────────────── The turn ─────────────────────────── */
 
 export function start(g: Game, draw: Draw): Game {
   if (g.phase !== 'ready') return g;
-  return { ...g, phase: 'turn', back: null, turn: { words: [], cur: draw(), left: g.cfg.sec * 1000, hidden: false, last: null } };
+  return { ...g, phase: 'turn', back: null, turn: { words: [], cur: draw(g.hat ? g.hat.left : null), left: g.cfg.sec * 1000, hidden: false, last: null } };
 }
 
 /** «Вгадали» or «Пропуск» with `left` ms on the clock. At zero the tap came too late: the turn is over. */
@@ -182,7 +233,15 @@ export function answer(g: Game, m: 'ok' | 'skip', left: number, draw: Draw, show
   if (g.phase !== 'turn' || g.turn!.hidden) return g;
   if (left <= 0) return timeUp(g, shownFor);
   const t = g.turn!;
-  return { ...g, turn: { ...t, words: [...t.words, { w: t.cur, m }], cur: draw(), left: clampLeft(t, left) } };
+  const rest = clampLeft(t, left);
+  if (!g.hat) return { ...g, turn: { ...t, words: [...t.words, { w: t.cur, m }], cur: draw(null), left: rest } };
+  if (m === 'skip' && lastInHat(g)) return g;
+  // A word that came back in the same turn counts once, the way it ended.
+  const next: Game = { ...g, turn: { ...t, words: [...t.words.filter((w) => w.w !== t.cur), { w: t.cur, m }], left: rest } };
+  const from = pool(next, t.cur);
+  // The hat is empty: the turn ends here, whatever is left on the clock.
+  if (from.length === 0) return { ...next, phase: 'review', turn: { ...next.turn!, cur: '', left: 0 } };
+  return { ...next, turn: { ...next.turn!, cur: draw(from) } };
 }
 
 /** The clock can only run down, whatever the caller measured. */
@@ -210,8 +269,8 @@ export function timeUp(g: Game, shownFor: number): Game {
   if (g.phase === 'last' && t) return t.left === 0 && t.hidden ? g : { ...g, turn: { ...t, left: 0, hidden: true } };
   if (g.phase !== 'turn' || !t || t.hidden) return g;
   if (shownFor < FRESH_MS) return { ...g, phase: 'review', turn: { ...t, cur: '', left: 0 } };
-  if (g.cfg.lastForAll) return { ...g, phase: 'last', turn: { ...t, left: LAST_MS, last: { w: t.cur, to: null } } };
-  return { ...g, phase: 'review', turn: { ...t, words: [...t.words, { w: t.cur, m: 'none', late: true }], cur: '', left: 0 } };
+  if (g.cfg.lastForAll && !g.hat) return { ...g, phase: 'last', turn: { ...t, left: LAST_MS, last: { w: t.cur, to: null } } };
+  return { ...g, phase: 'review', turn: { ...t, words: [...t.words.filter((w) => !g.hat || w.w !== t.cur), { w: t.cur, m: 'none', late: true }], cur: '', left: 0 } };
 }
 
 /** Teams that may take the shared last word: in an extra circle only those still playing. */
@@ -271,7 +330,18 @@ export function leaders(g: Game): number[] {
 }
 
 /** Has anyone reached the target? (The circle is played to its end all the same.) */
-export const reached = (g: Game): boolean => g.scores.some((s) => s >= g.cfg.target);
+export const reached = (g: Game): boolean => !g.hat && g.scores.some((s) => s >= g.cfg.target);
+
+/** The full length of the race: the target, or, with a hat, a little more than the leader has. */
+export const raceLength = (g: Game): number => (g.hat ? Math.max(g.hat.words.length, ...g.scores.map((s) => s * 1.15)) : g.cfg.target);
+
+/** The hat after the turn: what was guessed is out of it; an empty one is filled again for the next stage. Null: that was the last. */
+function hatAfter(g: Game): Hat | null {
+  const hat = g.hat!;
+  const left = inHat(g);
+  if (left.length) return { ...hat, left };
+  return hat.stage + 1 < STAGES ? { ...hat, left: hat.words, stage: (hat.stage + 1) as Stage } : null;
+}
 
 /** «Далі»: add the turn to the score and move on: next team, next circle, an extra circle, or the end. */
 export function commit(g: Game): Game {
@@ -283,6 +353,12 @@ export function commit(g: Game): Game {
   if (typeof to === 'number' && to !== NOBODY && to !== team) scores[to] = scores[to]! + 1;
   const squads = g.squads?.map((s, i) => (i === team ? s.map((m, k) => (k === g.who ? { ...m, turns: m.turns + 1 } : m)) : s)) ?? null;
   const next: Game = { ...g, scores, squads, phase: 'ready', turn: null, back: strip(g), pos: g.pos + 1 };
+  if (g.hat) {
+    const hat = hatAfter(g);
+    // The third time the hat is empty the game is over; those who share the lead have won together.
+    if (!hat) return seat({ ...next, phase: 'end', pos: 0, order: leaders(next) });
+    return seat({ ...next, hat, ...(next.pos < g.order.length ? {} : { round: g.round + 1, pos: 0 }) });
+  }
   if (next.pos < g.order.length) return seat(next);
   // The circle is complete: everybody has had the same number of turns.
   if (!g.extra && !reached(next)) return seat({ ...next, round: g.round + 1, pos: 0 });
@@ -306,15 +382,18 @@ export function finish(g: Game): Game {
 }
 
 /** Did some teams have fewer turns when the game was ended by hand? */
-export const unequal = (g: Game): boolean => g.early && g.pos !== 0;
+export const unequal = (g: Game): boolean => g.early && !g.hat && g.pos !== 0;
 
-/** The winner, or null when the game was ended by hand. */
-export const winner = (g: Game): number | null => (g.phase === 'end' && !g.early ? g.order[0]! : null);
+/** The winner, or null when the game was ended by hand or the lead is shared. */
+export const winner = (g: Game): number | null => (g.phase === 'end' && !g.early && g.order.length === 1 ? g.order[0]! : null);
 
-/** The same teams, people and settings from zero; the next team starts, and so do those who explained least. */
-export function rematch(g: Game): Game {
-  if (g.phase !== 'end') return g;
-  return createGame(g.teams, g.cfg, (g.starter + 1) % g.teams.length, g.squads?.map((s) => s.map((m) => m.name)) ?? null, turnsSaid(g));
+/** The hat was played to its end and nobody is alone on top. */
+export const tied = (g: Game): boolean => g.phase === 'end' && !g.early && g.order.length > 1;
+
+/** The same teams, people and settings from zero; the next team starts, and so do those who explained least. A hat needs new words. */
+export function rematch(g: Game, hat: readonly string[] | null = null): Game {
+  if (g.phase !== 'end' || !!g.hat !== !!hat) return g;
+  return createGame(g.teams, g.cfg, (g.starter + 1) % g.teams.length, g.squads?.map((s) => s.map((m) => m.name)) ?? null, turnsSaid(g), hat);
 }
 
 /** Teams from first to last; between equals, whoever plays sooner in a circle. */

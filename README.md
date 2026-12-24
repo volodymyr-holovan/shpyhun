@@ -5,7 +5,7 @@ Party games for one phone, offline, in Ukrainian; «Шпигун», «Мафія
 - **«Шпигун»**: everyone sees the same secret location except the spy, who has to blend in.
 - **«Мафія»**: the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
 - **«Бункер»**: a catastrophe, a shelter with room for half the group and a secret dossier each. The players argue about who gets in; the phone deals, keeps the public record and helps to vote ([concept](docs/concepts/09-bunker.md)).
-- **«Alias»**: teams explain words against the clock. The explainer holds the phone; almost 1,900 words in three levels, one of them for children; the last word is open to everyone ([concept](docs/concepts/11-tlumach.md)).
+- **«Alias»**: teams explain words against the clock. The explainer holds the phone; almost 1,900 words in three levels, one of them for children; the last word is open to everyone. In the hat mode the same words go round three times: explained, mimed, then said in one word ([concept](docs/concepts/11-tlumach.md)).
 - **«Зайвий художник»** (the odd artist): the table draws one picture on the phone, a line each, and one player does not know what it is. 336 subjects in 12 themes, a pencil of one's own colour, and at the end only the odd one's lines stay in colour ([concept](docs/concepts/13-artist.md)).
 
 ## «Шпигун»

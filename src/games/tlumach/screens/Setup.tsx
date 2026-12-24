@@ -3,15 +3,16 @@
  * clause to a line, and a line opens its sheet. Splitting the players is one of those lines, never a step.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { BottomBar, Button, Say, Screen, Segmented, Sheet, Stepper, Toggle, TopBar } from '../../../core/ui/components';
+import { BottomBar, Button, Choice, Say, Screen, Segmented, Sheet, Stepper, Toggle, TopBar } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { LEVELS, type Level } from '../content/lint';
-import { MAX_TEAMS, MIN_TEAMS, SECONDS, TARGETS } from '../logic/engine';
+import { HAT_SIZES, MAX_TEAMS, MIN_TEAMS, SECONDS, TARGETS } from '../logic/engine';
 import { canRedraw, TEAM_NAME_MAX } from '../logic/names';
 import { playable } from '../logic/squads';
 import {
+  hatFor,
   loadWords,
   maxTeams,
   movePlayer,
@@ -31,7 +32,7 @@ import {
 } from '../state/store';
 import { SquadPeople } from './People';
 
-type SetupSheet = 'teams' | 'people' | 'words' | 'time' | 'target';
+type SetupSheet = 'mode' | 'teams' | 'people' | 'words' | 'time' | 'target';
 
 /** «Їжаки, Комети та ще 2». */
 function listSome(names: readonly string[], show = 2): string {
@@ -56,8 +57,7 @@ export function SetupScreen() {
   const short = !!s.squads && !playable(s.squads);
   const max = maxTeams();
   const next = () => {
-    newGame();
-    navigate({ name: 'tlumach/game' });
+    if (newGame()) navigate({ name: 'tlumach/game' });
   };
   return (
     <Screen name="tlumach-setup" game="tlumach" class="screen--setup">
@@ -69,6 +69,7 @@ export function SetupScreen() {
           {max < MAX_TEAMS && s.teams.length === max && <p class="note">{t('tlumach.setup.moreTeams')}</p>}
         </div>
         <div class="says">
+          <Say text={t('tlumach.setup.sayMode')} value={t(s.hat ? 'tlumach.setup.sayModeHat' : 'tlumach.setup.sayModeUsual')} onClick={() => setSheet('mode')} />
           {s.squads ? (
             s.squads.map((people, i) => (
               <Say key={i} text={t('tlumach.setup.saySquad', { value: '{value}', people: people.join(t('tlumach.setup.listJoin')) })} value={s.teams[i]!} onClick={() => setSheet('teams')} />
@@ -83,9 +84,13 @@ export function SetupScreen() {
           )}
           <Say text={t('tlumach.setup.sayWords')} value={levelsSaid(s.levels)} onClick={() => setSheet('words')} />
           <Say text={t('tlumach.setup.sayTime')} value={tn('core.units.second', s.sec)} onClick={() => setSheet('time')} />
-          <Say text={t('tlumach.setup.sayTarget')} value={tn('tlumach.setup.points', targetFor(s))} onClick={() => setSheet('target')} />
+          {s.hat ? (
+            <Say text={t('tlumach.setup.sayHat')} value={tn('tlumach.setup.hatWords', hatFor(s))} onClick={() => setSheet('target')} />
+          ) : (
+            <Say text={t('tlumach.setup.sayTarget')} value={tn('tlumach.setup.points', targetFor(s))} onClick={() => setSheet('target')} />
+          )}
           {!s.penalty && <Say text={t('tlumach.setup.sayNoPenalty')} value={t('tlumach.setup.sayNoPenaltyValue')} onClick={() => setSheet('target')} />}
-          {!s.lastForAll && <Say text={t('tlumach.setup.sayOwnLast')} value={t('tlumach.setup.sayOwnLastValue')} onClick={() => setSheet('target')} />}
+          {!s.hat && !s.lastForAll && <Say text={t('tlumach.setup.sayOwnLast')} value={t('tlumach.setup.sayOwnLastValue')} onClick={() => setSheet('target')} />}
         </div>
       </div>
 
@@ -103,6 +108,7 @@ export function SetupScreen() {
         </BottomBar>
       )}
 
+      <ModeSheet open={sheet === 'mode'} onClose={close} />
       <TeamsSheet open={sheet === 'teams'} onClose={close} />
       <SquadPeople
         open={sheet === 'people'}
@@ -138,6 +144,19 @@ const Done = ({ onClick }: { onClick: () => void }) => (
     {t('tlumach.setup.done')}
   </Button>
 );
+
+/** The usual game, or the hat: the same words three times. */
+function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { hat } = setup.value;
+  return (
+    <Sheet open={open} onClose={onClose} title={t('tlumach.setup.modeTitle')} footer={<Done onClick={onClose} />}>
+      <div class="choices" role="radiogroup" aria-label={t('tlumach.setup.modeTitle')}>
+        <Choice on={!hat} title={t('tlumach.setup.modeUsual')} hint={t('tlumach.setup.modeUsualHint')} onPick={() => patchSetup({ hat: false })} />
+        <Choice on={hat} title={t('tlumach.setup.modeHat')} hint={t('tlumach.setup.modeHatHint')} onPick={() => patchSetup({ hat: true })} />
+      </div>
+    </Sheet>
+  );
+}
 
 /** The teams: a tap on a name writes another; when the players are split, everybody is under their team. */
 function TeamsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -252,6 +271,20 @@ function TimeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
+  const penalty = <Toggle checked={s.penalty} onChange={(v) => patchSetup({ penalty: v })} label={t('tlumach.setup.penalty')} />;
+  if (s.hat) {
+    return (
+      <Sheet open={open} onClose={onClose} title={t('tlumach.setup.hatTitle')} footer={<Done onClick={onClose} />}>
+        <Segmented<number | 'auto'>
+          label={t('tlumach.setup.hatTitle')}
+          value={s.hatSize}
+          onChange={(hatSize) => patchSetup({ hatSize })}
+          options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: hatFor({ ...s, hatSize: 'auto' }) }) }, ...HAT_SIZES.map((v) => ({ value: v, label: String(v) }))]}
+        />
+        <div>{penalty}</div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet open={open} onClose={onClose} title={t('tlumach.setup.targetTitle')} footer={<Done onClick={onClose} />}>
       <Segmented<number | 'auto'>
@@ -263,7 +296,7 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
       {s.target === 'auto' && <p class="block__hint">{t('tlumach.setup.targetHint')}</p>}
       <div>
         <Toggle checked={s.lastForAll} onChange={(lastForAll) => patchSetup({ lastForAll })} label={t('tlumach.setup.lastForAll')} hint={t('tlumach.setup.lastForAllHint')} />
-        <Toggle checked={s.penalty} onChange={(penalty) => patchSetup({ penalty })} label={t('tlumach.setup.penalty')} />
+        {penalty}
       </div>
     </Sheet>
   );

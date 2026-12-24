@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n';
 import { Runner } from '../drawings';
-import { standings, teamNow, type Game } from '../logic/engine';
+import { raceLength, standings, teamNow, type Game } from '../logic/engine';
 
 /** Signed points with a real minus: «+6», «−1», «0». */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
@@ -22,7 +22,7 @@ export function useFontSize(measure: () => number): number {
 }
 
 /**
- * The score as a race: a lane per team, the leader on top, the goal at the end. The team whose turn it is
+ * The score as a race: a lane per team, the leader on top, the goal at the end (there is none with a hat). The team whose turn it is
  * (`next`) or that has won (`won`) runs in paper; the bird stands where the longest bar ends. The bars
  * grow from where they were before the last turn.
  */
@@ -35,11 +35,12 @@ export function Race({ g, next, won }: { g: Game; next?: boolean; won?: number |
     return () => cancelAnimationFrame(id);
   }, []);
   const at = grown ? g.scores : g.back!.scores;
-  const part = (i: number) => Math.min(1, at[i]! / g.cfg.target);
+  const length = raceLength(g);
+  const part = (i: number) => Math.min(1, at[i]! / length);
   const list = standings(g);
   const lit = won ?? (next ? teamNow(g) : null);
   return (
-    <div class={['race', list.length > 3 && 'race--many', won != null && 'race--over'].filter(Boolean).join(' ')} style={{ '--n': list.length, '--head': Math.max(...list.map(part)) }}>
+    <div class={['race', list.length > 3 && 'race--many', won != null && 'race--over', g.hat && 'race--open'].filter(Boolean).join(' ')} style={{ '--n': list.length, '--head': Math.max(...list.map(part)) }}>
       {/* At the end the bird sits over the winner's name instead (Review.tsx). */}
       {won == null && (
         <div class="race__run" aria-hidden="true">
@@ -67,9 +68,11 @@ export function Race({ g, next, won }: { g: Game; next?: boolean; won?: number |
           );
         })}
       </ol>
-      <p class="race__goal" aria-label={t('tlumach.ready.goal', { n: g.cfg.target })}>
-        {g.cfg.target}
-      </p>
+      {!g.hat && (
+        <p class="race__goal" aria-label={t('tlumach.ready.goal', { n: g.cfg.target })}>
+          {g.cfg.target}
+        </p>
+      )}
     </div>
   );
 }

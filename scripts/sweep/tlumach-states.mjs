@@ -17,9 +17,23 @@ const at = (steps = '', teams = SIX, cfg = '{}', people = 0) => async (p) => {
     nav.resetTo({name:'tlumach/home'});await new Promise((r)=>setTimeout(r,60));st.play.value=g;st.syncClock();nav.navigate({name:'tlumach/game'})})()`);
   await p.waitForTimeout(700);
 };
+/** The same with a hat of 30 words: `guess(n)` plays a turn that takes n of them out. */
+const hatAt = (steps = '', teams = SIX, people = 0) => async (p) => {
+  await p.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
+  await p.evaluate(`(async()=>{const H=window.__shpyhun;const st=H.tstore,e=H.tengine,nav=H.nav;await st.loadWords();
+    const hat=['буря у склянці','кавун','відповідальність','парасолька','холодильник','хитрий лис','їжак','перекотиполе','ґудзик','танцювати','недосип','черепаха','сусід','дедлайн','гойдалка','робити з мухи слона','пробка','ностальгія','вагатися','свічка','міст','пелюстка','ліхтар','скарб','ковдра','рецепт','шепотіти','підвал','корок','вареник'];
+    let g=e.createGame(${teams},{sec:60,target:30,penalty:true,lastForAll:false,levels:['easy','normal']},0,${people} ? ${teams}.map((_,i)=>${PEOPLE}.slice(0,${people}).filter((_,j)=>j%${teams}.length===i)) : null,new Map(),hat);
+    const w=(from)=>from[0];
+    const turn=(ok,skip=0)=>{g=e.start(g,w);for(let i=0;i<skip&&g.phase==='turn';i++)g=e.answer(g,'skip',58000-i*2000,w);for(let i=0;i<ok&&g.phase==='turn';i++)g=e.answer(g,'ok',50000-i*1500,w);if(g.phase==='turn')g=e.timeUp(g,5000)};
+    const guess=(ok,skip)=>{turn(ok,skip);g=e.commit(g)};
+    const stage=(n)=>{while(g.phase!=='end'&&g.hat.stage<n)guess(5+g.pos*2%4)};
+    ${steps};
+    nav.resetTo({name:'tlumach/home'});await new Promise((r)=>setTimeout(r,60));st.play.value=g;st.syncClock();nav.navigate({name:'tlumach/game'})})()`);
+  await p.waitForTimeout(700);
+};
 const nav = (route, setup = '{}') => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
-  await p.evaluate(`(async()=>{const H=window.__shpyhun;await H.tstore.loadWords();H.tstore.patchSetup({teams:${SIX},levels:['easy','normal'],sec:60,target:'auto',penalty:true,lastForAll:true,squads:null,...${setup}});H.nav.resetTo({name:'tlumach/home'});${route ? `H.nav.navigate({name:'${route}'})` : ''}})()`);
+  await p.evaluate(`(async()=>{const H=window.__shpyhun;await H.tstore.loadWords();H.tstore.patchSetup({teams:${SIX},levels:['easy','normal'],sec:60,target:'auto',penalty:true,lastForAll:true,squads:null,hat:false,hatSize:'auto',...${setup}});H.nav.resetTo({name:'tlumach/home'});${route ? `H.nav.navigate({name:'${route}'})` : ''}})()`);
   await p.waitForTimeout(350);
 };
 const click = (name) => async (p) => {
@@ -47,6 +61,20 @@ export const TLUMACH_STATES = [
   { id: 'tl-setup-words', go: then(nav('tlumach/setup', "{levels:['easy']}"), click(/^Слова/)) },
   { id: 'tl-setup-time', go: then(nav('tlumach/setup'), click(/^На хід/)) },
   { id: 'tl-setup-target', go: then(nav('tlumach/setup'), click(/^Граємо до/)) },
+  { id: 'tl-setup-mode', go: then(nav('tlumach/setup'), click(/^Гра/)) },
+  { id: 'tl-setup-hat', go: nav('tlumach/setup', '{hat:true,penalty:false}') },
+  { id: 'tl-setup-hat-size', go: then(nav('tlumach/setup', '{hat:true}'), click(/^У капелюсі/)) },
+  { id: 'tl-hat-ready', go: hatAt(), after: cleanup },
+  { id: 'tl-hat-ready-split', go: hatAt('', TWO, 8), after: cleanup },
+  { id: 'tl-hat-later', go: hatAt('guess(5);guess(6,2)', SIX, 12), after: cleanup },
+  { id: 'tl-hat-gestures', go: hatAt('stage(1)', TWO), after: cleanup },
+  { id: 'tl-hat-gestures-later', go: hatAt('stage(1);guess(4);guess(3)'), after: cleanup },
+  { id: 'tl-hat-one-word', go: hatAt('stage(2)', SIX, 12), after: cleanup },
+  { id: 'tl-hat-last-word', go: hatAt('guess(20);g=e.start(g,w);for(let i=0;i<9;i++)g=e.answer(g,"ok",50000-i*4000,w)', TWO), after: cleanup },
+  { id: 'tl-hat-review', go: hatAt('guess(4);turn(6,2);g=e.mark(g,3)'), after: cleanup },
+  { id: 'tl-hat-review-empty', go: hatAt('guess(20);turn(12)', TWO), after: cleanup },
+  { id: 'tl-hat-end', go: hatAt('stage(3)', TWO), after: cleanup },
+  { id: 'tl-hat-tie', go: hatAt("stage(2);g={...g,phase:'end',order:[0,3],scores:[19,12,9,19,14,17],turn:null,pos:0}"), after: cleanup },
   { id: 'tl-rules', go: nav('tlumach/rules') },
   { id: 'tl-ready', go: at(), after: cleanup },
   { id: 'tl-ready-two', go: at('', TWO), after: cleanup },

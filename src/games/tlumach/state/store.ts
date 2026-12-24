@@ -15,6 +15,7 @@ import { rememberPeople } from '../../../core/state/table';
 import type { Level } from '../content/lint';
 import {
   answer,
+  autoHat,
   autoTarget,
   changePeople,
   commit,
@@ -186,10 +187,28 @@ export function toggleLevel(l: Level, on: boolean): void {
 /** The target of the next game: the chosen one, or by the number of teams. */
 export const targetFor = (s: TlumachSetup): number => (s.target === 'auto' ? autoTarget(s.teams.length) : s.target);
 
-export function newGame(): void {
+/** Words in the hat of the next game. */
+export const hatFor = (s: TlumachSetup): number => (s.hatSize === 'auto' ? autoHat(s.teams.length) : s.hatSize);
+
+/** `n` new words for a hat, level by level, all of them remembered as shown. */
+function fillHat(levels: readonly Level[], n: number): string[] {
+  const out: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const r = drawWord(words!, seen, levelAt(levels, 1, k), out);
+    seen = r.seen;
+    // A list smaller than the hat would repeat itself.
+    if (!out.includes(r.word)) out.push(r.word);
+  }
+  saveSeen();
+  return out;
+}
+
+export function newGame(): boolean {
   const s = setup.value;
+  if (s.hat && !words) return false;
   const cfg: Config = { sec: s.sec, target: targetFor(s), penalty: s.penalty, lastForAll: s.lastForAll, levels: s.levels };
-  play.value = createGame(s.teams, cfg, randInt(s.teams.length), s.squads, said);
+  play.value = createGame(s.teams, cfg, randInt(s.teams.length), s.squads, said, s.hat ? fillHat(s.levels, hatFor(s)) : null);
+  return true;
 }
 
 export function endGame(): void {
@@ -254,8 +273,9 @@ function set(next: Game): boolean {
   return true;
 }
 
-/** A word for the running turn: `k` words have been shown in it before this one. */
-function draw(g: Game, k: number): string {
+/** A word for the running turn: one of `from` (a hat), or a new one, when `k` words have been shown in it before. */
+function draw(g: Game, k: number, from: readonly string[] | null): string {
+  if (from) return from[randInt(from.length)]!;
   const r = drawWord(words!, seen, levelAt(g.cfg.levels, g.round, k), turnWords(g));
   seen = r.seen;
   return r.word;
@@ -267,7 +287,7 @@ export const canShow = (): boolean => words !== null && !screenCaptured.value &&
 export function startTurn(): boolean {
   const g = play.value;
   if (!g || !canShow()) return false;
-  const next = start(g, () => draw(g, 0));
+  const next = start(g, (from) => draw(g, 0, from));
   if (next === g) return false;
   rebase(true);
   wordLeft = next.turn!.left;
@@ -275,14 +295,15 @@ export function startTurn(): boolean {
   return set(next);
 }
 
-/** «Вгадали» / «Пропуск». Returns what happened, for the sound: nothing, the answer, or the end of the time. */
+/** «Вгадали» / «Пропуск». Returns what happened, for the sound: nothing, the answer, or the end of the turn (no time, or no words in the hat). */
 export function give(m: 'ok' | 'skip'): 'ignored' | 'done' | 'time' {
   const g = play.value;
   if (!g || g.phase !== 'turn' || !running(g) || !words) return 'ignored';
   if (now() - shownAt < guard) return 'ignored';
   const left = msLeft();
   if (left <= 0) return expire() ? 'time' : 'ignored';
-  if (!set(answer(g, m, left, () => draw(g, g.turn!.words.length + 1)))) return 'ignored';
+  if (!set(answer(g, m, left, (from) => draw(g, g.turn!.words.length + 1, from)))) return 'ignored';
+  if (play.value!.phase !== 'turn') return 'time';
   rebase(false);
   wordLeft = left;
   return 'done';
@@ -296,7 +317,7 @@ function expire(): boolean {
   const next = timeUp(g, wordLeft);
   if (next === g) return false;
   // Dropped as too fresh: nobody has played it, so it may come again.
-  if (g.phase === 'turn' && !turnWords(next).includes(word)) seen = returnWord(seen, word);
+  if (g.phase === 'turn' && !g.hat && !turnWords(next).includes(word)) seen = returnWord(seen, word);
   base = lastTick = now();
   return set(next);
 }
@@ -357,7 +378,7 @@ export function finishGame(): boolean {
   return step(finish);
 }
 
-export const playAgain = (): boolean => step(rematch);
+export const playAgain = (): boolean => step((g) => (g.hat && !words ? g : rematch(g, g.hat && g.phase === 'end' ? fillHat(g.cfg.levels, g.hat.words.length) : null)));
 
 export function nextTurn(): boolean {
   saveSeen();

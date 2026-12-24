@@ -9,6 +9,7 @@ import { cleanLine } from '../../../core/logic/text';
 import { NAME_MAX } from '../../../core/state/roster';
 import { LEVELS, PHRASE_MAX, type Level } from '../content/lint';
 import {
+  HAT_SIZES,
   LAST_MS,
   MAX_TEAMS,
   MIN_TEAMS,
@@ -18,9 +19,11 @@ import {
   lastTakers,
   type Config,
   type Game,
+  type Hat,
   type Mark,
   type Member,
   type Phase,
+  type Stage,
   type Turn,
   type TurnWord,
 } from './engine';
@@ -39,6 +42,8 @@ const MAX_ROUND = 999;
 const MAX_SCORE = 99_999;
 /** Remembered words per level: far above the largest list. */
 const MAX_SEEN = 5000;
+/** Words in a stored hat: a little more than the largest one. */
+const MAX_HAT = 100;
 /** «Оля 2»: the list adds a number to a repeated name. */
 const PERSON_MAX = NAME_MAX + 4;
 
@@ -70,6 +75,9 @@ export interface TlumachSetup {
   target: number | 'auto';
   penalty: boolean;
   lastForAll: boolean;
+  /** «Капелюх»: the same words three times (§14), and how many of them. */
+  hat: boolean;
+  hatSize: number | 'auto';
 }
 
 export const defaultSetup = (): TlumachSetup => ({
@@ -80,6 +88,8 @@ export const defaultSetup = (): TlumachSetup => ({
   target: 'auto',
   penalty: true,
   lastForAll: true,
+  hat: false,
+  hatSize: 'auto',
 });
 
 const parseLevels = (v: unknown): Level[] => (Array.isArray(v) ? LEVELS.filter((l) => v.includes(l)) : []);
@@ -104,6 +114,8 @@ export function parseSetup(raw: unknown): TlumachSetup | null {
     target: oneOf<number | 'auto'>(own(raw, 'target'), ['auto', ...TARGETS], d.target),
     penalty: bool(own(raw, 'penalty'), d.penalty),
     lastForAll: bool(own(raw, 'lastForAll'), d.lastForAll),
+    hat: bool(own(raw, 'hat'), d.hat),
+    hatSize: oneOf<number | 'auto'>(own(raw, 'hatSize'), ['auto', ...HAT_SIZES], d.hatSize),
   };
 }
 
@@ -135,6 +147,25 @@ function parseConfig(raw: unknown): Config | null {
   if (typeof penalty !== 'boolean' || typeof lastForAll !== 'boolean' || levels.length === 0) return null;
   return { sec: sec as number, target: target as number, penalty, lastForAll, levels };
 }
+
+const words = (raw: unknown): string[] | null =>
+  Array.isArray(raw) && raw.length > 0 && raw.length <= MAX_HAT && raw.every(isWord) && new Set(raw).size === raw.length ? raw.slice() : null;
+
+function parseHat(raw: unknown): Hat | null {
+  if (!isObj(raw)) return null;
+  const all = words(own(raw, 'words'));
+  const left = words(own(raw, 'left'));
+  const stage = own(raw, 'stage');
+  if (!all || !left || !isInt(stage, 0, 2) || !left.every((w) => all.includes(w))) return null;
+  return { words: all, left, stage: stage as Stage };
+}
+
+/** With a hat every word of a turn came out of it, once; there is no last word for everybody. */
+const fitsHat = (hat: Hat, turn: Turn): boolean => {
+  const own = [...turn.words.map((w) => w.w), ...(turn.cur ? [turn.cur] : [])];
+  const taken = new Set(turn.words.filter((w) => w.m === 'ok').map((w) => w.w));
+  return !turn.last && own.every((w) => hat.left.includes(w)) && new Set(turn.words.map((w) => w.w)).size === turn.words.length && !taken.has(turn.cur);
+};
 
 function parseTurn(raw: unknown, phase: Phase, cfg: Config): Turn | null {
   if (!isObj(raw)) return null;
@@ -199,14 +230,22 @@ export function parseGame(raw: unknown, nested = false): Game | null {
   if (!PHASES.includes(phase) || (nested && phase !== 'review')) return null;
   if (!isInt(round, 1, MAX_ROUND) || !isInt(pos, 0, order.length - 1) || !isInt(starter, 0, n - 1)) return null;
   if (typeof extra !== 'boolean' || typeof early !== 'boolean' || (early && phase !== 'end')) return null;
-  // Everybody plays a normal circle; at least two teams play an extra one; one team is left at the end.
+  // Newer than the first saved games: absent means the usual game.
+  const rawHat = own(raw, 'hat');
+  let hat: Hat | null = null;
+  if (rawHat !== null && rawHat !== undefined) {
+    hat = parseHat(rawHat);
+    if (!hat || extra || phase === 'last') return null;
+  }
+  // Everybody plays a normal circle; at least two teams play an extra one; one team is left at the end
+  // (or several who share the lead, when the hat is empty).
   if (phase !== 'end' && (extra ? order.length < 2 : order.length !== n)) return null;
-  if (phase === 'end' && !early && order.length !== 1) return null;
+  if (phase === 'end' && !early && order.length !== 1 && !hat) return null;
   const playing = phase === 'turn' || phase === 'last' || phase === 'review';
   let turn: Turn | null = null;
   if (playing) {
     turn = parseTurn(own(raw, 'turn'), phase, cfg);
-    if (!turn) return null;
+    if (!turn || (hat && !fitsHat(hat, turn))) return null;
   } else if (own(raw, 'turn') !== null) return null;
   // Both fields are newer than the first saved games: absent means nobody was split.
   const people = own(raw, 'squads');
@@ -237,6 +276,7 @@ export function parseGame(raw: unknown, nested = false): Game | null {
     squads,
     who,
     cfg,
+    hat,
     round,
     order: order as number[],
     pos,

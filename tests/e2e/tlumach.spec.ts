@@ -394,7 +394,7 @@ test('setup: every line opens its sheet, every choice stays for the next time', 
   await page.getByRole('switch', { name: /^Пропуск коштує бал/ }).click({ force: true });
   await page.getByRole('switch', { name: /^Останнє слово/ }).click({ force: true });
   await done(page);
-  const all = [/^Грають .+ 2, .+ та ще 2$/, /^Хто з ким, вирішуєте самі$/, /^Слова легкі$/, /^На хід 45 секунд$/, /^Граємо до 50 балів$/, /^Пропуск нічого не коштує$/, /^Останнє слово лише для своєї команди$/];
+  const all = [/^Гра звичайна$/, /^Грають .+ 2, .+ та ще 2$/, /^Хто з ким, вирішуєте самі$/, /^Слова легкі$/, /^На хід 45 секунд$/, /^Граємо до 50 балів$/, /^Пропуск нічого не коштує$/, /^Останнє слово лише для своєї команди$/];
   await expect(page.locator('.say')).toHaveText(all);
   await page.clock.runFor(1000);
   await page.reload();
@@ -484,4 +484,102 @@ test('words that do not load are reported, and the second try works', async ({ p
     await page.getByRole('button', { name: 'Нова гра' }).click();
   }
   await expect(page.getByRole('button', { name: 'Поїхали' })).toBeEnabled();
+});
+
+/* ─────────────────────────── «Капелюх»: the same words three times (§14) ─────────────────────────── */
+
+test('the hat is chosen in the setup and filled with new words; what is skipped is not shown to the table', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Нова гра' }).click();
+  await page.getByRole('button', { name: 'Гра звичайна' }).click();
+  await page.getByRole('radio', { name: /^Капелюх/ }).click();
+  await page.locator('.sheet').getByRole('button', { name: 'Готово' }).click();
+  await page.clock.runFor(500);
+  await expect(page.getByRole('button', { name: 'Гра в капелюх' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Граємо до/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'У капелюсі 30 слів' }).click();
+  await page.locator('.sheet').getByRole('radio', { name: '20' }).click();
+  await page.locator('.sheet').getByRole('button', { name: 'Готово' }).click();
+  await page.clock.runFor(500);
+  await page.getByRole('button', { name: 'Поїхали' }).click();
+  await expect(page.locator('.band__meta')).toHaveText('1 із 3. У капелюсі 20 слів');
+  await expect(page.getByText('Пояснюйте словами. Саме слово, спільнокореневі й переклад казати не можна.')).toBeVisible();
+
+  await begin(page);
+  const said = await answer(page, 2);
+  const [skipped] = await answer(page, 1, skip);
+  const late = (await word(page).textContent())!;
+  await page.clock.runFor(61_000);
+  // No last word for everybody: it will be played again.
+  await expect(page.getByText('Вгадують усі')).toHaveCount(0);
+  await expect(page.locator('.tl-review__total')).toHaveText('+1');
+  await expect(page.locator('.slip__word')).toHaveText([...said, 'у капелюх', 'у капелюх']);
+  const seen = await page.locator('body').innerText();
+  expect(seen).not.toContain(skipped!);
+  expect(seen).not.toContain(late);
+  // Called before the signal: a tap opens the word and counts it.
+  await page.clock.runFor(800);
+  await page.locator('.slip').last().click();
+  await expect(page.locator('.slip__word').last()).toHaveText(late);
+  await expect(page.locator('.tl-review__total')).toHaveText('+2');
+  await page.getByRole('button', { name: /^Далі/ }).click();
+  await expect(page.locator('.band__meta')).toHaveText('1 із 3. У капелюсі 17 слів');
+  await expect(page.locator('.race__goal')).toHaveCount(0);
+});
+
+test('the hat goes round three times: words, gestures, one word, and the best score wins', async ({ page }) => {
+  const words = ['кавун', 'міст', 'сусід'];
+  await open(page, { game: game({ hat: { words, left: words, stage: 0 } }) });
+  await page.getByRole('button', { name: 'Продовжити' }).click();
+  const guessAll = async (n: number) => {
+    for (let i = 0; i < n; i++) {
+      await ok(page).click();
+      await page.clock.runFor(300);
+    }
+  };
+  const next = async (team: string) => {
+    await page.clock.runFor(800);
+    await page.getByRole('button', { name: `Далі ${team}` }).click();
+  };
+  await begin(page);
+  const first = (await word(page).textContent())!;
+  await skip(page).click();
+  await page.clock.runFor(300);
+  await guessAll(2);
+  // Only the skipped word is left: it has come back and cannot be skipped again.
+  await expect(word(page)).toHaveText(first);
+  await expect(skip(page)).toBeDisabled();
+  await guessAll(1);
+  await expect(page.getByText('Капелюх порожній! Далі ті самі слова, але жестами.')).toBeVisible();
+  await expect(page.locator('.tl-review__total')).toHaveText('+3');
+  await next('Комети');
+  await expect(page.locator('.band__meta')).toHaveText('2 із 3. У капелюсі 3 слова');
+  await expect(page.getByText('Ті самі слова, тепер самими жестами. Ані звуку!')).toBeVisible();
+  await begin(page);
+  await guessAll(1);
+  await page.clock.runFor(61_000);
+  await next('Їжаки');
+  await expect(page.getByText('Самі жести, ані звуку.')).toBeVisible();
+  // A reload in the middle of a turn: the word is covered, the hat is the same.
+  await begin(page);
+  await page.reload();
+  await page.locator('.game-tile--tlumach').click();
+  await page.getByRole('button', { name: 'Продовжити' }).click();
+  await page.clock.runFor(700);
+  await page.getByRole('button', { name: 'Продовжити' }).click();
+  await page.clock.runFor(500);
+  await guessAll(2);
+  await next('Комети');
+  await expect(page.locator('.band__meta')).toHaveText('3 із 3. У капелюсі 3 слова');
+  await begin(page);
+  await guessAll(3);
+  await expect(page.getByText('Капелюх порожній!')).toBeVisible();
+  await page.clock.runFor(800);
+  await page.getByRole('button', { name: 'Хто переміг?' }).click();
+  await expect(page.getByText('Перемога!')).toBeVisible();
+  await expect(page.locator('.tl-end__name')).toHaveText('Їжаки');
+  await page.clock.runFor(800);
+  await page.getByRole('button', { name: 'Ще гра' }).click();
+  await expect(page.locator('.band__meta')).toHaveText('1 із 3. У капелюсі 3 слова');
+  expect((await stored(page)).hat.words).not.toEqual(words);
 });

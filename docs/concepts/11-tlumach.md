@@ -1,6 +1,6 @@
 # «Alias»: explain the word, in teams, on one phone
 
-Status: v2, revised after two independent critiques (play and UX; logic and data), December 2026. § 13 lists what changed. Offline only; online play is out of scope by the owner's decision.
+Status: v3, December 2026: § 14 adds the hat, a second way to play with the same words. v2 was revised after two independent critiques (play and UX; logic and data); § 13 lists what changed. Offline only; online play is out of scope by the owner's decision.
 
 ## 0. What it is, and what it is not
 
@@ -225,7 +225,7 @@ The screen stays on in every phase but `end` (`useWakeLock`).
 
 ## 11. Not now
 
-Online rooms (owner's decision), pantomime and one-word modes with the same sets, playing without teams (3 players, points for both), own word sets, player names with a rotation inside the team, a 16+ set. On iOS (not released yet) `willResignActive` should tell the page to cover the word; today only the native cover hides it.
+Online rooms (owner's decision), playing without teams (3 players, points for both), own word sets, player names with a rotation inside the team, a 16+ set. On iOS (not released yet) `willResignActive` should tell the page to cover the word; today only the native cover hides it.
 
 ## 12. Sources
 
@@ -252,3 +252,43 @@ Two critics read v1. Taken over:
 - the menu maths; the list of tests.
 
 Not taken: moving the names to the first turn (they stay on setup, the first circle says who is who); a native iOS event (§ 11).
+
+## 14. «Капелюх»: the same words three times
+
+### 14.1 What it is
+
+A party classic known here as «Капелюх» or «Шапка». Some words go into a hat. The teams play until it is empty, then all of them go back and are played again, by other means:
+
+1. **with words**, as in the usual game;
+2. **with gestures only**, not a sound;
+3. **with a single word** for each.
+
+By the third time everybody knows the words, so what counts is memory and the jokes that have grown out of the first two. It needs no new content, no new screen and no typing: the teams, the levels, the clock and the list are the ones we have. That is why it is a mode of «Alias» and not a sixth field in the menu.
+
+### 14.2 Rules
+
+- **The hat**: 10 words a team, 30 at least (auto); or 20, 40, 60. They are drawn when the game is dealt, from the chosen levels, and are remembered as shown.
+- A guessed word leaves the hat until the next stage: **+1**. «Пропуск» puts it back: **−1**, or 0 with the penalty off. A word that was skipped and then guessed in the same turn counts as guessed. A skipped word does not come up again in that turn while there are others. The last word in the hat cannot be skipped.
+- The time runs out: the word on screen goes back. There is no last word for everybody, because it will be played again.
+- **The hat is empty**: the turn ends there, whatever is left on the clock, and the next team opens the next stage. Carrying the seconds over would need a second hand-over in the middle of a turn.
+- After the third stage the most points win. A tie is a tie: there is nothing left to play with.
+- **Nobody watches the screen.** In the usual game a rival sits beside the explainer; here they would learn words that are still to be played.
+
+### 14.3 On the screen
+
+| Where | What changes |
+|---|---|
+| Setup | a first clause, «Гра звичайна» or «Гра в капелюх», opens a sheet with both, a line about each. «Граємо до 30 балів» becomes «У капелюсі 30 слів»; the clause about the last word is gone |
+| Hand-over | the band says how far the hat is: «1 із 3. У капелюсі 22 слова»; under the name stands the rule of the stage |
+| Turn | nothing, except that the last word cannot be skipped |
+| List | guessed words are slips of paper, as before. **A word that goes back is folded**: «у капелюх −1», without the word, because the other teams will still play it. A tap counts it as guessed and opens it (the thumb slipped, or it was called before the signal). When the hat is empty, the list says so |
+| Score | no goal and no finish line, only bars against each other |
+| End | the winner, or «Нічия» |
+
+### 14.4 Engine
+
+`Game` gets `hat: { words: string[]; left: string[]; stage: 0 | 1 | 2 } | null`. `left` is what was in the hat when the turn began; the turn's own marks decide what leaves it, and only `commit` takes it out. So a correction in the list puts a word back, and reopening the list needs nothing more. `Draw` gets the pool to draw from, or null in the usual game. A game stored before this has no `hat`: that is the usual one.
+
+### 14.5 Not now
+
+Words written by the players themselves (the original way): it is the best version of the game, and it costs five minutes of typing on one phone. Worth another look once rooms exist here.

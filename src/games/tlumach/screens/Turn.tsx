@@ -11,8 +11,8 @@ import { blip, endSignal, haptic, primeAudio } from '../../../core/ui/device';
 import { keepFitted, largestSize } from '../../../core/ui/fit';
 import { patchSettings, settings } from '../../../core/state/settings';
 import { screenCaptured } from '../../../core/platform/platform';
-import { t, tn } from '../../../core/i18n';
-import { explainer, lastTakers, LAST_MS, NOBODY, reached, teamNow, type Game } from '../logic/engine';
+import { t, tn, type TextKey } from '../../../core/i18n';
+import { explainer, inHat, lastInHat, lastTakers, LAST_MS, NOBODY, reached, STAGES, teamNow, type Game } from '../logic/engine';
 import { give, giveLast, loadWords, msLeft, nextPerson, pause, play, resumeTurn, retryWords, startTurn, tick, wordsState } from '../state/store';
 import { nameSize, Race, useFontSize } from './parts';
 
@@ -113,13 +113,24 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
   }
 
   const first = g.round === 1;
+  /** The hat has just been filled: the table hears in full what is allowed from now on. */
+  const opening = g.hat !== null && g.hat.left.length === g.hat.words.length;
+  const rule = g.hat ? t(`tlumach.hat.${opening ? 'rule' : 'again'}${g.hat.stage + 1}` as TextKey) : first ? t('tlumach.ready.rule') : null;
   const best = Math.max(...g.scores);
   const person = explainer(g);
   const [before, after = ''] = t('tlumach.ready.explains').split('{value}');
   return (
-    <div class={g.back || g.round > 1 || g.pos > 0 ? 'play tl-ready' : 'play tl-ready is-start'}>
+    <div class={(g.hat ? opening : !g.back && first && g.pos === 0) ? 'play tl-ready is-start' : 'play tl-ready'}>
       <div class="band">
-        <span class="band__meta">{g.extra ? t('tlumach.ready.extra') : reached(g) ? tn('tlumach.ready.reached', best, { bare: true }) : ''}</span>
+        <span class="band__meta">
+          {g.hat
+            ? tn('tlumach.hat.left', inHat(g).length, { stage: g.hat.stage + 1, stages: STAGES })
+            : g.extra
+              ? t('tlumach.ready.extra')
+              : reached(g)
+                ? tn('tlumach.ready.reached', best, { bare: true })
+                : ''}
+        </span>
         <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={onMenu} />
       </div>
       <div class="tl-main">
@@ -137,8 +148,8 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
               {after}
             </button>
           )}
-          {person === null && <p class="lead tl-ready__take">{t(first ? 'tlumach.ready.take' : 'tlumach.ready.rotate')}</p>}
-          {first && <p class="lead tl-ready__rule">{t('tlumach.ready.rule')}</p>}
+          {person === null && (first || !g.hat) && <p class="lead tl-ready__take">{t(first ? 'tlumach.ready.take' : 'tlumach.ready.rotate')}</p>}
+          {rule && <p class={g.hat ? 'lead tl-ready__rule is-hat' : 'lead tl-ready__rule'}>{rule}</p>}
         </div>
         <Race g={g} next />
       </div>
@@ -288,7 +299,7 @@ export function TurnView({ g, onMenu }: { g: Game; onMenu: () => void }) {
       </div>
       <Word word={turn.cur} />
       <div class="dock tl-answers">
-        <button type="button" class="btn btn--block tl-answer--skip" onClick={() => answer('skip')}>
+        <button type="button" class="btn btn--block tl-answer--skip" disabled={lastInHat(g)} onClick={() => answer('skip')}>
           <span class="btn__label">
             {t('tlumach.turn.skip')}
             {g.cfg.penalty && <span class="btn__count">{t('tlumach.turn.minus')}</span>}

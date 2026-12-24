@@ -2,7 +2,7 @@
 import { Screen, TopBar } from '../../../core/ui/components';
 import { t, type TextKey } from '../../../core/i18n';
 
-const SECTIONS = ['turn', 'forbidden', 'counts', 'watch', 'points', 'last', 'people', 'end'] as const;
+const SECTIONS = ['turn', 'forbidden', 'counts', 'watch', 'points', 'last', 'people', 'end', 'hat'] as const;
 
 export function RulesScreen() {
   return (

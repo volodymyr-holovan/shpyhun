@@ -30,6 +30,10 @@ export const tlumach = {
     teamsUnit: { one: 'команда', few: 'команди', many: 'команд', other: 'команди' },
     teamsStepper: 'команди',
 
+    /** «Гра звичайна», «Гра в капелюх». */
+    sayMode: 'Гра {value}',
+    sayModeUsual: 'звичайна',
+    sayModeHat: 'в капелюх',
     /** «Грають Їжаки, Комети та ще 2». */
     sayTeams: 'Грають {value}',
     listJoin: ', ',
@@ -53,12 +57,20 @@ export const tlumach = {
     },
     sayTime: 'На хід {value}',
     sayTarget: 'Граємо до {value}',
+    sayHat: 'У капелюсі {value}',
+    hatWords: { one: '{n} слово', few: '{n} слова', many: '{n} слів', other: '{n} слова' },
     points: { one: '{n} бала', few: '{n} балів', many: '{n} балів', other: '{n} бала' },
     /** Only when the rule differs from the usual one. */
     sayNoPenalty: 'Пропуск {value}',
     sayNoPenaltyValue: 'нічого не коштує',
     sayOwnLast: 'Останнє слово {value}',
     sayOwnLastValue: 'лише для своєї команди',
+
+    modeTitle: 'Як граємо',
+    modeUsual: 'Звичайна',
+    modeUsualHint: 'Щоразу нові слова. Хто перший набере бали, той і переміг.',
+    modeHat: 'Капелюх',
+    modeHatHint: 'Ті самі слова тричі: пояснити, показати жестами, сказати одним словом.',
 
     teamsTitle: 'Команди',
     rename: '{name}. Змінити назву',
@@ -77,6 +89,7 @@ export const tlumach = {
     targetTitle: 'До скількох граємо',
     sec: '{n} с',
     targetAuto: 'Радимо: {n}',
+    hatTitle: 'Скільки слів у капелюсі',
     targetHint: 'Що більше команд, то ближча ціль.',
     lastForAll: 'Останнє слово для всіх',
     lastForAllHint: 'Коли час вийшов, його вгадує весь стіл.',
@@ -106,6 +119,25 @@ export const tlumach = {
     start: 'Почати хід',
     turnScreen: 'Поверніть екран до себе',
     cancelCount: 'Торкніться, щоб скасувати',
+  },
+  /** «Капелюх»: the same words three times (docs/concepts/11-tlumach.md §14). */
+  hat: {
+    /** In the band before a turn. */
+    left: { one: '{stage} із {stages}. У капелюсі {n} слово', few: '{stage} із {stages}. У капелюсі {n} слова', many: '{stage} із {stages}. У капелюсі {n} слів', other: '{stage} із {stages}. У капелюсі {n} слова' },
+    /** Under the team's name: what is allowed now. */
+    rule1: 'Пояснюйте словами. Саме слово, спільнокореневі й переклад казати не можна.',
+    rule2: 'Ті самі слова, тепер самими жестами. Ані звуку!',
+    rule3: 'Ті самі слова, тепер одним словом на кожне. Без жестів.',
+    /** The same in short, for the rest of the stage. */
+    again1: 'Пояснюйте словами.',
+    again2: 'Самі жести, ані звуку.',
+    again3: 'Одне слово на кожне, без жестів.',
+    /** On a slip whose word goes back: the word itself is not shown. */
+    back: 'у капелюх',
+    /** Over the list, when the last word was guessed. */
+    empty1: 'Капелюх порожній! Далі ті самі слова, але жестами.',
+    empty2: 'Капелюх порожній! Далі ті самі слова, але одним словом.',
+    empty3: 'Капелюх порожній!',
   },
   turn: {
     pause: 'Пауза',
@@ -141,6 +173,8 @@ export const tlumach = {
   end: {
     win: 'Перемога!',
     score: 'Рахунок',
+    /** The hat only: nothing is left to play on with. */
+    tie: 'Нічия!',
     unequal: 'Коло не дограно.',
     again: 'Ще гра',
     list: 'Список слів',
@@ -202,6 +236,10 @@ export const tlumach = {
       end: {
         h: 'Кінець',
         p: 'Коли хтось набрав потрібні бали, коло дограють, щоб усі мали порівну ходів. Перемагає найбільший рахунок. Нічия? Лідери грають ще коло.',
+      },
+      hat: {
+        h: 'Капелюх',
+        p: 'Можна грати інакше: слів у капелюсі небагато, зате ті самі тричі. Спершу їх пояснюють, потім показують жестами, потім кажуть одне слово на кожне. Вгадане виймають, пропущене повертається. В екран ніхто з суперників не дивиться. Перемагає найбільший рахунок.',
       },
     },
   },

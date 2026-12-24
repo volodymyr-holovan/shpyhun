@@ -164,6 +164,10 @@
   inset: var(--over) 0 0;
   background: conic-gradient(var(--paper) 25%, transparent 0 50%, var(--paper) 0 75%, transparent 0) 0 0 / var(--strip) var(--strip);
 }
+/* With a hat there is no goal to run to. */
+.race.race--open {
+  --strip: -6px;
+}
 /* As wide as a lane, so a share of its own width is a share of the way. */
 .race__run {
   position: absolute;
@@ -393,6 +397,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.tl-review__hat {
+  padding: 0 0 12px;
+  color: var(--ink);
+}
 .slips {
   display: flex;
   flex-wrap: wrap;
@@ -437,6 +445,10 @@
 .slip__word {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* Back in the hat: the word is not shown, only where it went. */
+.slip.is-folded .slip__word {
+  font-weight: 500;
 }
 .slip__mark {
   flex: none;
@@ -558,7 +570,7 @@
 /* No room for both: before the first turn of a game the rule, afterwards the race. */
 @media (max-height: 640px) {
   .tl-ready.is-start .race,
-  .tl-ready:not(.is-start) .tl-ready__rule {
+  .tl-ready:not(.is-start) .tl-ready__rule:not(.is-hat) {
     display: none;
   }
 }
