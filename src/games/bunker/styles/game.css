@@ -484,7 +484,7 @@
   font: 500 1.0625rem/1.15 var(--face-text);
   color: var(--ink-2);
 }
-.pick.is-on {
+[data-game='bunker'] .pick.is-on {
   background: var(--ink);
   color: var(--ground);
 }
@@ -755,9 +755,6 @@
   .bk-cands > .bk-cand--said {
     padding: 10px 0;
   }
-  .deal .role-card {
-    max-height: 640px;
-  }
   .bk-pick {
     max-height: 120px;
   }
@@ -868,10 +865,6 @@
   .bk-ins .bk-seat__prof {
     font-size: 1.0625rem;
   }
-  .play > .dock {
-    gap: 8px;
-    padding-top: 10px;
-  }
 }
 @media (orientation: portrait) and (max-height: 580px) {
   .deal .bk-burrow {
@@ -882,9 +875,6 @@
   }
   .deal.bk-top .bk-band::before {
     display: block;
-  }
-  .deal .role-card__who {
-    display: none;
   }
   .bk-aim {
     display: none;
@@ -1181,7 +1171,6 @@
 
 /* «Патологоанатомка» stands on one line in half of a small phone. */
 @media (max-width: 389px) {
-  .pick-grid .pick,
   .bk-cands--two .pick {
     padding-inline: 8px;
   }

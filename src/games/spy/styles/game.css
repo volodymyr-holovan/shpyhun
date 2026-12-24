@@ -194,13 +194,6 @@
   .answers .answer--closed .answer__what {
     font-size: 1.75rem;
   }
-  /* Two spies stand side by side sooner: a short phone has more width than height. */
-  .answer__names--some {
-    display: grid;
-    align-content: end;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 14px;
-  }
 }
 @media (orientation: portrait) and (max-height: 580px) {
   .wire,
@@ -233,15 +226,6 @@
   .round__body {
     gap: 24px;
   }
-  .timer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 24px;
-  }
-  .timer__controls {
-    margin: 0;
-  }
 }
 
 /* ───────────── Landscape phones ───────────── */
@@ -258,15 +242,6 @@
   }
   .round:not(.round--notimer) .lead {
     display: none;
-  }
-  .timer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 18px;
-  }
-  .timer__controls {
-    margin: 0;
   }
   .round:not(.round--notimer, .round--listed) .round__starter {
     font-size: 1.4375rem;

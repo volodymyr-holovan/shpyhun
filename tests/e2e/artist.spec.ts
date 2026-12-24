@@ -93,7 +93,7 @@ test('a whole game: the deal, nine lines, the talk, both answers, another round'
   const b = (await page.locator('.paper__area').boundingBox())!;
   await page.mouse.click(b.x + b.width * 0.1, b.y + b.height * 0.2);
   await expect(page.locator('.line.is-faded')).toHaveCount(6);
-  await expect(page.locator('.slip[aria-pressed="true"]')).toHaveText(g.players[g.first]!);
+  await expect(page.locator('.art-slip[aria-pressed="true"]')).toHaveText(g.players[g.first]!);
 
   await page.getByRole('button', { name: 'Голосуємо' }).click();
   await expect(page.locator('.answer--closed')).toHaveCount(2);

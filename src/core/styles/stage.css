@@ -336,6 +336,17 @@
   .play > .dock {
     padding-bottom: max(12px, var(--safe-b));
   }
+  .play > .dock {
+    gap: 8px;
+    padding-top: 10px;
+  }
+  /* Two names stand side by side sooner: a short phone has more width than height. */
+  .answer__names--some {
+    display: grid;
+    align-content: end;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
   .recheck__stage {
     min-height: 260px;
   }
@@ -347,8 +358,14 @@
   }
 }
 @media (orientation: portrait) and (max-height: 580px) {
-  .deal .role-card__hint {
+  .deal .role-card__hint,
+  .deal .role-card__who {
     display: none;
+  }
+}
+@media (max-width: 389px) {
+  .pick-grid .pick {
+    padding-inline: 8px;
   }
 }
 /* The clock and its two buttons share a line. */
@@ -373,6 +390,25 @@
   }
   .timer__controls .chip {
     padding: 4px 11px 6px;
+  }
+}
+
+/* ───────────── Tablets ───────────── */
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .deal .role-card {
+    max-height: 640px;
+  }
+}
+@media (orientation: landscape) and (min-height: 561px) and (max-height: 860px) {
+  .timer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 24px;
+  }
+  .timer__controls {
+    margin: 0;
   }
 }
 
@@ -418,6 +454,15 @@
   }
   .deal .role-card__hint {
     display: none;
+  }
+  .timer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 18px;
+  }
+  .timer__controls {
+    margin: 0;
   }
   .timer__digits {
     font-size: min(38vh, 26vw);

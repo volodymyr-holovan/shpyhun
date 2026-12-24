@@ -320,7 +320,7 @@ function Talk({ g }: { g: Game }) {
             <button
               type="button"
               key={i}
-              class={['slip', seat !== null && seat !== i && 'is-faded'].filter(Boolean).join(' ')}
+              class={['art-slip', seat !== null && seat !== i && 'is-faded'].filter(Boolean).join(' ')}
               style={{ '--pencil': PENCILS[i] } as never}
               aria-pressed={seat === i}
               aria-label={t('artist.talk.slip', { name: g.players[i]!, lines: tn('artist.draw.lines', lines) })}

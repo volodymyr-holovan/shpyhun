@@ -98,6 +98,7 @@ Shared pieces a game should reuse rather than copy:
 - `core/ui/deal.tsx`: what both are made of (`useReveal`, `PassButton`, `RevealPad`, the guards), for a deal that looks different;
 - `core/ui/answer.tsx`: the closed cards of the last screen that open into the answers;
 - `<Screen game="<id>">`: scopes the game's tokens under `:root.game-<id>` (see `games/mafia/styles/theme.css`).
+- The styles of all games end up on the page together: give the game's classes their own prefix. A rule for a shared class (`.play`, `.role-card`, …) belongs in the core or needs `[data-game='<id>']` (`tests/unit/styles.test.ts` checks it).
 
 A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restore()`: the setup and the player's own sets, never a game in progress. Parse it as defensively as stored data.
 

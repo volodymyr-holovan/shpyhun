@@ -131,9 +131,6 @@
   max-height: 34vh;
   margin-top: auto;
 }
-.play > .big + .lead {
-  margin-top: 10px;
-}
 /* It stands on the ground the buttons lie on. */
 .play > .town + .dock {
   margin-top: 0;

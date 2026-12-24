@@ -138,7 +138,8 @@
     grid-column: 1 / -1;
   }
   .game-tile:nth-child(even) {
-    padding-left: var(--pad);
+    /* Clear of the app's own button, which reaches 24px into the field. */
+    padding-left: max(28px, var(--pad));
   }
   .menu__games {
     /* The left column is wider by the camera cutout, so both have the same room for words. */

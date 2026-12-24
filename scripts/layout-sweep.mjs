@@ -2,16 +2,19 @@
 // Reports horizontal overflow, scrolling on screens that must fit, clipped text and
 // overlapping elements, and saves a screenshot of each state.
 // Usage: dev server on :5173 (npm run dev), then:
-//   node scripts/layout-sweep.mjs [outDir] [filter] [insets] [sizes=p320s,p390] [base=http://localhost:5173/]
+//   node scripts/layout-sweep.mjs [outDir] [filter] [insets] [still] [sizes=p320s,p390] [base=http://localhost:5173/]
 // The filter is a part of a state's id, or several separated by «|»; «^» anchors it to the start.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const OUT = process.argv[2] ?? 'test-results/layout';
-const FILTER = new RegExp(/=|^insets$/.test(process.argv[3] ?? '') ? '' : (process.argv[3] ?? ''));
+const FILTER = new RegExp(/=|^(insets|still)$/.test(process.argv[3] ?? '') ? '' : (process.argv[3] ?? ''));
 // 'insets': pretend to be a phone with a camera island and a home indicator (iPhone-like safe
 // areas; the side cutout in landscape) and check that nothing readable or tappable sits in them.
 const INSETS = process.argv.includes('insets');
+// 'still': every state draws the same cards and names each time, so the pictures of two versions
+// (another one served elsewhere, `base=`) can be compared pixel by pixel.
+const STILL = process.argv.includes('still');
 /** `name=a,b` anywhere among the arguments. */
 const list = (name) => process.argv.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1).split(',');
 const SIZES = list('sizes');
@@ -309,9 +312,23 @@ const worker = async () => {
     });
     ctx.setDefaultTimeout(8000);
     const p = await ctx.newPage();
+    if (STILL)
+      await p.addInitScript(() => {
+        let s = 1;
+        window.__still = () => (s = 1);
+        const next = () => {
+          s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+          return (s ^ (s >>> 15)) >>> 0;
+        };
+        Math.random = () => next() / 2 ** 32;
+        crypto.getRandomValues = (a) => {
+          for (let i = 0; i < a.length; i++) a[i] = next();
+          return a;
+        };
+      });
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e.message)));
-    await p.goto(BASE);
+    await p.goto(BASE, { timeout: 30_000 }); // the dev server may still be building the page
     await p.waitForSelector('main.screen');
     await p.waitForFunction(() => !!window.__shpyhun);
     const ins = INSETS ? insetsFor(vp) : null;
@@ -328,6 +345,7 @@ const worker = async () => {
       let issues = [];
       try {
         await pretend();
+        if (STILL) await p.evaluate(() => window.__still());
         await st.go(p);
         await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
         issues = await p.evaluate(audit, [MUST_FIT.has(st.id), ins]);

@@ -156,6 +156,9 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
   color: var(--ink-2);
   text-wrap: pretty;
 }
+.play > .big + .lead {
+  margin-top: 10px;
+}
 .lead b,
 .lead strong {
   font-weight: 800;
