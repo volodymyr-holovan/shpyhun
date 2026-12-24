@@ -6,6 +6,7 @@ import { cleanLine, dedupeKey } from '../../../core/logic/text';
 import { LIMITS, uniqueName, type ModuleData, cleanList, parseDifficulty, type Difficulty } from '../logic/modules';
 import { randomId } from '../../../core/logic/random';
 import { roster, parseRoster, presentNames, bootRoster, type Person } from '../../../core/state/roster';
+import { seatNames, written, writeSeat } from '../../../core/state/seats';
 import { playersFor, rememberPeople } from '../../../core/state/table';
 import { t, tn } from '../../../core/i18n';
 import { BUILTIN_MODULES, type BuiltinModule } from '../data/builtin';
@@ -568,18 +569,9 @@ export function toggleInGame(id: string, on?: boolean): void {
 
 /* ──────────────────────────── Players ──────────────────────────── */
 
-export function defaultName(i: number): string {
-  return t('spy.logic.names.player', { n: i + 1 });
-}
-
-/** Names written on the covers tonight, by seat: they stay for the next rounds, until the app is closed. */
-export const written = signal<readonly (string | undefined)[]>([]);
-
 export function writeName(i: number, name: string): void {
   const before = players.value[i];
-  const next = written.value.slice();
-  next[i] = name;
-  written.value = next;
+  writeSeat(i, name);
   // The rounds this seat has played keep counting for the next deals.
   const after = players.value[i];
   if (!before || !after || before === after) return;
@@ -591,16 +583,7 @@ export function writeName(i: number, name: string): void {
 /** Labels of tonight's players in seating order; names made unique. */
 export const players = computed<string[]>(() => {
   const s = setup.value;
-  if (!s.useNames) {
-    const taken = new Set<string>();
-    return Array.from({ length: s.count }, (_, i) => {
-      const own = written.value[i] ?? defaultName(i);
-      let name = own; // somebody may have written «Гравець 6» on seat 1
-      for (let k = 2; taken.has(name.toLocaleLowerCase('uk')); k++) name = `${own} ${k}`;
-      taken.add(name.toLocaleLowerCase('uk'));
-      return name;
-    });
-  }
+  if (!s.useNames) return seatNames(s.count);
   return presentNames(roster.value, MAX_PLAYERS);
 });
 

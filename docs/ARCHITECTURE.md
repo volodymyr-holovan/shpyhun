@@ -13,15 +13,15 @@ src/
   sw.js               service-worker template (PWA only; vite.config.ts fills in the asset list)
   core/
     i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
-    logic/            random (crypto RNG), text (cleaning, normalising user text)
+    logic/            random (crypto RNG, weighted draws), text (cleaning, normalising user text)
     platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates),
                       link.ts (room links, pure), address.ts (the public web address), frame.ts (no running inside a frame)
     screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
                       online/ (the online screens every game shares: entry, search, band, connection, sheets, late-join prompt; lazy)
     net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store (lazy)
-    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today)
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today), seats.ts (names written on the cover for tonight)
     styles/           tokens (colours, type), base, components, fonts, menu, home (start screens), pages (rules, settings), stage (a game in progress)
-    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's screens as a chunk), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the shared secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), taps (what the fingers have just been doing), fit (the largest text that fits its box)
+    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's screens as a chunk), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the parts of the secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), pass-round (the whole deal screen of Spy and the artist: cover, card, hand-over; a second look), role-card (the card, one size for all words), answer (the closed and open answers of the last screen), taps (what the fingers have just been doing), fit (the largest text that fits its box)
     assets/           fonts (Alegreya Sans, subset by scripts/build-fonts.py)
   games/
     types.ts          GameDefinition: what a game provides to the shell
@@ -53,6 +53,11 @@ src/
       content/        uk/{easy,normal,hard}.json (lazy chunks), lint (word rules shared with scripts/check-content.mjs)
       state/store.ts  tlumach:setup, tlumach:game (written at once), tlumach:seen; the clock (performance.now, never stored)
       screens/        Home, Setup, Rules, Game (shell), Turn (hand-over, count, word, pause, last word), Review (list, end)
+    artist/           «Зайвий художник» (docs/concepts/13-artist.md), offline only
+      logic/          engine (pure: deal, draw, talk, vote, end), line (a finger's touch → a short list of points → an SVG path), pencils (twelve colours), themes, persist
+      content/        uk/themes.json (12 themes of 28 subjects), lint (rules shared with scripts/check-content.mjs)
+      state/store.ts  artist:setup, artist:game (written at once), artist:history
+      screens/        Home, Setup, Rules, Paper (the sheet), Game (draw, talk, vote and end; the deal is core/ui/pass-round)
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks

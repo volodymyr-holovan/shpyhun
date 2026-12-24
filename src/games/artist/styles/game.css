@@ -1,0 +1,433 @@
+/* ───────────── «Зайвий художник»: the paper, the pencils, the last screens ─────────────
+ * A page of the drawing is .play.art: the band, a line of words, .art__stage with the sheet (as large
+ * as the room lets it be), then what the phase needs, and the dock. On its side the sheet takes the
+ * left and the rest stands in a column at the right.
+ */
+
+/* ───────────── The deal: pencils count the players ───────────── */
+
+.pencils {
+  flex: none;
+  display: block;
+  width: calc(100% - 2 * var(--pad));
+  max-height: 84px;
+  margin: 2px auto 0;
+}
+.pencil {
+  transform: translateY(38px);
+  transition: transform 220ms var(--spring);
+}
+.pencil.is-up {
+  transform: none;
+}
+.pencil__wood {
+  fill: #dcc190;
+}
+/* The hen is a hole in the back of the card, and the ground shows through it. */
+.role-card__hen {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 84%;
+  height: 56%;
+}
+
+/* ───────────── The sheet ───────────── */
+
+/* The page is exactly as high as the screen: what does not fit is taken from the sheet. */
+.screen--drawing[data-stage] {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.play.art {
+  --sheet: calc(100vw - 24px);
+}
+/* As high as the full width asks for, and less when there is no room. The words above take the rest. */
+.art__stage {
+  position: relative;
+  flex: 0 1 calc(var(--sheet) * 1.128);
+  min-height: 0;
+  margin: 0 12px;
+}
+.paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.paper__sheet {
+  fill: var(--paper);
+}
+.paper__area {
+  fill: transparent;
+}
+.paper--live .paper__area {
+  cursor: crosshair;
+  touch-action: none;
+}
+.line {
+  transition: opacity 160ms var(--ease);
+}
+.line.is-faded {
+  opacity: 0.14;
+}
+/* On the empty sheet, gone with the first touch. */
+.art__hint {
+  position: absolute;
+  inset: 0 18% 12%;
+  display: grid;
+  place-items: center;
+  color: #5b5a43;
+  font: 500 1.25rem/1.25 var(--face-text);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.paper--live:active + .art__hint {
+  opacity: 0;
+}
+
+/* The drawing made again: every line in its turn, the whole in under three seconds. */
+.is-replay .line {
+  stroke-dasharray: 1 2;
+  animation: line-again calc(2.4s * var(--n)) linear calc(0.2s + 2.4s * var(--k)) backwards;
+}
+.is-replay .line.is-faded {
+  animation:
+    line-again calc(2.4s * var(--n)) linear calc(0.2s + 2.4s * var(--k)) backwards,
+    line-fade 400ms var(--ease) 2.7s backwards;
+}
+@keyframes line-again {
+  0% {
+    stroke-dashoffset: 1.02;
+    visibility: hidden;
+  }
+  1% {
+    visibility: visible;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    visibility: visible;
+  }
+}
+@keyframes line-fade {
+  from {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-replay .line,
+  .is-replay .line.is-faded {
+    animation: none;
+  }
+}
+
+/* ───────────── Whose turn ───────────── */
+
+.art__who {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--pad) 8px;
+  font: 900 1.375rem/1.05 var(--face-display);
+  letter-spacing: -0.01em;
+}
+.art__name {
+  display: block;
+  height: 80px;
+  overflow: hidden;
+}
+.art__name .fit {
+  padding-bottom: 0.08em;
+}
+/* «Стерти» is the smaller of the two; both wait for a line, so nothing moves when it is there. */
+.art__dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.art__dock .btn {
+  border-radius: var(--cut-lg);
+}
+.art__dock .btn:not(.is-armed) {
+  color: var(--ink-2);
+}
+
+/* ───────────── The talk and the vote ───────────── */
+
+.art__title {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+}
+.art__title .big {
+  --big: clamp(1.875rem, 9.4vw, 3rem);
+}
+.art__title .note {
+  padding: 5px var(--pad) 0;
+}
+/* Names are slips of the same paper, each underlined with its own pencil. */
+.art__names {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+  margin: 10px 12px 0;
+}
+.slip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 9px 6px;
+  border-radius: 5px 4px 6px 4px;
+  background: var(--paper);
+  color: #231203;
+  font: 800 1rem/1.1 var(--face-text);
+  text-align: left;
+  transition: opacity 160ms var(--ease);
+}
+.slip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-bottom: 4px;
+  border-bottom: 4px solid var(--pencil);
+}
+.slip.is-faded {
+  opacity: 0.55;
+}
+.art__looks {
+  flex: none;
+  padding: 8px var(--pad) 0;
+}
+
+.art--vote .art__title {
+  min-height: calc(2 * 0.98 * clamp(1.875rem, 9.4vw, 3rem) + 10px);
+}
+.art-answers {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  height: 128px;
+  margin: 10px 12px 0;
+}
+.art-answers .answer {
+  height: 100%;
+  min-height: 0;
+  padding: 10px 14px 12px;
+}
+.art-answers .answer--closed .answer__what {
+  font-size: 1.625rem;
+}
+/* The cards are narrow: two names stand under one another at any height. */
+.art-answers .answer__names--some {
+  display: flex;
+}
+/* On the bright ground the cards stay what they were. */
+.is-done .art-answers {
+  --ink: #fbf5e6;
+  --ink-2: #e0e1c9;
+  color: var(--ink);
+}
+
+/* ───────────── Themes ───────────── */
+
+@media (min-width: 640px) {
+  .art-themes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 28px;
+  }
+}
+
+/* ───────────── Short phones ───────────── */
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .pencils {
+    max-height: 56px;
+  }
+  .art__name {
+    height: 48px;
+  }
+  .art__title .big {
+    --big: 1.75rem;
+  }
+  .art--vote .art__title {
+    min-height: calc(2 * 0.98 * 1.75rem + 10px);
+  }
+  .art-answers {
+    height: 104px;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .pencils {
+    display: none;
+  }
+  .art__who {
+    padding-bottom: 4px;
+  }
+  .art__name {
+    height: 38px;
+  }
+  .art--talk .art__title .note {
+    display: none;
+  }
+  .art__title .big {
+    --big: 1.5rem;
+  }
+  .art--vote .art__title {
+    min-height: calc(2 * 0.98 * 1.5rem + 8px);
+  }
+  .art__names {
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .slip {
+    min-height: 40px;
+    padding: 2px 7px 5px;
+    font-size: 0.9375rem;
+  }
+  .art-answers {
+    height: 96px;
+    margin-top: 6px;
+  }
+  .art-answers .answer {
+    padding: 7px 12px 9px;
+  }
+}
+@media (orientation: portrait) and (max-height: 540px) {
+  .role-card__hen {
+    display: none;
+  }
+}
+
+/* ───────────── Tablets: the sheet is worth the room ───────────── */
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .screen--drawing[data-stage] {
+    max-width: min(100%, 860px);
+  }
+  .play.art {
+    --sheet: min(100vw - 24px, 836px);
+  }
+  .art-answers {
+    height: 150px;
+  }
+}
+
+/* ───────────── On its side ───────────── */
+
+@media (orientation: landscape) {
+  .screen--drawing[data-stage] {
+    max-width: 1280px;
+    overflow: hidden;
+  }
+  .play.art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 42%);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    height: 100%;
+  }
+  .play.art > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .play.art > .band {
+    grid-column: 2;
+    padding-left: 8px;
+  }
+  .play.art > .art__stage {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    margin: calc(10px + var(--safe-t)) 12px max(10px, var(--safe-b));
+  }
+  .play.art > .dock {
+    grid-column: 2;
+    grid-row: 5;
+    padding-left: 8px;
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .art__who,
+  .art__title .big,
+  .art__title .note,
+  .art__looks {
+    padding-left: 8px;
+  }
+  .art__names,
+  .art-answers {
+    margin: 0 var(--pad) 0 8px;
+  }
+  .art__names {
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .art-answers {
+    align-self: end;
+  }
+  .art__looks {
+    grid-row: 4;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .pencils {
+    display: none;
+  }
+  .art__name {
+    height: 56px;
+  }
+  .art__title .big {
+    --big: 1.625rem;
+  }
+  .art--vote .art__title {
+    min-height: calc(2 * 0.98 * 1.625rem + 6px);
+  }
+  .art--talk .art__title .note,
+  .is-done .art__title {
+    display: none;
+  }
+  .art__title {
+    padding-bottom: 6px;
+  }
+  .art__names {
+    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    gap: 5px;
+  }
+  .slip {
+    min-height: 40px;
+    padding: 2px 7px 5px;
+    font-size: 0.9375rem;
+  }
+  .art__looks {
+    padding-top: 4px;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  .play.art > .dock {
+    gap: 8px;
+    padding-top: 8px;
+  }
+  /* Too narrow for two side by side: they lie under one another, each a line and its button. */
+  .art-answers {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    height: 100%;
+    max-height: 190px;
+  }
+  .art-answers .answer {
+    padding: 6px 14px 8px;
+  }
+  .art-answers .answer--closed {
+    flex-direction: row;
+    align-items: center;
+  }
+}

@@ -1,0 +1,442 @@
+/**
+ * «Зайвий художник» in play (route artist/game): the deal, the drawing, the talk, the two answers. The
+ * phases are the engine's; here are the screens, the ⋯ menu and what «back» means in each of them.
+ */
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { Button, Dialog, FitText, IconButton, Screen, Sheet, toast } from '../../../core/ui/components';
+import { GuardedButton, HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PassButton } from '../../../core/ui/deal';
+import { Answer, AnswerNames, AnswerWord } from '../../../core/ui/answer';
+import { auditList, PassRound, RecheckSheet } from '../../../core/ui/pass-round';
+import { PeopleSheet } from '../../../core/ui/people';
+import type { CardFace } from '../../../core/ui/role-card';
+import { haptic, useWakeLock } from '../../../core/ui/device';
+import { navigate, resetTo, route } from '../../../core/ui/nav';
+import { t, tn } from '../../../core/i18n';
+import { HenCut, PencilStrip } from '../drawings';
+import {
+  addLine,
+  backToTalk,
+  callVote,
+  dealNext,
+  drawerNow,
+  drawerOf,
+  isOdd,
+  linesInAll,
+  looksAgain,
+  openAnswer,
+  recordCheck,
+  recordOpen,
+  skipTurn,
+  takeBack,
+  turnOrder,
+  type Game,
+} from '../logic/engine';
+import { lineAt, type Points } from '../logic/line';
+import { PENCILS } from '../logic/pencils';
+import { endGame, game, nameSeat, setup, step } from '../state/store';
+import { Paper, pencil } from './Paper';
+import { deal, usePeople } from './Setup';
+
+/* ─────────────────────────── Shell ─────────────────────────── */
+
+type Layer = null | 'menu' | 'card' | 'redeal' | 'people';
+/** Opened by ⋯ and by «back» (the guard below is installed before the screen is). */
+const layer = signal<Layer>(null);
+
+/** Back this soon after a line is the edge of the screen under the same finger. */
+const BACK_AFTER_LINE_MS = 500;
+
+export function artistBackGuard(): boolean {
+  const g = game.value;
+  if (route.value.name !== 'artist/game' || !g || g.phase === 'end') return true;
+  if (performance.now() - pencil.liftedAt < BACK_AFTER_LINE_MS) return false;
+  window.dispatchEvent(new Event('blur')); // hides an open card, and a press that is about to open one
+  layer.value = 'menu';
+  return false;
+}
+
+const openMenu = () => (layer.value = 'menu');
+const close = () => (layer.value = null);
+
+export function GameScreen() {
+  const g = game.value;
+  const people = usePeople();
+  useWakeLock(!!g && g.phase !== 'end');
+  useEffect(
+    () => () => {
+      close();
+      // A finished drawing is not kept: the start screen offers a new one.
+      if (game.value?.phase === 'end') endGame();
+    },
+    [],
+  );
+  useEffect(() => window.scrollTo(0, 0), [g?.phase]);
+
+  if (!g) {
+    return (
+      <Screen name="artist-game" game="artist" stage>
+        <div class="play">
+          <div class="band" />
+          <h1 class="big">{t('artist.menu.ended')}</h1>
+          <div class="dock">
+            <Button kind="primary" block onClick={() => resetTo({ name: 'artist/home' })}>
+              {t('artist.menu.toHome')}
+            </Button>
+          </div>
+        </div>
+      </Screen>
+    );
+  }
+
+  const redeal = () => {
+    close();
+    if (deal()) toast(t('artist.menu.redealt'));
+  };
+
+  return (
+    <Screen name="artist-game" game="artist" stage bright={g.phase === 'end'} class={g.phase === 'deal' ? undefined : 'screen--drawing'}>
+      {g.phase === 'deal' && <Deal g={g} key={`${g.id}-${g.dealIdx}`} />}
+      {g.phase === 'draw' && <Draw g={g} key={g.id} />}
+      {g.phase === 'talk' && <Talk g={g} />}
+      {(g.phase === 'vote' || g.phase === 'end') && <Vote g={g} key={g.id} />}
+      <Menu g={g} />
+      <Recheck g={g} />
+      <Dialog
+        open={layer.value === 'redeal'}
+        title={t('artist.menu.redealTitle')}
+        onClose={close}
+        actions={[
+          { label: t('artist.menu.redeal'), kind: 'primary', onClick: redeal },
+          { label: t('artist.menu.cancel'), kind: 'secondary', onClick: close },
+        ]}
+      >
+        <p>{t('artist.menu.redealText')}</p>
+      </Dialog>
+      {/* From the ⋯ menu a new deal follows; at the end the change waits for «Ще раунд». */}
+      <PeopleSheet {...people} open={layer.value === 'people'} onClose={close} action={g.phase === 'end' ? undefined : { label: t('artist.menu.redeal'), onClick: redeal }} />
+    </Screen>
+  );
+}
+
+function Menu({ g }: { g: Game }) {
+  const drawing = g.phase === 'draw' || g.phase === 'talk';
+  return (
+    <Sheet open={layer.value === 'menu'} onClose={close} title={t('artist.menu.title')}>
+      <div class="menu-list">
+        {drawing && (
+          <Button block onClick={() => (layer.value = 'card')}>
+            {t('artist.menu.myCard')}
+          </Button>
+        )}
+        {drawing && g.lines.length > 0 && (
+          <Button
+            block
+            onClick={() => {
+              close();
+              if (step(takeBack)) toast(t('artist.menu.takenBack', { name: game.value!.players[drawerNow(game.value!)!]! }));
+            }}
+          >
+            {t('artist.menu.takeBack')}
+          </Button>
+        )}
+        {g.phase === 'draw' && (
+          <Button
+            block
+            onClick={() => {
+              close();
+              step(skipTurn);
+            }}
+          >
+            {t('artist.menu.skip')}
+          </Button>
+        )}
+        <Button block onClick={() => (layer.value = 'redeal')}>
+          {t('artist.menu.redeal')}
+        </Button>
+        <Button block onClick={() => (layer.value = 'people')}>
+          {t('artist.menu.people')}
+        </Button>
+        <Button block onClick={() => resetTo({ name: 'artist/home' })}>
+          {t('artist.menu.exit')}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ─────────────────────────── The cards ─────────────────────────── */
+
+function faceOf(g: Game, i: number): CardFace {
+  const odd = isOdd(g, i);
+  return {
+    word: odd ? t('artist.card.odd') : g.word,
+    note: t('artist.card.theme', { theme: g.theme.toLocaleLowerCase('uk') }),
+    hint: t(odd ? 'artist.card.hintOdd' : 'artist.card.hintKnows'),
+  };
+}
+
+function Deal({ g }: { g: Game }) {
+  const i = g.dealIdx;
+  const face = useMemo(() => faceOf(g, i), [g.id, i]);
+  return (
+    <PassRound
+      round={g.id}
+      players={g.players}
+      idx={i}
+      seen={g.opens[i]! > 0}
+      face={face}
+      texts={g.texts}
+      odd={t('artist.card.odd')}
+      art={<HenCut />}
+      count={<PencilStrip n={g.players.length} seen={i} />}
+      canName={!setup.value.useNames}
+      words={{
+        open: t('artist.card.open'),
+        hidden: t('artist.card.hidden'),
+        again: t('artist.card.again'),
+        passAria: (name) => t('artist.card.passAria', { name }),
+        hideAria: t('artist.card.hideAria'),
+      }}
+      onOpen={() => step((x) => recordOpen(x, i))}
+      onPass={() => step(dealNext)}
+      onName={(name) => nameSeat(i, name)}
+      onMenu={openMenu}
+    />
+  );
+}
+
+function Recheck({ g }: { g: Game }) {
+  return (
+    <RecheckSheet
+      open={layer.value === 'card'}
+      onClose={close}
+      players={g.players}
+      faceOf={(i) => faceOf(g, i)}
+      round={g.id}
+      texts={g.texts}
+      odd={t('artist.card.odd')}
+      art={<HenCut />}
+      title={t('artist.menu.whose')}
+      mine={t('artist.menu.myCard')}
+      pad={t('artist.card.open')}
+      onCheck={(i) => step((x) => recordCheck(x, i))}
+    />
+  );
+}
+
+/* ─────────────────────────── The drawing ─────────────────────────── */
+
+/** The sheet ignores the hand this long after the phone is passed. */
+const SHEET_GUARD_MS = 500;
+/** … and the buttons this long after the line: the finger that drew it may land on one. */
+const LINE_GUARD_MS = 250;
+
+/** The theme is public, and so is how far the drawing has come. */
+function Band({ text, children }: { text: string; children?: ComponentChildren }) {
+  return (
+    <div class="band">
+      <span class="band__meta">{text}</span>
+      {children ?? <IconButton icon="more" label={t('artist.menu.title')} class="icon-btn--menu band__end" onClick={openMenu} />}
+    </div>
+  );
+}
+
+function Draw({ g }: { g: Game }) {
+  const k = g.lines.length;
+  const seat = drawerOf(g, k);
+  const last = k === linesInAll(g) - 1;
+  // One line per turn. A draft belongs to its turn: after a hand-over, a skip or a step back there is none.
+  const turn = useRef({ k: -1, at: 0 });
+  if (turn.current.k !== k) turn.current = { k, at: performance.now() };
+  const [draft, setDraft] = useState<{ k: number; line: Points; at: number } | null>(null);
+  const mine = draft?.k === k ? draft : null;
+  const armAt = mine && mine.at + LINE_GUARD_MS;
+
+  const pass = () => {
+    haptic(8);
+    if (mine) step((x) => (x.lines.length === k ? addLine(x, mine.line) : x));
+  };
+
+  return (
+    <div class="play art art--draw">
+      <Band text={t('artist.draw.count', { theme: g.theme, n: k + 1, total: linesInAll(g) })} />
+      <h1 class="art__who">
+        {t('artist.draw.who')}{' '}
+        <span class="art__name" dir="auto">
+          <FitText text={g.players[seat]!} max={84} min={28} />
+        </span>
+      </h1>
+      <div class="art__stage">
+        <Paper g={g} now={seat} hand={{ armAt: turn.current.at + SHEET_GUARD_MS, draft: mine?.line ?? null, onDraft: (line) => setDraft(line && { k, line, at: performance.now() }) }} />
+        {k === 0 && !mine && <p class="art__hint">{t('artist.draw.hint')}</p>}
+      </div>
+      <div class="dock art__dock">
+        <GuardedButton armAt={armAt} class="btn btn--secondary" onTap={() => setDraft(null)}>
+          {t('artist.draw.erase')}
+        </GuardedButton>
+        <PassButton
+          armAt={armAt}
+          word={t(last ? 'artist.draw.finish' : 'artist.draw.pass')}
+          sub={last ? t('artist.draw.finishSub') : t('artist.draw.passSub', { name: g.players[drawerOf(g, k + 1)]! })}
+          aria={last ? `${t('artist.draw.finish')} ${t('artist.draw.finishSub')}` : t('artist.draw.passAria', { name: g.players[drawerOf(g, k + 1)]! })}
+          onPass={pass}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────── The talk ─────────────────────────── */
+
+/** «Чия це лінія?»: a tap on a line or on a name leaves only that player's lines in colour. */
+function Talk({ g }: { g: Game }) {
+  const [since] = useState(() => performance.now());
+  const [seat, setSeat] = useState<number | null>(null);
+  const looks = auditList(looksAgain(g));
+  const pick = (i: number | null) => setSeat(i === seat ? null : i);
+  return (
+    <div class="play art art--talk">
+      <Band text={g.theme} />
+      <div class="art__title">
+        <h1 class="big">{t(g.odd.length > 1 ? 'artist.talk.titleMany' : 'artist.talk.title')}</h1>
+        <p class="note">{t('artist.talk.note')}</p>
+      </div>
+      <div class="art__stage">
+        <Paper
+          g={g}
+          only={seat === null ? null : [seat]}
+          onTap={(x, y) => {
+            const k = lineAt(g.lines, x, y);
+            pick(k === null ? null : drawerOf(g, k));
+          }}
+        />
+      </div>
+      <div class="art__names" role="group" aria-label={t('artist.talk.names')}>
+        {turnOrder(g).map((i) => {
+          const lines = g.lines.filter((l, k) => l.length && drawerOf(g, k) === i).length;
+          return (
+            <button
+              type="button"
+              key={i}
+              class={['slip', seat !== null && seat !== i && 'is-faded'].filter(Boolean).join(' ')}
+              style={{ '--pencil': PENCILS[i] } as never}
+              aria-pressed={seat === i}
+              aria-label={t('artist.talk.slip', { name: g.players[i]!, lines: tn('artist.draw.lines', lines) })}
+              onClick={() => pick(i)}
+            >
+              <span dir="auto">{g.players[i]}</span>
+            </button>
+          );
+        })}
+      </div>
+      {looks && <p class="note art__looks">{t('artist.talk.looks', { list: looks })}</p>}
+      <div class="dock">
+        {/* It lies where «Готово» was. */}
+        <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--primary btn--block" onTap={() => step(callVote)}>
+          {t('artist.talk.vote')}
+        </GuardedButton>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────── The end ─────────────────────────── */
+
+/**
+ * On three everybody points. Two answers lie closed and are opened in any order; with both open the
+ * light comes back, the drawing is made again, and only the odd one's lines stay in colour.
+ */
+function Vote({ g }: { g: Game }) {
+  const [since] = useState(() => performance.now());
+  const [replay, setReplay] = useState(1);
+  const done = g.phase === 'end';
+  const many = g.odd.length > 1;
+  const odd = g.shownOdd || done;
+  const word = g.shownWord || done;
+  // The last answer may have lain where the buttons of the end are now.
+  const doneAt = useRef<number | null>(null);
+  if (done) doneAt.current ??= performance.now();
+  const endAt = done ? doneAt.current! + HANDOVER_GUARD_MS : null;
+  const open = (which: 'odd' | 'word') => {
+    haptic(18);
+    step((x) => openAnswer(x, which));
+  };
+  const setUp = () => {
+    endGame();
+    resetTo({ name: 'artist/home' });
+    navigate({ name: 'artist/setup' });
+  };
+  const title = done
+    ? t(many ? 'artist.end.titleMany' : 'artist.end.title')
+    : odd
+      ? t(many ? 'artist.vote.canGuessMany' : 'artist.vote.canGuess')
+      : word
+        ? t(many ? 'artist.vote.wordFirstMany' : 'artist.vote.wordFirst')
+        : t(many ? 'artist.vote.titleMany' : 'artist.vote.title');
+
+  return (
+    <div class={done ? 'play art art--vote is-done' : 'play art art--vote'}>
+      {done ? (
+        <div class="band">
+          <IconButton
+            icon="back"
+            label={t('artist.menu.toHome')}
+            class="band__start"
+            onClick={() => {
+              endGame();
+              resetTo({ name: 'artist/home' });
+            }}
+          />
+          <span class="band__meta">{g.theme}</span>
+          <IconButton icon="refresh" label={t('artist.end.replay')} class="band__end" onClick={() => setReplay(replay + 1)} />
+        </div>
+      ) : (
+        <Band text={g.theme} />
+      )}
+      {/* Two lines are kept for it, so nothing moves when it changes. */}
+      <div class="art__title">
+        <h1 class="big">{title}</h1>
+      </div>
+      <div class="art__stage">
+        <Paper g={g} only={odd ? g.odd : null} replay={done ? replay : 0} />
+      </div>
+      <div class="art-answers">
+        <Answer word={t(many ? 'artist.vote.oddMany' : 'artist.vote.odd')} aria={t('artist.vote.openOdd')} shown={odd} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('odd')}>
+          {odd && <AnswerNames names={g.odd.map((i) => g.players[i]!)} max={44} />}
+        </Answer>
+        <Answer word={t('artist.vote.word')} aria={t('artist.vote.openWord')} shown={word} armAt={since + PASS_MIN_VIEW_MS} onOpen={() => open('word')}>
+          {word && <AnswerWord text={g.word} max={44} min={16} />}
+        </Answer>
+      </div>
+      <div class="dock">
+        {done ? (
+          <>
+            <div class="pair">
+              <GuardedButton armAt={endAt} class="btn btn--secondary" onTap={() => (layer.value = 'people')}>
+                {t('artist.end.people')}
+              </GuardedButton>
+              <GuardedButton armAt={endAt} class="btn btn--secondary" onTap={setUp}>
+                {t('artist.end.setup')}
+              </GuardedButton>
+            </div>
+            <GuardedButton
+              armAt={endAt}
+              class="btn btn--primary btn--block"
+              onTap={() => {
+                if (!deal()) setUp();
+              }}
+            >
+              {t('artist.end.again')}
+            </GuardedButton>
+          </>
+        ) : (
+          <GuardedButton armAt={odd || word ? null : since + HANDOVER_GUARD_MS} class="btn btn--secondary btn--block" onTap={() => step(backToTalk)}>
+            {t('artist.vote.back')}
+          </GuardedButton>
+        )}
+      </div>
+    </div>
+  );
+}

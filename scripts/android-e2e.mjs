@@ -392,7 +392,7 @@ async function bars() {
     const got = [pixel(12, 12), pixel(12, -12)];
     check(`bars: ${name}`, got.every((p) => p.every((c, i) => Math.abs(c - want[i]) <= 3)), `${bg}, on screen ${got.map((p) => p.join(',')).join(' and ')}`);
   };
-  for (const game of ['spy', 'mafia', 'bunker', 'tlumach']) {
+  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist']) {
     await tap(L(`.game-tile--${game}`));
     await wears(`${game}, its first screen`);
     await tap(btn('Нова гра'));
@@ -534,6 +534,87 @@ async function tlumach() {
   await sleep(500);
   check('tlumach: the result may be photographed', secureFlag() === false);
   await screenshot('tlumach-end');
+}
+
+/**
+ * «Зайвий художник» with real touches: the deal, a line each with a finger on the sheet, the edge of the
+ * screen under a drawing finger, the answers. Screenshots are blocked until both answers are open.
+ */
+async function artist() {
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'pm', 'clear', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+  await isVisible(L('.game-tile--artist'), 8000);
+  await tap(L('.game-tile--artist'));
+  check('artist: no FLAG_SECURE on its home', secureFlag() === false);
+  await tap(btn('Нова гра'));
+  await isVisible(btn('Роздати картки'), 8000);
+  // Three players: fewer lines to draw.
+  for (let i = 0; i < 9 && (await ev(() => document.querySelector('.stepper__value')?.textContent?.trim())) !== '3'; i++) await tap(L('.stepper__btn'));
+  await tap(btn('Роздати картки'));
+  check('artist: FLAG_SECURE from the deal on', secureFlag() === true);
+  for (let i = 0; i < 3; i++) {
+    await sleep(700);
+    await tap(L('.reveal-pad'));
+    await sleep(900);
+    if ((await count(OPEN)) !== 1) check(`artist: card ${i + 1} opens`, false);
+    await tap(L('.pass.is-armed'));
+  }
+  check('artist: the last card opens the sheet', await isVisible(L('.paper--live'), 3000));
+  const stored = () => ev(() => JSON.parse(localStorage.getItem('shpyhun.v1.artist:game') ?? 'null'));
+  /** A finger from one place of the sheet to another, both as shares of its side. */
+  const stroke = async (x1, y1, x2, y2) => {
+    const at = await ev(() => {
+      const r = document.querySelector('.paper__area').getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth };
+    });
+    wv ??= webviewBounds();
+    const k = wv.w / at.vw;
+    const px = (x, y) => [String(Math.round(wv.x + (at.x + at.w * x) * k)), String(Math.round(wv.y + (at.y + at.h * y) * k))];
+    adb('shell', 'input', 'swipe', ...px(x1, y1), ...px(x2, y2), '350');
+    await sleep(400);
+  };
+  await sleep(600);
+  await stroke(0.2, 0.2, 0.8, 0.4);
+  check('artist: a finger draws a line', await isVisible(L('.pass.is-armed'), 2000));
+  await tap(btn('Стерти'));
+  check('artist: «Стерти» takes it away', (await count('.pass.is-armed')) === 0);
+  // Across the sheet towards the left edge of the phone: the sheet keeps the line, nobody is thrown out.
+  await stroke(0.7, 0.6, 0.02, 0.6);
+  check('artist: a line to the edge stays on the sheet', (await isVisible(L('.pass.is-armed'), 2000)) && (await count('.sheet')) === 0);
+  await tap(L('.pass.is-armed'));
+  await sleep(600);
+  const first = (await stored()).lines[0] ?? [];
+  check('artist: the line is stored where it was drawn', first.length >= 4 && Math.abs(first[0] - 700) < 30 && Math.abs(first[1] - 600) < 30 && first.at(-2) < 60, first.join(','));
+  // From the very edge of the screen: with gesture navigation the system takes such a touch for «back».
+  await stroke(-0.06, 0.5, 0.5, 0.5);
+  check('artist: a gesture from the edge leaves the sheet in its place', await isVisible(L('.paper--live'), 2000));
+  if (await count('.sheet')) await tap(btn('Закрити'));
+  if (await count('.pass.is-armed')) await tap(btn('Стерти'));
+  await sleep(600);
+  await key('KEYCODE_HOME');
+  launcher();
+  await sleep(2000);
+  await connect();
+  check('artist: the drawing survives the background', (await stored()).lines.length === 1 && (await isVisible(L('.paper--live'), 3000)));
+  for (let i = 1; i < 9; i++) {
+    await stroke(0.1 + i * 0.08, 0.1, 0.1 + i * 0.08, 0.8);
+    await tap(L('.pass.is-armed'));
+    await sleep(600);
+  }
+  check('artist: nine lines open the talk', await isVisible(text('Хто тут зайвий?'), 3000));
+  await tap(btn('Голосуємо'));
+  await sleep(700);
+  check('artist: FLAG_SECURE while the answers are closed', secureFlag() === true);
+  await tap(L('.answer--closed'));
+  await sleep(600);
+  await tap(L('.answer--closed'));
+  await sleep(600);
+  check('artist: both answers are open', (await count('.answer--closed')) === 0);
+  check('artist: the drawing may be photographed', secureFlag() === false);
+  await screenshot('artist-end');
 }
 
 const OPEN = '.role-card:not(.role-card--cover)';
@@ -686,6 +767,7 @@ try {
   if (process.argv[2] === 'mafia-stress') await mafiaStress();
   else if (process.argv[2] === 'keyboard') await keyboard();
   else if (process.argv[2] === 'tlumach') await tlumach();
+  else if (process.argv[2] === 'artist') await artist();
   else if (process.argv[2] === 'bars') {
     await launch(true);
     await key('KEYCODE_BACK');

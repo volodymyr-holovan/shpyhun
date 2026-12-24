@@ -1,6 +1,7 @@
 // Validates the built-in content of every game: Spy (src/games/spy/content/uk/*.json), Bunker
 // (src/games/bunker/content/uk/*.json, docs/concepts/09-bunker.md §7) and Tlumach
-// (src/games/tlumach/content/uk/*.json, docs/concepts/11-tlumach.md §4). Run: npm run check:content
+// (src/games/tlumach/content/uk/*.json, docs/concepts/11-tlumach.md §4) and the subjects of «Зайвий
+// художник» (src/games/artist/content/uk/themes.json, docs/concepts/13-artist.md §6). Run: npm run check:content
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -263,5 +264,36 @@ for (const level of words.LEVELS) {
   if (alike) warn('tlumach', `${alike} pair(s) of words begin alike: run with \`starts\` to list them`);
 }
 
-console.log(`${files.length + bfiles.length + tfiles} modules checked, ${errors} error(s), ${warnings} warning(s).`);
+/* ─────────────────────────── Artist ─────────────────────────── */
+
+// Subjects of «Зайвий художник» (docs/concepts/13-artist.md §6): one file, a list of themes.
+const artist = await import('../src/games/artist/content/lint.ts');
+{
+  const f = 'themes.json';
+  const url = new URL('../src/games/artist/content/uk/themes.json', import.meta.url);
+  let themes = [];
+  try {
+    themes = JSON.parse(readFileSync(url, 'utf8'));
+  } catch (e) {
+    err(f, 'unreadable: ' + e.message);
+  }
+  if (themes.length < artist.THEMES_MIN) err(f, `${themes.length} themes, the minimum is ${artist.THEMES_MIN}`);
+  const seen = new Map();
+  const ids = new Set();
+  for (const { id, name, words: list } of themes) {
+    if (!/^[a-z]{1,20}$/.test(id) || ids.has(id)) err(f, `bad or repeated id «${id}»`);
+    ids.add(id);
+    if (typeof name !== 'string' || !name || name.length > 24) err(f, `bad name of «${id}»`);
+    if (list.length < artist.WORDS_MIN) err(f, `${name}: ${list.length} subjects, the minimum is ${artist.WORDS_MIN}`);
+    for (const w of list) {
+      for (const p of artist.subjectProblems(w)) err(f, `${name}: «${w}»: ${p}`);
+      if (typeof w !== 'string') continue;
+      for (const h of policy.warHits(w)) err(f, `war-adjacent «${h}» in «${w}»`);
+      if (seen.has(key(w))) err(f, `«${w}» is in «${seen.get(key(w))}» and in «${name}»`);
+      seen.set(key(w), name);
+    }
+  }
+}
+
+console.log(`${files.length + bfiles.length + tfiles + 1} modules checked, ${errors} error(s), ${warnings} warning(s).`);
 process.exit(errors ? 1 : 0);

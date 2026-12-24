@@ -37,6 +37,8 @@ export function GameHome({
   onNew: () => void;
 }) {
   const [ask, setAsk] = useState(false);
+  /** A new game while one waits: it has to be asked about. */
+  const other = <Button onClick={() => setAsk(true)}>{t('core.home.newGame')}</Button>;
   return (
     <Screen name={game === 'spy' ? 'home' : `${game}-home`} game={game} bright>
       <div class={`home home--${game}`}>
@@ -58,14 +60,17 @@ export function GameHome({
                 {l.label}
               </Button>
             ))}
+            {unfinished && !online && other}
           </nav>
           {unfinished ? (
             <>
               {/* A round that waits on this phone does not close the door to a room. */}
-              <div class="pair">
-                <Button onClick={() => setAsk(true)}>{t('core.home.newGame')}</Button>
-                {online && <Button onClick={online}>{t('core.online.title')}</Button>}
-              </div>
+              {online && (
+                <div class="pair">
+                  {other}
+                  <Button onClick={online}>{t('core.online.title')}</Button>
+                </div>
+              )}
               <Button kind="primary" block onClick={unfinished.onContinue}>
                 {t('core.home.continue')}
               </Button>

@@ -192,10 +192,10 @@ describe('offline bundle', () => {
   };
 
   // What a cold start loads, and what each game's own chunk (core/ui/lazy-game.tsx) adds to it.
-  it.each(['main.tsx', 'games/spy/screens/index.tsx', 'games/mafia/screens/index.tsx', 'games/bunker/screens/index.tsx', 'games/tlumach/screens/index.tsx'])('src/%s reaches neither src/core/net, the shared online screens nor any game\'s online folder', (entry) => {
+  it.each(['main.tsx', 'games/spy/screens/index.tsx', 'games/mafia/screens/index.tsx', 'games/bunker/screens/index.tsx', 'games/tlumach/screens/index.tsx', 'games/artist/screens/index.tsx'])('src/%s reaches neither src/core/net, the shared online screens nor any game\'s online folder', (entry) => {
     const files = [...graph(join(SRC, entry))].map((f) => f.slice(SRC.length + 1).replace(/\\/g, '/'));
     expect(files.length).toBeGreaterThan(30);
-    if (entry !== 'main.tsx' && !entry.includes('tlumach')) expect(files).toContain(entry.replace('index', 'OnlineLazy'));
+    if (entry !== 'main.tsx' && !/tlumach|artist/.test(entry)) expect(files).toContain(entry.replace('index', 'OnlineLazy'));
     const online = files.filter((f) => f.startsWith('core/net/') || f.startsWith('core/screens/online/') || /^games\/[^/]+\/online\//.test(f));
     expect(online).toEqual([]);
   });

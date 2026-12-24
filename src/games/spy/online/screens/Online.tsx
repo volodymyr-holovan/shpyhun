@@ -262,7 +262,7 @@ function OwnCard({ view, onShown, onHidden, onGuess }: { view: SpyView; onShown?
             <div class="cover__name">
               <FitText text={me?.name ?? ''} max={88} min={34} />
             </div>
-            <p class="cover__hint">{t('spy.game.deal.hintOthers')}</p>
+            <p class="cover__hint">{t('core.deal.hintOthers')}</p>
           </RoleCardCover>
         )}
       </div>
@@ -511,7 +511,7 @@ function Round({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: (
         {!view.seated && <p class="note">{t('spy.online.adminUnseated')}</p>}
         {checks.length > 0 && (
           <div class="round__audit">
-            <p>{t('spy.online.rechecked', { list: checks.map((p) => t(p.checks > 1 ? 'spy.game.round.auditItem' : 'spy.game.round.auditOnce', { name: p.name, count: p.checks })).join(', ') })}</p>
+            <p>{t('spy.online.rechecked', { list: checks.map((p) => t(p.checks > 1 ? 'core.deal.auditItem' : 'core.deal.auditOnce', { name: p.name, count: p.checks })).join(', ') })}</p>
           </div>
         )}
       </div>

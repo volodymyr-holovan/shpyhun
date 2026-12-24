@@ -219,6 +219,106 @@
   padding: 0;
 }
 
+/* ───────────── The last screen: an answer lies closed until somebody turns it over (core/ui/answer.tsx) ───────────── */
+
+/* A name of two words must not read as one. */
+.cover__name,
+.answer__names {
+  word-spacing: 0.06em;
+}
+.answer:focus {
+  outline: none;
+}
+.answer:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.answer {
+  flex: 1 1 0px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 92px;
+  max-height: 210px;
+  padding: 14px 20px 16px;
+  border-radius: var(--cut-card);
+  background: var(--card);
+  overflow: hidden;
+}
+.answer--closed {
+  justify-content: space-between;
+  background: var(--card-back);
+}
+.answer--closed:active {
+  transform: scale(0.985);
+}
+.answer__what {
+  font: 800 1.1875rem/1.2 var(--face-text);
+  color: var(--ink-2);
+}
+.answer--closed .answer__what {
+  font: 900 2.25rem/1 var(--face-text);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.answer:not(.answer--closed) .answer__what {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap; /* a long set takes a line of its own */
+  gap: 0 0.5em;
+}
+.answer__open {
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.answer:not(.answer--closed) {
+  animation: card-turn 220ms var(--spring);
+}
+/* The names take the room that is left and shrink to it, as the location does. */
+.answer__names {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  list-style: none;
+}
+.answer__names li {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Three spies and more share the lines by two. */
+.answer__names--grid {
+  align-content: end;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+.answer .fit {
+  padding-bottom: 0.1em;
+}
+/* The name takes the room that is left and shrinks to it. */
+.answer__place {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  overflow: hidden;
+}
+.answer__set {
+  min-width: 0;
+  font-weight: 500;
+}
+/* A big table has more spies than two columns of large names can hold. */
+.answer__names--many {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  overflow-y: auto;
+}
+
 /* ───────────── Short phones ───────────── */
 
 @media (orientation: portrait) and (max-height: 640px) {

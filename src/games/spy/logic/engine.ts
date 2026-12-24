@@ -2,7 +2,7 @@
  * The game as a pure state machine. No DOM, no storage, no Date.now():
  * randomness and time are passed in, so every rule is unit-testable.
  */
-import { randInt, type U32Source, cryptoU32, randomId } from '../../../core/logic/random';
+import { randInt, type U32Source, cryptoU32, randomId, weightedIndex, weightedSample } from '../../../core/logic/random';
 import { type PoolItem, sortUk } from './pool';
 import { t, tn } from '../../../core/i18n';
 
@@ -128,30 +128,6 @@ export function clampSpies(spies: number, n: number): number {
 export function autoTimerMinutes(mode: Mode, n: number): number {
   if (mode === 'questions') return Math.min(20, Math.max(6, Math.round(6 + (n - 4) / 2)));
   return Math.min(15, Math.max(3, n));
-}
-
-/** Pick an index with probability proportional to integer weights. */
-function weightedIndex(weights: readonly number[], rng: U32Source): number {
-  const total = weights.reduce((a, b) => a + b, 0);
-  if (total <= 0) return randInt(weights.length, rng);
-  let r = randInt(total, rng);
-  for (let i = 0; i < weights.length; i++) {
-    r -= weights[i]!;
-    if (r < 0) return i;
-  }
-  return weights.length - 1;
-}
-
-/** k distinct indices, weighted, without replacement. */
-function weightedSample(weights: readonly number[], k: number, rng: U32Source): number[] {
-  const w = weights.slice();
-  const out: number[] = [];
-  for (let j = 0; j < k; j++) {
-    const i = weightedIndex(w, rng);
-    out.push(i);
-    w[i] = 0;
-  }
-  return out;
 }
 
 const W_NORMAL = 100;

@@ -28,8 +28,6 @@ export const logic = {
     otherSpies: 'Інші шпигуни: {names}',
   },
   names: {
-    /** Default player label; {n} is 1-based. */
-    player: 'Гравець {n}',
     untitledModule: 'Без назви',
     newModule: 'Новий набір',
     importedModule: 'Імпортований набір',

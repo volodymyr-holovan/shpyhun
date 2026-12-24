@@ -111,7 +111,8 @@ main.screen:focus-visible {
 .screen.screen--home,
 .screen.screen--mafia-home,
 .screen.screen--bunker-home,
-.screen.screen--tlumach-home {
+.screen.screen--tlumach-home,
+.screen.screen--artist-home {
   width: calc(100% + var(--safe-l) + var(--safe-r));
   max-width: none;
   margin: 0 calc(-1 * var(--safe-r)) 0 calc(-1 * var(--safe-l));

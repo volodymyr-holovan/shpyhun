@@ -44,7 +44,7 @@ function contrast(a: Rgb, b: Rgb): number {
 
 const root = block(read('src/core/styles/tokens.css'), ':root {');
 const palettes: [string, Palette][] = [['settings', root]];
-for (const id of ['spy', 'mafia', 'bunker', 'tlumach']) {
+for (const id of ['spy', 'mafia', 'bunker', 'tlumach', 'artist']) {
   const css = read(`src/games/${id}/styles/theme.css`);
   const deep = { ...root, ...block(css, `:root.game-${id},`) };
   palettes.push([`${id}, deep`, deep], [`${id}, bright`, { ...deep, ...block(css, `:root.game-${id}.is-bright`) }]);

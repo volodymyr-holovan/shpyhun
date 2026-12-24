@@ -136,6 +136,7 @@ const STATES = [
 (await import('./sweep/mafia-states.mjs')).addMafia(STATES, MUST_FIT);
 (await import('./sweep/bunker-states.mjs')).addBunker(STATES, MUST_FIT);
 (await import('./sweep/tlumach-states.mjs')).addTlumach(STATES, MUST_FIT);
+(await import('./sweep/artist-states.mjs')).addArtist(STATES, MUST_FIT);
 (await import('./sweep/web-states.mjs')).addWeb(STATES);
 
 async function clickText(p, text) {

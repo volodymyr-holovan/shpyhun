@@ -1,6 +1,6 @@
 # Adding a game
 
-The app holds several party games behind one menu. This is how to add the next one; «Alias» (`src/games/tlumach`) is the smallest complete example: offline only, one screen per phase. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
+The app holds several party games behind one menu. This is how to add the next one; «Зайвий художник» (`src/games/artist`) is the smallest complete example of a game with a secret deal, «Alias» (`src/games/tlumach`) of one without: both are offline only, with one screen per phase. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
 ## 1. Folder
 
@@ -93,7 +93,10 @@ preview picture (`scripts/render-web-assets.mjs`): add the new game to the texts
 Shared pieces a game should reuse rather than copy:
 
 - `core/state/roster.ts`: the people list (names typed once serve every game);
-- `core/ui/deal.tsx`: the secret deal (`useReveal`, `PassButton`, `RevealPad`, the guards);
+- `core/state/seats.ts`: the names written on a cover when the game was started without names;
+- `core/ui/pass-round.tsx`: the whole secret deal, from the first cover to the last hand-over, and `RecheckSheet`, a second look that is counted in public. The game gives the words of the card. `core/ui/role-card.tsx` is the card alone;
+- `core/ui/deal.tsx`: what both are made of (`useReveal`, `PassButton`, `RevealPad`, the guards), for a deal that looks different;
+- `core/ui/answer.tsx`: the closed cards of the last screen that open into the answers;
 - `<Screen game="<id>">`: scopes the game's tokens under `:root.game-<id>` (see `games/mafia/styles/theme.css`).
 
 A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restore()`: the setup and the player's own sets, never a game in progress. Parse it as defensively as stored data.
@@ -103,6 +106,7 @@ A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restor
 - [ ] Unit tests for the rules (`tests/unit/<id>-*.test.ts`) and the state parsers.
 - [ ] e2e scenario in `tests/e2e/` for the fastest path through the game.
 - [ ] Secrecy: secret screens declared in `isSecret`, roles hidden on blur/pause, hand-over guard where the phone is passed.
+- [ ] The checks know the game: its colours in `tests/unit/palette.test.ts`, its words in `scripts/check-content.mjs` and `scripts/fit-check.mjs`, its screens in `scripts/sweep/<id>-states.mjs` and `scripts/jump-check.mjs`, real touches in `scripts/android-e2e.mjs`.
 - [ ] Every screen checked from 320 px phones to tablets, portrait and landscape; no overlaps, no stray scrolling.
 - [ ] Android device suite still passes; iOS CI build still passes.
 - [ ] Docs: this game's rules screen, README feature list.

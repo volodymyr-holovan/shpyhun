@@ -5,7 +5,7 @@ These rules apply to every task in this repository unless the owner's request ex
 ## The product
 
 - **Shpyhun («Шпигун»)** is a pass-and-play party game for one phone: everyone except the spy sees the same location. The app only deals roles secretly, runs an optional timer and manages location sets ("modules"). People play out loud; the app never judges the game.
-- It is a **collection of party games** behind a game menu (see `docs/ADDING-A-GAME.md`): «Шпигун», «Мафія» (`docs/concepts/06-mafia.md`), «Бункер» (`docs/concepts/09-bunker.md`) and «Alias» (`docs/concepts/11-tlumach.md`, word explaining in teams, offline only; the name is Latin and never declined, the id in code stays `tlumach`). Mafia deals secret roles and either serves as the host's notebook or hosts the game itself, speaking the commands in recorded Ukrainian.
+- It is a **collection of party games** behind a game menu (see `docs/ADDING-A-GAME.md`): «Шпигун», «Мафія» (`docs/concepts/06-mafia.md`), «Бункер» (`docs/concepts/09-bunker.md`), «Alias» (`docs/concepts/11-tlumach.md`, word explaining in teams, offline only; the name is Latin and never declined, the id in code stays `tlumach`) and «Зайвий художник» (`docs/concepts/13-artist.md`, one drawing for the whole table, a line each, offline only; `artist` in code). Mafia deals secret roles and either serves as the host's notebook or hosts the game itself, speaking the commands in recorded Ukrainian.
 - Two Spy modes: **associations** (each player says one word about the location) and **questions** (players ask each other questions).
 
 ## Non-negotiable product rules

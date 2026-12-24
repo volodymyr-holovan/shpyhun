@@ -20,27 +20,13 @@ export const game = {
     redealFailed: 'Не вдалося роздати ще раз.',
   },
 
-  /** Passing the phone round: one card per player. */
+  /** Passing the phone round: one card per player (the rest of the words: core.deal). */
   deal: {
-    countLabel: 'Гравець {index} із {total}',
-    /** The counter in the top band. */
-    count: '{index}\u00a0із\u00a0{total}',
-    hintOthers: 'Решта — не дивіться.',
     /** The card was seen, then hidden (app left, back button, a minute untouched, reload). */
     hintHidden: 'Роль сховано. Якщо відкриєте ще раз, під час раунду всі побачать, що ви дивилися двічі.',
     /** The quiet button of the hidden state: look again (counted publicly). */
     again: 'Глянути ще раз',
-    /** On the cover of a player without a name: opens a sheet with one field. */
-    writeName: 'Вписати ім’я',
-    nameTitle: 'Як тебе звати?',
-    nameSave: 'Записати',
-    /** The pass button: big word + the next player (no dative: names don't decline reliably). */
-    passWord: 'Передати',
-    passSub: 'далі {name}',
     passAria: 'Сховати роль і передати. Далі {name}',
-    /** The last player's button: the phone goes on the table next. */
-    hideWord: 'Сховати',
-    hideSub: 'і на стіл',
     hideAria: 'Сховати роль і покласти телефон на стіл',
   },
 
@@ -63,7 +49,7 @@ export const game = {
     awayResume: 'Продовжити з {time}',
     awayCount: 'Врахувати перерву: лишиться {time}',
     awayOver: 'Врахувати перерву: час вийшов',
-    /** Audit lines: {list} is auditItem entries joined with auditSeparator. */
+    /** {list}: core.deal.audit… */
     auditOpens: 'Під час роздачі дивилися ще раз: {list}',
     auditChecks: 'Перевіряли роль: {list}',
     auditItem: '{name} ×{count}',
@@ -79,8 +65,6 @@ export const game = {
     searchLocation: 'Пошук локації',
     nothingFound: 'Нічого не знайшлося.',
     recheckTitle: 'Чия роль?',
-    recheckNote: 'Телефон покаже всім, хто дивився ще раз.',
-    recheckHint: 'Решта — відверніться.',
   },
 
   /** The end: the two answers lie closed, anyone turns them over in any order. */
@@ -92,7 +76,6 @@ export const game = {
     spy: 'Шпигун',
     spies: 'Шпигуни',
     place: 'Локація',
-    open: 'Відкрити',
     openSpy: 'Відкрити, хто шпигун',
     openPlace: 'Відкрити локацію',
     /** The spy is open, the location still closed. */
@@ -114,13 +97,9 @@ export const game = {
   },
 
   card: {
-    /** Above the word, the same on every card. */
-    forYou: '{name}, це лише тобі',
     hintSpy: 'Не видай себе. Слухай і вгадай, про що всі говорять.',
     hintCivilian: 'Це знають усі, крім шпигуна. Говори натяками.',
     /** The cover's primary action (a tap). */
     open: 'Відкрити роль',
-    /** «Моя роль» re-check: the open card's button (a second tap hides it too). */
-    hide: 'Сховати',
   },
 };

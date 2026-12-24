@@ -111,7 +111,7 @@ export function phaseOf(r: SpyRoom): SpyPhase {
 
 /** The name shown for a member: chosen, or «Гравець N» by join order. */
 export function nameOf(r: SpyRoom, pid: Pid, members: readonly Pid[]): string {
-  return r.names[pid] ?? t('spy.logic.names.player', { n: Math.max(0, members.indexOf(pid)) + 1 });
+  return r.names[pid] ?? t('core.people.seat', { n: Math.max(0, members.indexOf(pid)) + 1 });
 }
 
 /* ───────────────────────────── Admin side: the deal ───────────────────────────── */

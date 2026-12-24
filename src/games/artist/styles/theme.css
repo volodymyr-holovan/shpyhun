@@ -1,0 +1,41 @@
+/*
+ * «Зайвий художник»: pistachio for everybody, moss once the cards are dealt. As on Bunker's sand, the
+ * action on the light ground is the dark ink with yolk text.
+ */
+
+:root.game-artist,
+:root.game-artist .layer,
+.game-tile--artist {
+  --ground: #323c10;
+  --raised: #465023;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.25);
+  --ink: #fbf5e6;
+  --ink-2: #e0e1c9;
+  --edge: #a0a883;
+  --shade: #2a330b;
+  --deep: #323c10;       /* the same on both grounds */
+  --card: #252d0a;       /* the face of a card */
+  --card-back: #5f6b1c;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(18, 22, 4, 0.7);
+  --bg: #323c10;
+}
+:root.game-artist.is-bright,
+:root.game-artist .screen--bright,
+.game-tile--artist {
+  --ground: #a9bb3f;
+  --tone: rgba(42, 51, 11, 0.16);
+  --pressed: rgba(42, 51, 11, 0.28);
+  --ink: #20270a;
+  --ink-2: #2b350d;
+  --edge: #56621a;
+  --act: #2a330b;
+  --act-press: #414d18;
+  --on-act: #f6b92c;
+  --focus: #20270a;
+  --bg: #a9bb3f;
+}

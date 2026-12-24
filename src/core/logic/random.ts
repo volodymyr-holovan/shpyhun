@@ -55,6 +55,30 @@ export function sample<T>(items: readonly T[], k: number, rng: U32Source = crypt
   return a.slice(0, k);
 }
 
+/** Pick an index with probability proportional to integer weights. */
+export function weightedIndex(weights: readonly number[], rng: U32Source = cryptoU32): number {
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return randInt(weights.length, rng);
+  let r = randInt(total, rng);
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i]!;
+    if (r < 0) return i;
+  }
+  return weights.length - 1;
+}
+
+/** k distinct indices, weighted, without replacement. */
+export function weightedSample(weights: readonly number[], k: number, rng: U32Source = cryptoU32): number[] {
+  const w = weights.slice();
+  const out: number[] = [];
+  for (let j = 0; j < k; j++) {
+    const i = weightedIndex(w, rng);
+    out.push(i);
+    w[i] = 0;
+  }
+  return out;
+}
+
 /** Short random id for user-created data (not security sensitive, just unique). */
 export function randomId(prefix = ''): string {
   const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';

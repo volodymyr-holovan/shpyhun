@@ -4,7 +4,7 @@
 // widest letters, the longest «Вік і тіло») in the deal, the re-check, the picker, the exclusion and
 // the public card (1 and 2 reveals), then every built-in item on the public card and every
 // catastrophe on the briefing: nothing may scroll, every value of a dossier must fit its row.
-// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach] [http://localhost:5173/]
+// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -336,6 +336,60 @@ await Promise.all(
     await page.close();
   }),
 );
+
+/* ─────────────────────────── «Зайвий художник»: every subject on the card and among the answers ─────────────────────────── */
+
+const themes = JSON.parse(readFileSync('src/games/artist/content/uk/themes.json', 'utf8'));
+const subjects = themes.flatMap((t) => t.words.map((word) => ({ word, theme: t.name, texts: t.words })));
+await pool(ONLY && ONLY !== 'artist' ? [] : SIZES.flatMap((s) => [0, 1].map((k) => [...s, k])), async ([w, h, half]) => {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  await page.addInitScript(fastClock);
+  await page.addInitScript(WAIT);
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__shpyhun?.astore, null, { timeout: 15000 });
+  const mine = subjects.filter((_, i) => i % 2 === half);
+  const bad = await page.evaluate(async (subjects) => {
+    const { astore: st, aengine: e, nav: n } = window.__shpyhun;
+    const { wait } = window;
+    const out = [];
+    const fits = (name, el, word) => {
+      if (!el) out.push(`${name}: not shown: ${word}`);
+      else if (el.scrollWidth > el.clientWidth + 1) out.push(`${name}: clipped: ${word}`);
+      if (document.documentElement.scrollHeight > innerHeight + 1) out.push(`${name}: scrolls: ${word}`);
+    };
+    const players = ['Оля', 'Тарас', 'Олександра Вікторівна', 'Максим', 'Соломія'];
+    const themes = [{ id: 'x', name: subjects[0].theme, words: subjects[0].texts }];
+    const deal = { ...e.createGame({ players, odd: 1, laps: 2, themes }, e.EMPTY_HISTORY, Date.now()).game, odd: [4], first: 0 };
+    let vote = deal;
+    while (vote.phase === 'deal') vote = e.dealNext(e.recordOpen(vote, vote.dealIdx));
+    while (vote.phase === 'draw') vote = e.addLine(vote, [100, 100, 900, 900]);
+    vote = e.callVote(vote);
+    const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' };
+    n.resetTo({ name: 'artist/home' });
+    let flip = 0;
+    for (const x of subjects) {
+      st.game.value = { ...deal, ...x, dealIdx: flip++ % 2 }; // another seat: a fresh cover
+      if (n.route.value.name !== 'artist/game') n.navigate({ name: 'artist/game' });
+      await wait(960); // hand-over guard
+      document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerdown', pointer));
+      await wait(40);
+      document.dispatchEvent(new PointerEvent('pointerup', pointer));
+      await wait(280);
+      fits('card', document.querySelector('.role-card:not(.role-card--cover) .role-card__title'), x.word);
+      if ((document.querySelector('.role-card__title')?.textContent ?? '') !== x.word) out.push(`card: another word than ${x.word}`);
+    }
+    for (const x of subjects) {
+      st.game.value = e.openAnswer({ ...vote, ...x }, 'word');
+      await wait(80);
+      fits('answer', document.querySelector('.answer__place'), x.word);
+    }
+    st.endGame();
+    return out;
+  }, mine);
+  failures += bad.length;
+  console.log(`artist ${w}×${h}, half ${half + 1}: ${bad.length ? bad.length + ' problems' : `all ${mine.length} subjects fit`}`, bad.slice(0, 12));
+  await page.close();
+});
 
 await browser.close();
 process.exit(failures ? 1 : 0);

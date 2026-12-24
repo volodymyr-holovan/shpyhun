@@ -59,7 +59,8 @@
 .screen--home,
 .screen--mafia-home,
 .screen--bunker-home,
-.screen--tlumach-home {
+.screen--tlumach-home,
+.screen--artist-home {
   overflow: hidden;
   overflow: clip;
 }
@@ -117,6 +118,11 @@
   order: 3;
 }
 
+/* Зайвий художник: the name on top, the hen low, and her line runs on behind the margin. */
+.home--artist .home__name {
+  font-size: clamp(3.25rem, 17.5vw, 5.25rem);
+}
+
 /* The shortest phones with a game that waits: the air goes first, then some of the picture. */
 @media (orientation: portrait) and (max-height: 580px) {
   .home__art {
@@ -155,6 +161,20 @@
   .home--bunker {
     --panel: var(--earth);
   }
+  .home--artist {
+    --panel: var(--deep);
+  }
+  /* The panel is the dark ground: the words on it are light and the action is the yolk again. */
+  .home--artist .home__foot {
+    --ink: #fbf5e6;
+    --focus: #fbf5e6;
+    --act: #f6b92c;
+    --act-press: #dd9f12;
+    --on-act: #231203;
+    --tone: rgba(251, 245, 230, 0.18);
+    --pressed: rgba(251, 245, 230, 0.28);
+    color: var(--ink);
+  }
   .home__top {
     position: relative;
     grid-area: top;
@@ -162,7 +182,9 @@
     color: var(--ink);
   }
   .home--bunker .home__top > :last-child,
-  .home--bunker .home__name {
+  .home--artist .home__top > :last-child,
+  .home--bunker .home__name,
+  .home--artist .home__name {
     color: var(--paper);
   }
   .home .home__name {
@@ -173,6 +195,11 @@
     padding: 0 0 0 28px;
     background: none;
     font-size: clamp(2.75rem, 14vh, 4rem);
+  }
+  /* Two words: no wider than the longer one, so the first line leaves the corner to the settings. */
+  .home--artist .home__name {
+    width: min-content;
+    font-size: clamp(2.5rem, 12.5vh, 3.75rem);
   }
   .home__art {
     grid-area: art;

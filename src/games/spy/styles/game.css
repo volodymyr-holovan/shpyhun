@@ -1,6 +1,6 @@
 /* ───────────── «Шпигун»: the deal, the round, the end ─────────────
  * The shared shapes (card, controls, clock) are in core/styles/stage.css. Here: the wire that counts
- * the players, the crow cut out of the card's back, and the two answers of the last screen.
+ * the players, the crow cut out of the card's back, and how the two answers of the last screen stand.
  */
 
 /* ───────────── The wire ───────────── */
@@ -126,9 +126,7 @@
 /* ───────────── The end ───────────── */
 
 /* A name of two words must not read as one. */
-.round__name,
-.cover__name,
-.answer__names {
+.round__name {
   word-spacing: 0.06em;
 }
 
@@ -155,102 +153,10 @@
   min-height: 0;
   padding: 10px var(--pad) 0;
 }
-.answer:focus {
-  outline: none;
-}
-.answer:focus-visible {
-  outline: 3px solid var(--focus);
-}
-.answer {
-  flex: 1 1 0px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  width: 100%;
-  min-height: 92px;
-  max-height: 210px;
-  padding: 14px 20px 16px;
-  border-radius: var(--cut-card);
-  background: var(--card);
-  overflow: hidden;
-}
 /* The spy is what the table came for. */
-.answer:first-child {
+.answers .answer:first-child {
   flex-grow: 1.15;
   max-height: 280px;
-}
-.answer--closed {
-  justify-content: space-between;
-  background: var(--card-back);
-}
-.answer--closed:active {
-  transform: scale(0.985);
-}
-.answer__what {
-  font: 800 1.1875rem/1.2 var(--face-text);
-  color: var(--ink-2);
-}
-.answer--closed .answer__what {
-  font: 900 2.25rem/1 var(--face-text);
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-.answer:not(.answer--closed) .answer__what {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap; /* a long set takes a line of its own */
-  gap: 0 0.5em;
-}
-.answer__open {
-  font-weight: 800;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-.answer:not(.answer--closed) {
-  animation: card-turn 220ms var(--spring);
-}
-/* The names take the room that is left and shrink to it, as the location does. */
-.answer__names {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 0;
-  list-style: none;
-}
-.answer__names li {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-/* Three spies and more share the lines by two. */
-.answer__names--grid {
-  align-content: end;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 14px;
-}
-.answer .fit {
-  padding-bottom: 0.1em;
-}
-/* The name takes the room that is left and shrinks to it. */
-.answer__place {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 0;
-  overflow: hidden;
-}
-.answer__set {
-  min-width: 0;
-  font-weight: 500;
-}
-/* A big table has more spies than two columns of large names can hold. */
-.answer__names--many {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  overflow-y: auto;
 }
 
 /* ───────────── Short phones ───────────── */
@@ -281,11 +187,11 @@
   .round__body {
     gap: 14px;
   }
-  .answer {
+  .answers .answer {
     min-height: 76px;
     padding: 10px 16px 12px;
   }
-  .answer--closed .answer__what {
+  .answers .answer--closed .answer__what {
     font-size: 1.75rem;
   }
   /* Two spies stand side by side sooner: a short phone has more width than height. */

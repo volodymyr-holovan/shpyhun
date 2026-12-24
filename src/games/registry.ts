@@ -7,8 +7,9 @@ import { spyGame } from './spy';
 import { mafiaGame } from './mafia';
 import { bunkerGame } from './bunker';
 import { tlumachGame } from './tlumach';
+import { artistGame } from './artist';
 
-export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame];
+export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame];
 
 /** Where the app starts and where "home" leads. */
 export const START_ROUTE: Route = { name: 'menu' };

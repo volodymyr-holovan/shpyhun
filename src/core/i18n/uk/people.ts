@@ -1,6 +1,8 @@
 /** Ukrainian UI text: core.people (who plays: the count or the names, one sheet for every game). */
 export const people = {
   title: 'Хто грає',
+  /** What a seat is called without a name; {n} is 1-based. */
+  seat: 'Гравець {n}',
   /** aria-label of the count's stepper. */
   countLabel: 'гравці',
   /** Under the big count: tn('core.people.count', n, { bare: true }). */
