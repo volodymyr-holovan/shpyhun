@@ -512,6 +512,10 @@ async function tlumach() {
   await tap(btn('Пропуск'));
   const words = (await stored()).turn.words.map((w) => w.m).join(',');
   check('tlumach: the taps are counted', words === 'ok,skip', words);
+  // The app remembers what has been played, and only that: the word on the screen is still new.
+  const played = () => ev(() => Object.values(JSON.parse(localStorage.getItem('shpyhun.v1.tlumach:seen') ?? '{}')).reduce((n, d) => n + d.r.length, 0));
+  await sleep(600);
+  check('tlumach: two answers, two words remembered', (await played()) === 2, String(await played()));
   const third = await word();
   await key('KEYCODE_HOME');
   const left = (await stored()).turn;
@@ -563,6 +567,9 @@ async function artist() {
     await tap(L('.pass.is-armed'));
   }
   check('artist: the last card opens the sheet', await isVisible(L('.paper--live'), 3000));
+  await sleep(600);
+  const known = await ev(() => Object.values(JSON.parse(localStorage.getItem('shpyhun.v1.artist:seen') ?? '{}')).reduce((n, d) => n + d.r.length, 0));
+  check('artist: the subject is remembered once the drawing begins', known === 1, String(known));
   const stored = () => ev(() => JSON.parse(localStorage.getItem('shpyhun.v1.artist:game') ?? 'null'));
   /** A finger from one place of the sheet to another, both as shares of its side. */
   const stroke = async (x1, y1, x2, y2) => {

@@ -515,6 +515,7 @@ test('words that do not load are reported, and the second try works', async ({ p
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await expect(page.getByText('Слова не завантажилися.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Поїхали' })).toHaveCount(0);
+  await page.waitForTimeout(500); // this screen tries by itself too: let that fail before the way is free
   block = false;
   await page.getByRole('button', { name: 'Спробувати ще' }).click();
   // Some browsers keep refusing a module that failed once: then the second tap reloads the page.

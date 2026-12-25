@@ -10,7 +10,7 @@
  *   of a circle predictable. The lines played last stay out until others have been played in between.
  * - Once in a while (1 in 25) an old acquaintance comes back early.
  *
- * A bit per line and a short tail of numbers: 10 000 lines take under 4 KB of storage. A draw looks at a
+ * A bit per line and a short tail of numbers: 12 000 lines take 4 KB of storage. A draw looks at a
  * handful of lines, however long the list is.
  */
 import { cryptoU32, randInt, type U32Source } from './random';

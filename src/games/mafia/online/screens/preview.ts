@@ -199,6 +199,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     shell: { net, nameOf: (pid: string) => nameAt(room, pids.indexOf(pid)), setName: noop, createRoom: async () => '', joinRoom: async () => true },
     view: signal(o.net && o.net !== 'joined' ? null : view),
     slice: signal(mySeat >= 0 ? sliceFor(room, mySeat) : null),
+    mine: signal(sliceFor(room, mySeat)?.mine?.[0] ?? null),
     now: signal(now),
     canDeal: computed(() => !!o.admin && n >= 5),
     lock: signal({ locked: !!o.locked, holders: o.locked ? ['Олена', 'Тарас'] : [], holderPids: [] }),

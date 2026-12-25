@@ -6,7 +6,9 @@ const CODE = 'A7K3M';
 
 /** As when a room link is opened over the running app. */
 const link = (hash, before = '') => async (p) => {
-  await p.evaluate(`(async()=>{const s=${store};s.endGame();const n=${nav};n.resetTo({name:'menu'});${before}})()`);
+  // The rooms of the online states are stand-ins (see `preview.ts`): the link has to meet the real screen.
+  await p.evaluate(`(async()=>{for(const g of ['spy','mafia','bunker']){const m=await import('/src/games/'+g+'/screens/OnlineLazy.tsx').catch(()=>null);if(m?.onlinePreview)m.onlinePreview.value=null}
+    const s=${store};s.endGame();const n=${nav};n.resetTo({name:'menu'});${before}})()`);
   await p.waitForTimeout(100);
   await p.evaluate((h) => (location.hash = h), hash);
   await p.waitForTimeout(700);
