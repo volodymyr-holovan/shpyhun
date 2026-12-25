@@ -14,7 +14,7 @@ function stateText(g: Game): string {
     case 'turn':
       return t('tlumach.home.resumeTurn', { name });
     case 'last':
-      return t('tlumach.home.resumeLast');
+      return t(g.cfg.lastWord === 'own' ? 'tlumach.home.resumeLastOwn' : 'tlumach.home.resumeLast');
     case 'review':
       return t('tlumach.home.resumeReview');
     default:

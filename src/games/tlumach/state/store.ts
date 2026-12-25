@@ -206,7 +206,7 @@ function fillHat(levels: readonly Level[], n: number): string[] {
 export function newGame(): boolean {
   const s = setup.value;
   if (s.hat && !words) return false;
-  const cfg: Config = { sec: s.sec, target: targetFor(s), penalty: s.penalty, lastForAll: s.lastForAll, levels: s.levels };
+  const cfg: Config = { sec: s.sec, target: targetFor(s), penalty: s.penalty, lastWord: s.lastWord, levels: s.levels };
   play.value = createGame(s.teams, cfg, randInt(s.teams.length), s.squads, said, s.hat ? fillHat(s.levels, hatFor(s)) : null);
   return true;
 }

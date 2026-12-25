@@ -10,9 +10,12 @@ import { MIN_SQUAD, reseat } from './squads';
 
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 6;
-export const SECONDS = [45, 60, 90] as const;
-export const TARGETS = [20, 30, 50] as const;
-/** The shared last word: how long the whole table may guess. */
+export const SECONDS = [30, 45, 60, 90] as const;
+export const TARGETS = [20, 30, 50, 100] as const;
+/** The word on screen at the signal: everybody may guess it, only the team that is playing, or nobody (§1.3). */
+export const LAST_WORDS = ['all', 'own', 'off'] as const;
+export type LastWord = (typeof LAST_WORDS)[number];
+/** The last word: how long it may be guessed. */
 export const LAST_MS = 15_000;
 /** A word on screen for less than this when the time runs out was never really in play. */
 export const FRESH_MS = 2_000;
@@ -51,8 +54,8 @@ export interface Config {
   target: number;
   /** «Пропуск» costs a point. */
   penalty: boolean;
-  /** After the signal the word is open to every team. */
-  lastForAll: boolean;
+  /** Who may guess the word that is on screen at the signal. */
+  lastWord: LastWord;
   levels: Level[];
 }
 
@@ -83,7 +86,7 @@ export interface Game {
   /** Who explains now: an index into the squad of the team whose turn it is. 0 without names. */
   who: number;
   cfg: Config;
-  /** The hat, or null in the usual game. With a hat `cfg.target` and `cfg.lastForAll` mean nothing. */
+  /** The hat, or null in the usual game. With a hat `cfg.target` and `cfg.lastWord` mean nothing. */
   hat: Hat | null;
   /** Circle number, from 1. */
   round: number;
@@ -262,21 +265,25 @@ export function uncover(g: Game): Game {
 
 /**
  * The time ran out. In the turn: a word that has just appeared is dropped (`dropped()` names it),
- * otherwise it is offered to everyone or listed as «не встигли». In `last`: the word is covered.
+ * otherwise it is played on (`cfg.lastWord`) or listed as «не встигли». In `last`: the word is covered.
  */
 export function timeUp(g: Game, shownFor: number): Game {
   const t = g.turn;
   if (g.phase === 'last' && t) return t.left === 0 && t.hidden ? g : { ...g, turn: { ...t, left: 0, hidden: true } };
   if (g.phase !== 'turn' || !t || t.hidden) return g;
   if (shownFor < FRESH_MS) return { ...g, phase: 'review', turn: { ...t, cur: '', left: 0 } };
-  if (g.cfg.lastForAll && !g.hat) return { ...g, phase: 'last', turn: { ...t, left: LAST_MS, last: { w: t.cur, to: null } } };
+  if (g.cfg.lastWord !== 'off' && !g.hat) return { ...g, phase: 'last', turn: { ...t, left: LAST_MS, last: { w: t.cur, to: null } } };
   return { ...g, phase: 'review', turn: { ...t, words: [...t.words.filter((w) => !g.hat || w.w !== t.cur), { w: t.cur, m: 'none', late: true }], cur: '', left: 0 } };
 }
 
-/** Teams that may take the shared last word: in an extra circle only those still playing. */
-export const lastTakers = (g: Game): number[] => (g.extra ? g.teams.map((_, i) => i).filter((i) => g.order.includes(i)) : g.teams.map((_, i) => i));
+/** Teams that may take the last word: the one playing, or all of them; in an extra circle only those still in it. */
+export function lastTakers(g: Game): number[] {
+  if (g.cfg.lastWord === 'own') return [teamNow(g)];
+  const all = g.teams.map((_, i) => i);
+  return g.extra ? all.filter((i) => g.order.includes(i)) : all;
+}
 
-/** Who guessed the shared last word: a team or NOBODY. Works again in the review, to correct it. */
+/** Who guessed the last word: a team or NOBODY. Works again in the review, to correct it. */
 export function takeLast(g: Game, to: number): Game {
   const t = g.turn;
   if ((g.phase !== 'last' && g.phase !== 'review') || !t?.last) return g;

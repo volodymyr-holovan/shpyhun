@@ -378,18 +378,20 @@ export function LastWord({ g }: { g: Game }) {
   const turn = g.turn!;
   const sec = useClock(!turn.hidden, false);
   const own = teamNow(g);
+  // One team may guess: the question is «did they», not «who».
+  const alone = g.cfg.lastWord === 'own';
   return (
     <div class={turn.hidden ? 'play tl-last is-who' : 'play tl-last'}>
       {!turn.hidden && <Tide sec={sec} total={LAST_MS / 1000} running />}
       <div class="band">
         {!turn.hidden && (
           <>
-            <h1 class="tl-last__title">{t('tlumach.last.title')}</h1>
+            <h1 class="tl-last__title">{t(alone ? 'tlumach.last.titleOwn' : 'tlumach.last.title')}</h1>
             <Clock sec={sec} />
           </>
         )}
       </div>
-      {turn.hidden ? <h1 class="big tl-last__who">{t('tlumach.last.who')}</h1> : <Word word={turn.cur} />}
+      {turn.hidden ? <h1 class="big tl-last__who">{t(alone ? 'tlumach.last.whoOwn' : 'tlumach.last.who')}</h1> : <Word word={turn.cur} />}
       <div class="dock takers">
         {lastTakers(g).map((i) => (
           <GuardedButton
@@ -400,11 +402,11 @@ export function LastWord({ g }: { g: Game }) {
               if (giveLast(i)) blip('yes');
             }}
           >
-            <span dir="auto">{g.teams[i]}</span>
+            <span dir="auto">{alone ? t('tlumach.last.yes') : g.teams[i]}</span>
           </GuardedButton>
         ))}
         <GuardedButton armAt={armAt} class="taker taker--none" onTap={() => giveLast(NOBODY)}>
-          {t('tlumach.last.nobody')}
+          {t(alone ? 'tlumach.last.no' : 'tlumach.last.nobody')}
         </GuardedButton>
       </div>
     </div>

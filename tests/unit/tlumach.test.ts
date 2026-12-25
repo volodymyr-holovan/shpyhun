@@ -10,6 +10,7 @@ import {
   explainer,
   finish,
   LAST_MS,
+  LAST_WORDS,
   lastTakers,
   leaders,
   mark,
@@ -39,7 +40,7 @@ import { sameStart, wordProblems } from '../../src/games/tlumach/content/lint';
 import * as store from '../../src/games/tlumach/state/store';
 import { addPerson, removePerson, resetRoster, roster } from '../../src/core/state/roster';
 
-const CFG: Config = { sec: 60, target: 20, penalty: true, lastForAll: true, levels: ['easy', 'normal'] };
+const CFG: Config = { sec: 60, target: 20, penalty: true, lastWord: 'all', levels: ['easy', 'normal'] };
 const maker = () => {
   let k = 0;
   return () => `слово ${++k}`;
@@ -97,7 +98,7 @@ describe('a turn', () => {
   });
 
   it('a tap after zero ends the turn: no point, no new word', () => {
-    const t = start(game(2, { lastForAll: false }), maker());
+    const t = start(game(2, { lastWord: 'off' }), maker());
     const r = answer(t, 'ok', 0, () => {
       throw new Error('drew a word');
     }, 4000);
@@ -125,6 +126,22 @@ describe('a turn', () => {
 
 describe('the shared last word', () => {
   const last = (g: Game) => timeUp(start(g, maker()), 5000);
+
+  it('may belong to the team that is playing: nobody else can take it, and it can be corrected', () => {
+    const own = last(game(3, { lastWord: 'own' }));
+    expect(own.phase).toBe('last');
+    expect(own.turn!.left).toBe(LAST_MS);
+    expect(lastTakers(own)).toEqual([0]);
+    expect(takeLast(own, 1)).toBe(own);
+    let g = takeLast(own, 0);
+    expect([g.phase, turnTotal(g)]).toEqual(['review', 1]);
+    g = takeLast(g, NOBODY);
+    expect(turnTotal(g)).toBe(0);
+    expect(takeLast(g, 2)).toBe(g);
+    expect(commit(takeLast(g, 0)).scores).toEqual([1, 0, 0]);
+    // The next team has the same right to its own word.
+    expect(lastTakers(last(commit(g)))).toEqual([1]);
+  });
 
   it('goes to whoever guessed it, on top of the turn', () => {
     const g = last(game(3));
@@ -203,7 +220,7 @@ describe('the review', () => {
   });
 
   it('a late word is never counted as skipped', () => {
-    let g = review({ lastForAll: false });
+    let g = review({ lastWord: 'off' });
     const i = g.turn!.words.length - 1;
     for (const m of ['ok', 'none', 'ok', 'none']) {
       g = mark(g, i);
@@ -474,7 +491,7 @@ describe('random games', () => {
       const w = maker();
       const n = 2 + pick(5);
       const names = Array.from({ length: n * 2 + pick(4) }, (_, i) => `Г${i}`);
-      let g = game(n, { target: [20, 30][pick(2)]!, penalty: pick(4) > 0, lastForAll: pick(3) > 0, sec: 60 }, pick(n));
+      let g = game(n, { target: [20, 30][pick(2)]!, penalty: pick(4) > 0, lastWord: LAST_WORDS[pick(3)]!, sec: 60 }, pick(n));
       if (seed % 2) g = createGame(g.teams, g.cfg, g.starter, dealSquads(names, n, rnd));
       const turns = new Array<number>(n).fill(0);
       let steps = 0;
@@ -574,11 +591,20 @@ describe('stored data', () => {
 
   it('setup falls back field by field and repairs names', () => {
     expect(parseSetup(7)).toBeNull();
-    const s = parseSetup({ teams: ['Їжаки', 'їжаки', '', 5, 'Дуже довга назва команди'], levels: ['hard', 'x'], sec: 5, target: 30, penalty: 'так', lastForAll: false })!;
+    const s = parseSetup({ teams: ['Їжаки', 'їжаки', '', 5, 'Дуже довга назва команди'], levels: ['hard', 'x'], sec: 5, target: 30, penalty: 'так', lastWord: 'own' })!;
     expect(s.teams.length).toBe(5);
     expect(new Set(s.teams.map((x) => x.toLocaleLowerCase('uk'))).size).toBe(5);
     expect(s.teams.every((x) => x.length > 0 && [...x].length <= TEAM_NAME_MAX)).toBe(true);
-    expect(s).toMatchObject({ levels: ['hard'], sec: 60, target: 30, penalty: true, lastForAll: false });
+    expect(s).toMatchObject({ levels: ['hard'], sec: 60, target: 30, penalty: true, lastWord: 'own' });
+    // Before 1.7 it was a yes or a no.
+    expect(parseSetup({ lastForAll: false })!.lastWord).toBe('off');
+    expect(parseSetup({ lastForAll: true })!.lastWord).toBe('all');
+    expect(parseSetup({ lastWord: 'x', lastForAll: false })!.lastWord).toBe('all');
+    const { lastWord: _, ...cfg } = CFG;
+    const old = JSON.parse(JSON.stringify(game())) as Game;
+    expect(parseGame({ ...old, cfg: { ...cfg, lastForAll: false } })!.cfg).toEqual({ ...CFG, lastWord: 'off' });
+    expect(parseGame({ ...old, cfg })).toBeNull();
+    expect(parseGame({ ...old, cfg: { ...cfg, lastWord: 'x' } })).toBeNull();
     expect(parseSetup({ teams: ['одна'], levels: [] })).toMatchObject({ levels: ['easy', 'normal'], target: 'auto' });
   });
 

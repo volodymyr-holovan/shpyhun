@@ -11,6 +11,7 @@ import { LEVELS, PHRASE_MAX, type Level } from '../content/lint';
 import {
   HAT_SIZES,
   LAST_MS,
+  LAST_WORDS,
   MAX_TEAMS,
   MIN_TEAMS,
   NOBODY,
@@ -20,6 +21,7 @@ import {
   type Config,
   type Game,
   type Hat,
+  type LastWord,
   type Mark,
   type Member,
   type Phase,
@@ -74,7 +76,7 @@ export interface TlumachSetup {
   sec: number;
   target: number | 'auto';
   penalty: boolean;
-  lastForAll: boolean;
+  lastWord: LastWord;
   /** «Капелюх»: the same words three times (§14), and how many of them. */
   hat: boolean;
   hatSize: number | 'auto';
@@ -87,10 +89,18 @@ export const defaultSetup = (): TlumachSetup => ({
   sec: 60,
   target: 'auto',
   penalty: true,
-  lastForAll: true,
+  lastWord: 'all',
   hat: false,
   hatSize: 'auto',
 });
+
+/** Before 1.7 the last word was a yes or a no (`lastForAll`). Null: neither is there. */
+function parseLastWord(raw: Record<string, unknown>): LastWord | null {
+  const v = own(raw, 'lastWord');
+  if (v !== undefined) return LAST_WORDS.find((x) => x === v) ?? null;
+  const old = own(raw, 'lastForAll');
+  return typeof old === 'boolean' ? (old ? 'all' : 'off') : null;
+}
 
 const parseLevels = (v: unknown): Level[] => (Array.isArray(v) ? LEVELS.filter((l) => v.includes(l)) : []);
 
@@ -113,7 +123,7 @@ export function parseSetup(raw: unknown): TlumachSetup | null {
     sec: oneOf<number>(own(raw, 'sec'), SECONDS, d.sec),
     target: oneOf<number | 'auto'>(own(raw, 'target'), ['auto', ...TARGETS], d.target),
     penalty: bool(own(raw, 'penalty'), d.penalty),
-    lastForAll: bool(own(raw, 'lastForAll'), d.lastForAll),
+    lastWord: parseLastWord(raw) ?? d.lastWord,
     hat: bool(own(raw, 'hat'), d.hat),
     hatSize: oneOf<number | 'auto'>(own(raw, 'hatSize'), ['auto', ...HAT_SIZES], d.hatSize),
   };
@@ -141,11 +151,11 @@ function parseConfig(raw: unknown): Config | null {
   const sec = own(raw, 'sec');
   const target = own(raw, 'target');
   const penalty = own(raw, 'penalty');
-  const lastForAll = own(raw, 'lastForAll');
+  const lastWord = parseLastWord(raw);
   const levels = parseLevels(own(raw, 'levels'));
   if (!(SECONDS as readonly unknown[]).includes(sec) || !(TARGETS as readonly unknown[]).includes(target)) return null;
-  if (typeof penalty !== 'boolean' || typeof lastForAll !== 'boolean' || levels.length === 0) return null;
-  return { sec: sec as number, target: target as number, penalty, lastForAll, levels };
+  if (typeof penalty !== 'boolean' || !lastWord || levels.length === 0) return null;
+  return { sec: sec as number, target: target as number, penalty, lastWord, levels };
 }
 
 const words = (raw: unknown): string[] | null =>

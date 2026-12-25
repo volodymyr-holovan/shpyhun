@@ -364,7 +364,7 @@ await Promise.all(
       const out = [];
       await st.loadWords();
       const teams = ['Восьминоги', 'Команда Олени', 'Їжаки', 'Вареники', 'Метелики', 'Пінгвіни'];
-      const cfg = { sec: 90, target: 30, penalty: true, lastForAll: true, levels: ['easy'] };
+      const cfg = { sec: 90, target: 30, penalty: true, lastWord: 'all', levels: ['easy'] };
       const turn = e.start(e.createGame(teams, cfg, 0), () => 'слово');
       const last = e.timeUp(turn, 5000);
       n.resetTo({ name: 'tlumach/home' });

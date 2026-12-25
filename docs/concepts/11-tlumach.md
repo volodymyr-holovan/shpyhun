@@ -17,7 +17,7 @@ Read: App Store pages of four Ukrainian and international apps, a printed-rules 
 | Every app shares the turn: take the phone → timer → guessed / skipped → list → pass on | Same skeleton, § 2 |
 | A DOU author built Bluetooth rooms; players still mostly passed one phone around | One phone first is right |
 | Mis-taps under time pressure are universal; good apps let you fix the list after the turn | The review after each turn is part of the flow, not an extra (§ 2.5) |
-| "Was it before the signal?" is the classic quarrel | «Останнє слово — для всіх» is on by default: after the signal the word is open to everyone for 15 seconds (§ 1.3) |
+| "Was it before the signal?" is the classic quarrel | «Останнє слово вгадують усі» is the default: after the signal the word is open to everyone for 15 seconds (§ 1.3) |
 | The other team cannot see the screen and suspects unfair play | A rule: one of the rivals sits beside the explainer and watches the screen. Distinct sounds for the two buttons; every word is listed after the turn, and corrected lines say so |
 | Apps end the moment someone reaches the target, or are silent about it; ties are not covered anywhere | The circle is always finished, and ties get an extra circle (§ 1.4) |
 | Ads, subscriptions, paid packs, repeated words | None; words do not repeat until the set runs out (§ 4.3) |
@@ -32,7 +32,7 @@ Read: App Store pages of four Ukrainian and international apps, a printed-rules 
 
 ### 1.2 A turn
 
-- 60 seconds (45 / 60 / 90). A new explainer from the same team each turn.
+- 60 seconds (30 / 45 / 60 / 90). A new explainer from the same team each turn.
 - «Вгадали» **+1**, «Пропуск» **−1** (or 0 with the penalty off), next word at once.
 - **A turn never costs points:** its total is at least 0. So a score never falls, a child's bad turn is a zero, and the end of the game cannot run backwards.
 - The explainer may not say the word, a word with its root, or a translation, and may not point at the thing. Gestures and sounds are fine. A slip loses the word: «Пропуск».
@@ -43,12 +43,13 @@ Read: App Store pages of four Ukrainian and international apps, a printed-rules 
 
 When time runs out with a word on screen:
 - If it had been in play for less than 2 seconds (pauses do not count) it is dropped and returned to the pool: nobody has begun to explain it.
-- **«Останнє слово — для всіх» on (default):** the signal, then 15 seconds in which the whole table guesses. After that the word is covered and only the question stays. The first team heard gets +1; at the same moment, «Ніхто».
-- **Off:** the word goes to the list as «не встигли», 0 points, one tap from +1 if it was called before the signal.
+- **«Вгадують усі» (default):** the signal, then 15 seconds in which the whole table guesses. After that the word is covered and only the question stays. The first team heard gets +1; at the same moment, «Ніхто».
+- **«Вгадує своя команда»:** the same 15 seconds for the team that is playing. The question is «Встигли вгадати?», and in the list a tap turns the word over: there is nobody to choose.
+- **«Не розігруємо»:** the word goes to the list as «не встигли», 0 points, one tap from +1 if it was called before the signal.
 
 ### 1.4 The end
 
-- The target is automatic until somebody changes it: 30 points for 2–3 teams, 20 for four and more (about 15 to 30 minutes). Options 20 / 30 / 50.
+- The target is automatic until somebody changes it: 30 points for 2–3 teams, 20 for four and more (about 15 to 30 minutes). Options 20 / 30 / 50 / 100.
 - The circle is always finished, so every team has had the same number of turns.
 - When it ends and the target is reached, the single leader wins. If several share the lead, only they play an extra circle, and again with those still tied. In an extra circle the last word can go only to a team that is in it. Scores cannot fall (§ 1.2), so the winner is always on top of the table.
 - The points come from the table's own taps. The app adds up; it does not judge explanations.
@@ -58,10 +59,12 @@ When time runs out with a word on screen:
 | Setting | Default | Options |
 |---|---|---|
 | Слова | легкі + звичайні | three toggles right on the setup screen, at least one on; «Легкі» says it suits children |
-| Час на хід | 60 с | 45, 60, 90 |
-| Грати до | авто | авто, 20, 30, 50 |
-| Останнє слово — для всіх | on | on / off |
-| Пропуск коштує бал | on | on / off |
+| Час на хід | 60 с | 30, 45, 60, 90 |
+| Грати до | авто | авто, 20, 30, 50, 100 |
+| Останнє слово | вгадують усі | вгадують усі, вгадує своя команда, не розігруємо |
+| Пропуск | коштує бал | коштує бал, нічого не коштує |
+
+Each is a clause of its own on the setup screen, said even when it is the usual one: until 1.7 the last two were toggles inside the sheet «До скількох граємо», and the owner did not find them there.
 
 All remembered. Nothing has to be typed or chosen: «Нова гра» → «Далі» → «Почати хід».
 
@@ -123,7 +126,7 @@ interface TurnWord { w: string; m: Mark; late?: true; o?: Mark }   // late: on s
 interface Turn { words: TurnWord[]; cur: string; left: number; hidden: boolean; last: { w: string; to: number | null; o?: number } | null }
 interface Game {
   v: 1; teams: string[]; scores: number[];
-  cfg: { sec: number; target: number; penalty: boolean; lastForAll: boolean; levels: Level[] };
+  cfg: { sec: number; target: number; penalty: boolean; lastWord: 'all' | 'own' | 'off'; levels: Level[] };
   round: number; order: number[]; pos: number; extra: boolean; starter: number;
   phase: 'ready' | 'turn' | 'last' | 'review' | 'end';
   turn: Turn | null; early: boolean; back: Omit<Game, 'back'> | null;

@@ -44,6 +44,9 @@ export function Review({ g, onMenu }: { g: Game; onMenu: () => void }) {
   const next = commit(g);
   const last = turn.last;
   const lastTo = last?.to ?? NOBODY;
+  // Only the team itself could take it: a tap turns it over like any other word, there is nobody to choose.
+  const alone = g.cfg.lastWord === 'own';
+  const lastMark = lastTo === NOBODY ? t(alone ? 'tlumach.review.late' : 'tlumach.review.nobody') : alone ? signed(1) : g.teams[lastTo]!;
   const count = turn.words.length + (last ? 1 : 0);
   const go = () => {
     if (nextTurn() && next.phase === 'end') cheer();
@@ -92,15 +95,19 @@ export function Review({ g, onMenu }: { g: Game; onMenu: () => void }) {
               <button
                 type="button"
                 class={lastTo === NOBODY ? 'slip is-none' : 'slip is-ok'}
-                aria-label={t('tlumach.review.change', { word: last.w, mark: lastTo === NOBODY ? t('tlumach.review.nobody') : g.teams[lastTo]! })}
+                aria-label={t('tlumach.review.change', { word: last.w, mark: lastMark })}
                 onClick={() => {
-                  if (live()) setWho(true);
+                  if (!live()) return;
+                  if (!alone) setWho(true);
+                  else if (giveLast(lastTo === NOBODY ? teamNow(g) : NOBODY)) haptic(8);
                 }}
               >
                 <span class="slip__word">{last.w}</span>
-                <span class="slip__mark" dir="auto">
-                  {lastTo === NOBODY ? t('tlumach.review.nobody') : g.teams[lastTo]}
-                </span>
+                {(!alone || lastTo === NOBODY) && (
+                  <span class="slip__mark" dir="auto">
+                    {lastMark}
+                  </span>
+                )}
                 {last.o !== undefined && <span class="slip__note">{t('tlumach.review.changed')}</span>}
               </button>
             </li>

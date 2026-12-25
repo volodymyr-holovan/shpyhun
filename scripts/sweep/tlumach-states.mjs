@@ -11,7 +11,7 @@ const at = (steps = '', teams = SIX, cfg = '{}', people = 0) => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
   await p.evaluate(`(async()=>{const H=window.__shpyhun;const st=H.tstore,e=H.tengine,nav=H.nav;await st.loadWords();
     const words=['буря у склянці','кавун','відповідальність','парасолька','холодильник','хитрий лис','їжак','перекотиполе','ґудзик','танцювати','недосип','черепаха'];let k=0;const w=()=>words[k++%words.length];
-    let g=e.createGame(${teams},{sec:60,target:30,penalty:true,lastForAll:true,levels:['easy','normal'],...${cfg}},0,${people} ? ${teams}.map((_,i)=>${PEOPLE}.slice(0,${people}).filter((_,j)=>j%${teams}.length===i)) : null);
+    let g=e.createGame(${teams},{sec:60,target:30,penalty:true,lastWord:'all',levels:['easy','normal'],...${cfg}},0,${people} ? ${teams}.map((_,i)=>${PEOPLE}.slice(0,${people}).filter((_,j)=>j%${teams}.length===i)) : null);
     const play=(ok=3,skip=1,to=0)=>{g=e.start(g,w);for(let i=0;i<ok;i++)g=e.answer(g,'ok',60000-i*4000,w);for(let i=0;i<skip;i++)g=e.answer(g,'skip',40000-i*3000,w);g=e.timeUp(g,5000);if(g.phase==='last')g=e.takeLast(g,to);g=e.commit(g)};
     ${steps};
     nav.resetTo({name:'tlumach/home'});await new Promise((r)=>setTimeout(r,60));st.play.value=g;st.syncClock();nav.navigate({name:'tlumach/game'})})()`);
@@ -22,7 +22,7 @@ const hatAt = (steps = '', teams = SIX, people = 0) => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
   await p.evaluate(`(async()=>{const H=window.__shpyhun;const st=H.tstore,e=H.tengine,nav=H.nav;await st.loadWords();
     const hat=['буря у склянці','кавун','відповідальність','парасолька','холодильник','хитрий лис','їжак','перекотиполе','ґудзик','танцювати','недосип','черепаха','сусід','дедлайн','гойдалка','робити з мухи слона','пробка','ностальгія','вагатися','свічка','міст','пелюстка','ліхтар','скарб','ковдра','рецепт','шепотіти','підвал','корок','вареник'];
-    let g=e.createGame(${teams},{sec:60,target:30,penalty:true,lastForAll:false,levels:['easy','normal']},0,${people} ? ${teams}.map((_,i)=>${PEOPLE}.slice(0,${people}).filter((_,j)=>j%${teams}.length===i)) : null,new Map(),hat);
+    let g=e.createGame(${teams},{sec:60,target:30,penalty:true,lastWord:'off',levels:['easy','normal']},0,${people} ? ${teams}.map((_,i)=>${PEOPLE}.slice(0,${people}).filter((_,j)=>j%${teams}.length===i)) : null,new Map(),hat);
     const w=(from)=>from[0];
     const turn=(ok,skip=0)=>{g=e.start(g,w);for(let i=0;i<skip&&g.phase==='turn';i++)g=e.answer(g,'skip',58000-i*2000,w);for(let i=0;i<ok&&g.phase==='turn';i++)g=e.answer(g,'ok',50000-i*1500,w);if(g.phase==='turn')g=e.timeUp(g,5000)};
     const guess=(ok,skip)=>{turn(ok,skip);g=e.commit(g)};
@@ -33,7 +33,7 @@ const hatAt = (steps = '', teams = SIX, people = 0) => async (p) => {
 };
 const nav = (route, setup = '{}') => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
-  await p.evaluate(`(async()=>{const H=window.__shpyhun;await H.tstore.loadWords();H.tstore.patchSetup({teams:${SIX},levels:['easy','normal'],sec:60,target:'auto',penalty:true,lastForAll:true,squads:null,hat:false,hatSize:'auto',...${setup}});H.nav.resetTo({name:'tlumach/home'});${route ? `H.nav.navigate({name:'${route}'})` : ''}})()`);
+  await p.evaluate(`(async()=>{const H=window.__shpyhun;await H.tstore.loadWords();H.tstore.patchSetup({teams:${SIX},levels:['easy','normal'],sec:60,target:'auto',penalty:true,lastWord:'all',squads:null,hat:false,hatSize:'auto',...${setup}});H.nav.resetTo({name:'tlumach/home'});${route ? `H.nav.navigate({name:'${route}'})` : ''}})()`);
   await p.waitForTimeout(350);
 };
 const click = (name) => async (p) => {
@@ -52,7 +52,7 @@ export const TLUMACH_STATES = [
   { id: 'tl-home', go: nav() },
   { id: 'tl-home-resume', go: then(at('play()'), async (p) => p.evaluate(`window.__shpyhun.nav.resetTo({name:'tlumach/home'})`)), after: cleanup },
   { id: 'tl-setup', go: nav('tlumach/setup') },
-  { id: 'tl-setup-all', go: nav('tlumach/setup', "{levels:['hard'],target:50,sec:90,penalty:false,lastForAll:false}") },
+  { id: 'tl-setup-all', go: nav('tlumach/setup', "{levels:['hard'],target:50,sec:90,penalty:false,lastWord:'off'}") },
   { id: 'tl-setup-split', go: nav('tlumach/setup', SPLIT) },
   { id: 'tl-setup-teams', go: then(nav('tlumach/setup'), click(/^Грають/)) },
   { id: 'tl-setup-rename', go: then(nav('tlumach/setup'), click(/^Грають/), click(/Змінити назву$/)) },
@@ -61,6 +61,8 @@ export const TLUMACH_STATES = [
   { id: 'tl-setup-words', go: then(nav('tlumach/setup', "{levels:['easy']}"), click(/^Слова/)) },
   { id: 'tl-setup-time', go: then(nav('tlumach/setup'), click(/^На хід/)) },
   { id: 'tl-setup-target', go: then(nav('tlumach/setup'), click(/^Граємо до/)) },
+  { id: 'tl-setup-penalty', go: then(nav('tlumach/setup'), click(/^Пропуск/)) },
+  { id: 'tl-setup-last', go: then(nav('tlumach/setup', "{lastWord:'own'}"), click(/^Останнє слово/)) },
   { id: 'tl-setup-mode', go: then(nav('tlumach/setup'), click(/^Гра/)) },
   { id: 'tl-setup-hat', go: nav('tlumach/setup', '{hat:true,penalty:false}') },
   { id: 'tl-setup-hat-size', go: then(nav('tlumach/setup', '{hat:true}'), click(/^У капелюсі/)) },
@@ -90,8 +92,11 @@ export const TLUMACH_STATES = [
   { id: 'tl-last', go: at("g=e.timeUp(e.start(g,()=>'робити з мухи слона'),5000)"), after: cleanup },
   { id: 'tl-last-two', go: at("g=e.timeUp(e.start(g,()=>'перекотиполе'),5000)", TWO), after: cleanup },
   { id: 'tl-last-who', go: at("g=e.cover(e.timeUp(e.start(g,w),5000),0)"), after: cleanup },
+  { id: 'tl-last-own', go: at("g=e.timeUp(e.start(g,()=>'робити з мухи слона'),5000)", SIX, "{lastWord:'own'}"), after: cleanup },
+  { id: 'tl-last-own-who', go: at("g=e.cover(e.timeUp(e.start(g,w),5000),0)", SIX, "{lastWord:'own'}"), after: cleanup },
+  { id: 'tl-review-own', go: at("g=e.start(g,w);g=e.answer(g,'ok',50000,w);g=e.takeLast(e.timeUp(g,5000),-1)", TWO, "{lastWord:'own'}"), after: cleanup },
   { id: 'tl-review', go: at("g=e.start(g,w);for(let i=0;i<9;i++)g=e.answer(g,i%4===3?'skip':'ok',50000-i*4000,w);g=e.mark(e.takeLast(e.timeUp(g,5000),3),1)"), after: cleanup },
-  { id: 'tl-review-late', go: at("g=e.start(g,w);g=e.answer(g,'ok',50000,w);g=e.timeUp(g,5000)", TWO, '{lastForAll:false}'), after: cleanup },
+  { id: 'tl-review-late', go: at("g=e.start(g,w);g=e.answer(g,'ok',50000,w);g=e.timeUp(g,5000)", TWO, "{lastWord:'off'}"), after: cleanup },
   { id: 'tl-review-empty', go: at('g=e.timeUp(e.start(g,w),500)'), after: cleanup },
   { id: 'tl-review-who', go: then(at("g=e.takeLast(e.timeUp(e.start(g,w),5000),3)"), click(/Змінити$/)), after: cleanup },
   { id: 'tl-menu', go: then(at('play()'), click('Меню гри')), after: cleanup },
@@ -101,7 +106,7 @@ export const TLUMACH_STATES = [
   { id: 'menu-unfinished', go: then(at('play()'), async (p) => p.evaluate(`window.__shpyhun.nav.resetTo({name:'menu'})`)), after: cleanup },
 ];
 
-const MUST = ['tl-home', 'tl-home-resume', 'tl-ready', 'tl-ready-two', 'tl-ready-split', 'tl-ready-split-later', 'tl-ready-later', 'tl-ready-extra', 'tl-count', 'tl-turn', 'tl-turn-long', 'tl-turn-phrase', 'tl-covered', 'tl-last', 'tl-last-two', 'tl-last-who', 'tl-review', 'tl-review-late', 'tl-review-empty', 'tl-end', 'tl-end-two', 'tl-end-early', 'menu-unfinished'];
+const MUST = ['tl-home', 'tl-home-resume', 'tl-ready', 'tl-ready-two', 'tl-ready-split', 'tl-ready-split-later', 'tl-ready-later', 'tl-ready-extra', 'tl-count', 'tl-turn', 'tl-turn-long', 'tl-turn-phrase', 'tl-covered', 'tl-last', 'tl-last-two', 'tl-last-who', 'tl-last-own', 'tl-last-own-who', 'tl-review-own', 'tl-review', 'tl-review-late', 'tl-review-empty', 'tl-end', 'tl-end-two', 'tl-end-early', 'menu-unfinished'];
 
 export function addTlumach(states, mustFit) {
   states.push(...TLUMACH_STATES);

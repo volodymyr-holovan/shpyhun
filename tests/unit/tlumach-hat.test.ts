@@ -29,7 +29,7 @@ import {
 import { parseGame, parseSetup } from '../../src/games/tlumach/logic/persist';
 import * as store from '../../src/games/tlumach/state/store';
 
-const CFG: Config = { sec: 60, target: 30, penalty: true, lastForAll: true, levels: ['easy', 'normal'] };
+const CFG: Config = { sec: 60, target: 30, penalty: true, lastWord: 'all', levels: ['easy', 'normal'] };
 const HAT = ['кавун', 'їжак', 'міст', 'сусід', 'ковдра'];
 const first = (from: readonly string[] | null) => from![0]!;
 const hat = (words: readonly string[] = HAT, n = 2, cfg: Partial<Config> = {}) => createGame(['А', 'Б', 'В', 'Г'].slice(0, n), { ...CFG, ...cfg }, 0, null, new Map(), words);

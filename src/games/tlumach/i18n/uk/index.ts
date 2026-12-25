@@ -12,6 +12,7 @@ export const tlumach = {
     resumeReady: 'Далі {name}.',
     resumeTurn: 'Хід команди «{name}» на паузі.',
     resumeLast: 'Лишилося сказати, хто вгадав останнє слово.',
+    resumeLastOwn: 'Лишилося сказати, чи вгадали останнє слово.',
     resumeReview: 'Лишилося перевірити слова.',
   },
   levels: {
@@ -60,11 +61,14 @@ export const tlumach = {
     sayHat: 'У капелюсі {value}',
     hatWords: { one: '{n} слово', few: '{n} слова', many: '{n} слів', other: '{n} слова' },
     points: { one: '{n} бала', few: '{n} балів', many: '{n} балів', other: '{n} бала' },
-    /** Only when the rule differs from the usual one. */
-    sayNoPenalty: 'Пропуск {value}',
-    sayNoPenaltyValue: 'нічого не коштує',
-    sayOwnLast: 'Останнє слово {value}',
-    sayOwnLastValue: 'лише для своєї команди',
+    sayPenalty: 'Пропуск {value}',
+    sayPenaltyOn: 'коштує бал',
+    sayPenaltyOff: 'нічого не коштує',
+    /** What happens to the word that is on screen when the time runs out. */
+    sayLast: 'Останнє слово {value}',
+    sayLastAll: 'вгадують усі',
+    sayLastOwn: 'вгадує своя команда',
+    sayLastOff: 'не розігруємо',
 
     modeTitle: 'Як граємо',
     modeUsual: 'Звичайна',
@@ -91,9 +95,18 @@ export const tlumach = {
     targetAuto: 'Радимо: {n}',
     hatTitle: 'Скільки слів у капелюсі',
     targetHint: 'Що більше команд, то ближча ціль.',
-    lastForAll: 'Останнє слово для всіх',
-    lastForAllHint: 'Коли час вийшов, його вгадує весь стіл.',
-    penalty: 'Пропуск коштує бал',
+    penaltyTitle: 'Скільки коштує пропуск',
+    penaltyOn: 'Один бал',
+    penaltyOnHint: 'Але менше нуля за хід не буває.',
+    penaltyOff: 'Нічого',
+    penaltyOffHint: 'Важке слово можна просто пропустити.',
+    lastTitle: 'Останнє слово',
+    lastAll: 'Вгадують усі',
+    lastAllHint: 'Час вийшов, і ще 15 секунд його вгадує весь стіл. Бал тій команді, яку почули першою.',
+    lastOwn: 'Вгадує своя команда',
+    lastOwnHint: 'Час вийшов, але вона має на це слово ще 15 секунд.',
+    lastOff: 'Не розігруємо',
+    lastOffHint: 'Вийшов час, і хід закінчено.',
     done: 'Готово',
     next: 'Поїхали',
     loading: 'Гортаємо словник…',
@@ -157,6 +170,11 @@ export const tlumach = {
     title: 'Час! Вгадують усі',
     who: 'Хто вгадав?',
     nobody: 'Ніхто',
+    /** The last word belongs to the team that is playing. */
+    titleOwn: 'Час! Останнє слово',
+    whoOwn: 'Встигли вгадати?',
+    yes: 'Вгадали',
+    no: 'Не вгадали',
   },
   review: {
     /** Total of the turn for screen readers; the figure stands next to the team's name. */
@@ -223,11 +241,11 @@ export const tlumach = {
       },
       points: {
         h: 'Бали',
-        p: 'Вгадане слово дає бал, пропуск забирає, але менше нуля за хід не буває. Після ходу всі слова бачить увесь стіл. Натиснули не те? Торкніться слова й виправте.',
+        p: 'Вгадане слово дає бал, пропуск забирає, але менше нуля за хід не буває. Перед грою можна домовитися, що пропуск нічого не коштує. Після ходу всі слова бачить увесь стіл. Натиснули не те? Торкніться слова й виправте.',
       },
       last: {
         h: 'Останнє слово',
-        p: 'Коли час вийшов, слово з екрана ще 15 секунд вгадують усі команди. Бал бере та, яку почули першою. Якщо разом, то ніхто.',
+        p: 'Коли час вийшов, слово з екрана ще 15 секунд вгадують усі команди. Бал бере та, яку почули першою. Якщо разом, то ніхто. Перед грою можна вибрати інакше: лишити це слово своїй команді або не розігрувати.',
       },
       people: {
         h: 'Хто з ким',

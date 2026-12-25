@@ -8,7 +8,7 @@ import { NextButton } from '../../../core/ui/deal';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { LEVELS, type Level } from '../content/lint';
-import { HAT_SIZES, MAX_TEAMS, MIN_TEAMS, SECONDS, TARGETS } from '../logic/engine';
+import { HAT_SIZES, LAST_WORDS, MAX_TEAMS, MIN_TEAMS, SECONDS, TARGETS } from '../logic/engine';
 import { canRedraw, TEAM_NAME_MAX } from '../logic/names';
 import { playable } from '../logic/squads';
 import {
@@ -32,7 +32,9 @@ import {
 } from '../state/store';
 import { SquadPeople } from './People';
 
-type SetupSheet = 'mode' | 'teams' | 'people' | 'words' | 'time' | 'target';
+type SetupSheet = 'mode' | 'teams' | 'people' | 'words' | 'time' | 'target' | 'penalty' | 'last';
+/** The ends of the text keys: sayLastAll, lastAll, lastAllHint. */
+const LAST_KEYS = { all: 'All', own: 'Own', off: 'Off' } as const;
 
 /** «Їжаки, Комети та ще 2». */
 function listSome(names: readonly string[], show = 2): string {
@@ -89,8 +91,8 @@ export function SetupScreen() {
           ) : (
             <Say text={t('tlumach.setup.sayTarget')} value={tn('tlumach.setup.points', targetFor(s))} onClick={() => setSheet('target')} />
           )}
-          {!s.penalty && <Say text={t('tlumach.setup.sayNoPenalty')} value={t('tlumach.setup.sayNoPenaltyValue')} onClick={() => setSheet('target')} />}
-          {!s.hat && !s.lastForAll && <Say text={t('tlumach.setup.sayOwnLast')} value={t('tlumach.setup.sayOwnLastValue')} onClick={() => setSheet('target')} />}
+          <Say text={t('tlumach.setup.sayPenalty')} value={t(s.penalty ? 'tlumach.setup.sayPenaltyOn' : 'tlumach.setup.sayPenaltyOff')} onClick={() => setSheet('penalty')} />
+          {!s.hat && <Say text={t('tlumach.setup.sayLast')} value={t(`tlumach.setup.sayLast${LAST_KEYS[s.lastWord]}`)} onClick={() => setSheet('last')} />}
         </div>
       </div>
 
@@ -133,6 +135,8 @@ export function SetupScreen() {
       <WordsSheet open={sheet === 'words'} onClose={close} />
       <TimeSheet open={sheet === 'time'} onClose={close} />
       <TargetSheet open={sheet === 'target'} onClose={close} />
+      <PenaltySheet open={sheet === 'penalty'} onClose={close} />
+      <LastSheet open={sheet === 'last'} onClose={close} />
     </Screen>
   );
 }
@@ -271,7 +275,6 @@ function TimeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
-  const penalty = <Toggle checked={s.penalty} onChange={(v) => patchSetup({ penalty: v })} label={t('tlumach.setup.penalty')} />;
   if (s.hat) {
     return (
       <Sheet open={open} onClose={onClose} title={t('tlumach.setup.hatTitle')} footer={<Done onClick={onClose} />}>
@@ -281,7 +284,6 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           onChange={(hatSize) => patchSetup({ hatSize })}
           options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: hatFor({ ...s, hatSize: 'auto' }) }) }, ...HAT_SIZES.map((v) => ({ value: v, label: String(v) }))]}
         />
-        <div>{penalty}</div>
       </Sheet>
     );
   }
@@ -294,9 +296,32 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: targetFor({ ...s, target: 'auto' }) }) }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
       />
       {s.target === 'auto' && <p class="block__hint">{t('tlumach.setup.targetHint')}</p>}
-      <div>
-        <Toggle checked={s.lastForAll} onChange={(lastForAll) => patchSetup({ lastForAll })} label={t('tlumach.setup.lastForAll')} hint={t('tlumach.setup.lastForAllHint')} />
-        {penalty}
+    </Sheet>
+  );
+}
+
+/** What «Пропуск» costs. */
+function PenaltySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { penalty } = setup.value;
+  return (
+    <Sheet open={open} onClose={onClose} title={t('tlumach.setup.penaltyTitle')} footer={<Done onClick={onClose} />}>
+      <div class="choices" role="radiogroup" aria-label={t('tlumach.setup.penaltyTitle')}>
+        <Choice on={penalty} title={t('tlumach.setup.penaltyOn')} hint={t('tlumach.setup.penaltyOnHint')} onPick={() => patchSetup({ penalty: true })} />
+        <Choice on={!penalty} title={t('tlumach.setup.penaltyOff')} hint={t('tlumach.setup.penaltyOffHint')} onPick={() => patchSetup({ penalty: false })} />
+      </div>
+    </Sheet>
+  );
+}
+
+/** Who guesses the word that is on screen when the time runs out. */
+function LastSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { lastWord } = setup.value;
+  return (
+    <Sheet open={open} onClose={onClose} title={t('tlumach.setup.lastTitle')} footer={<Done onClick={onClose} />}>
+      <div class="choices" role="radiogroup" aria-label={t('tlumach.setup.lastTitle')}>
+        {LAST_WORDS.map((v) => (
+          <Choice key={v} on={v === lastWord} title={t(`tlumach.setup.last${LAST_KEYS[v]}`)} hint={t(`tlumach.setup.last${LAST_KEYS[v]}Hint`)} onPick={() => patchSetup({ lastWord: v })} />
+        ))}
       </div>
     </Sheet>
   );

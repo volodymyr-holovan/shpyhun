@@ -264,6 +264,7 @@ button.say:active {
 }
 @media (max-height: 700px) {
   .say {
+    min-height: 44px;
     font-size: clamp(1.25rem, 5.6vw, 1.4375rem);
     padding: 5px 10px 7px;
   }
@@ -491,6 +492,10 @@ button.say:active {
 .segmented--wrap {
   grid-auto-flow: row;
   grid-template-columns: 1fr 1fr;
+}
+/* An odd number: the first, the one that chooses by itself, takes a row, and no hole is left at the end. */
+.segmented--wrap > :first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
 }
 
 /* A choice that needs a sentence to explain itself. */

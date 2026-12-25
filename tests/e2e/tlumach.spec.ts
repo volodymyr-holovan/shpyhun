@@ -67,7 +67,7 @@ const game = (over: Record<string, unknown> = {}) => ({
   v: 1,
   teams: ['Їжаки', 'Комети'],
   scores: [0, 0],
-  cfg: { sec: 60, target: 20, penalty: true, lastForAll: true, levels: ['easy', 'normal'] },
+  cfg: { sec: 60, target: 20, penalty: true, lastWord: 'all', levels: ['easy', 'normal'] },
   round: 1,
   order: [0, 1],
   pos: 0,
@@ -173,6 +173,7 @@ test('time the page was frozen for is not charged', async ({ page }) => {
 });
 
 test('with the last word off, a late tap neither scores nor skips the list', async ({ page }) => {
+  // As a game was stored before 1.7.
   await open(page, { game: game({ cfg: { sec: 45, target: 20, penalty: true, lastForAll: false, levels: ['hard'] } }) });
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await begin(page);
@@ -200,6 +201,25 @@ test('the shared last word is covered after 15 seconds and the question stays', 
   await expect(word(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Ніхто' }).click();
   await expect(page.locator('.tl-review__total')).toHaveText('0');
+});
+
+test('the last word may belong to the team that is playing: did they or not, and the list turns it over', async ({ page }) => {
+  await open(page, { game: game({ cfg: { sec: 45, target: 20, penalty: true, lastWord: 'own', levels: ['easy'] } }) });
+  await page.getByRole('button', { name: 'Продовжити' }).click();
+  await begin(page);
+  const title = page.getByRole('heading', { name: 'Час! Останнє слово' });
+  for (let i = 0; i < 60 && !(await title.isVisible()); i++) await page.clock.runFor(1000);
+  await expect(page.locator('.taker')).toHaveText(['Вгадали', 'Не вгадали']);
+  await page.clock.runFor(15_500);
+  await expect(page.getByRole('heading', { name: 'Встигли вгадати?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Вгадали', exact: true }).click();
+  const total = page.locator('.tl-review__total');
+  await expect(total).toHaveText('+1');
+  await page.clock.runFor(800);
+  await page.locator('.slip').last().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.slip').last()).toContainText('не встигли');
+  await expect(total).toHaveText('0');
 });
 
 const words = (...m: string[]) => m.map((x, i) => ({ w: `слово${'абвгґдеє'[i]}`, m: x }));
@@ -391,10 +411,16 @@ test('setup: every line opens its sheet, every choice stays for the next time', 
   await done(page);
   await say(page, /^Граємо до/).click();
   await page.getByRole('radio', { name: '50' }).click({ force: true });
-  await page.getByRole('switch', { name: /^Пропуск коштує бал/ }).click({ force: true });
-  await page.getByRole('switch', { name: /^Останнє слово/ }).click({ force: true });
   await done(page);
-  const all = [/^Гра звичайна$/, /^Грають .+ 2, .+ та ще 2$/, /^Хто з ким, вирішуєте самі$/, /^Слова легкі$/, /^На хід 45 секунд$/, /^Граємо до 50 балів$/, /^Пропуск нічого не коштує$/, /^Останнє слово лише для своєї команди$/];
+  await expect(say(page, /^Пропуск/)).toHaveText('Пропуск коштує бал');
+  await say(page, /^Пропуск/).click();
+  await page.getByRole('radio', { name: /^Нічого/ }).click({ force: true });
+  await done(page);
+  await expect(say(page, /^Останнє слово/)).toHaveText('Останнє слово вгадують усі');
+  await say(page, /^Останнє слово/).click();
+  await page.getByRole('radio', { name: /^Вгадує своя команда/ }).click({ force: true });
+  await done(page);
+  const all = [/^Гра звичайна$/, /^Грають .+ 2, .+ та ще 2$/, /^Хто з ким, вирішуєте самі$/, /^Слова легкі$/, /^На хід 45 секунд$/, /^Граємо до 50 балів$/, /^Пропуск нічого не коштує$/, /^Останнє слово вгадує своя команда$/];
   await expect(page.locator('.say')).toHaveText(all);
   await page.clock.runFor(1000);
   await page.reload();
