@@ -103,6 +103,31 @@ describe('net store', () => {
     expect(a.members.value).toHaveLength(2);
   }, 45_000);
 
+  it('shows a change as soon as it arrives, not at the next refresh', { timeout: 30_000, retry: 2 }, async () => {
+    const r = await fakeRelay();
+    cleanup.push(() => r.close());
+    const a = await store(r.url);
+    const b = await store(r.url);
+    const c = await store(r.url);
+    await a.create('A7K3M', EMPTY_ROOM);
+    await b.join('A7K3M');
+    await c.join('A7K3M');
+    await until(() => a.members.value.length === 3 && b.phase.value === 'joined' && c.phase.value === 'joined', 10_000, 'join');
+    const waits: number[] = [];
+    for (const name of ['Тарас', 'Олена', 'Іван', 'Марта']) {
+      await new Promise((ok) => setTimeout(ok, 1100 + waits.length * 130));
+      const from = performance.now();
+      const seen = Promise.all([a, b, c].map((s) => new Promise<void>((ok) => {
+        const stop = s.room.subscribe((room) => room && Object.values(room.game.names).includes(name) && setTimeout(() => (stop(), ok())));
+      })));
+      b.act('spy:name', { name });
+      await seen;
+      waits.push(performance.now() - from);
+    }
+    // The refresh runs once a second: bound to it, four changes would take two seconds.
+    expect(waits.reduce((x, y) => x + y, 0)).toBeLessThan(1000);
+  });
+
   // Real sockets and short patience: on a busy machine the search can give up first, hence the retries.
   it('a room of another version or game is left at once, with the reason', { timeout: 30_000, retry: 2 }, async () => {
     const r = await fakeRelay();

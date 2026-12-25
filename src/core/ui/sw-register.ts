@@ -4,6 +4,9 @@ import { signal } from '@preact/signals';
 export const updateReady = signal(false);
 let waiting: ServiceWorker | null = null;
 
+/** The recordings and portraits are fetched for offline use this long after the start, out of the way of the game. */
+const MEDIA_AFTER_MS = 8_000;
+
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD) return;
   if (!('serviceWorker' in navigator)) return;
@@ -32,6 +35,9 @@ export function registerServiceWorker(): void {
       .catch(() => {
         /* offline support is a bonus, never a blocker */
       });
+    setTimeout(() => {
+      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage('media')).catch(() => {});
+    }, MEDIA_AFTER_MS);
   };
   // Registering after the load event avoids competing with the first render; never miss it.
   if (document.readyState === 'complete') go();

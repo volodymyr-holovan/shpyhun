@@ -53,11 +53,22 @@ export function IconButton({ icon, label, class: cls, ...rest }: Omit<JSX.Button
 
 /* ─────────────────────────── Screen frame ─────────────────────────── */
 
-/** The browser's and the phone's own bars take the colour of the screen (--bg of the palette in force). */
-function syncBarColour(): void {
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && bg) meta.setAttribute('content', bg);
+let barDue = false;
+
+/**
+ * The browser's and the phone's own bars take the colour of the screen (--bg of the palette in force).
+ * Read once per change of screen, in the frame that draws it: asked between the old palette and the new
+ * one, the browser would work out the styles of the whole page twice more.
+ */
+export function syncBarColour(): void {
+  if (barDue) return;
+  barDue = true;
+  requestAnimationFrame(() => {
+    barDue = false;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && bg && meta.getAttribute('content') !== bg) meta.setAttribute('content', bg);
+  });
 }
 
 /**
@@ -519,10 +530,21 @@ export function FitText({ text, max = 96, min = 28, class: cls }: { text: string
       const css = getComputedStyle(box);
       const w = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
       const h = box.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) || Infinity;
-      largestSize(min, max, 2, (size) => {
-        el.style.fontSize = `${size}px`;
-        return el.scrollWidth <= w + 1 && el.scrollHeight <= h + 1;
-      });
+      let over = 1;
+      largestSize(
+        min,
+        max,
+        2,
+        (size) => {
+          el.style.fontSize = `${size}px`;
+          const tall = el.scrollHeight;
+          const wide = el.scrollWidth;
+          // One line grows with the size; lines that wrap grow both ways.
+          if (size === max) over = Math.max((wide - 1) / w, Math.sqrt((tall - 1) / h));
+          return wide <= w + 1 && tall <= h + 1;
+        },
+        () => max / over,
+      );
     };
     const stop = keepFitted(box, fit);
     // The face may arrive after the first measure, and its letters are wider.

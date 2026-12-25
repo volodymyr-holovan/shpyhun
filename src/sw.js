@@ -3,24 +3,62 @@ const VERSION = '__VERSION__';
 const ASSETS = __ASSETS__;
 const CACHE = 'shpyhun-' + VERSION;
 
+/** The narrator's recordings and Mafia's portraits: two thirds of the weight, and no screen waits for them. */
+const isMedia = (url) => /\.(?:m4a|webp)$/.test(url);
+
 /**
- * Everything the app needs without a network. A file under assets/ has its content's hash in the name, so
- * one that the previous version already had is copied over: an update downloads only what has changed
- * (the narrator's recordings and the cards are most of the weight and rarely do).
+ * Everything the app needs to run without a network. A file under assets/ has its content's hash in the
+ * name, so one that the previous version already had is copied over: an update downloads only what has
+ * changed. Media that is not here yet comes later, a file or two at a time (see `media`): fetched
+ * together with the rest it kept a weak connection busy for the first half a minute, while the player
+ * was already waiting for a game or a room.
  */
 async function fill() {
   const cache = await caches.open(CACHE);
   const missing = [];
-  for (const url of ASSETS) {
-    const had = url.startsWith('./assets/') ? await caches.match(url) : undefined;
-    if (had) await cache.put(url, had);
-    else missing.push(new Request(url, { cache: 'reload' }));
-  }
+  await Promise.all(
+    ASSETS.map(async (url) => {
+      const had = url.startsWith('./assets/') ? await caches.match(url) : undefined;
+      if (had) await cache.put(url, had);
+      else if (!isMedia(url)) missing.push(new Request(url, { cache: 'reload' }));
+    }),
+  );
   await cache.addAll(missing);
 }
 
+let filling = null;
+
+/** The rest of the offline copy. The page asks for it on every visit once it is quiet; a complete copy costs one look. */
+async function media() {
+  const cache = await caches.open(CACHE);
+  const have = new Set((await cache.keys()).map((r) => r.url));
+  const left = ASSETS.filter((url) => isMedia(url) && !have.has(new URL(url, self.location.href).href));
+  const next = async () => {
+    for (let url = left.shift(); url; url = left.shift()) await cache.add(new Request(url, { priority: 'low' }));
+  };
+  await Promise.all([next(), next()]);
+}
+
+/**
+ * Where the browser knows how (Chromium), the page and its files come straight from the cache: waking a
+ * service worker takes an old phone longer than drawing the menu. A miss goes to the network, as below.
+ */
+async function routes(event) {
+  if (!event.addRoutes || typeof URLPattern === 'undefined') return;
+  const base = new URL('./', self.location.href);
+  const source = { cacheName: CACHE };
+  try {
+    await event.addRoutes([
+      { condition: { urlPattern: new URLPattern({ protocol: base.protocol, hostname: base.hostname, port: base.port, pathname: base.pathname, search: '' }), requestMode: 'navigate' }, source },
+      { condition: { urlPattern: new URLPattern({ protocol: base.protocol, hostname: base.hostname, port: base.port, pathname: base.pathname + 'assets/*', search: '' }) }, source },
+    ]);
+  } catch {
+    /* an early version of the interface: the fetch handler does the same */
+  }
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(fill());
+  event.waitUntil(Promise.all([fill(), routes(event)]));
   // No skipWaiting here: swapping files under a running game could break it.
   // The page asks us to take over (see 'skip-waiting') when it is safe.
 });
@@ -36,6 +74,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'skip-waiting') self.skipWaiting();
+  if (event.data === 'media') {
+    // A lost connection leaves the rest for the next visit.
+    filling ??= media().catch(() => {}).then(() => (filling = null));
+    event.waitUntil(filling);
+  }
 });
 
 self.addEventListener('fetch', (event) => {

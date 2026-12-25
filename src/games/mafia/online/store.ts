@@ -83,6 +83,11 @@ export interface MafiaOnline {
   pause(): void;
   resume(): void;
   minute(): void;
+  /**
+   * The own choice in the step on screen: whom this phone put up, or its ballot (null: none). Shown from
+   * the tap itself; the room confirms it a moment later.
+   */
+  mine: ReadonlySignal<number | null>;
   nominate(seat: number): void;
   withdraw(): void;
   ballot(target: number): void;
@@ -246,6 +251,27 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
       night.wasInFlight = true;
     }
   };
+  /**
+   * The tap on a name, shown before the room has answered. It holds for its step and gives way to what the
+   * room says once that had the time to arrive (the room may have refused it).
+   */
+  const chosen = signal<{ key: string; seat: number | null; kind: string } | null>(null);
+  let chosenAt = 0;
+  const stepKey = () => (view.value?.gid ? `${view.value.gid}:${view.value.step}` : '');
+  const choose = (kind: string, seat: number | null) => {
+    chosenAt = Date.now();
+    chosen.value = { key: stepKey(), seat, kind };
+  };
+  const mine = computed(() => {
+    const c = chosen.value;
+    return c && c.key === stepKey() ? c.seat : (slice.value?.mine?.[0] ?? null);
+  });
+  const chosenTick = () => {
+    const c = chosen.value;
+    if (!c) return;
+    if (c.key === stepKey() && net.unacked(c.kind)) chosenAt = Date.now();
+    else if (c.key !== stepKey() || (Date.now() - chosenAt >= RESYNC_MS && sliceCurrent(slice.value))) chosen.value = null;
+  };
   /** The own ballot, state-based like the form: sent again when the host's echo lacks it. */
   let ballot = { key: '', target: NO_TARGET, wasInFlight: false, ackedAt: 0 };
   const ballotTick = () => {
@@ -264,6 +290,7 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
   setInterval(() => {
     nightTick();
     ballotTick();
+    chosenTick();
   }, 250);
 
   const o: MafiaOnline = {
@@ -344,12 +371,20 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
     pause: () => stepAct('mafia:pause'),
     resume: () => stepAct('mafia:resume'),
     minute: () => stepAct('mafia:minute'),
-    nominate: (seat) => stepAct('mafia:nominate', { seat }),
-    withdraw: () => stepAct('mafia:withdraw'),
+    mine,
+    nominate: (seat) => {
+      choose('mafia:nominate', seat);
+      stepAct('mafia:nominate', { seat });
+    },
+    withdraw: () => {
+      choose('mafia:withdraw', null);
+      stepAct('mafia:withdraw');
+    },
     ballot: (target) => {
       const v = view.value;
       if (!v?.gid) return;
       ballot = { key: `${v.gid}:${v.step}`, target, wasInFlight: true, ackedAt: Date.now() };
+      choose('mafia:ballot', target);
       stepAct('mafia:ballot', { target });
     },
     closeVote: () => stepAct('mafia:vote-close'),

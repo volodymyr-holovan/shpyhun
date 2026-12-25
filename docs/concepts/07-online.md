@@ -255,7 +255,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 ### 6.1 State and intents
 
 - **One authoritative state** `RoomState = { room, game }`, versioned by `(epoch, rev)`.
-- **The host publishes the full state** (`snap`) after each change (coalesced over 150 ms). It never sends diffs.
+- **The host publishes the full state** (`snap`) after each change. The first change after a quiet second goes out at once, the ones right behind it are gathered for 150 ms. It never sends diffs. A device draws a state the moment it arrives, and the own choice (a nomination, a ballot) from the tap itself, before the room has confirmed it.
   - Typically ≤ 8 KB; hard cap **21 KB of plaintext**, so the sealed, base64-encoded, signed event stays under **30 KB**.
   - Any later snapshot replaces every earlier one.
 - **The full secret state goes to every member** (owner's rule 4), so any member can take over. The UI renders only the viewer's own secrets, and other players' roles never enter the DOM.

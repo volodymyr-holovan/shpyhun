@@ -71,7 +71,9 @@ tests/                unit (Vitest), e2e (Playwright)
 
 ## What loads when
 
-The menu is drawn from the entry chunk: the core, every game's `index.tsx` (name, picture, saved state) and its messages. A game's screens and CSS are one chunk per game (`core/ui/lazy-game.tsx`), which `main.tsx` fetches in idle time right after the first paint; a tap that comes earlier waits for its game. Online play and the word lists of «Alias» are further chunks, fetched when they are needed. In the web version the service worker keeps all of them for offline use, and an update downloads only the files whose content has changed.
+The menu is drawn from the entry chunk: the core, every game's `index.tsx` (name, picture, saved state) and its messages. A game's screens and CSS are one chunk per game (`core/ui/lazy-game.tsx`), which `main.tsx` fetches in idle time right after the first paint (after opening the type once, `warmFonts`: the first text in a face is dear, and it is then not paid at a tap); a tap that comes earlier waits for its game. Online play and the word lists of «Alias» are further chunks, fetched when they are needed. In the web version the service worker keeps all of them for offline use, and an update downloads only the files whose content has changed. The narrator's recordings and the portraits (two thirds of the weight) are fetched last, two at a time, once the page has been quiet for some seconds.
+
+Speed is checked where it hurts: `node scripts/perf-check.mjs` drives a production build in Chrome with the graphics card switched off (many computers and old phones draw that way) and counts the frames lost after every tap. Only transforms and opacity of small or flat things are animated; nothing takes a picture of the page.
 
 ## Navigation
 

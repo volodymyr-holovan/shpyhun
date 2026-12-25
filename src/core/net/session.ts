@@ -121,6 +121,9 @@ export class OnlineSession<G> {
   private welcomer: Pid | null = null;
   /** The transport was asked to resubscribe in this silence of the host. */
   private resubscribed = false;
+  /** The room the screen was last told about: a changed one is shown at once, not at the next timer. */
+  private shown: unknown = null;
+  private soon: ReturnType<typeof setTimeout> | null = null;
   /** When the host last said the admin has to let us in (−∞: never). */
   private askingAt = -Infinity;
   /** Monotonic milliseconds (the node requires it): wall clock at start plus `performance.now()`. */
@@ -161,7 +164,11 @@ export class OnlineSession<G> {
     this.transport = new RelayPool({
       // Ranked by the room id: stable across days (relays never see it).
       ranked: rankRelays(roomId, o.relays),
-      onEvent: (e, topic) => this.enqueue('receive', () => this.receive(e, topic)),
+      onEvent: (e, topic) =>
+        this.enqueue('receive', async () => {
+          await this.receive(e, topic);
+          this.publishSoon();
+        }),
       onClockError: () => this.onClockError(),
       socket: o.socket,
       now: o.now,
@@ -224,7 +231,10 @@ export class OnlineSession<G> {
 
   /** A player action (see node.ts and the game's rules). */
   act(kind: string, data: unknown = null): void {
-    this.enqueue('local', async () => this.send(this.node.act(kind, data, this.now())));
+    this.enqueue('local', async () => {
+      await this.send(this.node.act(kind, data, this.now()));
+      this.publishSoon();
+    });
   }
 
   /** Transfer admin rights (signed with this device's key; only the admin's own device can). */
@@ -262,6 +272,7 @@ export class OnlineSession<G> {
     this.stopped = true;
     this.jobs = [];
     clearInterval(this.timer);
+    if (this.soon) clearTimeout(this.soon);
     this.transport.close();
   }
 
@@ -290,7 +301,21 @@ export class OnlineSession<G> {
   }
 
   private changed(): void {
+    this.shown = this.node.room;
     this.o.onChange?.();
+  }
+
+  /**
+   * A host answers a player when the change is due, not at the next tick (up to 250 ms later). Never
+   * called after a tick, so a change that the tick may not publish waits for the ordinary ones.
+   */
+  private publishSoon(): void {
+    const wait = this.node.snapWait(this.now());
+    if (wait === null || this.soon || this.stopped) return;
+    this.soon = setTimeout(() => {
+      this.soon = null;
+      this.enqueue('local', async () => this.send(this.node.tick(this.now())));
+    }, wait);
   }
 
   private async refreshDays(): Promise<void> {
@@ -342,7 +367,7 @@ export class OnlineSession<G> {
         else await this.sendJoin({ ...o.msg, known: false, ...(n ? { n } : {}) }, this.today);
       } else await this.sendRoom(o.topic, o.fanout, o.msg);
     }
-    if (outs.length) this.changed();
+    if (outs.length || this.node.room !== this.shown) this.changed();
   }
 
   private async envelope(topic: string, key: Uint8Array<ArrayBuffer>, msg: WireMsg, prefix: number | null): Promise<NostrEvent | null> {
@@ -487,6 +512,8 @@ export class OnlineSession<G> {
       }
     }
     await this.send(this.node.receive(msg as Msg<G>, this.now()));
+    // The private part arrives beside the room, and changes nothing in it.
+    if (msg.t === 'slices' && msg.from !== this.id.pid) this.changed();
     if (this.node.room) this.welcomer = null;
   }
 

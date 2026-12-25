@@ -222,9 +222,9 @@ export function Speech({ m, v, band }: StepProps) {
 }
 
 /** The talk. A tap puts somebody up for the vote, another tap takes it back; who did it is never shown. */
-export function Day({ m, v, slice, band }: StepProps) {
+export function Day({ m, v, band }: StepProps) {
   const admin = m.net.amAdmin.value;
-  const mine = slice?.mine?.[0];
+  const mine = m.mine.value;
   useClockSounds(v.timer?.left ?? 1, !!v.timer?.running);
   return (
     <div class="play mg-day mo-day">
@@ -266,9 +266,9 @@ export function Day({ m, v, slice, band }: StepProps) {
   );
 }
 
-export function VoteStep({ m, v, slice, band }: StepProps) {
+export function VoteStep({ m, v, band }: StepProps) {
   const vote = v.vote!;
-  const mine = slice?.mine?.[0];
+  const mine = m.mine.value;
   const [ask, setAsk] = useState(false);
   const offline = v.seats.filter((s) => s.alive && m.net.members.value.find((x) => x.pid === s.pid)?.presence === 'offline').length;
   const title = t(vote.round === 2 ? 'mafia.game.vote.revote' : 'mafia.game.vote.title');

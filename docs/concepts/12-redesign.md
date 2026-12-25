@@ -85,8 +85,8 @@ Each game owns a colour, and it fills the whole screen. There is no neutral grou
 - Corners look cut: 9–14 px and never four equal ones on large pieces. A role card is a real card: 20 px corners, it turns over.
 - **The setup is said, not filled in.** Under the only required thing, the number of players at 148 px, stand short clauses, one to a line: «Серед нас один шпигун», «Кажемо асоціації», «Граємо без таймера», «Набори: «Класика» та ще 2». A whole line is the button that opens its sheet; the value in it is underlined. Names of sets stay in the nominative, because players name their own. A changed rule gets its own line, so nothing is on silently.
 - The main action sits at the bottom, 62 px high, full width; quiet actions above it are tonal blocks. Left-aligned text; only the count, the word being explained and the cover are centred.
-- Motion answers a tap. A field of the menu grows into its game (same-document view transitions where the browser has them, a cut elsewhere). A card turns in when it opens (its face alone, 200 ms; the cover is already gone from the page). A pressed button gives by 2 %. Nothing loops.
-- **No view transition may touch a secret screen**: the browser keeps a picture of the old page while it runs. They run between the menu and a game's home and nowhere else, and a card is always hidden at once, never animated away.
+- Motion answers a tap. A field of the menu grows into its game: one flat field of the game's colour, 150 ms, a transform and nothing else. A card turns in when it opens (its face alone, 200 ms; the cover is already gone from the page). A pressed button gives by 2 %. Nothing loops.
+- **No view transitions.** The browser keeps a picture of the old page while one runs, which no secret screen may allow, and without a graphics card the one we had (menu to home, until 1.6.1) lost ten frames in a row and the taps meanwhile. A card is always hidden at once, never animated away.
 - `prefers-reduced-motion` turns all of it into cuts.
 
 ## 6. Words
@@ -162,7 +162,7 @@ Checks that must hold: nothing secret in the DOM or on screen while covered; Spy
 | The new ending had three actions in one spot and served one outcome | two closed cards, any order (§7.2) |
 | Taking over as the host exposed every role at once | a cover first, one way only (§7.3) |
 | Names were declined and gendered in the mock-ups | names in the nominative, no gendered verbs (§6) |
-| View transitions cost more than they give | menu to home only, added last |
+| View transitions cost more than they give | menu to home only, added last; measured and dropped in 1.7 (§5) |
 | `slab.ts` measured another typeface | re-measured against all built-in places before the switch |
 
 Not taken: a stop for review between games. The owner asked for the whole app; the prototype picture was sent before the work began, and everything is on its own branch.

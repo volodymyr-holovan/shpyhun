@@ -9,6 +9,8 @@ export const NET_TIMING = {
   snapEvery: 60_000,
   /** Changes are coalesced into one snapshot. */
   coalesce: 150,
+  /** A change this long after the last snapshot does not wait for others: it goes out at once. */
+  lead: 1_000,
   /** …and for this long while the game is quiet (GameRules.quiet: a night of picks). */
   quietCoalesce: 1_000,
   /** Player heartbeat. */

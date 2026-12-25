@@ -128,6 +128,9 @@ function isView(x: unknown): x is View {
 }
 
 /** A saved session, validated; the game state through the game's own parser. */
+/** The old value when the new one says the same: a screen is then not drawn again for nothing (the refresh runs every second). */
+const kept = <T>(was: T, is: T): T => (JSON.stringify(was) === JSON.stringify(is) ? was : is);
+
 export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G | null, now = Date.now()): StoredSession<G> | null {
   if (!isObj(raw) || own(raw, 'v') !== 1) return null;
   const game = own(raw, 'game');
@@ -557,17 +560,17 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       const vv = node.vaultView();
       const was = s.vault.value;
       if (!vv || !was || vv.trusted !== was.trusted || vv.holders.join() !== was.holders.join()) s.vault.value = vv;
-      s.members.value = members;
+      s.members.value = kept(s.members.value, members);
       s.amHost.value = node.isHost;
       s.asking.value = st.asking;
       s.amAdmin.value = !!room && (head === cur.pid || acting === cur.pid);
-      s.status.value = {
+      s.status.value = kept(s.status.value, {
         open: st.relaysOpen,
         total: st.relays,
         lost: st.lastMessageAt === 0 ? false : Date.now() - st.lastMessageAt > 15_000 && st.relaysOpen === 0,
         host: node.isHost || node.hostSilence(now) < NET_TIMING.watchAfter ? 'ok' : 'waiting',
         clockIssue: st.clockIssue,
-      };
+      });
       if (notices.length) s.notices.value = [...s.notices.value, ...notices].slice(-10);
     });
   }

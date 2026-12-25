@@ -50,6 +50,25 @@ export function fontReady(): boolean {
   }
 }
 
+/**
+ * The first word in a face makes the browser open its file and shape letters from nothing, which costs an
+ * old phone as much as the rest of a screen. Done once ahead, while nobody waits, it is not paid at the
+ * tap that opens the setup or deals the cards. The same goes for a face that is not fetched yet: the text
+ * would first stand in another one and then jump.
+ */
+export async function warmFonts(): Promise<void> {
+  if (!document.fonts) return;
+  const sample = 'Гравець 12 «їжак’» — Abc';
+  for (const weight of [500, 800, 900]) {
+    await document.fonts.load(`${weight} 20px ${SLAB_FAMILY}`, sample).catch(() => undefined);
+    const c = canvas();
+    if (!c) return;
+    c.font = `${weight} 20px ${SLAB_FAMILY}`;
+    c.measureText(sample);
+  }
+  unitWidth('Шпигун');
+}
+
 export function loadFont(): Promise<unknown> {
   if (!document.fonts) return Promise.resolve();
   return document.fonts.load(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'Шпигун').catch(() => undefined);

@@ -16,6 +16,7 @@ import { registerServiceWorker } from './core/ui/sw-register';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
+import { warmFonts } from './core/ui/slab';
 import { t } from './core/i18n';
 
 async function start(): Promise<void> {
@@ -54,13 +55,15 @@ async function start(): Promise<void> {
   registerServiceWorker();
 }
 
-/** The games' screens (core/ui/lazy-game.tsx), one at a time while the phone has nothing else to do. */
+/** The type and the games' screens (core/ui/lazy-game.tsx), one at a time while the phone has nothing else to do. */
 async function loadGames(): Promise<void> {
   const idle = () =>
     new Promise<void>((r) => {
       if (window.requestIdleCallback) window.requestIdleCallback(() => r(), { timeout: 1500 });
       else setTimeout(r, 200); // Safari
     });
+  await idle();
+  await warmFonts();
   for (const g of GAMES) {
     await idle();
     await g.load();

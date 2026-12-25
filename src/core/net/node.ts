@@ -482,6 +482,26 @@ export class RoomNode<G> {
     if (this.dirtyAt === null) this.dirtyAt = now;
   }
 
+  /**
+   * When the change goes out. The first one after a pause leaves at once, so a tap is on every phone as
+   * soon as the network allows; the ones right behind it are gathered. A game in a quiet step (a night
+   * of picks) gets one snapshot per burst, never one per pick.
+   */
+  private snapDueAt(): number {
+    const at = this.dirtyAt!;
+    if (this.rules.quiet?.(this.room!.game)) return at + this.t.quietCoalesce;
+    return Math.max(at, Math.min(at + this.t.coalesce, this.lastSnapAt + this.t.lead));
+  }
+
+  /**
+   * How long until this host's changed state is due to be published (the caller then ticks), null when
+   * there is nothing to publish or this device may not speak now.
+   */
+  snapWait(now: number): number | null {
+    if (!this.isHost || !this.room || this.dirtyAt === null || this.suspended || this.listening(now)) return null;
+    return Math.max(0, this.snapDueAt() - now);
+  }
+
   private computeView(now: number): View {
     const room = this.room!;
     const head = chainHead(room.admin);
@@ -547,11 +567,9 @@ export class RoomNode<G> {
       out.push(...this.handOver(now, to));
       return;
     }
-    // A game in a quiet step (a night of picks) gets one snapshot per burst, not one per pick.
-    const coalesce = this.rules.quiet?.(this.room!.game) ? this.t.quietCoalesce : this.t.coalesce;
     this.vaultSync(now);
     if (this.vault && this.room) this.vault.hostTick(this.room, this.hostEnv(now));
-    if (this.dirtyAt !== null && now - this.dirtyAt >= coalesce) out.push(this.snapOut(now));
+    if (this.dirtyAt !== null && now >= this.snapDueAt()) out.push(this.snapOut(now));
     else if (now - this.lastSnapAt >= this.t.snapEvery) out.push(this.snapOut(now));
     else if (now - Math.max(this.lastSnapAt, this.lastHbAt) >= this.t.hostHb) {
       this.lastHbAt = now;

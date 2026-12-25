@@ -195,32 +195,10 @@
   }
 }
 
-/* The tapped field grows into the game's start screen (core/ui/flood.ts). */
-::view-transition-group(flood) {
-  background: var(--bg);
-  animation-duration: 260ms;
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-::view-transition-old(flood),
-::view-transition-new(flood) {
-  height: 100%;
-  object-fit: cover;
-  object-position: 0 100%;
-  overflow: clip;
-}
-/* Only the colour grows: words of two sizes laid over each other would blur for a moment. */
-::view-transition-old(flood) {
-  display: none;
-}
-::view-transition-new(flood) {
-  animation: flood-in 130ms 90ms var(--ease) backwards;
-}
-@keyframes flood-in {
-  from {
-    opacity: 0;
-  }
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 160ms;
+/* The tapped field grows into the game's start screen (core/ui/flood.ts): a flat colour and a transform. */
+.flood {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  transform-origin: 0 0;
 }

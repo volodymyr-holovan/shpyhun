@@ -408,6 +408,9 @@ function Talk({ spy, view }: { spy: SpyOnline; view: SpyView }) {
 
 function Ballot({ spy, view }: { spy: SpyOnline; view: SpyView }) {
   const vote = view.vote!;
+  // Marked at once; the host confirms a moment later.
+  const [pick, setPick] = useState<string | null>(null);
+  const mine = pick ?? vote.mine;
   return (
     <section class="online-vote">
       <h1 class="big">{t('spy.online.voteTitle')}</h1>
@@ -416,7 +419,18 @@ function Ballot({ spy, view }: { spy: SpyOnline; view: SpyView }) {
         {view.players
           .filter((p) => p.seated && !p.me)
           .map((p) => (
-            <button type="button" key={p.pid} role="radio" aria-checked={vote.mine === p.pid} class={vote.mine === p.pid ? 'pick is-on' : 'pick'} onClick={() => spy.vote(p.pid)} dir="auto">
+            <button
+              type="button"
+              key={p.pid}
+              role="radio"
+              aria-checked={mine === p.pid}
+              class={mine === p.pid ? 'pick is-on' : 'pick'}
+              onClick={() => {
+                setPick(p.pid);
+                spy.vote(p.pid);
+              }}
+              dir="auto"
+            >
               {p.name}
             </button>
           ))}

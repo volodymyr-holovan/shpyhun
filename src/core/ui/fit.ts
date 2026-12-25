@@ -2,9 +2,10 @@
  * Finds the largest size of max, max − step, … min that fits. `fits` puts the size on the page and
  * measures. A size the browser has not drawn yet is dear (every letter is shaped anew), so the range is
  * halved each time: a long name costs six measures, not twenty. The answer (or `min`, when nothing fits)
- * is what was put on the page last. Returns whether it fits.
+ * is what was put on the page last. `guess` (asked for only when the largest does not fit) says where the
+ * answer probably is; a good one leaves three measures of all. Returns whether it fits.
  */
-export function largestSize(min: number, max: number, step: number, fits: (size: number) => boolean): boolean {
+export function largestSize(min: number, max: number, step: number, fits: (size: number) => boolean, guess?: () => number): boolean {
   if (fits(max)) return true;
   if (max <= min) return false;
   const smallest = Math.ceil((max - min) / step);
@@ -12,11 +13,15 @@ export function largestSize(min: number, max: number, step: number, fits: (size:
   let bad = 0;
   let good = smallest;
   let shown = 0;
-  while (good - bad > 1) {
-    shown = (good + bad) >> 1;
-    if (fits(at(shown))) good = shown;
-    else bad = shown;
-  }
+  const probe = (k: number) => {
+    shown = k;
+    if (fits(at(k))) good = k;
+    else bad = k;
+  };
+  const near = guess ? Math.ceil((max - guess()) / step) : NaN;
+  // One step above the guess should not fit, the guess itself should.
+  for (const k of [near - 1, near]) if (k > bad && k < good) probe(k);
+  while (good - bad > 1) probe((good + bad) >> 1);
   // The smallest was only taken for granted until now.
   return good === shown || fits(at(good)) || good !== smallest;
 }

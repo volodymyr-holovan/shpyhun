@@ -321,6 +321,11 @@ test('from a subfolder: plays offline, and a new release waits for a tap, then r
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${host.url}sw.js`);
+  // The narrator and the portraits are not part of the first download: they come on the page's request, once it is quiet.
+  const media = () => page.evaluate(async () => (await (await caches.open((await caches.keys())[0]!)).keys()).filter((r) => /\.(m4a|webp)$/.test(r.url)).length);
+  expect(await media()).toBe(0);
+  await page.evaluate(() => navigator.serviceWorker.controller!.postMessage('media'));
+  await expect.poll(media, { timeout: 20_000 }).toBeGreaterThan(90);
   await context.setOffline(true);
   await page.reload();
   await openSpy(page);
@@ -337,6 +342,9 @@ test('from a subfolder: plays offline, and a new release waits for a tap, then r
   await page.getByRole('button', { name: 'Оновити' }).click();
   await expect(page).toHaveTitle(/next/);
   expect(await page.evaluate(() => caches.keys())).toEqual(['shpyhun-next']);
+  // The new version took over what the old one had, without fetching it again.
+  expect(await media()).toBeGreaterThan(90);
+  expect(host.log.filter((l) => l.includes('.m4a')).length).toBeLessThan(90);
   await context.close();
   host.close();
 });
