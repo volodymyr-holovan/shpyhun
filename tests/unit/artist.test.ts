@@ -23,11 +23,12 @@ import {
   skipTurn,
   takeBack,
   turnOrder,
+  widest,
   type Game,
   type History,
 } from '../../src/games/artist/logic/engine';
 import { finish, lengthOf, lineAt, MAX_POINTS, pathOf, place, SIDE, simplify } from '../../src/games/artist/logic/line';
-import { DEFAULT_SETUP, parseGame, parseHistory, parseSetup } from '../../src/games/artist/logic/persist';
+import { DEFAULT_SETUP, parseGame, parseHistory, parseSeen, parseSetup } from '../../src/games/artist/logic/persist';
 import { PAPER, PENCILS } from '../../src/games/artist/logic/pencils';
 import { THEMES, themesOn } from '../../src/games/artist/logic/themes';
 import { subjectProblems } from '../../src/games/artist/content/lint';
@@ -79,7 +80,7 @@ describe('a new round', () => {
       const { game: g } = make(12, { odd: 3 }, EMPTY_HISTORY, seed);
       const theme = THEMES.find((x) => x.name === g.theme)!;
       expect(theme.words).toContain(g.word);
-      expect(g.texts).toEqual(theme.words);
+      expect(theme.words).toEqual(expect.arrayContaining(g.texts));
       expect(new Set(g.odd).size).toBe(3);
       expect(g.phase).toBe('deal');
     }
@@ -97,21 +98,28 @@ describe('a new round', () => {
     expect(odd / rounds).toBeLessThan(0.145);
   });
 
-  it('what was drawn lately comes up rarely, and so does whoever was odd', () => {
+  it('whoever was odd in the last round is so again less often', () => {
     let h = EMPTY_HISTORY;
-    const words: string[] = [];
     let again = 0;
     for (let i = 1; i <= 120; i++) {
       const before = h.oddRounds[0]?.[0];
-      const r = make(6, {}, h, i * 7919);
-      h = r.history;
+      h = make(6, {}, h, i * 7919).history;
       if (h.oddRounds[0]![0] === before) again++;
-      words.push(r.game.word);
     }
-    expect(new Set(words).size).toBeGreaterThan(105);
     expect(again).toBeLessThan(28);
     expect(h.oddRounds).toHaveLength(2);
-    expect(h.recent[0]).toBe(words.at(-1));
+  });
+
+  it('the cards of a theme have one size: it is worked out from its widest subjects', () => {
+    const g = make().game;
+    const theme = THEMES.find((x) => x.id === g.themeId)!;
+    expect([theme.words[g.at], theme.words.length]).toEqual([g.word, g.of]);
+    expect(g.texts).toEqual(widest(theme.words));
+    for (const x of THEMES) {
+      const w = widest(x.words);
+      expect(w.length).toBeLessThanOrEqual(24);
+      expect(Math.max(...w.map((s) => s.length))).toBe(Math.max(...x.words.map((s) => s.length)));
+    }
   });
 });
 
@@ -332,7 +340,11 @@ describe('stored values', () => {
       { odd: [] },
       { odd: [9] },
       { odd: [1, 1] },
-      { word: 'Немає' },
+      { word: '' },
+      { themeId: 'Їжа' },
+      { at: 9999 },
+      { of: 0 },
+      { texts: [] },
       { texts: 'x' },
       { laps: 0 },
       { first: 5 },
@@ -361,7 +373,9 @@ describe('stored values', () => {
     expect(parseSetup({})).toEqual(DEFAULT_SETUP);
     expect(parseSetup({ count: 99, odd: 9, laps: 7, off: ['food', 3, 'ЇЖА', 'x'.repeat(40)], useNames: 'yes' })).toEqual({ useNames: false, count: MAX_PLAYERS, odd: maxOdd(MAX_PLAYERS), laps: 3, off: ['food'] });
     expect(parseSetup([])).toBeNull();
-    expect(parseHistory({ recent: ['Слон', 4], oddRounds: [['Оля'], 'x', ['a']], lastFirst: 7 })).toEqual({ recent: ['Слон'], oddRounds: [['Оля'], []], lastFirst: null });
+    expect(parseHistory({ oddRounds: [['Оля'], 'x', ['a']], lastFirst: 7 })).toEqual({ oddRounds: [['Оля'], []], lastFirst: null });
+    expect(parseSeen({ food: { b: 'AA==', r: [] }, 'ЇЖА': { b: 'AA==' }, home: 7 })).toEqual({ food: { b: 'AA==', r: [] } });
+    expect(parseSeen([])).toBeNull();
   });
 });
 
@@ -386,6 +400,28 @@ describe('the store', () => {
     expect(store.hasUnfinished()).toBe(true);
     store.endGame();
     expect(store.hasUnfinished()).toBe(false);
+  });
+
+  it('a subject is used up when the drawing begins, not when some have seen their card', () => {
+    const used = () => [...store.memory().values()].reduce((n, d) => n + d.used, 0);
+    store.setCount(3);
+    store.startGame(THEMES);
+    store.step((g) => dealNext(recordOpen(g, 0)));
+    store.step((g) => dealNext(recordOpen(g, 1)));
+    store.endGame();
+    expect(used()).toBe(0);
+    store.startGame(THEMES);
+    for (const i of [0, 1, 2]) store.step((g) => dealNext(recordOpen(g, i)));
+    expect(store.game.value!.phase).toBe('draw');
+    expect(used()).toBe(1);
+    // Every subject comes once before the first returns.
+    const words = new Set<string>();
+    for (let k = 0; k < 150; k++) {
+      store.startGame(THEMES);
+      for (const i of [0, 1, 2]) store.step((g) => dealNext(recordOpen(g, i)));
+      words.add(store.game.value!.word);
+    }
+    expect(words.size).toBeGreaterThan(145);
   });
 
   it('too many odd ones for a smaller table are clamped, the choice is kept', () => {

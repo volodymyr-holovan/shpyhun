@@ -83,9 +83,11 @@ Twelve, each at least 3:1 against the paper, given out in an order that keeps th
 
 ## 6. Words
 
-`content/uk/themes.json`: 12 themes of 28 subjects. A subject is a thing one can draw in a dozen lines and tell from its neighbours in the theme: nothing abstract, no brands, no war, at most two words and 18 characters. A theme is wide enough that knowing it does not give the subject away, and every subject belongs to one theme only. `npm run check:content` checks all that can be checked.
+`content/uk/themes.json`: more than 3,300 subjects in 28 themes, 74 to 157 each (336 in 12 themes at first; the owner asked for at least 3,000 on 25 December 2026). A subject is a thing one can draw in a dozen lines and tell from its neighbours in the theme: nothing abstract, no brands, no war, at most two words (a small one between them does not count: «Кіт на печі») and 18 characters. A theme is wide enough that knowing it does not give the subject away, and every subject belongs to one theme only. `npm run check:content` checks all that can be checked.
 
-Themes can be switched off, at least one stays. The subjects of the last games come up rarely, as Spy's locations do.
+Themes can be switched off, at least one stays. A theme is drawn by chance, the ones with more new subjects a little more often. Inside a theme every subject comes round once before any comes again: the deck of `core/logic/deck.ts`, with the rules «Alias» has (`docs/concepts/11-tlumach.md` §4.3). A subject counts as played when the last card has been passed and the drawing begins, so a deal somebody broke off costs nothing. Only the installed app keeps this memory; a browser tab draws at random. A subject is known by its place, so new ones go to the end of their theme and one that has to go is replaced where it stands.
+
+The size of a card is worked out from the 24 widest subjects of its theme, which gives the same size as all of them would.
 
 ## 7. State
 
@@ -93,7 +95,8 @@ Themes can be switched off, at least one stays. The subjects of the last games c
 |---|---|
 | `artist:setup` | names on or off, number of players, odd ones (0 = auto), lines (0 = auto), themes switched off |
 | `artist:game` | the game in progress, written at once on every step |
-| `artist:history` | recent subjects, who was odd in the last two rounds, who started |
+| `artist:seen` | the subjects played, a deck per theme (installed app only) |
+| `artist:history` | who was odd in the last two rounds, who started |
 
 A game older than 12 hours is not offered again. A line on the sheet that has not been passed is not stored: whoever drew it still holds the phone.
 

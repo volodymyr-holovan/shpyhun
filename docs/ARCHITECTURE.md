@@ -13,7 +13,7 @@ src/
   sw.js               service-worker template (PWA only; vite.config.ts fills in the asset list)
   core/
     i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
-    logic/            random (crypto RNG, weighted draws), text (cleaning, normalising user text)
+    logic/            random (crypto RNG, weighted draws), deck (drawing from a long list without repeats), text (cleaning, normalising user text)
     platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates),
                       link.ts (room links, pure), address.ts (the public web address), frame.ts (no running inside a frame)
     screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
@@ -50,14 +50,14 @@ src/
       i18n/uk/        Ukrainian messages (namespace `mafia`): roles, voice lines, rules
     bunker/           «Бункер» (docs/concepts/09-bunker.md): logic, content (cards, lint, war policy), state, screens, online/ (lazy), i18n/uk/
     tlumach/          «Alias» (docs/concepts/11-tlumach.md), offline only
-      logic/          engine (pure: turn, last word, review, circles; told the milliseconds left), words (drawing, the memory of shown words), names, persist
-      content/        uk/{easy,normal,hard}.json (lazy chunks), lint (word rules shared with scripts/check-content.mjs)
+      logic/          engine (pure: turn, last word, review, circles; told the milliseconds left), words (drawing, the memory of played words), names, persist
+      content/        uk/words-{easy,normal,hard}.txt (a word a line, append only; lazy chunks), lint (word rules shared with scripts/check-content.mjs)
       state/store.ts  tlumach:setup, tlumach:game (written at once), tlumach:seen; the clock (performance.now, never stored)
       screens/        Home, Setup, Rules, Game (shell), Turn (hand-over, count, word, pause, last word), Review (list, end)
     artist/           «Зайвий художник» (docs/concepts/13-artist.md), offline only
       logic/          engine (pure: deal, draw, talk, vote, end), line (a finger's touch → a short list of points → an SVG path), pencils (twelve colours), themes, persist
-      content/        uk/themes.json (12 themes of 28 subjects), lint (rules shared with scripts/check-content.mjs)
-      state/store.ts  artist:setup, artist:game (written at once), artist:history
+      content/        uk/themes.json (28 themes, 3,300 subjects), lint (rules shared with scripts/check-content.mjs)
+      state/store.ts  artist:setup, artist:game (written at once), artist:seen, artist:history
       screens/        Home, Setup, Rules, Paper (the sheet), Game (draw, talk, vote and end; the deal is core/ui/pass-round)
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)

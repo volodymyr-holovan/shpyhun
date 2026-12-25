@@ -3,8 +3,8 @@ const VERSION = '__VERSION__';
 const ASSETS = __ASSETS__;
 const CACHE = 'shpyhun-' + VERSION;
 
-/** The narrator's recordings and Mafia's portraits: two thirds of the weight, and no screen waits for them. */
-const isMedia = (url) => /\.(?:m4a|webp)$/.test(url);
+/** The narrator's recordings, Mafia's portraits and the word lists of «Alias»: most of the weight, and the first screens do without them. */
+const isMedia = (url) => /\.(?:m4a|webp)$|\/words-[^/]*\.js$/.test(url);
 
 /**
  * Everything the app needs to run without a network. A file under assets/ has its content's hash in the

@@ -24,7 +24,7 @@ const at = (steps = '', players = FIVE, cfg = '{}') => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.astore, null, { timeout: 15000 });
   await p.evaluate(`(async()=>{const H=window.__shpyhun;const st=H.astore,e=H.aengine,nav=H.nav;
     const cfg=${cfg};const lines=${JSON.stringify(GIRAFFE)};
-    let {game:g}=e.createGame({players:${players},odd:1,laps:2,themes:H.athemes.THEMES.slice(0,1),...cfg},{recent:[],oddRounds:[],lastFirst:null},Date.now());
+    let {game:g}=e.createGame({players:${players},odd:1,laps:2,themes:H.athemes.THEMES.slice(0,1),...cfg},{oddRounds:[],lastFirst:null},Date.now());
     g={...g,word:'Жирафа',odd:${players}.length>8?[4,8]:[3],first:0,...cfg.over};
     const deal=()=>{while(g.phase==='deal')g=e.dealNext(e.recordOpen(g,g.dealIdx))};
     const draw=(n)=>{deal();for(let i=0;i<n;i++)g=e.addLine(g,lines[g.lines.length%lines.length])};

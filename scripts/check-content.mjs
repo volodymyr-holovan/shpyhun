@@ -1,6 +1,6 @@
 // Validates the built-in content of every game: Spy (src/games/spy/content/uk/*.json), Bunker
 // (src/games/bunker/content/uk/*.json, docs/concepts/09-bunker.md §7) and Tlumach
-// (src/games/tlumach/content/uk/*.json, docs/concepts/11-tlumach.md §4) and the subjects of «Зайвий
+// (src/games/tlumach/content/uk/words-*.txt, docs/concepts/11-tlumach.md §4) and the subjects of «Зайвий
 // художник» (src/games/artist/content/uk/themes.json, docs/concepts/13-artist.md §6). Run: npm run check:content
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -214,7 +214,8 @@ for (const [path, s] of walk(bunkerCopy, 'bunker')) {
 /* ─────────────────────────── Tlumach ─────────────────────────── */
 
 // Word lists of «Alias» (docs/concepts/11-tlumach.md §4). `node scripts/check-content.mjs starts`
-// also lists every pair of words that begins alike, for the human review.
+// also lists the pairs of words that begin alike, for the human review: with thousands of words there
+// are many, and the game keeps such a pair out of one turn (`drawWord` in logic/words.ts).
 const words = await import('../src/games/tlumach/content/lint.ts');
 const tdir = new URL('../src/games/tlumach/content/uk/', import.meta.url);
 const showStarts = process.argv.includes('starts');
@@ -222,24 +223,21 @@ const wordLevel = new Map(); // normalised word → level
 const allWords = [];
 let tfiles = 0;
 for (const level of words.LEVELS) {
-  const f = `${level}.json`;
+  const f = `words-${level}.txt`;
   let list;
   try {
-    const raw = readFileSync(join(tdir.pathname.replace(/^\/([A-Za-z]:)/, '$1'), f), 'utf8');
+    const raw = readFileSync(new URL(f, tdir), 'utf8');
     if (raw.charCodeAt(0) === 0xfeff) err(f, 'BOM');
-    list = JSON.parse(raw);
+    if (raw.includes('\r')) err(f, 'line ends must be LF');
+    if (!raw.endsWith('\n')) err(f, 'the last line must end too');
+    list = raw.trimEnd().split('\n');
   } catch (e) {
     err(f, 'unreadable: ' + e.message);
     continue;
   }
   tfiles++;
-  if (!Array.isArray(list)) {
-    err(f, 'must be a list of words');
-    continue;
-  }
   for (const w of list) {
     for (const p of words.wordProblems(w)) err(f, `«${w}»: ${p}`);
-    if (typeof w !== 'string') continue;
     for (const h of policy.warHits(w)) err(f, `war-adjacent «${h}» in «${w}»`);
     const k = key(w);
     if (wordLevel.has(k)) err(f, `duplicate «${w}» (also in ${wordLevel.get(k)})`);
@@ -249,7 +247,7 @@ for (const level of words.LEVELS) {
   if (list.length < words.MINIMUMS[level]) err(f, `${list.length} words, the minimum is ${words.MINIMUMS[level]}`);
   else if (list.length < words.TARGETS[level]) warn(f, `${list.length} of ${words.TARGETS[level]} target words`);
 }
-{
+if (showStarts) {
   const ok = new Set(words.SAME_START_OK.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
   const sorted = [...allWords].sort((a, b) => a[0].localeCompare(b[0], 'uk'));
   let alike = 0;
@@ -258,10 +256,10 @@ for (const level of words.LEVELS) {
     for (const [b, lb] of sorted.slice(i + 1, i + 12)) {
       if (!words.sameStart(a, b) || ok.has(`${a}|${b}`)) continue;
       alike++;
-      if (showStarts) console.log(`  ~ begins alike: «${a}» (${la}) / «${b}» (${lb})`);
+      console.log(`  ~ begins alike: «${a}» (${la}) / «${b}» (${lb})`);
     }
   });
-  if (alike) warn('tlumach', `${alike} pair(s) of words begin alike: run with \`starts\` to list them`);
+  console.log(`  ${alike} pair(s) of words begin alike`);
 }
 
 /* ─────────────────────────── Artist ─────────────────────────── */
@@ -293,6 +291,7 @@ const artist = await import('../src/games/artist/content/lint.ts');
       seen.set(key(w), name);
     }
   }
+  if (seen.size < artist.SUBJECTS_MIN) err(f, `${seen.size} subjects, the minimum is ${artist.SUBJECTS_MIN}`);
 }
 
 /* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */

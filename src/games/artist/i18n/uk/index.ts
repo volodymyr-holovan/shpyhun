@@ -51,7 +51,10 @@ export const artist = {
     lapsHint: 'Що менше гравців, то більше ліній варто малювати.',
     themesTitle: 'Що загадуємо',
     themesAll: 'Увімкнути всі',
-    themeLast: 'Хоча б одна тема має лишитися.',
+    themesNone: 'Вимкнути всі',
+    themesOn: { one: 'У грі {n} тема', few: 'У грі {n} теми', many: 'У грі {n} тем', other: 'У грі {n} теми' },
+    /** All of them switched off. */
+    themesAny: 'Нічого не вибрано, тож загадуємо будь-що',
     /** Subjects in a theme, for the line under its name: «Жирафа, Слон, Равлик…». */
     themeSome: '{words}…',
   },

@@ -8,7 +8,7 @@ import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
 import { navigate } from '../../../core/ui/nav';
 import { roster } from '../../../core/state/roster';
-import { t, type TextKey } from '../../../core/i18n';
+import { t, tn, type TextKey } from '../../../core/i18n';
 import { autoLaps, autoOdd, clampOdd, LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS } from '../logic/engine';
 import { THEMES, themesOn } from '../logic/themes';
 import { lapsNow, oddNow, patchSetup, players, setCount, setup, startGame } from '../state/store';
@@ -140,36 +140,40 @@ function LapsSheet({ open, onClose, n }: SheetProps & { n: number }) {
 
 function ThemesSheet({ open, onClose }: SheetProps) {
   const { off } = setup.value;
-  const on = themesOn(off);
+  const on = THEMES.filter((x) => !off.includes(x.id));
+  const all = on.length === THEMES.length;
+  const close = () => {
+    // Nothing chosen is the same as everything, and is shown so the next time.
+    if (!on.length) patchSetup({ off: [] });
+    onClose();
+  };
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={close}
       title={t('artist.setup.themesTitle')}
       wide
       footer={
         <div class="pair">
-          <Button block disabled={on.length === THEMES.length} onClick={() => patchSetup({ off: [] })}>
-            {t('artist.setup.themesAll')}
+          <Button block onClick={() => patchSetup({ off: all ? THEMES.map((x) => x.id) : [] })}>
+            {t(all ? 'artist.setup.themesNone' : 'artist.setup.themesAll')}
           </Button>
-          <Done onClose={onClose} />
+          <Done onClose={close} />
         </div>
       }
     >
+      {/* Always there, so that nothing moves when it changes. */}
+      <p class="note">{on.length ? tn('artist.setup.themesOn', on.length) : t('artist.setup.themesAny')}</p>
       <div class="art-themes">
-        {THEMES.map((x) => {
-          const last = on.length === 1 && on[0] === x;
-          return (
-            <Toggle
-              key={x.id}
-              checked={on.includes(x)}
-              disabled={last}
-              onChange={(want) => patchSetup({ off: want ? off.filter((id) => id !== x.id) : [...off, x.id] })}
-              label={x.name}
-              hint={last ? t('artist.setup.themeLast') : t('artist.setup.themeSome', { words: x.words.slice(0, 4).join(', ') })}
-            />
-          );
-        })}
+        {THEMES.map((x) => (
+          <Toggle
+            key={x.id}
+            checked={on.includes(x)}
+            onChange={(want) => patchSetup({ off: want ? off.filter((id) => id !== x.id) : [...off, x.id] })}
+            label={x.name}
+            hint={t('artist.setup.themeSome', { words: x.words.slice(0, 3).join(', ') })}
+          />
+        ))}
       </div>
     </Sheet>
   );

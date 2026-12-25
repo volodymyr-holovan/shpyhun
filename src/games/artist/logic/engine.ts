@@ -2,6 +2,7 @@
  * «Зайвий художник» as a pure state machine (docs/concepts/13-artist.md §1, §2): no DOM, no storage,
  * no clock; randomness and time are passed in.
  */
+import { drawIndex, freshLeft, newDeck, type Deck } from '../../../core/logic/deck';
 import { cryptoU32, randomId, weightedIndex, weightedSample, type U32Source } from '../../../core/logic/random';
 import type { Points } from './line';
 
@@ -31,7 +32,11 @@ export interface Game {
   odd: number[];
   theme: string;
   word: string;
-  /** Every subject of the theme: the size of the cards is worked out from them. */
+  /** The place of the subject: line `at` of the `of` lines of theme `themeId`. It is marked there once the drawing begins. */
+  themeId: string;
+  at: number;
+  of: number;
+  /** The widest subjects of the theme: the size of its cards is worked out from them, whatever is dealt. */
   texts: string[];
   laps: number;
   /** Who draws first; the turn goes on in the order of the seats. */
@@ -49,15 +54,12 @@ export interface Game {
 }
 
 export interface History {
-  /** Subjects, most recent first. */
-  recent: string[];
   /** The odd ones of the last two rounds, by name. */
   oddRounds: string[][];
   lastFirst: string | null;
 }
 
-export const EMPTY_HISTORY: History = { recent: [], oddRounds: [], lastFirst: null };
-export const RECENT_CAP = 400;
+export const EMPTY_HISTORY: History = { oddRounds: [], lastFirst: null };
 
 export interface GameConfig {
   players: string[];
@@ -77,7 +79,6 @@ export const clampOdd = (odd: number, n: number): number => Math.min(maxOdd(n), 
 export const autoLaps = (n: number): number => (n <= 4 ? 3 : 2);
 
 const W = 100;
-const W_RECENT = 12;
 const W_ODD_LAST = 50;
 const W_ODD_TWICE = 25;
 const W_FIRST_LAST = 30;
@@ -86,15 +87,27 @@ const FIRST_ODD = 0.5;
 
 /* ─────────────────────────── A new round ─────────────────────────── */
 
-export function createGame(cfg: GameConfig, history: History, now: number, rng: U32Source = cryptoU32): { game: Game; history: History } {
+const NARROW = /[іїІЇ’'-]/g;
+const WIDE = /[жмшщюфМЖШЩЮФДО]/g;
+const width = (s: string): number => s.length - 0.5 * (s.match(NARROW)?.length ?? 0) + 0.4 * (s.match(WIDE)?.length ?? 0);
+
+/** The subjects that can decide the size of a theme's cards: the widest words and the longest texts. */
+export function widest(words: readonly string[]): string[] {
+  const top = (n: number, by: (s: string) => number) => words.map((w) => [by(w), w] as const).sort((a, b) => b[0] - a[0]).slice(0, n);
+  return [...new Set([...top(16, (s) => Math.max(...s.split(' ').map(width))), ...top(8, width)].map(([, w]) => w))];
+}
+
+/** `deckOf` remembers what has been drawn of a theme (core/logic/deck.ts); without it everything is new. */
+export function createGame(cfg: GameConfig, history: History, now: number, rng: U32Source = cryptoU32, deckOf: (t: Theme) => Deck = (t) => newDeck(t.words.length)): { game: Game; history: History } {
   const n = cfg.players.length;
   if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new RangeError(`players: ${n}`);
-  const pool = cfg.themes.flatMap((theme) => theme.words.map((word) => ({ theme, word })));
-  if (pool.length < 2) throw new RangeError('no subjects');
+  if (!cfg.themes.some((x) => x.words.length)) throw new RangeError('no subjects');
 
-  // The half of the subjects that were drawn last come up rarely.
-  const soft = new Set(history.recent.filter((w) => pool.some((p) => p.word === w)).slice(0, Math.floor(pool.length / 2)));
-  const { theme, word } = pool[weightedIndex(pool.map((p) => (soft.has(p.word) ? W_RECENT : W)), rng)]!;
+  // Every subject that is still new has the same chance, whatever its theme.
+  const decks = cfg.themes.map(deckOf);
+  const which = weightedIndex(decks.map(freshLeft), rng);
+  const theme = cfg.themes[which]!;
+  const at = drawIndex(decks[which]!, undefined, rng);
 
   const [last, before] = history.oddRounds.map((r) => new Set(r));
   const odd = weightedSample(
@@ -112,8 +125,11 @@ export function createGame(cfg: GameConfig, history: History, now: number, rng: 
       players: cfg.players.slice(),
       odd,
       theme: theme.name,
-      word,
-      texts: theme.words.slice(),
+      word: theme.words[at]!,
+      themeId: theme.id,
+      at,
+      of: theme.words.length,
+      texts: widest(theme.words),
       laps: Math.min(LAPS.length, Math.max(1, Math.round(cfg.laps) || 1)),
       first,
       phase: 'deal',
@@ -125,7 +141,6 @@ export function createGame(cfg: GameConfig, history: History, now: number, rng: 
       shownWord: false,
     },
     history: {
-      recent: [word, ...history.recent.filter((w) => w !== word)].slice(0, RECENT_CAP),
       oddRounds: [odd.map((i) => cfg.players[i]!), ...history.oddRounds].slice(0, 2),
       lastFirst: cfg.players[first]!,
     },

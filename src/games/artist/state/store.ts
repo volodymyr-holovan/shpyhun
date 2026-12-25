@@ -3,21 +3,33 @@
  * was drawn lately. The game is written at once on every step.
  */
 import { batch, computed, effect, signal } from '@preact/signals';
+import { markUsed, packDeck, unpackDeck, type Deck, type PackedDeck } from '../../../core/logic/deck';
+import { isInstalled } from '../../../core/platform/platform';
 import { flush, schedule } from '../../../core/state/storage';
 import type { Reader } from '../../../core/state/data';
 import { presentNames, roster } from '../../../core/state/roster';
 import { seatNames, writeSeat } from '../../../core/state/seats';
 import { playersFor, rememberPeople } from '../../../core/state/table';
 import { autoLaps, autoOdd, clampOdd, createGame, EMPTY_HISTORY, MAX_PLAYERS, MIN_PLAYERS, renameSeat, type Game, type History, type Theme } from '../logic/engine';
-import { DEFAULT_SETUP, KEYS, parseGame, parseHistory, parseSetup, type ArtistSetup } from '../logic/persist';
+import { DEFAULT_SETUP, KEYS, parseGame, parseHistory, parseSeen, parseSetup, type ArtistSetup } from '../logic/persist';
 
 export const setup = signal<ArtistSetup>(DEFAULT_SETUP);
 export const game = signal<Game | null>(null);
 export const history = signal<History>(EMPTY_HISTORY);
 
+/** What has been drawn, a deck per theme; `stored` are those not opened yet. */
+let stored: Record<string, PackedDeck> = {};
+let decks = new Map<string, Deck>();
+let remember = false;
+
 let persisting = false;
 
 export function bootArtist(raw: ReadonlyMap<string, string>, read: Reader): void {
+  // A visit in a browser leaves nothing behind but the setup and the game (as in «Alias»).
+  remember = isInstalled();
+  stored = (remember && read(KEYS.seen, parseSeen)) || {};
+  decks = new Map();
+  if (!remember && raw.has(KEYS.seen)) schedule(KEYS.seen, () => undefined);
   batch(() => {
     setup.value = read(KEYS.setup, parseSetup) ?? DEFAULT_SETUP;
     history.value = read(KEYS.history, parseHistory) ?? EMPTY_HISTORY;
@@ -48,6 +60,8 @@ export function bootArtist(raw: ReadonlyMap<string, string>, read: Reader): void
 }
 
 export function resetArtist(): void {
+  stored = {};
+  decks = new Map();
   batch(() => {
     setup.value = DEFAULT_SETUP;
     history.value = EMPTY_HISTORY;
@@ -85,10 +99,25 @@ export const lapsNow = computed(() => setup.value.laps || autoLaps(size()));
 
 /* ─────────────────────────── The game ─────────────────────────── */
 
+function deckOf(id: string, size: number): Deck {
+  let d = decks.get(id);
+  if (d?.size !== size) decks.set(id, (d = unpackDeck(stored[id], size)));
+  return d;
+}
+
+/** For tests. */
+export const memory = (): ReadonlyMap<string, Deck> => decks;
+
+/** Everybody has seen their card and the drawing begins: only now is the subject used up. */
+function played(g: Game): void {
+  markUsed(deckOf(g.themeId, g.of), g.at);
+  if (remember) schedule(KEYS.seen, () => ({ ...stored, ...Object.fromEntries([...decks].map(([id, d]) => [id, packDeck(d)])) }));
+}
+
 /** Deal a new subject to tonight's players. False when there are too few of them. */
 export function startGame(themes: readonly Theme[]): boolean {
   if (players.value.length < MIN_PLAYERS) return false;
-  const r = createGame({ players: players.value, odd: oddNow.value, laps: lapsNow.value, themes }, history.value, Date.now());
+  const r = createGame({ players: players.value, odd: oddNow.value, laps: lapsNow.value, themes }, history.value, Date.now(), undefined, (x) => deckOf(x.id, x.words.length));
   batch(() => {
     history.value = r.history;
     game.value = r.game;
@@ -104,6 +133,7 @@ export function step(fn: (g: Game) => Game): boolean {
   const next = fn(g);
   if (next === g) return false;
   game.value = next;
+  if (g.phase === 'deal' && next.phase === 'draw') played(next);
   return true;
 }
 

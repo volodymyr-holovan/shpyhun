@@ -20,7 +20,7 @@ Read: App Store pages of four Ukrainian and international apps, a printed-rules 
 | "Was it before the signal?" is the classic quarrel | «Останнє слово вгадують усі» is the default: after the signal the word is open to everyone for 15 seconds (§ 1.3) |
 | The other team cannot see the screen and suspects unfair play | A rule: one of the rivals sits beside the explainer and watches the screen. Distinct sounds for the two buttons; every word is listed after the turn, and corrected lines say so |
 | Apps end the moment someone reaches the target, or are silent about it; ties are not covered anywhere | The circle is always finished, and ties get an extra circle (§ 1.4) |
-| Ads, subscriptions, paid packs, repeated words | None; words do not repeat until the set runs out (§ 4.3) |
+| Ads, subscriptions, paid packs, repeated words | None; every word comes round once before the next circle begins (§ 4.3) |
 
 ## 1. Rules
 
@@ -137,19 +137,19 @@ interface Game {
 - **The clock** lives in memory on `performance.now()`; only `left` is stored, rebased on every word. If two ticks are more than 1.5 s apart (a frozen page) the turn is covered at the last tick, so background time is never charged. Covering is idempotent.
 - `end` always holds one leader unless `early`.
 
-Storage: `tlumach:setup`, `tlumach:game` (written at once on every step), `tlumach:seen` (written at the start of a turn and at commit; the current turn's words are recovered from the game). The parser cross-checks lengths, indices and phase against each other; a game that does not add up is dropped whole and kept aside.
+Storage: `tlumach:setup`, `tlumach:game` (written at once on every step), `tlumach:seen` (the memory of played words, written with every answer; installed app only). The parser cross-checks lengths, indices and phase against each other; a game that does not add up is dropped whole and kept aside.
 
 ## 4. Words
 
 ### 4.1 Sets
 
-| Level | For | Target | Examples of the bar (not final) |
+| Level | For | About | Examples of the bar |
 |---|---|---|---|
-| Легкі | children from about 8 and mixed ages: things you can see or do | 600 | кавун, парасолька, гойдалка |
-| Звичайні | adults without special knowledge: things, places, jobs, everyday ideas, some verbs | 700 | дедлайн, сусід, пробка, вагатися |
-| Складні | abstract, two-sided words and short set phrases everybody knows | 500 | компроміс, ностальгія |
+| Легкі | children from about 8 and mixed ages: things you can see or do | 3,200 | кавун, парасолька, гойдалка |
+| Звичайні | adults without special knowledge: things, places, jobs, everyday ideas, some verbs | 12,000 | дедлайн, сусід, пробка, вагатися |
+| Складні | abstract, two-sided words and short set phrases everybody knows | 5,300 | компроміс, ностальгія |
 
-1,800 words. About 8 a turn: 80 for a two-team game, 160 for four teams.
+More than 20,000 words (1,800 until 1.6; the owner asked for the rest on 25 December 2026). About 8 a turn: 80 for a two-team game, 160 for four teams, so a table that plays one game a week meets a word again after years.
 
 ### 4.2 Quality bar
 
@@ -157,16 +157,21 @@ Storage: `tlumach:setup`, `tlumach:game` (written at once on every step), `tluma
 - Dictionary form (nominative singular; plural only where it is the normal form: «ножиці»; verbs in the infinitive), lowercase, no proper names, brands or hyper-local words.
 - One word up to 14 characters, a phrase up to 24 in total with no token over 14.
 - Everybody at the table must know the word: «складні» means hard to explain, not hard to know.
-- No near-duplicates across all levels: same root counts (кухар / кухня may both stay only if they are clearly different things to explain; гойдалка / гойдатися may not).
+- No word twice across the levels. Words of one root may both be in the lists (гойдалка, гойдатися); the draw keeps them out of the same turn (§ 4.3).
 - No war, no weapons, no catastrophe words, no slurs, no sex, no illness that hurts at a table. The same policy list as «Бункер» plus this game's own.
 - No russisms or calques; only words in current Ukrainian use.
 
-Checked by `scripts/check-content.mjs` (form, length, duplicates, shared stems, war lint) and by an independent copy critic.
+Checked by `scripts/check-content.mjs` (form, length, duplicates, war lint) and against a Ukrainian spelling dictionary, which also catches most russisms.
 
 ### 4.3 Drawing
 
 - A turn takes its words level by level in a fixed rotation (легке, звичайне, легке…), shifted by the circle number, the same for every team in the circle. So no team gets a harder turn by luck of the level.
-- `tlumach:seen` keeps shown words per level, oldest first, as strings, so a content update does not shift them; unknown words are pruned on load. A word returns only when its level has no unseen words left: then the older half is freed.
+- Two words of one turn never begin alike (`sameStart`), nor do two words of one hat: guessing one would give the other away.
+- **Every word once, then again.** Each level is a deck (`core/logic/deck.ts`): a word that has been played stays out until nine tenths of its level have been played, then the next circle begins. The 400 played last stay out even then. Once in a while, one draw in 25, an old acquaintance comes back early, because a joke from last month is worth it.
+- **Played means played.** A word is marked when it was guessed, skipped or cut off by the time, and the hat's words when somebody explains them. A word that only stood on the screen when the app was closed, or lay in a hat nobody finished, stays new.
+- `tlumach:seen` holds this memory: a bit per word and the numbers of the last ones, about 5 KB for all three levels. A word is known by its line, so **new words go to the end of a list and a word that has to go is replaced where it stands**. The lists of strings that 1.6 kept are taken over.
+- Only the installed app remembers (Android, iOS, the web version on the home screen). A browser tab draws at random and stores nothing; it avoids repeats only for as long as the page is open.
+- A draw tries lines at random until one fits, so it costs the same with 20,000 words as with 200: a few microseconds, a handful of lines looked at.
 - The words are a lazy chunk, loaded by the home and the game screens and cached for offline use by the service worker (the APK has them on disk). Until they are there «Далі» and «Почати хід» wait; a failed load says so and offers «Спробувати ще», which reloads the page if a second import fails too. The saved game survives it.
 
 ## 5. Look
@@ -208,7 +213,7 @@ CLAUDE.md rule 3 in its spirit: the word is shown to one person and hidden from 
 src/games/tlumach/
   index.tsx  routes.ts  dev.ts
   logic/   engine.ts  words.ts (draw, seen)  persist.ts  names.ts
-  content/uk/  easy.json  normal.json  hard.json   content/lint.ts
+  content/uk/  words-easy.txt  words-normal.txt  words-hard.txt (a word a line)   content/lint.ts
   state/store.ts
   screens/ Home.tsx Setup.tsx Rules.tsx Game.tsx Turn.tsx Review.tsx parts.tsx
   styles/  theme.css screens.css game.css
@@ -221,9 +226,9 @@ The screen stays on in every phase but `end` (`useWakeLock`).
 
 ## 10. Tests
 
-- Unit: every transition and every no-op; a random walk from every phase (the end is reachable, scores are the sum of committed turns, equal turns at the end of a circle, the winner is on top); late and double taps; both last-word modes; a word up for under 2 s; three-way ties that shrink; `finish` from every phase; undo of a commit; rotation, exhaustion and pruning of `seen`; fuzzed parsers with cross-field damage; content.
+- Unit: every transition and every no-op; a random walk from every phase (the end is reachable, scores are the sum of committed turns, equal turns at the end of a circle, the winner is on top); late and double taps; both last-word modes; a word up for under 2 s; three-way ties that shrink; `finish` from every phase; undo of a commit; rotation; the deck (`tests/unit/deck.test.ts`): a full circle without repeats, the next circle, early returns, packing, a list that grew; fuzzed parsers with cross-field damage; content.
 - E2e: the fastest path; a whole short game; the count can be cancelled; pause, blur and reload cover the word; a frozen page does not lose time; a late tap with the last word off lands on nothing; double taps on every primary; corrections; tie and extra circle; back asks; the word chunk fails and is retried.
-- Layout sweep of every state (6 teams, long names, «Незавершена гра» on the menu, insets, landscape); fit check of every word at 320×515.
+- Layout sweep of every state (6 teams, long names, «Незавершена гра» on the menu, insets, landscape); fit check of the widest words of all levels at 320×515.
 - Android device suite: a turn with real taps, screenshots blocked, 90 s in the background does not cost a second.
 
 ## 11. Not now

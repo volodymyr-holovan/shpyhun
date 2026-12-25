@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as storage from '../../src/core/state/storage';
 import {
   answer,
   autoTarget,
@@ -33,7 +34,7 @@ import {
   type Game,
 } from '../../src/games/tlumach/logic/engine';
 import { parseGame, parseSeen, parseSetup } from '../../src/games/tlumach/logic/persist';
-import { drawWord, emptySeen, levelAt, markSeen, pruneSeen, returnWord, type Words } from '../../src/games/tlumach/logic/words';
+import { drawWord, levelAt, openSeen, packSeen, parseWords, playedWord, type Words } from '../../src/games/tlumach/logic/words';
 import { dealSquads, moveOn, playable, reseat, teamsFor } from '../../src/games/tlumach/logic/squads';
 import { canRedraw, randomNames, redrawNames, renameTeam, resizeTeams, TEAM_NAME_MAX, TEAM_NAMES } from '../../src/games/tlumach/logic/names';
 import { sameStart, wordProblems } from '../../src/games/tlumach/content/lint';
@@ -609,7 +610,7 @@ describe('stored data', () => {
   });
 
   it('the memory of shown words survives odd values', () => {
-    expect(parseSeen({ easy: ['а', 3, 'а', ''], normal: 'x' })).toEqual({ easy: ['а'], normal: [], hard: [] });
+    expect(parseSeen({ easy: ['а', 3, 'а', ''], normal: 'x', hard: { b: 'AA==', r: [] } })).toEqual({ easy: ['а'], hard: { b: 'AA==', r: [] } });
     expect(parseSeen([])).toBeNull();
   });
 });
@@ -628,36 +629,123 @@ describe('drawing words', () => {
     expect(levelAt(['hard'], 5, 3)).toBe('hard');
   });
 
-  it('nothing repeats until the level runs out; then the older half returns first', () => {
-    let seen = emptySeen();
+  const none = () => openSeen(null, words);
+
+  it('nothing repeats while the level has something new; words that were only shown stay new', () => {
+    const seen = none();
     const rng = lcg(5);
     const got: string[] = [];
-    for (let i = 0; i < 12; i++) {
-      const r = drawWord(words, seen, 'easy', [], rng);
-      seen = r.seen;
-      got.push(r.word);
+    for (let i = 0; i < 10; i++) {
+      const w = drawWord(words, seen, 'easy', [], rng);
+      playedWord(words, seen, w);
+      got.push(w);
     }
-    expect(new Set(got).size).toBe(12);
-    const r = drawWord(words, seen, 'easy', [], rng);
-    expect(got.slice(0, 6)).toContain(r.word);
-    expect(r.seen.easy.length).toBe(7);
-    expect(r.seen.easy.at(-1)).toBe(r.word);
+    expect(new Set(got).size).toBe(10);
+    // Shown and put away, whatever the number of times: nothing is used up.
+    for (let i = 0; i < 50; i++) drawWord(words, seen, 'normal', [], rng);
+    expect(seen.normal.used).toBe(0);
   });
 
-  it('never repeats a word within a turn while there is another', () => {
-    for (let s = 1; s < 60; s++) {
-      const r = drawWord(words, { ...emptySeen(), hard: ['с0', 'с1'] }, 'hard', ['с0'], lcg(s));
-      expect(r.word).toBe('с1');
-    }
+  it('never repeats a word within a turn while there is another, nor one that begins like it', () => {
+    const seen = none();
+    for (const w of words.hard) playedWord(words, seen, w);
+    for (let s = 1; s < 60; s++) expect(drawWord(words, seen, 'hard', ['с0'], lcg(s))).toBe('с1');
     // Two words, both already in this turn: a repeat beats a dead end.
-    expect(['с0', 'с1']).toContain(drawWord(words, emptySeen(), 'hard', ['с0', 'с1']).word);
+    expect(['с0', 'с1']).toContain(drawWord(words, none(), 'hard', ['с0', 'с1']));
+    const alike: Words = { ...words, easy: ['гойдалка', 'гойдатися', 'кіт'] };
+    for (let s = 1; s < 60; s++) expect(drawWord(alike, openSeen(null, alike), 'easy', ['гойдалка'], lcg(s))).toBe('кіт');
   });
 
-  it('forgets removed words, returns a dropped one, remembers the running turn', () => {
-    const seen = { easy: ['л1', 'старе', 'л2', 'л1'], normal: [], hard: ['с0'] };
-    expect(pruneSeen(seen, words)).toEqual({ easy: ['л2', 'л1'], normal: [], hard: ['с0'] });
-    expect(returnWord(seen, 'с0').hard).toEqual([]);
-    expect(markSeen(emptySeen(), words, ['з3', 'немає', 'з3'])).toEqual({ easy: [], normal: ['з3'], hard: [] });
+  it('the memory is stored as numbers, and the words of 1.6 are taken over', () => {
+    const seen = openSeen(parseSeen({ easy: ['л1', 'старе', 'л2', 'л1'], normal: 'x', hard: ['с0'] }), words);
+    expect([seen.easy.recent, seen.easy.used, seen.normal.used, seen.hard.used]).toEqual([[1, 2], 2, 0, 1]);
+    expect(openSeen(parseSeen(JSON.parse(JSON.stringify(packSeen(seen)))), words)).toEqual(seen);
+    playedWord(words, seen, 'немає');
+    expect(seen.easy.used + seen.normal.used + seen.hard.used).toBe(3);
+  });
+
+  it('a list file is a word per line', () => {
+    expect(parseWords('кіт\r\nпес\r\n')).toEqual(['кіт', 'пес']);
+    expect(parseWords('кіт\nкіт у мішку\n')).toEqual(['кіт', 'кіт у мішку']);
+  });
+});
+
+describe('the words of a game', () => {
+  const boot = (raw: Record<string, string>) => {
+    const map = new Map(Object.entries(raw));
+    store.bootTlumach(map, (key, parse) => (map.has(key) ? parse(JSON.parse(map.get(key)!)) : null));
+  };
+  const total = () => {
+    const s = store.memory();
+    return s ? s.easy.used + s.normal.used + s.hard.used : -1;
+  };
+  beforeEach(async () => {
+    store.resetTlumach();
+    await store.loadWords();
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    boot({});
+  });
+  const pass = (ms: number) => {
+    for (let t = 0; t < ms; t += 100) {
+      vi.advanceTimersByTime(100);
+      store.tick();
+    }
+  };
+
+  it('a word counts once it is answered or explained to the end, not when it appears', () => {
+    boot({});
+    store.newGame();
+    expect(total()).toBe(0);
+    store.startTurn();
+    pass(1000);
+    expect(total()).toBe(0);
+    store.give('ok');
+    expect(total()).toBe(1);
+    pass(1000);
+    store.give('skip');
+    expect(total()).toBe(2);
+    // The third is on the screen when the app goes away: still new.
+    pass(1000);
+    store.pause();
+    store.endGame();
+    expect(total()).toBe(2);
+    store.newGame();
+    store.startTurn();
+    pass(61_000);
+    expect(store.play.value!.phase).toBe('last');
+    expect(total()).toBe(3);
+  });
+
+  it('the installed app remembers, a visit in a browser does not', () => {
+    const write = vi.spyOn(storage, 'schedule');
+    const keys = () => write.mock.calls.filter(([k]) => k === 'tlumach:seen').map(([, get]) => get());
+    boot({ 'tlumach:seen': JSON.stringify({ easy: ['кіт'] }) });
+    expect(total()).toBe(0);
+    // What an earlier version left there is cleared away.
+    expect(keys()).toEqual([undefined]);
+    store.newGame();
+    store.startTurn();
+    pass(1000);
+    store.give('ok');
+    expect(keys()).toHaveLength(1);
+
+    write.mockClear();
+    vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true } });
+    boot({ 'tlumach:seen': JSON.stringify({ easy: ['кіт'] }) });
+    expect(total()).toBe(1);
+    store.newGame();
+    store.startTurn();
+    pass(1000);
+    store.give('ok');
+    expect(total()).toBe(2);
+    expect(keys()).toHaveLength(1);
+    expect(parseSeen(JSON.parse(JSON.stringify(keys()[0])))).not.toBeNull();
+    write.mockRestore();
   });
 });
 

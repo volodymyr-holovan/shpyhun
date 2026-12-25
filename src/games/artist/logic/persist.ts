@@ -5,14 +5,17 @@
 import { bool, int, isObj, oneOf, own, strArr } from '../../../core/state/data';
 import { cleanLine } from '../../../core/logic/text';
 import { NAME_MAX } from '../../../core/state/roster';
-import { LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS, RECENT_CAP, type Game, type History, type Phase } from './engine';
+import type { PackedDeck } from '../../../core/logic/deck';
+import { LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS, type Game, type History, type Phase } from './engine';
 import { MAX_POINTS, SIDE } from './line';
 
-export const KEYS = { setup: 'artist:setup', game: 'artist:game', history: 'artist:history' } as const;
+export const KEYS = { setup: 'artist:setup', game: 'artist:game', history: 'artist:history', seen: 'artist:seen' } as const;
 
 /** A drawing from this morning is not offered in the evening. */
 const GAME_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const WORD_MAX = 40;
+const THEME_ID = /^[a-z]{1,20}$/;
+const MAX_THEMES = 60;
 /** «Оля 2»: a repeated name gets a number. */
 const PERSON_MAX = NAME_MAX + 4;
 
@@ -37,8 +40,15 @@ export function parseSetup(raw: unknown): ArtistSetup | null {
     count: int(own(raw, 'count'), MIN_PLAYERS, MAX_PLAYERS, d.count),
     odd: int(own(raw, 'odd'), 0, maxOdd(MAX_PLAYERS), d.odd),
     laps: int(own(raw, 'laps'), 0, LAPS.length, d.laps),
-    off: strArr(own(raw, 'off'), 50).filter((x) => /^[a-z]{1,20}$/.test(x)),
+    off: strArr(own(raw, 'off'), MAX_THEMES).filter((x) => THEME_ID.test(x)),
   };
+}
+
+/** What has been drawn of each theme. The decks themselves are checked when they are opened (`unpackDeck`). */
+export function parseSeen(raw: unknown): Record<string, PackedDeck> | null {
+  if (!isObj(raw)) return null;
+  const known = Object.entries(raw).filter(([id, v]) => THEME_ID.test(id) && isObj(v));
+  return Object.fromEntries(known.slice(0, MAX_THEMES)) as Record<string, PackedDeck>;
 }
 
 export function parseHistory(raw: unknown): History | null {
@@ -46,7 +56,6 @@ export function parseHistory(raw: unknown): History | null {
   const rounds = own(raw, 'oddRounds');
   const last = own(raw, 'lastFirst');
   return {
-    recent: strArr(own(raw, 'recent'), RECENT_CAP).map((w) => cleanLine(w, WORD_MAX)).filter(Boolean),
     oddRounds: Array.isArray(rounds) ? rounds.slice(0, 2).map((r) => strArr(r, MAX_PLAYERS).map((p) => cleanLine(p, PERSON_MAX))) : [],
     lastFirst: typeof last === 'string' ? cleanLine(last, PERSON_MAX) || null : null,
   };
@@ -79,7 +88,10 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   const word = cleanLine(own(raw, 'word'), WORD_MAX);
   const theme = cleanLine(own(raw, 'theme'), WORD_MAX);
   const texts = strArr(own(raw, 'texts'), 200).map((w) => cleanLine(w, WORD_MAX)).filter(Boolean);
-  if (!word || !theme || !texts.includes(word)) return null;
+  const themeId = own(raw, 'themeId');
+  const at = own(raw, 'at');
+  const of = own(raw, 'of');
+  if (!word || !theme || !texts.length || typeof themeId !== 'string' || !THEME_ID.test(themeId) || !isInt(of, 1, 5000) || !isInt(at, 0, of - 1)) return null;
 
   const laps = own(raw, 'laps');
   const first = own(raw, 'first');
@@ -105,6 +117,9 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
     odd: (odd as number[]).slice().sort((a, b) => a - b),
     theme,
     word,
+    themeId,
+    at,
+    of,
     texts,
     laps,
     first,

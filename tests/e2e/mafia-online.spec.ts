@@ -350,6 +350,8 @@ test('online Mafia: a full game with a night — equal forms, the shooter, the d
   await tile(nominator, nameOf('Мафія')).click();
   for (const p of living) await expect(tile(p, nameOf('Мафія'))).toContainText('висунуто', SLOW);
   await expect(civ.getByText(`Висунуто: ${nameOf('Мафія')}`)).toBeVisible(SLOW);
+  // The admin may be the one who has just tapped a name: the room answers quicker than a hand moves on.
+  await a.waitForTimeout(500);
   await a.getByRole('button', { name: 'Голосуємо' }).click();
   for (const p of living) {
     await expect(p.locator('.mo-vote')).toBeVisible(SLOW);

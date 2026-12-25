@@ -235,7 +235,8 @@ describe('the hat in the store', () => {
     store.playAgain();
     const b = store.play.value!.hat!.words;
     expect(b).toHaveLength(30);
-    expect(b.filter((w) => a.includes(w))).toEqual([]);
+    // Nobody explained the words of the first hat, so they are still new; out of thousands hardly any comes up at once.
+    expect(b.filter((w) => a.includes(w)).length).toBeLessThan(5);
     store.patchSetup({ hat: false });
     store.newGame();
     expect(store.play.value!.hat).toBeNull();

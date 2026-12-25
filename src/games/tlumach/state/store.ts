@@ -9,7 +9,7 @@ import { batch, effect, signal } from '@preact/signals';
 import { schedule } from '../../../core/state/storage';
 import type { Reader } from '../../../core/state/data';
 import { randInt } from '../../../core/logic/random';
-import { screenCaptured } from '../../../core/platform/platform';
+import { isInstalled, screenCaptured } from '../../../core/platform/platform';
 import { presentNames, roster } from '../../../core/state/roster';
 import { rememberPeople } from '../../../core/state/table';
 import type { Level } from '../content/lint';
@@ -40,7 +40,7 @@ import {
 import { redrawNames, renameTeam, resizeTeams } from '../logic/names';
 import { defaultSetup, KEYS, parseGame, parseSeen, parseSetup, type TlumachSetup } from '../logic/persist';
 import { dealSquads, headcount, MAX_PEOPLE, MIN_SQUAD, moveOn, reseat, teamsFor } from '../logic/squads';
-import { drawWord, emptySeen, levelAt, markSeen, pruneSeen, returnWord, type Seen, type Words } from '../logic/words';
+import { drawWord, levelAt, openSeen, packSeen, parseWords, playedWord, type Seen, type StoredSeen, type Words } from '../logic/words';
 
 /* ─────────────────────────── Signals ─────────────────────────── */
 
@@ -49,22 +49,31 @@ export const play = signal<Game | null>(null);
 export const wordsState = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 
 let words: Words | null = null;
-let seen: Seen = emptySeen();
+/** The memory as it was stored, until the words are here. */
+let stored: StoredSeen | null = null;
+let seen: Seen | null = null;
 /** Turns people have explained this evening, so a game set up anew does not start with the same ones again. */
 let said: ReadonlyMap<string, number> = new Map();
 
 /* ─────────────────────────── Boot ─────────────────────────── */
 
 let persisting = false;
+let remember = false;
 
-export function bootTlumach(_raw: ReadonlyMap<string, string>, read: Reader): void {
+export function bootTlumach(raw: ReadonlyMap<string, string>, read: Reader): void {
+  // A visit in a browser leaves nothing behind but the setup and the game: its words are drawn at random,
+  // and only the open page knows which ones have been.
+  remember = isInstalled();
   batch(() => {
     setup.value = read(KEYS.setup, parseSetup) ?? defaultSetup();
-    seen = read(KEYS.seen, parseSeen) ?? emptySeen();
+    stored = remember ? read(KEYS.seen, parseSeen) : null;
+    seen = null;
+    if (words) seen = openSeen(stored, words);
     const g = read(KEYS.game, (raw) => parseGame(raw));
     // A finished game is not offered again; a running turn comes back covered.
     play.value = g && g.phase !== 'end' ? cover(g, g.turn?.left ?? 0) : null;
   });
+  if (!remember && raw.has(KEYS.seen)) schedule(KEYS.seen, () => undefined);
   if (persisting) return;
   persisting = true;
   effect(() => {
@@ -82,7 +91,8 @@ export function resetTlumach(): void {
     setup.value = defaultSetup();
     play.value = null;
   });
-  seen = emptySeen();
+  stored = null;
+  seen = words && openSeen(null, words);
   said = new Map();
 }
 
@@ -92,7 +102,15 @@ export function restoreSetup(raw: unknown): void {
   if (s) setup.value = s;
 }
 
-const saveSeen = (): void => schedule(KEYS.seen, () => seen);
+/** For tests and the dev hook. */
+export const memory = (): Seen | null => seen;
+
+/** The word has been played, so its turn comes again only in the next circle. */
+function played(word: string): void {
+  if (!words || !seen) return;
+  playedWord(words, seen, word);
+  if (remember) schedule(KEYS.seen, () => packSeen(seen!));
+}
 
 /* ─────────────────────────── Words ─────────────────────────── */
 
@@ -103,10 +121,10 @@ let retried = false;
 export function loadWords(): Promise<void> {
   if (words) return Promise.resolve();
   wordsState.value = 'loading';
-  loading ??= Promise.all([import('../content/uk/easy.json'), import('../content/uk/normal.json'), import('../content/uk/hard.json')])
+  loading ??= Promise.all([import('../content/uk/words-easy.txt?raw'), import('../content/uk/words-normal.txt?raw'), import('../content/uk/words-hard.txt?raw')])
     .then(([e, n, h]) => {
-      words = { easy: e.default, normal: n.default, hard: h.default };
-      seen = markSeen(pruneSeen(seen, words), words, turnWords(play.value));
+      words = { easy: parseWords(e.default), normal: parseWords(n.default), hard: parseWords(h.default) };
+      seen = openSeen(stored, words);
       wordsState.value = 'ready';
     })
     .catch(() => {
@@ -190,16 +208,14 @@ export const targetFor = (s: TlumachSetup): number => (s.target === 'auto' ? aut
 /** Words in the hat of the next game. */
 export const hatFor = (s: TlumachSetup): number => (s.hatSize === 'auto' ? autoHat(s.teams.length) : s.hatSize);
 
-/** `n` new words for a hat, level by level, all of them remembered as shown. */
+/** `n` new words for a hat, level by level. */
 function fillHat(levels: readonly Level[], n: number): string[] {
   const out: string[] = [];
   for (let k = 0; k < n; k++) {
-    const r = drawWord(words!, seen, levelAt(levels, 1, k), out);
-    seen = r.seen;
+    const word = drawWord(words!, seen!, levelAt(levels, 1, k), out);
     // A list smaller than the hat would repeat itself.
-    if (!out.includes(r.word)) out.push(r.word);
+    if (!out.includes(word)) out.push(word);
   }
-  saveSeen();
   return out;
 }
 
@@ -212,10 +228,7 @@ export function newGame(): boolean {
 }
 
 export function endGame(): void {
-  if (play.value) {
-    saveSeen();
-    said = new Map([...said, ...turnsSaid(play.value)]);
-  }
+  if (play.value) said = new Map([...said, ...turnsSaid(play.value)]);
   play.value = null;
 }
 
@@ -276,9 +289,7 @@ function set(next: Game): boolean {
 /** A word for the running turn: one of `from` (a hat), or a new one, when `k` words have been shown in it before. */
 function draw(g: Game, k: number, from: readonly string[] | null): string {
   if (from) return from[randInt(from.length)]!;
-  const r = drawWord(words!, seen, levelAt(g.cfg.levels, g.round, k), turnWords(g));
-  seen = r.seen;
-  return r.word;
+  return drawWord(words!, seen!, levelAt(g.cfg.levels, g.round, k), turnWords(g));
 }
 
 /** A word may appear: the lists are here, the screen is not recorded, and somebody is looking at it. */
@@ -291,7 +302,6 @@ export function startTurn(): boolean {
   if (next === g) return false;
   rebase(true);
   wordLeft = next.turn!.left;
-  saveSeen();
   return set(next);
 }
 
@@ -303,6 +313,7 @@ export function give(m: 'ok' | 'skip'): 'ignored' | 'done' | 'time' {
   const left = msLeft();
   if (left <= 0) return expire() ? 'time' : 'ignored';
   if (!set(answer(g, m, left, (from) => draw(g, g.turn!.words.length + 1, from)))) return 'ignored';
+  played(g.turn!.cur);
   if (play.value!.phase !== 'turn') return 'time';
   rebase(false);
   wordLeft = left;
@@ -316,8 +327,8 @@ function expire(): boolean {
   const word = g.turn!.cur;
   const next = timeUp(g, wordLeft);
   if (next === g) return false;
-  // Dropped as too fresh: nobody has played it, so it may come again.
-  if (g.phase === 'turn' && !g.hat && !turnWords(next).includes(word)) seen = returnWord(seen, word);
+  // Not one that was dropped as too fresh, and not one that goes back into the hat: they are still to be played.
+  if (g.phase === 'turn' && !g.hat && turnWords(next).includes(word)) played(word);
   base = lastTick = now();
   return set(next);
 }
@@ -373,17 +384,11 @@ export function changeSquads(): boolean {
   return true;
 }
 
-export function finishGame(): boolean {
-  saveSeen(); // the words of a turn that is dropped were shown all the same
-  return step(finish);
-}
+export const finishGame = (): boolean => step(finish);
 
 export const playAgain = (): boolean => step((g) => (g.hat && !words ? g : rematch(g, g.hat && g.phase === 'end' ? fillHat(g.cfg.levels, g.hat.words.length) : null)));
 
-export function nextTurn(): boolean {
-  saveSeen();
-  return step(commit);
-}
+export const nextTurn = (): boolean => step(commit);
 
 // Recording started while a word was on screen (iOS): cover it.
 effect(() => {

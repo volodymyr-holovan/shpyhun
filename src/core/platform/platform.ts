@@ -42,12 +42,18 @@ export function inNativeShell(): boolean {
   return !!cap?.isNativePlatform?.();
 }
 
+/** The installed app: the native one, or the web version from the home screen. A tab of a browser is a visit. */
+export function isInstalled(): boolean {
+  if (typeof window === 'undefined') return false;
+  return inNativeShell() || matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone;
+}
+
 /**
  * The phone browser the app runs in, when it is not on the home screen yet; null in the installed
  * app (native or web) and on computers.
  */
 export function phoneBrowser(): 'ios' | 'android' | null {
-  if (inNativeShell() || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return null;
+  if (isInstalled()) return null;
   const ua = navigator.userAgent;
   // iPadOS calls itself a Mac; no Mac has a touchscreen.
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';

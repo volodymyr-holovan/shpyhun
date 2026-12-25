@@ -342,16 +342,24 @@ await pool(ONLY && ONLY !== 'bunker' ? [] : SIZES, async ([w, h]) => {
   await page.close();
 });
 
-/* ─────────────────────────── «Alias»: every word, alone and over six team buttons ─────────────────────────── */
+/* ─────────────────────────── «Alias»: the widest words, alone and over six team buttons ─────────────────────────── */
 
-const allWords = ['easy', 'normal', 'hard'].flatMap((l) => JSON.parse(readFileSync(`src/games/tlumach/content/uk/${l}.json`, 'utf8')));
+const allWords = ['easy', 'normal', 'hard'].flatMap((l) => readFileSync(`src/games/tlumach/content/uk/words-${l}.txt`, 'utf8').trimEnd().split('\n'));
 await Promise.all(
   (ONLY && ONLY !== 'tlumach' ? [] : SIZES).map(async ([w, h]) => {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     await page.goto(BASE);
     await page.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
-    const bad = await page.evaluate(async (words) => {
+    const [bad, checked] = await page.evaluate(async (all) => {
       const { tstore: st, tengine: e, nav: n } = window.__shpyhun;
+      // The size of a word follows from its widest token and its whole length: the extremes of both stand
+      // for the rest of the twenty thousand, with every hundredth word on top.
+      await document.fonts.ready;
+      const pen = document.createElement('canvas').getContext('2d');
+      pen.font = '800 100px "Alegreya Sans", sans-serif';
+      const wide = (s) => pen.measureText(s).width;
+      const top = (by) => all.map((w) => [by(w), w]).sort((a, b) => b[0] - a[0]).slice(0, 120).map((x) => x[1]);
+      const words = [...new Set([...top((w) => Math.max(...w.split(' ').map(wide))), ...top(wide), ...top((w) => w.split(' ').length * 1e5 + wide(w)), ...all.filter((_, i) => i % 100 === 0)])];
       // Preact renders in a microtask or a short timeout: wait until the word is really on screen.
       const shown = async (word) => {
         for (let i = 0; i < 40; i++) {
@@ -386,10 +394,10 @@ await Promise.all(
         }
       }
       st.endGame();
-      return out;
+      return [out, words.length];
     }, allWords);
     failures += bad.length;
-    console.log(`tlumach ${w}×${h}: ${bad.length ? bad.length + ' problems' : `all ${allWords.length} words fit`}`, bad.slice(0, 12));
+    console.log(`tlumach ${w}×${h}: ${bad.length ? bad.length + ' problems' : `the ${checked} widest words fit`}`, bad.slice(0, 12));
     await page.close();
   }),
 );

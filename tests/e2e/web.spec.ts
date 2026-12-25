@@ -321,8 +321,8 @@ test('from a subfolder: plays offline, and a new release waits for a tap, then r
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${host.url}sw.js`);
-  // The narrator and the portraits are not part of the first download: they come on the page's request, once it is quiet.
-  const media = () => page.evaluate(async () => (await (await caches.open((await caches.keys())[0]!)).keys()).filter((r) => /\.(m4a|webp)$/.test(r.url)).length);
+  // The narrator, the portraits and the word lists are not part of the first download: they come on the page's request, once it is quiet.
+  const media = () => page.evaluate(async () => (await (await caches.open((await caches.keys())[0]!)).keys()).filter((r) => /\.(m4a|webp)$|\/words-/.test(r.url)).length);
   expect(await media()).toBe(0);
   await page.evaluate(() => navigator.serviceWorker.controller!.postMessage('media'));
   await expect.poll(media, { timeout: 20_000 }).toBeGreaterThan(90);

@@ -31,7 +31,8 @@ import {
 } from './engine';
 import { randomNames, renameTeam, TEAM_NAME_MAX } from './names';
 import { MAX_PEOPLE, MIN_SQUAD, type Squads } from './squads';
-import { emptySeen, type Seen } from './words';
+import type { PackedDeck } from '../../../core/logic/deck';
+import type { StoredSeen } from './words';
 
 export const KEYS = { setup: 'tlumach:setup', game: 'tlumach:game', seen: 'tlumach:seen' } as const;
 
@@ -131,12 +132,14 @@ export function parseSetup(raw: unknown): TlumachSetup | null {
 
 /* ─────────────────────────── tlumach:seen ─────────────────────────── */
 
-export function parseSeen(raw: unknown): Seen | null {
+/** The shape only: how much of a deck is usable is known when the words are here (`unpackDeck`). */
+export function parseSeen(raw: unknown): StoredSeen | null {
   if (!isObj(raw)) return null;
-  const out = emptySeen();
+  const out: StoredSeen = {};
   for (const l of LEVELS) {
     const v = own(raw, l);
     if (Array.isArray(v)) out[l] = [...new Set(v.filter(isWord))].slice(-MAX_SEEN);
+    else if (isObj(v)) out[l] = v as unknown as PackedDeck;
   }
   return out;
 }

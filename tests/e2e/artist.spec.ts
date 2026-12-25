@@ -250,10 +250,12 @@ test('the setup: two odd ones, one line each, only some themes', async ({ page }
   await breathe(page);
   await page.getByRole('button', { name: /^Загадуємо/ }).click();
   const themes = page.locator('.sheet .toggle');
-  const n = await themes.count();
-  for (let i = 1; i < n; i++) await themes.nth(i).click();
-  await expect(page.locator('.sheet')).toContainText('Хоча б одна тема має лишитися.');
-  await expect(themes.nth(0).locator('input')).toBeDisabled();
+  const note = page.locator('.sheet .note');
+  await expect(note).toHaveText(/^У грі \d+ тем/);
+  await page.getByRole('button', { name: 'Вимкнути всі' }).click();
+  await expect(note).toHaveText('Нічого не вибрано, тож загадуємо будь-що');
+  await themes.nth(0).click();
+  await expect(note).toHaveText('У грі 1 тема');
   await page.locator('.sheet').getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByRole('button', { name: 'Загадуємо з теми «Тварини»' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Малюємо по одній лінії' })).toBeVisible();

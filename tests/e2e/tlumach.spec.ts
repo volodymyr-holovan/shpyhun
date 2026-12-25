@@ -359,19 +359,35 @@ test('the count stops when the page is hidden or cancelled by a double tap', asy
   expect((await stored(page)).phase).toBe('ready');
 });
 
-test('a turn dropped by «Завершити зараз» still remembers its words', async ({ page }) => {
+/** How many words the phone remembers as played; -1 when it keeps no memory at all. */
+const remembered = (page: Page): Promise<number> =>
+  page.evaluate((k) => {
+    const raw = localStorage.getItem(k);
+    return raw ? Object.values(JSON.parse(raw) as Record<string, { r: number[] }>).reduce((n, d) => n + d.r.length, 0) : -1;
+  }, `${KEY}seen`);
+
+test('the installed app remembers the words of a turn dropped by «Завершити зараз», but not the one left on the screen', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await open(page);
   await newGame(page);
   await begin(page);
-  const said = await answer(page, 4);
+  await answer(page, 4);
   await page.getByRole('button', { name: 'Пауза' }).click();
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Завершити зараз' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Цей хід не зарахується.');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Завершити' }).click();
   await page.clock.runFor(1000);
-  const seen = await page.evaluate((k) => Object.values(JSON.parse(localStorage.getItem(k)!)).flat(), `${KEY}seen`);
-  expect(seen).toEqual(expect.arrayContaining(said));
+  expect(await remembered(page)).toBe(4);
+});
+
+test('a browser tab keeps no memory of words', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await begin(page);
+  await answer(page, 3);
+  await page.clock.runFor(1000);
+  expect(await remembered(page)).toBe(-1);
 });
 
 const say = (p: Page, name: RegExp) => p.locator('.says').getByRole('button', { name });
@@ -494,7 +510,7 @@ test('the phone splits the players and says who explains, in turn', async ({ pag
 
 test('words that do not load are reported, and the second try works', async ({ page }) => {
   let block = true;
-  await page.route(/\/(easy|normal|hard)-[\w-]+\.js$/, (r) => (block ? r.abort() : r.continue()));
+  await page.route(/\/words-[\w-]+\.js$/, (r) => (block ? r.abort() : r.continue()));
   await open(page);
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await expect(page.getByText('Слова не завантажилися.')).toBeVisible();
