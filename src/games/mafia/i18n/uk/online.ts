@@ -10,7 +10,7 @@ export const online = {
   lobby: {
     needPlayers: 'Роздамо ролі, коли вас буде щонайменше {min}.',
     /** Enough people, but some phones have not said yet which version they run. */
-    connecting: 'Ще з’єднуємо телефони…',
+    connecting: 'Ще з’єднуємо пристрої…',
     outdated: 'Треба оновити застосунок: {names}',
     sayNight: 'Ніч триває {value}',
     nightSeconds: '{n} секунд',
@@ -20,19 +20,19 @@ export const online = {
     sayVoice: 'Ведучий говорить {value}',
     sayNoVoice: 'Ведучий {value}',
     /** Where all the roles are during a game: said before anybody plays. */
-    holders: 'Під час гри всі ролі зберігаються лише на двох телефонах: на тому, що веде гру, і на запасному.',
+    holders: 'Під час гри всі ролі зберігаються лише на двох пристроях: на тому, що веде гру, і на запасному.',
   },
   /** The recorded host. */
   voice: {
     title: 'Де говорить ведучий',
-    all: 'На кожному телефоні',
-    admin: 'Лише на телефоні адміна',
+    all: 'На кожному пристрої',
+    admin: 'Лише на пристрої адміна',
     off: 'Ніде',
-    saidAll: 'на кожному телефоні',
-    saidAdmin: 'лише на телефоні адміна',
+    saidAll: 'на кожному пристрої',
+    saidAdmin: 'лише на пристрої адміна',
     saidOff: 'мовчить',
     /** This phone's own mute, not the room's setting. */
-    local: 'Ведучий говорить на цьому телефоні',
+    local: 'Ведучий говорить на цьому пристрої',
   },
   /** The game is locked: the phones that hold it are gone. */
   lock: {
@@ -131,9 +131,9 @@ export const online = {
     endBody: 'Усі побачать усі ролі.',
     remove: 'Вивести з гри',
     removeConfirm: '{name} більше не грає?',
-    removeBody: 'Телефон лишиться в кімнаті глядачем.',
+    removeBody: 'Пристрій лишиться в кімнаті глядачем.',
     /** The host moves to this phone (in a game: only to a phone that holds the roles). */
-    makeHost: 'Перенести гру на цей телефон',
+    makeHost: 'Перенести гру на цей пристрій',
     /** A spectator's phone takes the seat of a player who is not there. */
     reseat: 'Віддати місце у грі',
     reseatTitle: 'Чиє місце займає {name}?',

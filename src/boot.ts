@@ -9,6 +9,7 @@ import { bootSettings, resetSettings, settings } from './core/state/settings';
 import { setLanguage } from './core/i18n';
 import { bootRoster, resetRoster } from './core/state/roster';
 import { bootTable, resetTable } from './core/state/table';
+import { bootDropped, dropped, K_SESSION } from './core/state/dropped';
 import { GAMES } from './games/registry';
 
 export async function bootApp(custom?: Backend): Promise<void> {
@@ -17,6 +18,7 @@ export async function bootApp(custom?: Backend): Promise<void> {
   bootSettings(read);
   bootRoster(read);
   bootTable(read);
+  bootDropped(raw.get(K_SESSION));
   for (const g of GAMES) g.boot(raw, read);
   if (corrupt() && storageIssue.value === 'none') storageIssue.value = 'corrupt';
   // The UI language follows the setting ('system' = the phone's language when supported).
@@ -31,6 +33,7 @@ export async function resetApp(): Promise<void> {
   resetSettings();
   resetRoster();
   resetTable();
+  dropped.value = null;
   for (const g of GAMES) g.reset();
   await wipeAll();
   flush();

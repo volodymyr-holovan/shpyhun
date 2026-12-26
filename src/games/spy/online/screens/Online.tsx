@@ -19,6 +19,7 @@ import {
   CodeBlock,
   ConnSheet,
   Entry as CoreEntry,
+  keepInRoom,
   LeaveDialog,
   NameSheet,
   PeopleList,
@@ -42,23 +43,11 @@ import './online.css';
 /** The loader's entry: opens the one store, wires the app lifecycle, returns the screen. */
 export async function loadOnline() {
   const spy = await openSpyOnline();
-  installLifecycle(spy);
+  keepInRoom(spy.net);
   trackRoom('spy', spy.net);
   return function OnlineRoute() {
     return <OnlineScreen spy={spy} />;
   };
-}
-
-let lifecycle = false;
-function installLifecycle(spy: SpyOnline): void {
-  if (lifecycle) return;
-  lifecycle = true;
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') spy.net.appPaused();
-    else spy.net.appResumed();
-  });
-  // The network came back: reconnect now rather than after the backoff.
-  window.addEventListener('online', () => spy.net.appResumed());
 }
 
 /* ─────────────────────────── Helpers ─────────────────────────── */
@@ -72,7 +61,7 @@ const shells = new WeakMap<SpyOnline, OnlineShell<SpyRoom>>();
 function shellOf(spy: SpyOnline): OnlineShell<SpyRoom> {
   let s = shells.get(spy);
   if (!s) {
-    s = { net: spy.net, nameOf: (pid) => nameOfPid(spy.view.value, pid), setName: spy.setName, createRoom: spy.createRoom, joinRoom: spy.joinRoom };
+    s = { net: spy.net, game: 'spy', invite: () => t('core.online.shareText', { code: spy.net.code.value ?? '' }), nameOf: (pid) => nameOfPid(spy.view.value, pid), setName: spy.setName, createRoom: spy.createRoom, joinRoom: spy.joinRoom };
     shells.set(spy, s);
   }
   return s;
@@ -148,7 +137,7 @@ function Band({ meta = '', onConn, onBack, spy }: { meta?: ComponentChildren; on
 
 function Entry({ spy }: { spy: SpyOnline }) {
   const privacy = !tips.value.includes('online-privacy');
-  return <CoreEntry shell={shellOf(spy)} game="spy" privacy={privacy} onPrivacySeen={() => (tips.value = [...tips.value, 'online-privacy'])} />;
+  return <CoreEntry shell={shellOf(spy)} privacy={privacy} onPrivacySeen={() => (tips.value = [...tips.value, 'online-privacy'])} />;
 }
 
 /* ─────────────────────────── Lobby ─────────────────────────── */
@@ -178,7 +167,7 @@ function Lobby({ spy, view, onLeave, onConn }: { spy: SpyOnline; view: SpyView; 
     <div class="play online-lobby">
       <Band spy={spy} meta={t('core.online.room')} onBack={onLeave} onConn={onConn} />
       <div class="online__body">
-        <CodeBlock shell={shell} game="spy" invite={t('core.online.shareText', { code: net.code.value ?? '' })} />
+        <CodeBlock shell={shell} />
         <PeopleList shell={shell} admin={admin} onMe={() => setNameOpen(true)} onPerson={setPerson} />
         {s && (
           <div class="says">

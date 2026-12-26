@@ -22,7 +22,7 @@ const NAMES = ['Олена', 'Тарас', 'Іван', 'Марія'];
 /** The room's door, from the menu. */
 async function toOnline(page: Page): Promise<void> {
   await page.locator('.game-tile--bunker').click();
-  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
 }
 
 async function phone(browser: Browser, info: TestInfo): Promise<Page> {
@@ -119,6 +119,8 @@ async function tap(page: Page, name: string | RegExp): Promise<void> {
 /** An item of the admin's ⋯ menu. */
 async function fromMenu(page: Page, item: string, yes?: string): Promise<void> {
   await button(page, 'Меню гри').click();
+  // The code is at hand during a game too.
+  await expect(page.getByRole('dialog').locator('.online-code-hero')).toHaveText(/^[0-9A-Z]{5}$/);
   await page.getByRole('dialog').getByRole('button', { name: item }).click();
   if (!yes) return;
   await page.waitForTimeout(400);

@@ -4,6 +4,7 @@ import { WebSocketServer, type WebSocket as WsSocket } from 'ws';
 import type { AddressInfo } from 'node:net';
 import { createNetStore, parseStoredSession, type NetStore, type NetStoreOptions } from '../../src/core/net/store';
 import { EMPTY_ROOM, parseSpyRoom, spyRules, type SpyRoom } from '../../src/games/spy/online/logic';
+import { bootDropped, dropped, forgetDropped, parseDropped, SESSION_MAX_AGE } from '../../src/core/state/dropped';
 
 async function fakeRelay(): Promise<{ url: string; close(): Promise<void> }> {
   const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
@@ -17,6 +18,7 @@ async function fakeRelay(): Promise<{ url: string; close(): Promise<void> }> {
       if (m[0] === 'REQ') subs.get(ws)!.set(m[1] as string, m[2] as { '#x': string[] });
       else if (m[0] === 'EVENT') {
         const e = m[1] as { id: string; tags: string[][] };
+        ws.send(JSON.stringify(['OK', e.id, true, '']));
         for (const [c, s] of subs) for (const [id, f] of s) if (f['#x'].includes(e.tags[0]![1]!)) c.send(JSON.stringify(['EVENT', id, e]));
       }
     });
@@ -44,12 +46,13 @@ afterEach(async () => {
   for (const f of cleanup.splice(0).reverse()) await f();
 });
 
-async function store(url: string, kindOf?: NetStoreOptions<SpyRoom>['kindOf'], giveUp = 2000): Promise<NetStore<SpyRoom>> {
+async function store(url: string, kindOf?: NetStoreOptions<SpyRoom>['kindOf'], giveUp = 2000, stageOf?: NetStoreOptions<SpyRoom>['stageOf']): Promise<NetStore<SpyRoom>> {
   const s = await createNetStore<SpyRoom>({
     gameId: 'spy',
     rules: spyRules,
     parseGame: (g) => parseSpyRoom(g, Date.now()),
     ...(kindOf ? { kindOf } : {}),
+    ...(stageOf ? { stageOf } : {}),
     maxMembers: 16,
     memory: true,
     session: { relays: [url], iterations: 1000, tickMs: 40 },
@@ -144,6 +147,67 @@ describe('net store', () => {
       expect(b.resumable.value).toBeNull();
       expect(b.room.value).toBeNull();
     }
+  });
+
+  it('leaving a running game keeps the way back; a wrong code tried meanwhile does not lose it', async () => {
+    const r = await fakeRelay();
+    cleanup.push(() => r.close());
+    const a = await store(r.url);
+    // The host answers one phone once in 3 s.
+    const b = await store(r.url, undefined, 5000, () => 'game');
+    await a.create('A7K3M', EMPTY_ROOM);
+    await b.join('A7K3M');
+    await until(() => b.phase.value === 'joined', 10_000, 'join');
+    expect(b.code.value).toBe('A7K3M');
+    await b.leave();
+    expect(b.phase.value).toBe('idle');
+    expect(b.resumable.value?.code).toBe('A7K3M');
+    expect(dropped.value).toMatchObject({ game: 'spy', code: 'A7K3M', stage: 'game', left: true });
+    await b.join('B8M4P');
+    await until(() => b.phase.value === 'failed', 9_000, 'the wrong code');
+    expect(b.error.value).toBe('not-found');
+    // The code stays in the field to be corrected, the old room stays on offer.
+    expect(b.code.value).toBe('B8M4P');
+    expect(b.resumable.value?.code).toBe('A7K3M');
+    await b.resume();
+    await until(() => b.phase.value === 'joined', 10_000, 'coming back');
+    expect(a.members.value).toHaveLength(2);
+  }, 45_000);
+
+  it('a room that waits in its lobby or is over makes no offer after «Вийти»; a kicked player gets none', async () => {
+    const r = await fakeRelay();
+    cleanup.push(() => r.close());
+    const a = await store(r.url);
+    const b = await store(r.url, undefined, 2000, () => 'over');
+    const c = await store(r.url, undefined, 2000, () => 'game');
+    await a.create('A7K3M', EMPTY_ROOM);
+    await b.join('A7K3M');
+    await c.join('A7K3M');
+    await until(() => b.phase.value === 'joined' && c.phase.value === 'joined', 10_000, 'join');
+    await b.leave();
+    expect(b.resumable.value).toBeNull();
+    expect(dropped.value).toBeNull();
+    a.kick(c.me.value!);
+    await until(() => c.phase.value === 'failed', 8_000, 'kick');
+    expect(c.error.value).toBe('kicked');
+    expect(c.resumable.value).toBeNull();
+    expect(dropped.value).toBeNull();
+  }, 45_000);
+
+  it('the menu reads its offer from the saved session, and only while it makes sense', () => {
+    const now = Date.now();
+    const raw = (x: object) => JSON.stringify({ v: 1, game: 'bunker', code: 'A7K3M', savedAt: now, stage: 'game', saved: {}, ...x });
+    expect(parseDropped(raw({}), now)).toEqual({ game: 'bunker', code: 'A7K3M', stage: 'game', left: false });
+    // Sessions of 1.7 say nothing of the stage.
+    expect(parseDropped(raw({ stage: undefined }), now)!.stage).toBe('game');
+    expect(parseDropped(raw({ savedAt: now - SESSION_MAX_AGE - 1 }), now)).toBeNull();
+    for (const bad of [undefined, '', '{', '[]', 'null', raw({ code: 'нема' }), raw({ game: 5 }), raw({ savedAt: 'x' })]) expect(parseDropped(bad, now)).toBeNull();
+    bootDropped(raw({ stage: 'over' }));
+    expect(dropped.value).toBeNull();
+    bootDropped(raw({ stage: 'lobby' }));
+    expect(dropped.value?.stage).toBe('lobby');
+    forgetDropped();
+    expect(dropped.value).toBeNull();
   });
 
   it('rejects a malformed code and gives up on a room that does not exist', async () => {

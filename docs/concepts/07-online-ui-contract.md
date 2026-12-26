@@ -20,24 +20,26 @@ Nothing in the offline path may import `src/core/net/**` or `src/games/spy/onlin
 | Signal | Type | Meaning |
 |---|---|---|
 | `net.phase` | `'idle' \| 'searching' \| 'joined' \| 'failed'` | No room; joining (up to 30 s); in the room; stopped with `error`. |
-| `net.error` | `'no-relay' \| 'not-found' \| 'kicked' \| null` | Why `failed`. |
+| `net.error` | `'no-relay' \| 'not-found' \| 'kicked' \| 'denied' \| 'moved' \| null` | Why `failed`. `moved`: this device's seat went on with another device of the same name (`07-online.md` §18.2). |
 | `net.strayed` | `{ game, code } \| null` | The code is of another game's room: the entry goes there and clears it. |
 | `net.code` | `string \| null` | The code as shown: «A7K3M»; an old one «4821-0937-5512». |
 | `net.me` | `Pid \| null` | This phone's player id. |
 | `net.members` | `Member[]` | Players in join order. Each member has: `pid`; `presence` (`'online' \| 'unstable' \| 'offline'`); `host`; `admin` (holds the rights); `acting` (acts for an absent admin); `me`. Names come from `spy.view.players`. |
 | `net.amHost` | `boolean` | This phone holds the game. It shows only in the connection sheet. |
 | `net.amAdmin` | `boolean` | This phone may use admin actions now: it is the admin, or acting for one. |
+| `net.canTransfer` | `boolean` | This phone may hand the admin's rights on: only the head of the signed chain can. |
+| `net.returning` | `boolean` | While `searching`: going back to a seat of this player, not looking for a room. |
 | `net.status` | `ConnStatus` | Connection details (below). |
 | `net.notices` | `NetNotice[]` | One-off messages; show each once, then call `net.dismiss(n)`. |
 | `net.profileName` | `string` | Optional name of this device (saved). |
-| `net.resumable` | `{ game, code, savedAt } \| null` | A room this phone can rejoin after the app was killed (6 h). |
+| `net.resumable` | `{ game, code, savedAt } \| null` | A room this phone can rejoin (6 h): the app was killed, or «Вийти» was tapped during a game. The menu offers the same room from `core/state/dropped.ts` without loading any online code. |
 
 `ConnStatus` has these fields:
 
 - `open` / `total`: relays connected / in use.
 - `lost`: no relay for 15 s («Немає зв’язку»).
 - `host`: `'waiting'` when the host has been silent for 35 s («Чекаємо на хоста…»).
-- `clockIssue`: «Перевір час на телефоні».
+- `clockIssue`: «Перевір час на пристрої».
 
 `spy.view` is a `SpyView | null`, this phone's view of the game. It holds only its own card: never another player's card, the location (except as its own card), or the spies before the reveal.
 
@@ -101,6 +103,8 @@ The app never decides who the spy is: the tally is shown and the table decides. 
 
 Secret screens (cover, card, guess picker) are routes declared in `isSecret`, so screenshots are blocked. Cards hide on blur and after 60 s, as offline (`core/ui/deal.tsx`).
 
+Every online screen loads through `keepInRoom(net)` (`Shared.tsx`): behind another window (`appPaused`: a host hands the room on), back again or online again (`appResumed`), closing (`appClosing`: goodbye). The corner of every game band is `ConnBadge`: the room's code and ⋯, or what is wrong with the line; behind it `ConnSheet` (or the admin's menu) starts with `CodeBlock`.
+
 ## Errors and notices (Ukrainian text in i18n)
 
 | State | Key | Text |
@@ -109,12 +113,13 @@ Secret screens (cover, card, guess picker) are routes declared in `isSecret`, so
 | `error = 'not-found'` | `core.online.errors.notFound` | «Кімнату не знайдено. Перевір код.» + «Ще раз» |
 | `error = 'kicked'` | `core.online.errors.kicked` | «Адмін вилучив тебе з кімнати.» |
 | `joinRoom` returned false | `core.online.errors.badCode` | «У коді має бути 5 літер і цифр.» |
-| `status.clockIssue` / notice `clock` | `core.online.errors.clock` | «Перевір час на телефоні: він помітно відстає або поспішає.» |
+| `status.clockIssue` / notice `clock` | `core.online.errors.clock` | «Перевір час на пристрої: він помітно відстає або поспішає.» |
 | `phase = 'searching'` | `core.online.searching` | «Шукаємо кімнату…» |
 | `status.host = 'waiting'` | `core.online.waitingHost` | «Чекаємо на хоста…» |
 | `status.lost` | `core.online.lost` | «Немає зв’язку» |
-| notice `host-changed` | `core.online.notices.hostChanged` | «Тепер гру тримає {name}» |
-| notice `became-host` | `core.online.notices.becameHost` | «Тепер гру тримає твій телефон» |
+| `phase = 'searching'`, `returning` | `core.online.returning` | «Повертаємо тебе в гру…» |
+| `error = 'moved'` | `core.online.errors.moved` | «Твоє місце тепер на іншому пристрої…» |
+| notice `returned` | `core.online.notices.returned` | «{name} повертається з іншого пристрою» |
 | notice `acting-admin` | `core.online.notices.actingAdmin` | «{name} діє замість адміна» |
 | notice `admin-back` | `core.online.notices.adminBack` | «{name} знову адмін» |
 

@@ -70,6 +70,8 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     parseGame: (g) => parseSpyRoom(g, Date.now()),
     // Rooms of other games carry a game tag (Mafia: `g: 'mafia'`); a Spy room never has one.
     kindOf: (g) => (!!g && typeof g === 'object' && !('g' in g) ? 'ours' : 'other-game'),
+    // Rounds follow one another in a room: between them it waits, it is never over.
+    stageOf: (r) => (r.game && phaseOf(r) !== 'reveal' ? 'game' : 'lobby'),
     maxMembers: ONLINE_MAX,
     ...opts,
   });

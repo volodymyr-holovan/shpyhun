@@ -46,6 +46,40 @@
 .home__state b {
   font-weight: 900;
 }
+/* The second way to play, not a link among links: a cut of light paper with the two devices on it. */
+.home .btn--rooms {
+  --rooms: #fbf5e6;
+  --rooms-on: var(--ground);
+  gap: 14px;
+  min-height: var(--bar-tall);
+  padding-inline: 12px;
+  border-radius: var(--cut-lg);
+  background: var(--rooms);
+  color: #231203;
+  font-size: 1.25rem;
+  font-weight: 900;
+  text-align: left;
+}
+.home .btn--rooms:active {
+  background: #e6dcc4;
+}
+.btn--rooms__art {
+  flex: none;
+  width: 51px;
+  height: 34px;
+}
+/* On one line down to 320 px. */
+@media (max-width: 350px), (orientation: landscape) and (max-height: 560px) {
+  .home .btn--rooms {
+    gap: 9px;
+    padding-inline: 8px;
+    font-size: 1.125rem;
+  }
+  .btn--rooms__art {
+    width: 42px;
+    height: 28px;
+  }
+}
 /* The ground runs from edge to edge on any screen; the words and the buttons keep one column. */
 .home__top,
 .home__name,
@@ -89,7 +123,7 @@
   order: 3;
   background: var(--shade);
 }
-.home--mafia .btn:not(.btn--primary) {
+.home--mafia .btn:not(.btn--primary, .btn--rooms) {
   background: rgba(251, 245, 230, 0.18);
 }
 

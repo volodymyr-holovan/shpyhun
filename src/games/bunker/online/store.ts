@@ -85,6 +85,7 @@ async function build(opts: Partial<NetStoreOptions<BunkerRoom>>): Promise<Bunker
     rules: bunkerRules,
     parseGame: parseBunkerRoom,
     kindOf: roomKind,
+    stageOf: (r) => (r.game ? (r.game.phase === 'finale' ? 'over' : 'game') : 'lobby'),
     maxMembers: ONLINE_MAX,
     ...opts,
   });
@@ -125,6 +126,8 @@ async function build(opts: Partial<NetStoreOptions<BunkerRoom>>): Promise<Bunker
     net,
     shell: {
       net,
+      game: 'bunker',
+      invite: () => t('bunker.online.shareText', { code: net.code.value ?? '' }),
       nameOf: (pid) => (net.room.value ? nameOf(net.room.value.game, pid, roster.value) : ''),
       setName,
       createRoom: () => o.createRoom(),

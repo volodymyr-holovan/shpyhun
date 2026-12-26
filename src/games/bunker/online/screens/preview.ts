@@ -166,6 +166,8 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
     notices: signal([]),
     profileName: signal('Олена'),
     asking: signal(false),
+    returning: signal(false),
+    canTransfer: signal(!!o.admin),
     resumable: signal(null),
     strayed: signal(null),
     roomNow: () => now,
@@ -175,7 +177,7 @@ export async function showBunkerOnline(o: PreviewState): Promise<void> {
   };
   const b = {
     net,
-    shell: { net, nameOf: (pid: Pid) => nameOf(room, pid, roster), setName: noop, createRoom: async () => '', joinRoom: async () => true },
+    shell: { net, game: 'bunker', invite: () => '', nameOf: (pid: Pid) => nameOf(room, pid, roster), setName: noop, createRoom: async () => '', joinRoom: async () => true },
     view: signal(phase === 'joined' ? viewFor(room, me, roster, now) : null),
     now: signal(now),
     canDeal: computed(() => !!o.admin),

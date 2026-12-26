@@ -294,6 +294,21 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
   }
 }
 
+/** The player of `from` goes on as `to`: every place of the state that holds the key (concept 07 §18.2). */
+function moveSeat(r: SpyRoom, from: Pid, to: Pid): SpyRoom {
+  const sw = (p: Pid): Pid => (p === from ? to : p);
+  // A name the new device had as a newcomer gives way to the seat's.
+  const names = Object.fromEntries(Object.entries(r.names).filter(([p]) => p !== to || !(from in r.names)).map(([p, n]) => [sw(p), n]));
+  return {
+    ...r,
+    names,
+    seats: r.seats.map(sw),
+    ready: r.ready.map(sw),
+    vote: r.vote && { ...r.vote, ballots: Object.fromEntries(Object.entries(r.vote.ballots).map(([p, v]) => [sw(p), sw(v)])) },
+    guess: r.guess && { ...r.guess, by: sw(r.guess.by) },
+  };
+}
+
 export const spyRules: GameRules<SpyRoom> = {
   apply: (r, i, c) => applyIntent(r, i, c),
   tick(r, c) {
@@ -305,6 +320,8 @@ export const spyRules: GameRules<SpyRoom> = {
     // A kicked or removed player no longer holds up the deal or the vote.
     return closeIfAllVoted(startIfAllReady(r, c.members, c.now), c.members);
   },
+  nameOf: (r, pid, _roster, members) => nameOf(r, pid, members),
+  moveSeat,
 };
 
 /* ───────────────────────────── Validation (snapshots, saved sessions) ───────────────────────────── */

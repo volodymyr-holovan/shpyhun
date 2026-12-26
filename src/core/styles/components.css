@@ -213,6 +213,11 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
 }
+/* Three short words in a row, also at 320 px. */
+.pair--three > .btn {
+  padding-inline: 6px;
+  font-size: 1.0625rem;
+}
 @media (orientation: landscape) and (max-height: 560px) {
   .pair--rows {
     grid-auto-flow: row;
@@ -722,6 +727,29 @@ textarea {
 }
 .notice--update .btn {
   min-height: var(--tap);
+}
+/* The room that goes on without this phone: the way back is what to do here. */
+.notice--back {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 4px;
+  padding: 8px 6px 12px 16px;
+}
+.notice--back .btn {
+  order: 1;
+  flex: 0 0 calc(100% - 10px);
+  min-height: var(--bar-h);
+  border-radius: var(--cut);
+  font-size: 1.25rem;
+}
+@media (min-width: 560px) {
+  .notice--back {
+    padding-bottom: 8px;
+  }
+  .notice--back .btn {
+    order: 0;
+    flex: none;
+  }
 }
 /* App update (Android): text + progress on the left, one button on the right. */
 .upd {

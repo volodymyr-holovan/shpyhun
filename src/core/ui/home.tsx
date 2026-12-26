@@ -15,6 +15,19 @@ export interface HomeLink {
   onClick: () => void;
 }
 
+/** An open laptop with a phone beside it: the game's own colour on both screens, so it is one game. */
+function TwoDevices() {
+  return (
+    <svg class="btn--rooms__art" viewBox="0 0 60 40" aria-hidden="true" focusable="false">
+      <path d="M10.2 2.6 41 1.4a3.2 3.2 0 0 1 3.3 3.1l.8 22.7-37 1.2L7 6A3.2 3.2 0 0 1 10.2 2.6Z" fill="currentColor" />
+      <path d="m10.7 6.2 30-1.2.7 18.7-29.8 1.1Z" fill="var(--rooms-on)" />
+      <path d="M1.2 29.4 44.6 28l.2 4.1a3 3 0 0 1-2.9 3.1L5.6 36.4a4 4 0 0 1-3.9-3.1Z" fill="currentColor" />
+      <path d="m42.5 10.7 12.1 1.2a3 3 0 0 1 2.7 3.3l-2 20.6a3 3 0 0 1-3.3 2.7l-12.1-1.2a3 3 0 0 1-2.7-3.3l2-20.6a3 3 0 0 1 3.3-2.7Z" fill="currentColor" stroke="var(--rooms)" stroke-width="2.4" />
+      <path d="m43 14.8 10.4 1-1.6 16.6-10.4-1Z" fill="var(--rooms-on)" />
+    </svg>
+  );
+}
+
 export function GameHome({
   game,
   name,
@@ -39,6 +52,7 @@ export function GameHome({
   const [ask, setAsk] = useState(false);
   /** A new game while one waits: it has to be asked about. */
   const other = <Button onClick={() => setAsk(true)}>{t('core.home.newGame')}</Button>;
+  const row = links.length + (unfinished ? 1 : 0);
   return (
     <Screen name={game === 'spy' ? 'home' : `${game}-home`} game={game} bright>
       <div class={`home home--${game}`}>
@@ -54,39 +68,24 @@ export function GameHome({
               <b>{t('core.home.unfinished')}</b> {unfinished.state}
             </p>
           )}
-          <nav class="pair" aria-label={t('core.home.sections')}>
+          <nav class={row > 2 ? 'pair pair--three' : 'pair'} aria-label={t('core.home.sections')}>
             {links.map((l) => (
               <Button key={l.label} onClick={l.onClick}>
                 {l.label}
               </Button>
             ))}
-            {unfinished && !online && other}
+            {unfinished && other}
           </nav>
-          {unfinished ? (
-            <>
-              {/* A round that waits on this phone does not close the door to a room. */}
-              {online && (
-                <div class="pair">
-                  {other}
-                  <Button onClick={online}>{t('core.online.title')}</Button>
-                </div>
-              )}
-              <Button kind="primary" block onClick={unfinished.onContinue}>
-                {t('core.home.continue')}
-              </Button>
-            </>
-          ) : (
-            <>
-              {online && (
-                <Button block onClick={online}>
-                  {t('core.online.play')}
-                </Button>
-              )}
-              <Button kind="primary" block onClick={onNew}>
-                {t('core.home.newGame')}
-              </Button>
-            </>
+          {/* A round that waits on this phone does not close the door to a room. */}
+          {online && (
+            <button type="button" class="btn btn--block btn--rooms" onClick={online}>
+              <TwoDevices />
+              <span class="btn__label">{t('core.online.play')}</span>
+            </button>
           )}
+          <Button kind="primary" block onClick={unfinished ? unfinished.onContinue : onNew}>
+            {unfinished ? t('core.home.continue') : t('core.home.newGame')}
+          </Button>
         </div>
       </div>
       <Dialog

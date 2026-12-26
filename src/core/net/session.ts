@@ -82,6 +82,8 @@ export interface SessionStatus {
   lastMessageAt: number;
   /** Joining a closed room: the host said the admin has to let this device in (heard recently). */
   asking: boolean;
+  /** Joining: the room is there and looks for this player's old seat, or waits for a new host (§18.2). */
+  returning: boolean;
 }
 
 const WELCOME_GAP = 3_000;
@@ -96,6 +98,10 @@ const QUEUE_MAX = 200;
 const DAY = 86_400_000;
 /** A host's «wait» counts this long (it repeats it on every hello, every 3 s). */
 const ASKING_FOR = 10_000;
+/** A timer this late (it should run four times a second) means the system had put the app to sleep. */
+const FROZEN_AFTER = 5_000;
+/** A sealed goodbye is renewed this often: relays refuse ephemeral events older than a minute. */
+const FAREWELL_EVERY = 40_000;
 /** A snapshot too big to send is tried again after this long (the state may have shrunk). */
 const TOO_BIG_RETRY = 5_000;
 
@@ -119,13 +125,21 @@ export class OnlineSession<G> {
   private daysFor = '';
   /** Who gave us our first key (checked against the first snapshot's host). */
   private welcomer: Pid | null = null;
+  /** Anything at all was heard from another member of the room: it is still there. */
+  heardRoom = false;
   /** The transport was asked to resubscribe in this silence of the host. */
   private resubscribed = false;
   /** The room the screen was last told about: a changed one is shown at once, not at the next timer. */
   private shown: unknown = null;
   private soon: ReturnType<typeof setTimeout> | null = null;
+  private tickedAt = Infinity;
   /** When the host last said the admin has to let us in (−∞: never). */
   private askingAt = -Infinity;
+  /** When the room last said it is finding our seat, or a new host (§18.2). */
+  private returningAt = -Infinity;
+  /** A goodbye ready to go: a closing page has no time to encrypt (§18.3). */
+  private farewell: { e: NostrEvent; at: number } | null = null;
+  private farewellAt = -Infinity;
   /** Monotonic milliseconds (the node requires it): wall clock at start plus `performance.now()`. */
   private readonly base = Date.now() - performance.now();
 
@@ -177,6 +191,10 @@ export class OnlineSession<G> {
     this.updateTopics();
     void this.refreshDays();
     this.timer = setInterval(() => {
+      // The system froze this app for a while: as after any pause, ask and listen before speaking.
+      const at = this.now();
+      if (at - this.tickedAt > FROZEN_AFTER) this.resume();
+      this.tickedAt = at;
       if (utcDay(this.wallNow()) !== this.daysFor) void this.refreshDays();
       // A host that hears nothing (its subscriptions may have died while publishing works): resubscribe
       // once per silence; the node steps down if that does not help (vault games only).
@@ -187,7 +205,10 @@ export class OnlineSession<G> {
         this.resubscribed = true;
         this.transport.resume();
       }
-      this.enqueue('local', async () => this.send(this.node.tick(this.now())));
+      this.enqueue('local', async () => {
+        await this.send(this.node.tick(this.now()));
+        if (this.now() - this.farewellAt >= FAREWELL_EVERY) await this.prepareFarewell();
+      });
     }, o.tickMs ?? 250);
   }
 
@@ -226,6 +247,7 @@ export class OnlineSession<G> {
       waitingForKey: this.keys === null,
       lastMessageAt: t.lastMessageAt,
       asking: !this.node.room && this.now() - this.askingAt < ASKING_FOR,
+      returning: !this.node.room && this.now() - this.returningAt < ASKING_FOR,
     };
   }
 
@@ -248,9 +270,32 @@ export class OnlineSession<G> {
     this.enqueue('local', async () => this.send(this.node.resume(this.now())));
   }
 
-  /** The app went to the background (the node then listens first on resume). */
+  /**
+   * The app went to the background: a host hands the room on while it still can (§7.5). The session goes
+   * on as long as the system lets it run, so a player with another window in front stays in the room.
+   */
   pause(): void {
-    this.node.suspend();
+    if (this.node.isHost) this.enqueue('local', async () => this.send(this.node.stepAside(this.now())));
+  }
+
+  /** Seal a goodbye while there is time for it. */
+  private async prepareFarewell(): Promise<void> {
+    const k = this.keys;
+    const bye = this.node.goodbye(false);
+    if (!k || !bye) return;
+    this.farewellAt = this.now();
+    const e = await this.envelope(k.topicRoom, k.kEnc, bye.msg as WireMsg, k.kg & 0xff);
+    this.farewell = e && { e, at: this.now() };
+  }
+
+  /** The page is closing: say so now, synchronously (§18.3). The room treats it as a hint. */
+  closing(): void {
+    const f = this.farewell;
+    if (this.stopped || !f || this.now() - f.at > 2 * FAREWELL_EVERY) return;
+    this.transport.publish(f.e, 'all');
+    // Should the page live on (the browser kept it), the next goodbye needs an event of its own.
+    this.farewell = null;
+    this.farewellAt = -Infinity;
   }
 
   /** Leave the room: a host hands it to the next member first. Resolves when sent (or after 1.5 s). */
@@ -265,6 +310,9 @@ export class OnlineSession<G> {
       });
       await new Promise((r) => setTimeout(r, 300));
     }
+    // Everyone sees at once that this player is gone; closing the sockets waits for what was sent.
+    const bye = this.node.goodbye(true);
+    if (bye) await Promise.race([this.send([bye]), new Promise((r) => setTimeout(r, 500))]);
     this.stop();
   }
 
@@ -468,7 +516,8 @@ export class OnlineSession<G> {
         this.changed();
       } else if (msg.t === 'wait') {
         if (msg.to === this.id.pid && !this.node.room) {
-          this.askingAt = this.now();
+          if (msg.why) this.returningAt = this.now();
+          else this.askingAt = this.now();
           this.changed();
         }
       } else if (msg.t === 'hello') {
@@ -481,8 +530,9 @@ export class OnlineSession<G> {
         // The join topic proves only the code, not admission.
         const outs = this.node.receive({ ...(msg as Extract<Msg<G>, { t: 'hello' }>), known: false }, this.now());
         if (this.node.isHost) await this.welcome(msg.from, day);
-        if (this.node.isHost && this.node.isAsking(msg.from)) {
-          const wait: Wait = { t: 'wait', from: this.id.pid, to: msg.from };
+        const why = this.node.isHost && this.node.isSeeking(msg.from, this.now()) ? 'seat' : this.node.answersForHost(this.now()) ? 'host' : undefined;
+        if (why || (this.node.isHost && this.node.isAsking(msg.from))) {
+          const wait: Wait = { t: 'wait', from: this.id.pid, to: msg.from, ...(why ? { why } : {}) };
           await this.sendJoin(wait, day);
         }
         await this.send(outs);
@@ -511,6 +561,7 @@ export class OnlineSession<G> {
         return;
       }
     }
+    if (msg.from !== this.id.pid) this.heardRoom = true;
     await this.send(this.node.receive(msg as Msg<G>, this.now()));
     // The private part arrives beside the room, and changes nothing in it.
     if (msg.t === 'slices' && msg.from !== this.id.pid) this.changed();

@@ -48,6 +48,19 @@ export function chainHead(chain: readonly AdminEntry[]): Pid {
   return chain[chain.length - 1]!.to;
 }
 
+/** The device in the admin's seat now: the chain head, or the one its player came back with (§18.2). */
+export function adminSeat<G>(room: RoomState<G>): Pid {
+  const head = chainHead(room.admin);
+  let p = head;
+  // A chain of moves is short, and never a circle; the bound is for a forged one.
+  for (let i = 0; i < 16; i++) {
+    const next = room.moved?.[p];
+    if (next === undefined) break;
+    p = next;
+  }
+  return p !== head && room.members.includes(p) && !room.kicked.includes(p) ? p : head;
+}
+
 /**
  * The acting admin (§5.3–§5.4): while the admin is unheard for `actingAdmin` ms, or at once when the
  * admin was the host lost at the last takeover, the first member in the host's succession (online
@@ -61,6 +74,13 @@ export function chainHead(chain: readonly AdminEntry[]): Pid {
 export function actingAdmin<G>(room: RoomState<G>, view: View | null, t: Timing): Pid | null {
   const head = chainHead(room.admin);
   if (head === room.host || !view) return null;
+  // The admin came back with another device (§18.2): the chain cannot name its key, so it acts.
+  const heir = adminSeat(room);
+  if (heir !== head) {
+    const age = heir === room.host ? 0 : view.ages[heir];
+    if (age === undefined || age < t.actingAdmin) return heir;
+    return view.succ.find((p) => p !== heir && !room.kicked.includes(p)) ?? null;
+  }
   const headAge = view.ages[head];
   // A missing age means unknown, not away.
   const lost = room.lostHost === head || (headAge !== undefined && headAge >= t.actingAdmin);

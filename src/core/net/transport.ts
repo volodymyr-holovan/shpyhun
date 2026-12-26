@@ -100,6 +100,7 @@ export class RelayPool implements Transport {
 
   private maintain(): void {
     const n = this.o.count ?? ROOM_RELAYS;
+    for (const c of this.conns) c.checkQuiet();
     // A flooding relay goes for good.
     for (const c of [...this.conns]) if (c.flooding) this.drop(c, false);
     const open = this.conns.filter((c) => c.open).sort(this.byRank);

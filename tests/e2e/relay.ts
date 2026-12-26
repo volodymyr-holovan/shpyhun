@@ -37,6 +37,8 @@ export async function startRelay(): Promise<FakeRelay> {
       if (m[0] === 'REQ') {
         const f = m[2] as { '#x'?: string[] } | undefined;
         me.filters.set(m[1] as string, f?.['#x'] ?? []);
+        // As every relay does (NIP-01): nothing is stored, so the live part starts at once.
+        ws.send(JSON.stringify(['EOSE', m[1]]));
       } else if (m[0] === 'CLOSE') {
         me.filters.delete(m[1] as string);
       } else if (m[0] === 'EVENT') {

@@ -53,6 +53,20 @@ export const NET_TIMING = {
   claimForget: 15_000,
   /** A vetoed claimant waits this long before claiming again. */
   vetoBlock: 30_000,
+  /** A closing page counts as unheard for all but this much of `online`: a reload is back before (§18.3). */
+  byeGrace: 10_000,
+  /** What a device sent before its goodbye may still arrive for this long. */
+  byeLate: 2_000,
+  /** …and a host that said goodbye for all but this much of `takeover`. */
+  byeHost: 15_000,
+  /** A member that has not answered a ping for this long… */
+  pingWait: 8_000,
+  /** …and has been unheard for this long (older apps never answer) is away (§18.2). */
+  pingAge: 30_000,
+  /** The answer to one ping counts this long. */
+  pingFor: 40_000,
+  /** A joiner is told that the room is there but its host is silent, from this much silence on (§18.2). */
+  hostAway: 20_000,
   /** A planned handover falls back to the next member after this long. */
   handoverTimeout: 10_000,
   /** A vault game's host that heard nothing for this long resubscribes (the session asks the transport)… */

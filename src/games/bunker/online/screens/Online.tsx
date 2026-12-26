@@ -13,7 +13,7 @@ import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, Screen, Sheet } from '../../../../core/ui/components';
 import { useWakeLock } from '../../../../core/ui/device';
 import { pushLayer } from '../../../../core/ui/nav';
-import { AskPrompt, ConnBadge, ConnSheet, Entry, LeaveDialog, PeopleList, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
+import { AskPrompt, CodeBlock, ConnBadge, ConnSheet, Entry, keepInRoom, LeaveDialog, PeopleList, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import type { BunkerGame } from '../../logic/engine';
@@ -33,23 +33,11 @@ import './online.css';
 /** The loader's entry: opens the one store, wires the app lifecycle, returns the screen. */
 export async function loadOnline() {
   const b = await openBunkerOnline();
-  installLifecycle(b);
+  keepInRoom(b.net);
   trackRoom('bunker', b.net);
   return function OnlineRoute() {
     return <OnlineScreen b={b} />;
   };
-}
-
-let lifecycle = false;
-function installLifecycle(b: BunkerOnline): void {
-  if (lifecycle) return;
-  lifecycle = true;
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') b.net.appPaused();
-    else b.net.appResumed();
-  });
-  // The network came back: reconnect now rather than after the backoff.
-  window.addEventListener('online', () => b.net.appResumed());
 }
 
 /** The privacy line at the entry: once per app run. */
@@ -93,7 +81,7 @@ export function OnlineScreen({ b }: { b: BunkerOnline }) {
   const onConn = () => setConnOpen(true);
   const onLeave = () => setLeaveAsk(true);
   let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry shell={b.shell} game="bunker" privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
+  if (phase === 'idle' || phase === 'failed') body = <Entry shell={b.shell} privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
   else if (phase === 'searching' || !view) body = <Searching shell={b.shell} onLeave={onLeave} />;
   else if (!view.game) body = <Lobby b={b} v={view} onLeave={onLeave} onConn={onConn} />;
   else body = <Game b={b} v={view} g={view.game} onConn={onConn} onLeave={onLeave} key={view.no} />;
@@ -149,16 +137,16 @@ function Game({ b, v, g, onConn, onLeave }: { b: BunkerOnline; v: BunkerView; g:
     if (mine && (over || (g.phase === 'turn' && g.turn === v.mySeat))) closeMine();
   }, [v.step]);
 
-  // One ⋯ in the corner: the admin's opens the game's menu (the connection is in it), and the
-  // connection stands beside it only when something is wrong with it.
+  // One button in the corner, with the room's code on it: the admin's opens the game's menu (the
+  // connection is in it). Something is wrong with the line, or a clock takes the band: ⋯ is the menu.
   const st = b.net.status.value;
   const trouble = st.lost || st.host === 'waiting' || st.clockIssue;
   const band = (meta = '', clock?: ComponentChildren) => (
     <Band
       meta={seated ? (meta ? t('bunker.online.band', { meta, seat: seatNo(v.mySeat) }) : seatNo(v.mySeat)) : meta}
       clock={clock}
-      end={(trouble || !admin) && <ConnBadge shell={b.shell} onClick={onConn} />}
-      onMenu={admin ? () => setMenu(true) : undefined}
+      end={(trouble || !admin || !clock) && <ConnBadge shell={b.shell} onClick={admin && !trouble ? () => setMenu(true) : onConn} menu={admin && !trouble ? t('bunker.round.menu') : undefined} plain={!!clock} />}
+      onMenu={admin && (trouble || clock) ? () => setMenu(true) : undefined}
     />
   );
   const tools = <LookPair onBoard={() => setBoard(true)} onMine={seated ? () => setMine(true) : undefined} />;
@@ -241,6 +229,7 @@ function AdminSheet({ p, open, onClose, onPerson, onConn }: { p: SceneProps; ope
   return (
     <>
       <Sheet open={open} onClose={onClose} title={t('bunker.online.admin.title')}>
+        <CodeBlock shell={b.shell} />
         <div class="menu-list">
           {g.phase === 'turn' && item(t('bunker.turn.skip'), () => setAsk('skip'))}
           {voting && item(t('bunker.vote.back'), b.back)}

@@ -25,7 +25,7 @@ async function phone(browser: Browser, project: { use: Record<string, unknown> }
   const page = await context.newPage();
   await page.goto('/');
   await page.locator('.game-tile--mafia').click();
-  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
   await page.locator('#online-name').fill(name);
   return page;

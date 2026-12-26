@@ -64,7 +64,7 @@ export function Lobby({ m, v, onLeave, onConn }: { m: MafiaOnline; v: MafiaView;
     <div class="play online-lobby">
       <Band shell={m.shell} meta={t('core.online.room')} onBack={onLeave} onConn={onConn} />
       <div class="online__body">
-        <CodeBlock shell={m.shell} game="mafia" invite={t('mafia.online.shareText', { code: net.code.value ?? '' })} />
+        <CodeBlock shell={m.shell} />
         <PeopleList shell={m.shell} admin={admin} onMe={() => setNameOpen(true)} onPerson={setPerson} />
         {st && l && (
           <div class="says">

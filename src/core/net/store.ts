@@ -8,7 +8,8 @@ import { batch, signal, type Signal } from '@preact/signals';
 import { keepCorrupt, readStored, schedule } from '../state/storage';
 import { cleanLine } from '../logic/text';
 import { isObj, own } from '../state/data';
-import { chainHead } from './admin';
+import { dropped, K_SESSION, parseStage, SESSION_MAX_AGE, type Stage } from '../state/dropped';
+import { adminSeat, chainHead } from './admin';
 import { formatCode, readCode } from '../logic/room-code';
 import { fromB64, toB64 } from './crypto';
 import { newDeviceSecret } from './identity';
@@ -43,7 +44,9 @@ export type NetError =
   /** The code belongs to a room of another game. */
   | 'wrong-game'
   /** A room of this game that another version of the app made; the two cannot play together. */
-  | 'other-version';
+  | 'other-version'
+  /** This device's seat went on with another device of the same name (§18.2). */
+  | 'moved';
 
 export type Presence = 'online' | 'unstable' | 'offline';
 
@@ -51,7 +54,7 @@ export interface Member {
   pid: Pid;
   presence: Presence;
   host: boolean;
-  /** Holds admin rights (the chain head). */
+  /** Holds admin rights: the chain head, or the device its player came back with (§18.2). */
   admin: boolean;
   /** Acts for an absent admin. */
   acting: boolean;
@@ -59,11 +62,11 @@ export interface Member {
 }
 
 export type NetNotice =
-  | { kind: 'host-changed'; host: Pid }
-  | { kind: 'became-host' }
   | { kind: 'acting-admin'; pid: Pid }
   | { kind: 'admin-back'; pid: Pid }
   | { kind: 'clock' }
+  /** Somebody came back to their seat with another device (§18.2): everyone is told. */
+  | { kind: 'returned'; pid: Pid }
   /** A message did not fit on the wire (concept 10 §2.6): shown, logged, retried; never silent. */
   | { kind: 'too-big' };
 
@@ -90,8 +93,6 @@ export interface Resumable {
 
 const K_DEVICE = 'net:device';
 const K_PROFILE = 'net:profile';
-const K_SESSION = 'net:session';
-const SESSION_MAX_AGE = 6 * 60 * 60_000;
 const NAME_MAX = 24;
 
 interface StoredSession<G> {
@@ -99,6 +100,9 @@ interface StoredSession<G> {
   game: string;
   code: string;
   savedAt: number;
+  /** For the menu's offer to come back (core/state/dropped.ts reads these without this file). */
+  stage: Stage;
+  left?: boolean;
   saved: SavedSession<G>;
 }
 
@@ -159,6 +163,8 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
     game,
     code,
     savedAt,
+    stage: parseStage(own(raw, 'stage')),
+    ...(own(raw, 'left') === true ? { left: true } : {}),
     saved: {
       node: {
         room: parsedRoom,
@@ -193,6 +199,8 @@ export interface NetStore<G> {
   amHost: Signal<boolean>;
   /** Admin rights now (the chain head, or acting for an absent admin). */
   amAdmin: Signal<boolean>;
+  /** This device can hand the admin's rights on: the signed chain names its own key. */
+  canTransfer: Signal<boolean>;
   status: Signal<ConnStatus>;
   /** Shown once each; the screen removes what it showed with `dismiss`. */
   notices: Signal<NetNotice[]>;
@@ -200,6 +208,8 @@ export interface NetStore<G> {
   profileName: Signal<string>;
   /** Joining a closed room: waiting for the admin's «Пустити» («Чекаємо, поки адмін пустить»). */
   asking: Signal<boolean>;
+  /** Searching for the way back: after an app restart, or while the room looks into this name's seat (§18). */
+  returning: Signal<boolean>;
   /**
    * This phone's sealed part of the game (concept 10 §2.4, the vault), opened: `{ gid, srev, data }`
    * (the deal, the vault's revision, the game's slice), or null. Games without a vault never set it.
@@ -234,6 +244,8 @@ export interface NetStore<G> {
   /** App lifecycle (native pause/resume, visibility). */
   appPaused(): void;
   appResumed(): void;
+  /** The page is closing (`pagehide`): say goodbye (§18.3). */
+  appClosing(): void;
 }
 
 export interface NetStoreOptions<G> {
@@ -246,6 +258,8 @@ export interface NetStoreOptions<G> {
    * Default: ours.
    */
   kindOf?: (g: unknown) => 'ours' | 'other-game' | 'other-version';
+  /** Where the game stands, for the offer to come back (§18.4). Default: always in the middle of it. */
+  stageOf?: (g: G) => Stage;
   maxMembers: number;
   /** For tests: relays, sockets, timing, PBKDF2 cost. */
   session?: Partial<Pick<SessionOptions<G>, 'relays' | 'socket' | 'timing' | 'tickMs' | 'iterations'>>;
@@ -257,6 +271,10 @@ export interface NetStoreOptions<G> {
 
 /** How long a device waiting for the admin's approval keeps asking before it gives up. */
 const ASK_GIVE_UP_MS = 10 * 60_000;
+/** …and one whose seat the room is looking into, or that waits for a new host. */
+const RETURN_GIVE_UP_MS = 3 * 60_000;
+/** Back after a restart: the room may be silent for this long (a lost host) before somebody is heard. */
+const RESUME_GIVE_UP_MS = 45_000;
 
 const SEARCH_NO_RELAY_MS = 10_000;
 const SEARCH_GIVE_UP_MS = 30_000;
@@ -322,10 +340,12 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     members: signal([]),
     amHost: signal(false),
     amAdmin: signal(false),
+    canTransfer: signal(false),
     status: signal({ open: 0, total: 0, lost: false, host: 'ok', clockIssue: false }),
     notices: signal([]),
     profileName: signal(profile.name),
     asking: signal(false),
+    returning: signal(false),
     slice: signal(null),
     vault: signal(null),
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
@@ -346,8 +366,15 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       const cur = session;
       stopTimers();
       session = null;
-      forget();
-      if (cur) await cur.leave();
+      if (cur) {
+        // Out of a running game with the button: the way back stays open (§18.4), a wrong tap costs nothing.
+        const back = s.phase.value === 'joined' && storedSession?.code === code && storedSession.stage === 'game' && !!storedSession.saved.node.room && storedSession.saved.node.room.members.length > 1;
+        await cur.leave();
+        // Only now: a host that hands the room on saves it once more.
+        if (back) keepLeft();
+        else if (storedSession?.code === code) forget();
+      }
+      code = null;
       resetSignals();
     },
     act: (kind, data) => session?.act(kind, data),
@@ -367,6 +394,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     },
     appPaused: () => session?.pause(),
     appResumed: () => session?.resume(),
+    appClosing: () => session?.closing(),
   };
 
   let session: OnlineSession<G> | null = null;
@@ -376,6 +404,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   let lastActing: Pid | null = null;
   let clockShown = false;
   let code: string | null = null;
+  /** Going back to a saved room: not «in» until somebody there was heard. */
+  let resuming = false;
   /** The last game state checked with `kindOf`, and the answer. */
   let checkedGame: unknown = undefined;
   let kind: 'ours' | 'other-game' | 'other-version' = 'ours';
@@ -392,7 +422,16 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   function forget(): void {
     storedSession = null;
     s.resumable.value = null;
+    dropped.value = null;
     save(K_SESSION, () => undefined);
+  }
+
+  function keepLeft(): void {
+    const entry: StoredSession<G> = { ...storedSession!, savedAt: Date.now(), left: true };
+    storedSession = entry;
+    s.resumable.value = { game: entry.game, code: formatCode(entry.code), savedAt: entry.savedAt };
+    dropped.value = { game: entry.game, code: entry.code, stage: entry.stage, left: true };
+    save(K_SESSION, () => entry, 0);
   }
 
   function resetSignals(): void {
@@ -404,7 +443,9 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.members.value = [];
       s.amHost.value = false;
       s.amAdmin.value = false;
+      s.canTransfer.value = false;
       s.asking.value = false;
+      s.returning.value = false;
       s.slice.value = null;
       s.vault.value = null;
       s.notices.value = [];
@@ -415,24 +456,38 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
 
   function fail(e: NetError): void {
     const cur = session;
+    const c = code;
     stopTimers();
     session = null;
+    code = null;
     cur?.stop();
-    forget();
+    // Another room this phone can go back to is not lost over a wrong code, nor any room over a lost network.
+    if (storedSession?.code === c && e !== 'no-relay') forget();
+    else if (storedSession) {
+      s.resumable.value = { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt };
+      dropped.value = offerOf(storedSession);
+    }
     batch(() => {
       resetSignals();
+      // The code stays in its field: it may need one letter changed, or a second try.
+      if (c) s.code.value = formatCode(c);
       s.phase.value = 'failed';
       s.error.value = e;
     });
   }
 
+  const offerOf = (x: StoredSession<G>) => (x.stage === 'over' ? null : { game: x.game, code: x.code, stage: x.stage, left: !!x.left });
+
   async function start(c: string, extra: Partial<SessionOptions<G>>): Promise<void> {
     if (session) await s.leave();
     code = c;
+    resuming = !!extra.restore;
     batch(() => {
       s.error.value = null;
-      s.phase.value = extra.create || extra.restore ? 'joined' : 'searching';
+      s.phase.value = extra.create ? 'joined' : 'searching';
+      s.returning.value = resuming;
       s.code.value = formatCode(c);
+      dropped.value = null;
     });
     session = await OnlineSession.start<G>({
       code: c,
@@ -450,8 +505,11 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         s.notices.value = [...s.notices.value, { kind: 'too-big' as const }].slice(-10);
       },
       onPersist: (saved) => {
-        if (!code) return;
-        const entry: StoredSession<G> = { v: 1, game: o.gameId, code, savedAt: Date.now(), saved };
+        const room = saved.node.room;
+        // Still at the door (perhaps with a wrong code): nothing to come back to, and the room this
+        // phone can go back to must not give way to it.
+        if (!code || !room) return;
+        const entry: StoredSession<G> = { v: 1, game: o.gameId, code, savedAt: Date.now(), stage: o.stageOf ? o.stageOf(room.game) : 'game', saved };
         storedSession = entry;
         // Write-ahead: immediately (the node calls this before anything leaves the device).
         save(K_SESSION, () => entry, 0);
@@ -459,16 +517,17 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     });
     s.me.value = session.pid;
     refreshTimer = setInterval(refresh, REFRESH_MS);
-    if (!extra.create && !extra.restore) {
+    if (!extra.create) {
       noRelayTimer = setTimeout(() => {
-        if (session && session.status().relaysOpen === 0 && !session.node.joined) fail('no-relay');
+        if (session && session.status().relaysOpen === 0 && s.phase.value === 'searching') fail('no-relay');
       }, o.search?.noRelay ?? SEARCH_NO_RELAY_MS);
-      const giveUp = o.search?.giveUp ?? SEARCH_GIVE_UP_MS;
+      const giveUp = o.search?.giveUp ?? (resuming ? RESUME_GIVE_UP_MS : SEARCH_GIVE_UP_MS);
       const startedAt = Date.now();
       const check = () => {
-        if (!session || session.node.joined) return;
+        if (!session || s.phase.value !== 'searching') return;
         // Waiting for the admin's approval: keep asking (bounded), the admin may be busy.
-        if (session.status().asking && Date.now() - startedAt < ASK_GIVE_UP_MS) {
+        const st = session.status();
+        if (Date.now() - startedAt < (st.asking ? ASK_GIVE_UP_MS : st.returning ? RETURN_GIVE_UP_MS : 0)) {
           searchTimer = setTimeout(check, giveUp);
           return;
         }
@@ -486,7 +545,6 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
 
   /** §7.1: a player is amber after 55 s unheard by the host and offline after 80 s. */
   function presence(age: number | undefined): Presence {
-
     if (age === undefined) return 'online';
     return age < 55_000 ? 'online' : age < 80_000 ? 'unstable' : 'offline';
   }
@@ -504,21 +562,25 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         fail('kicked');
         return;
       }
-      if (n.kind === 'denied') {
-        fail('denied');
+      if (n.kind === 'denied' || n.kind === 'moved') {
+        fail(n.kind);
         return;
       }
-      if (n.kind === 'demoted' || n.kind === 'host-changed') notices.push({ kind: 'host-changed', host: n.host });
-      else if (n.kind === 'became-host') notices.push({ kind: 'became-host' });
-      else if (n.kind === 'too-big' && Date.now() - tooBigAt >= 30_000) {
+      if (n.kind === 'returned') notices.push({ kind: 'returned', pid: n.pid });
+      // Which device holds the game is nothing a player has to know: the room's sheet says it.
+      if (n.kind === 'too-big' && Date.now() - tooBigAt >= 30_000) {
         tooBigAt = Date.now();
         notices.push({ kind: 'too-big' });
       }
     }
     const acting = node.actingAdmin();
-    if (acting && acting !== lastActing) notices.push({ kind: 'acting-admin', pid: acting });
-    if (!acting && lastActing && room) notices.push({ kind: 'admin-back', pid: chainHead(room.admin) });
-    lastActing = acting;
+    // The admin on another device of theirs is still the admin: nothing to say.
+    const seat = room ? adminSeat(room) : null;
+    if (acting !== seat) {
+      if (acting && acting !== lastActing) notices.push({ kind: 'acting-admin', pid: acting });
+      if (!acting && lastActing && room) notices.push({ kind: 'admin-back', pid: chainHead(room.admin) });
+    }
+    lastActing = acting === seat ? null : acting;
     if (st.clockIssue && !clockShown) {
       clockShown = true;
       notices.push({ kind: 'clock' });
@@ -544,13 +606,13 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
             pid: p,
             presence: p === cur.pid ? 'online' : p === room.host ? hostPresence(node.hostSilence(now)) : presence(view?.ages[p]),
             host: p === room.host,
-            admin: p === head,
-            acting: p === acting,
+            admin: p === seat,
+            acting: p === acting && p !== seat,
             me: p === cur.pid,
           }))
       : [];
     batch(() => {
-      if (s.phase.value === 'searching' && node.joined) {
+      if (s.phase.value === 'searching' && node.joined && (!resuming || node.isHost || cur.heardRoom)) {
         s.phase.value = 'joined';
         if (searchTimer) clearTimeout(searchTimer);
         if (noRelayTimer) clearTimeout(noRelayTimer);
@@ -563,7 +625,9 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.members.value = kept(s.members.value, members);
       s.amHost.value = node.isHost;
       s.asking.value = st.asking;
+      s.returning.value = s.phase.value === 'searching' && (resuming || st.returning);
       s.amAdmin.value = !!room && (head === cur.pid || acting === cur.pid);
+      s.canTransfer.value = head === cur.pid;
       s.status.value = kept(s.status.value, {
         open: st.relaysOpen,
         total: st.relays,

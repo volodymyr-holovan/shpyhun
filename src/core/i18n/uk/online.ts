@@ -1,9 +1,9 @@
 /** Ukrainian UI text: core.online (online play, any game). Contract: docs/concepts/07-online-ui-contract.md. */
 export const online = {
   /** Entry points. */
-  play: 'Грати з різних телефонів',
+  play: 'Грати з різних пристроїв',
   /** The same, as the title of the entry screen (it has to fit 320 px). */
-  title: 'З різних телефонів',
+  title: 'З різних пристроїв',
   create: 'Створити кімнату',
   join: 'Приєднатися',
   codeLabel: 'Код кімнати',
@@ -22,8 +22,8 @@ export const online = {
   inviteCopied: 'Запрошення скопійовано',
   /** A room link was opened while something is unfinished; {game} is its name, {code} a room code. */
   linkAsk: 'Приєднатися до кімнати?',
-  linkAskGame: 'На цьому телефоні є незавершена гра «{game}». Вона збережеться, до неї можна повернутися з меню.',
-  linkAskRoom: 'Цей телефон ще в кімнаті {code} («{game}»). Щоб повернутися туди потім, знадобиться її код.',
+  linkAskGame: 'На цьому пристрої є незавершена гра «{game}». Вона збережеться, до неї можна повернутися з меню.',
+  linkAskRoom: 'Цей пристрій ще в кімнаті {code} («{game}»). Щоб повернутися туди потім, знадобиться її код.',
   linkStay: 'Повернутися до гри',
   /** The code led to a room of another game, and the app went there; {game} is its name. */
   otherGame: 'Це кімната гри «{game}»',
@@ -34,7 +34,9 @@ export const online = {
   searching: 'Шукаємо кімнату…',
   /** Joining a room with a game in progress: the admin has to let this phone in. */
   asking: 'Гра вже йде. Чекаємо, поки адмін пустить.',
-  waitingHost: 'Чекаємо на телефон, де йде гра…',
+  /** Joining: back to a saved room, or the room looks for the seat of this name. */
+  returning: 'Повертаємо тебе в гру…',
+  waitingHost: 'Чекаємо на пристрій, де йде гра…',
   lost: 'Немає зв’язку',
   /** Presence of a player. */
   presence: {
@@ -52,15 +54,17 @@ export const online = {
     notFound: 'Кімнату не знайдено. Перевір код.',
     kicked: 'Адмін вилучив тебе з кімнати.',
     badCode: 'У коді має бути 5 літер і цифр.',
-    clock: 'Перевір час на телефоні: він помітно відстає або поспішає.',
+    clock: 'Перевір час на пристрої: він помітно відстає або поспішає.',
     denied: 'Адмін не пустив тебе в кімнату.',
     wrongGame: 'Це код кімнати іншої гри.',
-    otherVersion: 'Кімнату створено в іншій версії застосунку. Оновіть його на всіх телефонах.',
+    otherVersion: 'Кімнату створено в іншій версії застосунку. Оновіть його на всіх пристроях.',
+    /** This device's seat went on with another device of the same name. */
+    moved: 'Твоє місце тепер на іншому пристрої. Якщо він закритий, увійди з тим самим ім’ям і кодом.',
   },
   /** Notices (net store `notices`); {name} is a player's name. */
   notices: {
-    hostChanged: 'Гра перейшла на телефон гравця {name}',
-    becameHost: 'Гра перейшла на твій телефон',
+    /** Somebody came back to their seat with another device: everyone sees it, so no seat is taken in silence. */
+    returned: '{name} повертається з іншого пристрою',
     actingAdmin: '{name} діє замість адміна',
     adminBack: '{name} знову адмін',
     /** A message did not fit on the wire; it is retried (never silently dropped). */
@@ -83,21 +87,25 @@ export const online = {
   loadFailed: 'Не вдалося завантажити онлайн-гру. Перевір інтернет і спробуй ще раз.',
   /** Back to a room after the app was closed; {code} is the room code. */
   resume: 'Повернутися в кімнату {code}',
+  /** The menu, after this phone lost a room; {game} is the game's name. */
+  dropped: '«{game}»: гра триває без тебе. Кімната {code}.',
+  droppedLobby: '«{game}»: кімната {code} чекає на тебе.',
+  droppedBack: 'Повернутися',
   /** Lobby: the title, the list of people. */
   room: 'Кімната',
   players: 'Гравці',
   waitingAdmin: 'Чекаємо, поки адмін почне.',
   /** Leaving a room. */
   leaveConfirm: 'Вийти з кімнати?',
-  leaveBody: 'Повернутися можна з тим самим кодом.',
+  leaveBody: 'Повернутися можна з тим самим ім’ям і кодом.',
   stay: 'Залишитися',
   /** The connection sheet. */
-  connTitle: 'Зв’язок',
+  connTitle: 'Кімната і зв’язок',
   /** {open} of {total} relays connected. */
   relays: 'Сервери кімнат: {open} із {total}',
   /** Who holds the game now; {name}. */
-  hostIs: 'Гра йде на телефоні гравця {name}',
-  hostIsMe: 'Гра йде на твоєму телефоні',
+  hostIs: 'Гра йде на пристрої гравця {name}',
+  hostIsMe: 'Гра йде на твоєму пристрої',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
-  privacy: 'Телефони зв’язуються через чужі публічні сервери. Гру вони прочитати не можуть, бачать лише IP-адресу.',
+  privacy: 'Пристрої зв’язуються через чужі публічні сервери. Гру вони прочитати не можуть, бачать лише IP-адресу.',
 };

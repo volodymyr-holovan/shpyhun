@@ -73,6 +73,8 @@ const STATES = [
   { id: 'online-entry', go: online({ net: 'idle' }) },
   { id: 'online-entry-error', go: online({ net: 'failed', error: 'not-found' }, async (p) => p.locator('#online-code').fill('A7K3M')) },
   { id: 'online-searching', go: online({ net: 'searching' }) },
+  { id: 'online-entry-back', go: online({ net: 'failed', error: 'moved', back: true }) },
+  { id: 'online-returning', go: online({ net: 'searching', back: true }) },
   { id: 'online-lobby', go: online({ phase: 'lobby', admin: true }) },
   { id: 'online-lobby-player', go: online({ phase: 'lobby', players: 8 }) },
   { id: 'online-lobby-person', go: online({ phase: 'lobby', admin: true }, async (p) => p.locator('.people__btn').nth(1).click()) },
@@ -91,6 +93,12 @@ const STATES = [
   { id: 'online-next', go: online({ phase: 'round', seated: false }) },
   { id: 'online-conn', go: online({ phase: 'round', lost: true }, async (p) => p.locator('.conn').click()) },
   { id: 'menu', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'menu'})})()`) },
+  // The room this phone fell out of (concept 07 §18.4).
+  ...['game', 'lobby'].map((stage) => ({
+    id: stage === 'game' ? 'menu-back' : 'menu-back-lobby',
+    go: async (p) => p.evaluate(`(async()=>{const d=await import('/src/core/state/dropped.ts');const n=${nav};n.resetTo({name:'menu'});d.dropped.value={game:'${stage === 'game' ? 'bunker' : 'spy'}',code:'A7K3M',stage:'${stage}',left:false}})()`),
+    after: async (p) => p.evaluate(`(async()=>{(await import('/src/core/state/dropped.ts')).dropped.value=null})()`),
+  })),
   { id: 'home', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/home'})})()`) },
   {
     id: 'home-resume',

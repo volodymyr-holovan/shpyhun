@@ -34,7 +34,7 @@ async function phone(i) {
   if (kind.typed) {
     await p.goto(`http://localhost:${PORT}/`);
     await p.locator(`.game-tile--${game}`).click();
-    await p.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+    await p.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
     await p.locator('#online-code').pressSequentially(kind.typed(code));
   } else await p.goto(`http://localhost:${PORT}/#r=${code}&g=${game}`);
   await p.getByRole('button', { name: 'Приєднатися' }).click();

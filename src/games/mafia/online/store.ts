@@ -8,6 +8,7 @@ import { readStored, schedule } from '../../../core/state/storage';
 import { newCode } from '../../../core/logic/room-code';
 import type { Pid } from '../../../core/net/types';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
+import { t } from '../../../core/i18n';
 import { DEFAULT_RULES } from '../logic/engine';
 import { daySecondsFor, setup } from '../state/store';
 import {
@@ -127,6 +128,10 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
     rules: mafiaRules,
     parseGame: parseMafiaRoom,
     kindOf: (g) => (!!g && typeof g === 'object' && (g as { g?: unknown }).g === 'mafia' ? 'ours' : 'other-game'),
+    stageOf: (r) => {
+      const ph = phaseOf(r);
+      return ph === 'lobby' ? 'lobby' : ph === 'end' ? 'over' : 'game';
+    },
     maxMembers: ONLINE_MAX,
     ...opts,
   });
@@ -297,6 +302,8 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
     net,
     shell: {
       net,
+      game: 'mafia',
+      invite: () => t('mafia.online.shareText', { code: net.code.value ?? '' }),
       nameOf: (pid: Pid) => {
         const room = net.room.value;
         return room ? nameAt(room.game, room.members.indexOf(pid)) : '';

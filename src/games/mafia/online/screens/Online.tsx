@@ -16,7 +16,7 @@ import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, Screen, Toggle } from '../../../../core/ui/components';
 import { useWakeLock } from '../../../../core/ui/device';
 import { t } from '../../../../core/i18n';
-import { AskPrompt, Band, ConnSheet, Entry, LeaveDialog, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
+import { AskPrompt, Band, ConnSheet, Entry, keepInRoom, LeaveDialog, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
 import { Town } from '../../drawings';
 import { useNightfall } from '../../screens/nightfall';
@@ -32,22 +32,11 @@ import './online.css';
 /** The loader's entry: opens the one store, wires the app lifecycle, returns the screen. */
 export async function loadOnline() {
   const m = await openMafiaOnline();
-  installLifecycle(m);
+  keepInRoom(m.net);
   trackRoom('mafia', m.net);
   return function OnlineRoute() {
     return <OnlineScreen m={m} />;
   };
-}
-
-let lifecycle = false;
-function installLifecycle(m: MafiaOnline): void {
-  if (lifecycle) return;
-  lifecycle = true;
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') m.net.appPaused();
-    else m.net.appResumed();
-  });
-  window.addEventListener('online', () => m.net.appResumed());
 }
 
 /** The privacy line at the entry: once per app run (Spy keeps its own note). */
@@ -98,7 +87,7 @@ export function OnlineScreen({ m }: { m: MafiaOnline }) {
   const onLeave = () => setLeaveAsk(true);
 
   let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry shell={m.shell} game="mafia" privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
+  if (phase === 'idle' || phase === 'failed') body = <Entry shell={m.shell} privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
   else if (phase === 'searching' || !view) body = <Searching shell={m.shell} onLeave={onLeave} />;
   else if (view.phase === 'lobby') body = <Lobby m={m} v={view} onLeave={onLeave} onConn={onConn} />;
   else body = <Game m={m} v={view} slice={slice} onConn={onConn} onLeave={onLeave} />;
@@ -189,8 +178,9 @@ function Game({ m, v, slice, onConn, onLeave }: { m: MafiaOnline; v: MafiaView; 
   const st = m.net.status.value;
   // One ⋯: the admin's has the room's sheet inside. With a trouble on the line it is always that sheet.
   const fine = !st.lost && st.host !== 'waiting' && !st.clockIssue;
+  const leads = m.net.amAdmin.value && live && fine;
   const band = (
-    <Band shell={m.shell} meta={phaseLine(v)} onConn={m.net.amAdmin.value && live && fine ? () => setMenuOpen(true) : onConn}>
+    <Band shell={m.shell} meta={phaseLine(v)} onConn={leads ? () => setMenuOpen(true) : onConn} menu={leads ? t('mafia.online.admin.title') : undefined}>
       {seated && slice && live && v.phase !== 'deal' && (
         <button type="button" class="chip mo-myrole" onClick={() => setRoleOpen(true)}>
           {t('mafia.online.card.myRole')}

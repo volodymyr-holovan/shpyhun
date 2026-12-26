@@ -5,6 +5,7 @@ import type { MafiaView } from '../logic';
 import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, Sheet } from '../../../../core/ui/components';
 import { NextButton } from '../../../../core/ui/deal';
+import { CodeBlock } from '../../../../core/screens/online/Shared';
 import { t } from '../../../../core/i18n';
 
 /** «Move on now» in the words of the step on screen. */
@@ -47,6 +48,7 @@ export function AdminMenu({ m, v, open, onClose, onPerson, onRoom }: { m: MafiaO
   return (
     <>
       <Sheet open={open} onClose={onClose} title={t('mafia.online.admin.title')}>
+        <CodeBlock shell={m.shell} />
         <div class="menu-list">
           {tm && v.phase !== 'day' && <Button block onClick={go(() => (tm.running ? m.pause() : m.resume()))}>{tm.running ? t('mafia.online.admin.pause') : t('mafia.online.admin.resume')}</Button>}
           {tm && (v.phase === 'last' || v.phase === 'defence') && <Button block onClick={go(() => m.minute())}>{t('mafia.online.admin.minute')}</Button>}

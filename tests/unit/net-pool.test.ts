@@ -3,7 +3,7 @@ import { RelayPool } from '../../src/core/net/transport';
 
 /** A fake network: sockets open (or fail) a tick after creation, depending on who is reachable. */
 function network() {
-  const net = { online: true, hang: false, down: new Set<string>(), live: new Set<FakeSocket>() };
+  const net = { online: true, hang: false, /** Open sockets that lead nowhere: nothing comes back, nothing says so. */ dead: false, down: new Set<string>(), live: new Set<FakeSocket>() };
   class FakeSocket {
     readyState = 0;
     onopen: (() => void) | null = null;
@@ -21,7 +21,13 @@ function network() {
         } else this.fail();
       }, 10);
     }
-    send(): void {}
+    send(data: string): void {
+      const m = JSON.parse(data) as unknown[];
+      if (m[0] !== 'REQ' || net.dead || this.lost) return;
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify(['EOSE', m[1]]) }), 20);
+    }
+    /** This one never comes to life again, also when the network does. */
+    lost = false;
     close(): void {
       this.fail();
     }
@@ -130,5 +136,38 @@ describe('relay pool after outages', () => {
     expect(shared.length).toBeGreaterThan(0);
     p1.close();
     p2.close();
+  });
+
+  it('sockets that only look open (a phone that slept) are replaced within seconds of waking up', async () => {
+    vi.useFakeTimers();
+    const { net, socket } = network();
+    const pool = new RelayPool({ ranked: RANKED, onEvent: () => {}, socket });
+    pool.setTopics(['x']);
+    await vi.advanceTimersByTimeAsync(2_000);
+    const before = [...net.live];
+    expect(before).toHaveLength(3);
+    for (const s of before) s.lost = true;
+    pool.resume();
+    await vi.advanceTimersByTimeAsync(7_000);
+    const now = [...net.live].filter((s) => !before.includes(s));
+    expect(now.length).toBeGreaterThanOrEqual(3);
+    // Live ones are left alone.
+    pool.resume();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(now.every((s) => net.live.has(s))).toBe(true);
+    pool.close();
+  });
+
+  it('a room that went silent is checked without anybody touching the phone', async () => {
+    vi.useFakeTimers();
+    const { net, socket } = network();
+    const pool = new RelayPool({ ranked: RANKED, onEvent: () => {}, socket });
+    pool.setTopics(['x']);
+    await vi.advanceTimersByTimeAsync(2_000);
+    const before = [...net.live];
+    for (const s of before) s.lost = true;
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect([...net.live].filter((s) => !before.includes(s)).length).toBeGreaterThanOrEqual(3);
+    pool.close();
   });
 });

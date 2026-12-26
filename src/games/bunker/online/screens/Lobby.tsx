@@ -42,7 +42,7 @@ export function Lobby({ b, v, onLeave, onConn }: { b: BunkerOnline; v: BunkerVie
     <div class="play online-lobby">
       <Band shell={b.shell} meta={t('core.online.room')} onBack={onLeave} onConn={onConn} />
       <div class="online__body">
-        <CodeBlock shell={b.shell} game="bunker" invite={t('bunker.online.shareText', { code: net.code.value ?? '' })} />
+        <CodeBlock shell={b.shell} />
         <PeopleList shell={b.shell} admin={admin} onMe={() => setNameOpen(true)} onPerson={setPerson} />
         {s && (
           <div class="says">

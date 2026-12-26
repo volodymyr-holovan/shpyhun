@@ -29,6 +29,10 @@ const BACKOFF_MIN = 500;
 /** A socket that has not opened by then is given up and retried. */
 const CONNECT_TIMEOUT = 10_000;
 const BACKOFF_MAX = 15_000;
+/** An open socket that says nothing for this long is asked to say something… */
+const QUIET_AFTER = 50_000;
+/** …and dropped when it does not within this long: a network that went away leaves sockets that only look open. */
+const PROBE_WAIT = 5_000;
 const RATE_MIN = 1_000;
 const RATE_MAX = 60_000;
 const QUEUE_MAX = 64;
@@ -53,6 +57,9 @@ export class RelayConn {
   private tokensAt = 0;
   private stableTimer: ReturnType<typeof setTimeout> | null = null;
   private resubTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private probeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** When this socket opened or last answered; what the silence is counted from. */
+  private aliveAt = 0;
 
   constructor(
     readonly url: string,
@@ -97,6 +104,7 @@ export class RelayConn {
     ws.onopen = () => {
       clearTimeout(connectTimer);
       opened = true;
+      this.aliveAt = this.now();
       // Backoff resets only once the connection proved stable (a relay that accepts and drops at once
       // must not get a reconnect storm).
       if (this.stableTimer) clearTimeout(this.stableTimer);
@@ -115,6 +123,7 @@ export class RelayConn {
       clearTimeout(connectTimer);
       if (this.stableTimer) clearTimeout(this.stableTimer);
       this.stableTimer = null;
+      this.stopProbe();
       if (this.ws === ws) this.ws = null;
       if (opened) this.h.onStatus?.(this.url, false);
       this.failures++;
@@ -146,6 +155,47 @@ export class RelayConn {
     }
     this.attempts = 0;
     if (this.ws && this.ws.readyState > 1) this.ws = null;
+    if (this.open) this.probe();
+    else this.connect();
+  }
+
+  /** Is an open socket really alive? The same subscription once more: a relay must answer it (EOSE). */
+  probe(): void {
+    const sub = this.subs.entries().next().value;
+    if (!this.open || !sub || this.probeTimer) return;
+    const ws = this.ws;
+    const asked = this.now();
+    if (!this.send(['REQ', sub[0], sub[1]])) return this.dropDead(ws);
+    this.probeTimer = setTimeout(() => {
+      this.probeTimer = null;
+      if (this.ws === ws && this.aliveAt < asked) this.dropDead(ws);
+    }, PROBE_WAIT);
+  }
+
+  /** Quiet for so long that it may be dead? (The pool asks now and then.) */
+  checkQuiet(): void {
+    if (this.open && this.now() - this.aliveAt >= QUIET_AFTER) this.probe();
+  }
+
+  private stopProbe(): void {
+    if (this.probeTimer) clearTimeout(this.probeTimer);
+    this.probeTimer = null;
+  }
+
+  /** Closing a dead socket can take a minute of its own: forget it and connect anew. */
+  private dropDead(ws: WebSocket | null): void {
+    if (this.closed || !ws || this.ws !== ws) return;
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    try {
+      ws.close();
+    } catch {
+      /* already gone */
+    }
+    if (this.stableTimer) clearTimeout(this.stableTimer);
+    this.stableTimer = null;
+    this.stopProbe();
+    this.ws = null;
+    this.h.onStatus?.(this.url, false);
     this.connect();
   }
 
@@ -173,6 +223,7 @@ export class RelayConn {
     this.closed = true;
     if (this.timer) clearTimeout(this.timer);
     if (this.stableTimer) clearTimeout(this.stableTimer);
+    this.stopProbe();
     for (const t of this.resubTimers.values()) clearTimeout(t);
     this.resubTimers.clear();
     this.timer = null;
@@ -202,6 +253,7 @@ export class RelayConn {
     if (typeof data !== 'string' || data.length > 200_000) return;
     const now = this.now();
     this.lastMessageAt = now;
+    this.aliveAt = now;
     if (this.attempts > 0 || this.failures > 0) this.healthy();
     // Token bucket against a flooding relay.
     this.tokens = Math.min(EVENT_BURST, this.tokens + ((now - this.tokensAt) / 1000) * EVENT_RATE);

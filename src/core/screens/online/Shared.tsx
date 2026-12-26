@@ -8,13 +8,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Member, NetNotice, NetStore } from '../../net/store';
 import type { Pid } from '../../net/types';
-import { Button, Dialog, IconButton, Row, Sheet, toast } from '../../ui/components';
+import { Button, Dialog, IconButton, Sheet, toast } from '../../ui/components';
 import { Icon } from '../../ui/icons';
 import { goBack } from '../../ui/nav';
 import { copyText, phoneBrowser, shareText } from '../../platform/platform';
 import { shareAddress } from '../../platform/address';
 import { appIntent, roomLink } from '../../platform/link';
-import { formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
+import { CODE_LENGTH, formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
 import { joinCode } from '../../state/join';
 import { openOtherGame } from '../../../room-link';
 import { t, tn } from '../../i18n';
@@ -23,6 +23,10 @@ import './online.css';
 /** What the shared screens need from a game's online store. */
 export interface OnlineShell<G = unknown> {
   net: NetStore<G>;
+  /** The game's id, for the room link. */
+  game: string;
+  /** The line that goes before the link in an invitation: «Код кімнати «Бункера»: A7K3M». */
+  invite(): string;
   /** The display name of a member (the game knows the names). */
   nameOf(pid: Pid): string;
   setName(name: string): void;
@@ -48,10 +52,8 @@ export { formatClock } from '../../ui/clock';
 
 export function noticeText(n: NetNotice, nameOf: (pid: Pid) => string): string {
   switch (n.kind) {
-    case 'host-changed':
-      return t('core.online.notices.hostChanged', { name: nameOf(n.host) });
-    case 'became-host':
-      return t('core.online.notices.becameHost');
+    case 'returned':
+      return t('core.online.notices.returned', { name: nameOf(n.pid) });
     case 'acting-admin':
       return t('core.online.notices.actingAdmin', { name: nameOf(n.pid) });
     case 'admin-back':
@@ -61,6 +63,24 @@ export function noticeText(n: NetNotice, nameOf: (pid: Pid) => string): string {
     case 'too-big':
       return t('core.online.notices.tooBig');
   }
+}
+
+const wired = new WeakSet<object>();
+/**
+ * What the room must hear about this page (concept 07 §7.5, §18.3): behind another window, back again,
+ * the network is back, closing. Once per game, when its online chunk loads.
+ */
+export function keepInRoom<G>(net: NetStore<G>): void {
+  if (wired.has(net)) return;
+  wired.add(net);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') net.appPaused();
+    else net.appResumed();
+  });
+  // Reconnect now rather than after the backoff.
+  window.addEventListener('online', () => net.appResumed());
+  window.addEventListener('pagehide', () => net.appClosing());
+  window.addEventListener('pageshow', (e) => e.persisted && net.appResumed());
 }
 
 /** One-off notices: each shown once as a toast, then dismissed. */
@@ -76,25 +96,31 @@ export function useNotices<G>(shell: OnlineShell<G>): void {
 
 /* ─────────────────────────── Band and connection ─────────────────────────── */
 
-export function Band<G>({ meta, onConn, onBack, shell, children }: { meta: ComponentChildren; onConn?: () => void; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
+export function Band<G>({ meta, onConn, menu, onBack, shell, children }: { meta: ComponentChildren; onConn?: () => void; /** What the corner opens, when it is more than the room's sheet. */ menu?: string; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
   return (
     <div class="band">
       {onBack && <IconButton icon="back" label={t('core.common.back')} class="band__start" onClick={onBack} />}
       <span class="band__meta">{meta}</span>
       {children}
-      {onConn && <ConnBadge shell={shell} onClick={onConn} />}
+      {/* Only the lobby has a way back in its band, and it shows the code itself. */}
+      {onConn && <ConnBadge shell={shell} onClick={onConn} menu={menu} plain={!!onBack} />}
     </div>
   );
 }
 
-export function ConnBadge<G>({ shell, onClick }: { shell: OnlineShell<G>; onClick: () => void }) {
+export function ConnBadge<G>({ shell, onClick, menu, plain }: { shell: OnlineShell<G>; onClick: () => void; menu?: string; /** No room for the code, or it is on the screen already. */ plain?: boolean }) {
   const st = shell.net.status.value;
   const state = st.lost ? 'lost' : st.host === 'waiting' ? 'waiting' : st.clockIssue ? 'unstable' : 'ok';
   const word = st.lost ? t('core.online.lost') : st.host === 'waiting' ? t('core.online.waitingHost') : t('core.online.presence.online');
+  // While everything works the button is the room's own: its code, to be read to whoever lost the game
+  // (§18.5). The long codes of old rooms are in the sheet behind it.
+  const code = shell.net.code.value ?? '';
+  const short = !plain && isRoomCode(code) && code.length === CODE_LENGTH;
   return (
-    <button type="button" class={`conn conn--${state}`} onClick={onClick} aria-label={`${t('core.online.connTitle')}: ${word}`}>
-      {/* Nothing to say while everything works: the button is the room's menu then. */}
-      {state === 'ok' ? <Icon name="more" /> : <span>{word}</span>}
+    <button type="button" class={`conn conn--${state}`} onClick={onClick} aria-label={`${menu ? `${menu}. ` : ''}${t('core.online.room')}${code ? ` ${code}` : ''}: ${word}`}>
+      {state !== 'ok' && <span>{word}</span>}
+      {state === 'ok' && short && <span class="conn__code">{code}</span>}
+      {state === 'ok' && <Icon name="more" />}
     </button>
   );
 }
@@ -107,7 +133,7 @@ export function ConnSheet<G>({ shell, open, onClose, onLeave, children }: { shel
     <Sheet
       open={open}
       onClose={onClose}
-      title={t('core.online.connTitle')}
+      title={t('core.online.room')}
       footer={
         <Button
           kind="secondary"
@@ -121,14 +147,12 @@ export function ConnSheet<G>({ shell, open, onClose, onLeave, children }: { shel
         </Button>
       }
     >
+      <CodeBlock shell={shell} />
       <ul class="conn-list">
         <li>{st.lost ? t('core.online.lost') : t('core.online.relays', { open: st.open, total: st.total })}</li>
         {host && <li>{host.me ? t('core.online.hostIsMe') : t('core.online.hostIs', { name: shell.nameOf(host.pid) })}</li>}
         {st.host === 'waiting' && <li>{t('core.online.waitingHost')}</li>}
         {st.clockIssue && <li>{t('core.online.errors.clock')}</li>}
-        {net.code.value && <li class="conn-list__code">
-            {t('core.online.codeLabel')}: <b>{net.code.value}</b>
-          </li>}
       </ul>
       {/* A game's own device settings (Mafia: «Звук на цьому телефоні»); Spy has none. */}
       {children}
@@ -155,8 +179,9 @@ export function LeaveDialog({ open, onClose, onLeave }: { open: boolean; onClose
 
 /* ─────────────────────────── Entry: create or join ─────────────────────────── */
 
-export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: OnlineShell<G>; game: string; privacy: boolean; onPrivacySeen: () => void }) {
+export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell<G>; privacy: boolean; onPrivacySeen: () => void }) {
   const net = shell.net;
+  const game = shell.game;
   const linked = joinCode.value;
   const field = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState(() => (linked ? (linked.code ?? '') : (readCode(net.code.value ?? '') ?? '')));
@@ -177,7 +202,10 @@ export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: Onlin
     setBad(!linked.code);
     setToApp(!!linked.code && !linked.go && phoneBrowser() === 'android');
     joinCode.value = null;
-    if (linked.go && linked.code) void join(linked.code);
+    if (!linked.go || !linked.code) return;
+    // «Повернутися» on the menu: the saved room if it is still here, else in through the door.
+    if (readCode(resumable?.code ?? '') === linked.code) void net.resume();
+    else void join(linked.code);
   }, [linked]);
 
   // The code is of another game: its room is not lost, the app goes there.
@@ -227,6 +255,7 @@ export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: Onlin
   else if (err === 'not-found') error = t('core.online.errors.notFound');
   else if (err === 'kicked') error = t('core.online.errors.kicked');
   else if (err === 'denied') error = t('core.online.errors.denied');
+  else if (err === 'moved') error = t('core.online.errors.moved');
   else if (err === 'wrong-game') error = t('core.online.errors.wrongGame');
   else if (err === 'other-version') error = t('core.online.errors.otherVersion');
 
@@ -235,9 +264,9 @@ export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: Onlin
       <Band shell={shell} meta={t('core.online.title')} onBack={goBack} />
       <div class="online__body">
         {resumable && (
-          <div class="online__rows">
-            <Row label={t('core.online.resume', { code: resumable.code })} onClick={() => void net.resume()} />
-          </div>
+          <Button kind={complete ? 'secondary' : 'primary'} size="lg" block disabled={busy} onClick={() => void net.resume()}>
+            {t('core.online.resume', { code: resumable.code })}
+          </Button>
         )}
         <label class="field-label" for="online-code">
           {t('core.online.codeLabel')}
@@ -296,7 +325,7 @@ export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: Onlin
             <span class="btn__label">{t('core.online.openApp')}</span>
           </a>
         )}
-        <Button kind={complete ? 'secondary' : 'primary'} size="lg" block disabled={busy} onClick={() => void create()}>
+        <Button kind={complete || resumable ? 'secondary' : 'primary'} size="lg" block disabled={busy} onClick={() => void create()}>
           {t('core.online.create')}
         </Button>
       </div>
@@ -306,13 +335,14 @@ export function Entry<G>({ shell, game, privacy, onPrivacySeen }: { shell: Onlin
 
 /** Joining: the code and «Шукаємо кімнату…», or «Чекаємо, поки адмін пустить» for a closed room. */
 export function Searching<G>({ shell, onLeave }: { shell: OnlineShell<G>; onLeave: () => void }) {
-  const asking = shell.net.asking.value;
+  const net = shell.net;
+  const said = net.asking.value ? t('core.online.asking') : net.returning.value ? t('core.online.returning') : t('core.online.searching');
   return (
     <div class="play">
       <Band shell={shell} meta="" />
       <div class="online__body online__body--center">
         <h1 class="big" role="status">
-          {asking ? t('core.online.asking') : t('core.online.searching')}
+          {said}
         </h1>
         <p class="online-code-hero online-code-hero--quiet">{shell.net.code.value}</p>
       </div>
@@ -326,10 +356,10 @@ export function Searching<G>({ shell, onLeave }: { shell: OnlineShell<G>; onLeav
 }
 
 /**
- * The room's code, the biggest thing in a lobby: it is read aloud across the table. `invite` is the
- * line that goes before the link in a message.
+ * The room's code, the biggest thing in a lobby and at the top of the room's sheet during a game: it is
+ * read aloud across the table.
  */
-export function CodeBlock<G>({ shell, game, invite }: { shell: OnlineShell<G>; game: string; invite: string }) {
+export function CodeBlock<G>({ shell }: { shell: OnlineShell<G> }) {
   const code = shell.net.code.value ?? '';
   return (
     <section class="online-codecard">
@@ -337,7 +367,7 @@ export function CodeBlock<G>({ shell, game, invite }: { shell: OnlineShell<G>; g
         {code}
       </p>
       <div class="chips">
-        <button type="button" class="chip" onClick={() => shareRoom(game, invite, code)}>
+        <button type="button" class="chip" onClick={() => shareRoom(shell.game, shell.invite(), code)}>
           {t('core.online.share')}
         </button>
         <button type="button" class="chip" onClick={() => void copyText(code).then((ok) => ok && toast(t('core.online.copied')))}>
@@ -409,7 +439,7 @@ export function PersonSheet<G>({ shell, member, onClose, children }: { shell: On
   const [ask, setAsk] = useState<null | 'kick' | 'transfer'>(null);
   const name = member ? shell.nameOf(member.pid) : '';
   // Only the admin itself (not an acting one) can hand the rights over; the host and the admin can't be kicked.
-  const meAdmin = shell.net.members.value.some((m) => m.me && m.admin);
+  const meAdmin = shell.net.canTransfer.value;
   const close = () => {
     setAsk(null);
     onClose();

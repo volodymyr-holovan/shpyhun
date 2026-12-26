@@ -17,7 +17,7 @@ export const online = {
   /** The admin came back after the deal: no card, but the round is still led from here. */
   adminUnseated: 'Цей раунд іде без тебе, але керуєш ти.',
   /** The room is held by a phone with an older version. */
-  oldHost: 'Не вийшло. Можливо, на телефоні, де йде гра, стара версія застосунку.',
+  oldHost: 'Не вийшло. Можливо, на пристрої, де йде гра, стара версія застосунку.',
   /** Public re-check counter: tn('spy.online.rechecked', n, { name }). */
   rechecked: 'Перевіряли роль: {list}',
   /** tn('spy.online.notVoted', n). */

@@ -7,7 +7,10 @@ import { navigate } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { storageIssue } from '../state/data';
-import { linkError } from '../state/join';
+import { linkError, liveRoom } from '../state/join';
+import { dropped, forgetDropped } from '../state/dropped';
+import { formatCode } from '../logic/room-code';
+import { returnToRoom, roomGameTitle } from '../../room-link';
 import { shareText } from '../platform/platform';
 import { PUBLIC_ADDRESS } from '../platform/address';
 import { updateReady, applyUpdate } from '../ui/sw-register';
@@ -22,12 +25,33 @@ function share(): void {
   });
 }
 
-/** App-wide notices: a newer web build, an Android update, a room link that failed, storage trouble. */
+/** The game this phone fell out of goes on (concept 07 §18.4): one tap back. */
+function WayBack() {
+  const d = dropped.value;
+  const title = d && roomGameTitle(d.game);
+  // In a room already (the menu opened over it): the game's own field leads back.
+  if (!d || !title || liveRoom()) return null;
+  const values = { game: t(title), code: formatCode(d.code) };
+  return (
+    <div class="notice notice--back">
+      <p>{d.stage === 'lobby' ? t('core.online.droppedLobby', values) : t('core.online.dropped', values)}</p>
+      <Button kind="primary" onClick={() => returnToRoom(d)}>
+        {t('core.online.droppedBack')}
+      </Button>
+      <button type="button" class="notice__close" aria-label={t('core.menu.close')} onClick={forgetDropped}>
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
+
+/** App-wide notices: the way back to a room, a newer web build, an Android update, a room link that failed, storage trouble. */
 function Notices() {
   const issue = storageIssue.value;
   const badLink = linkError.value;
   return (
     <>
+      <WayBack />
       {badLink && (
         <div class="notice" role="alert">
           <p>{t(badLink)}</p>

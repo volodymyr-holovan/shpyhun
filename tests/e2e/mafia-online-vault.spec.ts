@@ -4,7 +4,7 @@
  * - storage secrecy: at every phase, no phone's localStorage, sessionStorage or IndexedDB holds the
  *   private part, another player's role or another player's night action; the two key holders keep
  *   only their game key and ciphertext;
- * - the narrator «Лише на телефоні адміна»: lines play only on the admin's phone, from the allow-list,
+ * - the narrator «Лише на пристрої адміна»: lines play only on the admin's phone, from the allow-list,
  *   and a reload never repeats a line;
  * - the lock: the host and the standby go silent, a phone without the key takes over and every
  *   phone waits; one holder comes back and the game goes on.
@@ -44,7 +44,7 @@ async function phone(browser: Browser, project: { use: Record<string, unknown> }
 
 async function openOnline(page: Page): Promise<void> {
   await page.locator('.game-tile--mafia').click();
-  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
 }
 
@@ -128,12 +128,12 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   await says.locator('button', { hasText: 'Ніч триває' }).click();
   await a.getByRole('radio', { name: '45 с' }).click();
   await done();
-  // «Ведучий мовчить» → «Лише на телефоні адміна».
+  // «Ведучий мовчить» → «Лише на пристрої адміна».
   await says.locator('button', { hasText: 'Ведучий мовчить' }).click();
-  await a.getByRole('radio', { name: 'Лише на телефоні адміна' }).click();
+  await a.getByRole('radio', { name: 'Лише на пристрої адміна' }).click();
   await done();
-  await expect(says).toContainText('Ведучий говорить лише на телефоні адміна');
-  await expect(a.locator('.mo-holders')).toHaveText('Під час гри всі ролі зберігаються лише на двох телефонах: на тому, що веде гру, і на запасному.');
+  await expect(says).toContainText('Ведучий говорить лише на пристрої адміна');
+  await expect(a.locator('.mo-holders')).toHaveText('Під час гри всі ролі зберігаються лише на двох пристроях: на тому, що веде гру, і на запасному.');
   const others: Page[] = [];
   for (const n of names.slice(1)) {
     const p = await phone(browser, project, n);
@@ -142,7 +142,7 @@ test('online Mafia vault: storage secrecy at every phase, the narrator on the ad
   }
   const phones = [a, ...others];
   await expect(a.locator('.people__row')).toHaveCount(5, SLOW);
-  for (const p of others) await expect(p.locator('.says')).toContainText('Ведучий говорить лише на телефоні адміна', SLOW);
+  for (const p of others) await expect(p.locator('.says')).toContainText('Ведучий говорить лише на пристрої адміна', SLOW);
   expect(await checkAll(phones, 'lobby')).toBe(0);
 
   await a.getByRole('button', { name: /Роздати ролі/ }).click();

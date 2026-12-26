@@ -431,6 +431,7 @@ export const bunkerRules: GameRules<BunkerRoom> = {
     return next === r ? r : settleRoom(r, startIfReady(next, c), c.now);
   },
   tick: (r, c) => settleRoom(r, dropGone(startIfReady(r, c), c), c.now),
+  nameOf,
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */

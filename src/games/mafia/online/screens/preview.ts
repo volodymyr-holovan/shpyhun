@@ -175,6 +175,8 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     notices: signal([]),
     profileName: signal('Олена'),
     asking: signal(!!o.asking),
+    returning: signal(false),
+    canTransfer: signal(!!o.admin),
     slice: signal(null),
     resumable: signal(null),
     strayed: signal(null),
@@ -196,7 +198,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
   };
   const m = {
     net,
-    shell: { net, nameOf: (pid: string) => nameAt(room, pids.indexOf(pid)), setName: noop, createRoom: async () => '', joinRoom: async () => true },
+    shell: { net, game: 'mafia', invite: () => '', nameOf: (pid: string) => nameAt(room, pids.indexOf(pid)), setName: noop, createRoom: async () => '', joinRoom: async () => true },
     view: signal(o.net && o.net !== 'joined' ? null : view),
     slice: signal(mySeat >= 0 ? sliceFor(room, mySeat) : null),
     mine: signal(sliceFor(room, mySeat)?.mine?.[0] ?? null),

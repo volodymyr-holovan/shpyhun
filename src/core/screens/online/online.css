@@ -177,8 +177,9 @@
 
 /* The room's menu; a word instead of the dots means something is wrong with the connection. */
 .conn {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   min-width: var(--tap);
   min-height: var(--tap);
@@ -190,7 +191,16 @@
 }
 .conn--ok {
   padding: 0;
-  border-radius: 50%;
+  border-radius: 24px;
+}
+/* The room's code beside the dots. */
+.conn__code {
+  padding-left: 12px;
+  font-size: 1.1875rem;
+  letter-spacing: 0.04em;
+}
+.conn__code + .icon {
+  width: 42px;
 }
 .conn--unstable,
 .conn--waiting,

@@ -7,8 +7,7 @@ import { formatCode, readCode } from './core/logic/room-code';
 import { parseRoomLink, type RoomLink } from './core/platform/link';
 import { dropEntry, navigate, resetTo, route } from './core/ui/nav';
 import { joinAsk, joinCode, linkError, liveRoom } from './core/state/join';
-import { isObj, own } from './core/state/data';
-import { readStored } from './core/state/storage';
+import { dropped, type Dropped } from './core/state/dropped';
 import { toast } from './core/ui/components';
 import { t, type TextKey } from './core/i18n';
 import { GAMES } from './games/registry';
@@ -41,7 +40,7 @@ export async function openRoomLink(link: RoomLink): Promise<void> {
     if (route.value.name !== game.online.name) open(game, null);
     return; // already in this room
   }
-  const busy = await unfinished(game, link.code);
+  const busy = unfinished(game, link.code);
   // A damaged link is no reason to leave anything.
   if (busy && !link.code) return fail('core.online.errors.badCode');
   if (!busy) return open(game, link);
@@ -86,34 +85,26 @@ export function openOtherGame(id: string, code: string): boolean {
   return true;
 }
 
+/** The name of a game that is played in rooms, or null. */
+export function roomGameTitle(id: string): TextKey | null {
+  const game = GAMES.find((g) => g.id === id);
+  return game?.online ? game.titleKey : null;
+}
+
+/** «Повернутися» on the menu: straight back into the room, without the join screen's questions. */
+export function returnToRoom(d: Dropped): void {
+  const game = GAMES.find((g) => g.id === d.game);
+  if (game?.online) open(game, { game: d.game, code: d.code }, true);
+}
+
 /** What joining would leave behind: a room this phone is in, a room it can return to, or a game on this phone. */
-async function unfinished(target: GameDefinition, code: string | null): Promise<{ game: GameDefinition; room: string | null } | null> {
+function unfinished(target: GameDefinition, code: string | null): { game: GameDefinition; room: string | null } | null {
   const live = liveRoom();
   const liveGame = live && GAMES.find((g) => g.id === live.game);
   if (liveGame) return { game: liveGame, room: live.room.code.value ?? '' };
-  const saved = await savedRoom();
-  if (saved && !(saved.game === target && saved.code === code)) return { game: saved.game, room: formatCode(saved.code) };
+  const saved = dropped.value;
+  const savedGame = saved && !saved.left && GAMES.find((g) => g.id === saved.game);
+  if (savedGame && savedGame.online && !(savedGame === target && saved.code === code)) return { game: savedGame, room: formatCode(saved.code) };
   const offline = GAMES.find((g) => g.hasUnfinished());
   return offline ? { game: offline, room: null } : null;
-}
-
-/** As in src/core/net/store.ts, which offers the same room as «Повернутися в кімнату». */
-const SAVED_ROOM_MS = 6 * 60 * 60_000;
-
-/** The room saved by online play. A corrupt value counts as none: the net store reports it. */
-async function savedRoom(): Promise<{ game: GameDefinition; code: string } | null> {
-  const raw = (await readStored('net:session')).get('net:session');
-  if (!raw) return null;
-  let v: unknown;
-  try {
-    v = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!isObj(v)) return null;
-  const game = GAMES.find((g) => g.id === own(v, 'game'));
-  const code = readCode(String(own(v, 'code') ?? ''));
-  const at = own(v, 'savedAt');
-  if (!game?.online || !code || typeof at !== 'number' || Math.abs(Date.now() - at) > SAVED_ROOM_MS) return null;
-  return { game, code };
 }

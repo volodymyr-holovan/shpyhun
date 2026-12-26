@@ -32,11 +32,15 @@ export interface Gone {
   to: Pid;
 }
 
-/** The host tells a joining device that the room is closed and the admin has to let it in. */
+/**
+ * A joining device has to wait: for the admin (the room is closed; no `why`), while the host finds out
+ * whether the player of that name is away (`seat`), or for a new host (`host`, from a member; §18.2).
+ */
 export interface Wait {
   t: 'wait';
   from: Pid;
   to: Pid;
+  why?: 'seat' | 'host';
 }
 
 export type WireMsg = Msg<unknown> | Welcome | Gone | Wait;
@@ -93,6 +97,8 @@ export function isRoomState(x: unknown): x is RoomState<unknown> {
   if (!isInt(x.epoch) || !isInt(x.rev) || !isInt(x.kg) || typeof x.open !== 'boolean') return false;
   if (!pids(x.members) || !pids(x.kicked) || !isAdmin(x.admin)) return false;
   if (!(x.lostHost === null || isPid(x.lostHost)) || !isObj(x.acks)) return false;
+  // Seats that went on with another device (optional).
+  if (x.moved !== undefined && !(isObj(x.moved) && Object.keys(x.moved).length <= MAX_MEMBERS && Object.entries(x.moved).every(([k, v]) => isPid(k) && isPid(v)))) return false;
   // The vault header is optional (older rooms have none) but, when present, must be well formed.
   if (x.vault !== undefined && x.vault !== null && !isVaultHeader(x.vault)) return false;
   const acks = Object.entries(x.acks);
@@ -148,8 +154,14 @@ export function parseMsg(raw: unknown): WireMsg | null {
       ok = ep && isPid(m.to);
       break;
     case 'gone':
-    case 'wait':
+    case 'ping':
       ok = isPid(m.to);
+      break;
+    case 'wait':
+      ok = isPid(m.to) && (m.why === undefined || m.why === 'seat' || m.why === 'host');
+      break;
+    case 'bye':
+      ok = m.left === undefined || typeof m.left === 'boolean';
       break;
     case 'welcome':
       ok = isPid(m.to) && isInt(m.kg) && m.kg >= 0 && typeof m.key === 'string' && m.key.length <= 200;

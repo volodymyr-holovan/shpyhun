@@ -15,7 +15,9 @@ import { navigate, resetTo } from '../../../../core/ui/nav';
 
 export interface PreviewState {
   net?: 'idle' | 'searching' | 'failed' | 'joined';
-  error?: 'no-relay' | 'not-found' | 'kicked' | null;
+  /** A saved room: the entry offers it, «searching» returns to it. */
+  back?: boolean;
+  error?: 'no-relay' | 'not-found' | 'kicked' | 'moved' | null;
   phase?: SpyPhase;
   admin?: boolean;
   spy?: boolean;
@@ -92,8 +94,10 @@ export function showOnline(o: PreviewState): void {
     notices: signal([]),
     profileName: signal('Олена'),
     asking: signal(false),
+    returning: signal(!!o.back),
+    canTransfer: signal(!!o.admin),
     slice: signal(null),
-    resumable: signal(null),
+    resumable: signal(o.back ? { game: 'spy', code: 'A7K3M', savedAt: 0 } : null),
     strayed: signal(null),
     roomNow: () => Date.now(),
     create: async () => {},

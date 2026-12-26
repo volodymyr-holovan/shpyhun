@@ -99,7 +99,7 @@ for (const [game, title] of [['spy', 'Шпигуна'], ['bunker', 'Бункер
     const a = await (await phone(browser, info)).newPage();
     await a.goto(host.url);
     await a.locator(`.game-tile--${game}`).click();
-    await a.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+    await a.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
     await a.locator('#online-name').fill('Секретна Олена');
     await a.getByRole('button', { name: 'Створити кімнату' }).click();
     const code = ((await a.locator('.online-code-hero').textContent(SLOW)) ?? '').trim();
@@ -195,7 +195,7 @@ test('a link to another room asks before the room this phone is in is left', asy
   const page = await context.newPage();
   await page.goto('/');
   await openSpy(page);
-  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
   await page.getByRole('button', { name: 'Створити кімнату' }).click();
   await expect(page.locator('.people__row')).toHaveCount(1, SLOW);
   const mine = ((await page.locator('.online-code-hero').textContent()) ?? '').trim();
@@ -227,7 +227,7 @@ test('«Приєднатися» is always there: it leads to the field, then sa
   for (const game of ['spy', 'mafia', 'bunker']) {
     await page.goto('/');
     await page.locator(`.game-tile--${game}`).click();
-    await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+    await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
     const join = page.getByRole('button', { name: 'Приєднатися' });
     const field = page.locator('#online-code');
     await expect(join).toBeInViewport({ ratio: 1 });
@@ -249,7 +249,7 @@ test('a code of another game\'s room, typed in the wrong game, leads into that r
   for (const [p, game] of [[a, 'mafia'], [b, 'spy']] as const) {
     await p.goto('/');
     await p.locator(`.game-tile--${game}`).click();
-    await p.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+    await p.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
   }
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   const code = ((await a.locator('.online-code-hero').textContent(SLOW)) ?? '').trim();
@@ -272,7 +272,7 @@ test('a room link in an Android browser offers the installed app', async ({ page
   // Not on the ordinary way in.
   await page.reload();
   await page.locator('.game-tile--mafia').click();
-  await page.getByRole('button', { name: 'Грати з різних телефонів' }).click();
+  await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
   await expect(app).toHaveCount(0);
 });
@@ -366,7 +366,7 @@ test('a build with online Mafia turned off: a Mafia link ends in the normal erro
   await expect(page.locator('.screen--menu')).toBeVisible();
   await page.locator('.game-tile--mafia').click();
   await expect(page.locator('.screen--mafia-home')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Грати з різних телефонів' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Грати з різних пристроїв' })).toHaveCount(0);
   await page.goto('about:blank');
   await page.goto(`${host.url}#r=${CODE}&g=spy`);
   await expect(page.locator('#online-code')).toHaveValue(CODE);

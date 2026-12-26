@@ -813,3 +813,48 @@ Run on two Ukrainian operators and with 8+ phones on one home Wi-Fi:
   - M4: a restored key is checked against the room's generation;
   - M5: the room key is deleted on leave, kick or a failed join, and never backed up;
   - M6: admin signatures carry a fixed domain tag.
+
+## 18. Coming back to a room (1.8)
+
+People who tried version 1.7 online asked for four things: to see the code while a game runs, to get back in after their phone lost the room, to be reminded of the room they fell out of, and not to type their name again. This section says how; the protocol stays version 1, and older apps in the same room ignore what they do not know.
+
+### 18.1 The same person, the same device
+
+The device's key for a room comes from its device secret and the room id (§3), so the same browser or app gets the same `pid` however it returns: by the hint, by the link or by typing the code. It is a member already; the host welcomes it and nothing else happens. What was slow is now quick:
+
+- a returning device asks for the state at once (`need`, also while it only listens), and it stops listening as soon as its host has spoken: seconds become one round trip;
+- a socket that died in the background still says it is open. After a resume, after the `online` event and after 50 s of silence every relay is asked something it must answer (a repeated `REQ`, answered by `EOSE`); no answer in 5 s drops the socket and connects again.
+
+### 18.2 The same person, another device: nickname and code
+
+A device with an unknown key says its name in `hello` (as before). The host compares it with the names in the game:
+
+The names compared are the ones everybody sees, without capitals and punctuation; whom the room called «Тарас 2» because it had a Тарас already comes back as «Тарас» too, once the first one is found to be here.
+
+1. **No such member**: as before (in while the room is open, the admin's «Пустити» while a game runs).
+2. **A member of that name is away**: the new device takes the seat. The member list keeps its order, the new `pid` stands where the old one stood, so everything that counts by index (seats, votes, roles) goes on; games that keep `pid`s rewrite them (`GameRules.moveSeat`). Sealed parts are sealed again for the new key. Everyone sees «{name} повертається з іншого пристрою»: nobody can take a seat in silence, which is what §1.3 of the product rules asks of any second look at a role.
+3. **A member of that name is here**: not let into the seat. The device is a newcomer like any other (rule 1).
+
+**Away** means: unheard for 60 s; or said goodbye (`bye`) 10 s ago and not heard since; or does not answer: the host sends `ping`, and 8 s without a word from a member unheard for 30 s settles it. A live app answers a ping at once, so two people called «Олег» are told apart in a second. While the host is finding out, it answers `wait` with `why: 'seat'`, and the phone says «Повертаємо тебе в гру…».
+
+`RoomState.moved` remembers old key → new key. The old device, when it wakes up, sees that its seat is elsewhere, says so and forgets the room; the same name and code bring it back once the other device is gone. The admin's rights: the signed chain cannot name the new key, so the holder of the admin's seat acts as the admin (§5.3) and cannot hand the rights on.
+
+When the member who left was the host itself, nobody answers `hello` until the takeover. The first member in the succession then answers `wait` with `why: 'host'`, so the phone keeps waiting instead of saying that there is no such room.
+
+### 18.3 Goodbye
+
+`bye` goes to the room when a page closes (`pagehide`) and when someone leaves with the button. A closing page has no time to encrypt, so the session keeps a sealed one ready (renewed every 40 s). It is a hint, never a proof:
+
+- the member counts as unheard for 50 s, so after 10 more they are away; a reload is back long before;
+- after the host's `bye` the others wait 15 s instead of 90 s and then elect (§7.3): the epochs keep a returning host harmless, as always;
+- `left` (the button) counts at once.
+
+A host whose app goes to the background does not wait to be missed: it hands the room to a member heard within the last heartbeat (`stepAside`), one that can open the sealed part when there is one. It keeps running while the system lets it, so a player with another window in front stays in the room as a player. A session whose timer stood still for 5 s was asleep and comes back as after any pause: it asks and listens before it speaks.
+
+### 18.4 The hint
+
+`net:session` also keeps where the game stood (`stage`: lobby, game or over) and whether the player left with the button. When the app opens, the menu reads only those fields (no online code) and offers «{game}: кімната {code}» with «Повернутися». It is not offered when the game was over, when the admin removed the player, when the seat went to another device, after 6 h, or once closed. Leaving a running game with the button keeps the offer: a wrong tap must not cost the game.
+
+### 18.5 The code
+
+The room's code is on the button in the corner of every game screen, for everybody (beside a running clock in «Бункер» the button keeps only its dots). Behind it, at the top of the room's sheet and of the admin's menu, the code is large, with «Поділитися» and «Скопіювати код».

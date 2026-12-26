@@ -50,6 +50,11 @@ export interface RoomState<G> {
   /** The host that was lost at the last takeover, until it is heard again (acting admin, §5.4). */
   lostHost: Pid | null;
   /**
+   * Seats that went on with another device of the same player (§18.2): old key → new key. Optional:
+   * rooms of older apps have none.
+   */
+  moved?: Record<Pid, Pid>;
+  /**
    * The sealed part of a game in progress (concept 10 §2.4, the vault): the header with the box only
    * the key holders can open. Optional (protocol stays 1): rooms without a vault have none. Only a
    * holder that hosts changes it; any other host carries it verbatim.
@@ -112,6 +117,10 @@ export type Msg<G> =
   | { t: 'claim'; from: Pid; ep: number; rev: number; rank: number; h?: boolean }
   | { t: 'veto'; from: Pid; ep: number }
   | { t: 'handover'; from: Pid; ep: number; to: Pid }
+  /** The host asks a member to say something at once (§18.2): somebody of the same name is at the door. */
+  | { t: 'ping'; from: Pid; to: Pid }
+  /** The sender's page is closing, or (`left`) the player left the room (§18.3): a hint, never a proof. */
+  | { t: 'bye'; from: Pid; left?: boolean }
   /** The vault (concept 10 §2.4): the game key wrapped for one holder, its confirmation, and the per-seat slices. */
   | { t: 'vkey'; from: Pid; to: Pid; gid: string; gk: number; gpk: string; w: string }
   | { t: 'vack'; from: Pid; gid: string; gk: number; vrev: number }
@@ -219,6 +228,13 @@ export interface GameRules<G> {
   quiet?(game: G): boolean;
   /** The game has a private part that only key holders may read (concept 10 §2.4: the vault). */
   secret?: GameSecret<G>;
+  /** The name everybody sees for a member (a typed one or «Гравець 3»): a returning player is found by it (§18.2). */
+  nameOf?(game: G, pid: Pid, roster: readonly Pid[], members: readonly Pid[]): string;
+  /**
+   * A seat goes on with another device (§18.2). Only for a game whose state holds keys: one that
+   * counts by the index in the member list has nothing to change.
+   */
+  moveSeat?(game: G, from: Pid, to: Pid): G;
 }
 
 /** Things the UI should tell the player (§5, §7). */
@@ -230,5 +246,9 @@ export type Notice =
   | { kind: 'kicked' }
   /** The admin answered «Ні» to this device's request to join. */
   | { kind: 'denied' }
+  /** This device's seat went on with another device of the same name (§18.2). */
+  | { kind: 'moved' }
+  /** A player came back with another device: said to everyone, so that no seat is taken in silence. */
+  | { kind: 'returned'; pid: Pid }
   /** The vault could not seal a change: it overflowed its padding (fail closed, concept 10 §2.5). */
   | { kind: 'too-big' };

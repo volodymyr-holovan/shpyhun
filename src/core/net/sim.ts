@@ -274,8 +274,12 @@ export class Sim<G> {
     return node;
   }
 
+  /** What joining devices call themselves (the session adds it to their hello). */
+  private names = new Map<Pid, string>();
+
   /** A device that joins with hello. */
-  join(pid: Pid, skew = 0): RoomNode<G> {
+  join(pid: Pid, skew = 0, name = ''): RoomNode<G> {
+    if (name) this.names.set(pid, name);
     const cfg = this.config(pid);
     const node = new RoomNode(cfg, this.time + skew);
     this.devices.set(pid, { node, cfg, saved: null, skew, online: true, suspended: false, group: 0 });
@@ -367,6 +371,7 @@ export class Sim<G> {
   publish(from: Pid, outs: Out<G>[]): void {
     const src = this.devices.get(from)!;
     for (const o of outs) {
+      if (o.msg.t === 'hello' && !o.msg.known && this.names.has(from)) o.msg.n = this.names.get(from);
       this.sent.push({ at: this.time, from, fanout: o.fanout, t: o.msg.t, ...('to' in o.msg ? { to: o.msg.to } : {}), ...(this.o.record ? { msg: structuredClone(o.msg) } : {}) });
       if (!this.canSend(src)) continue;
       const copies = o.fanout === 'all' ? this.o.relays : 1;

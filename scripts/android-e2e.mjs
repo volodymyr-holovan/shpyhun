@@ -426,7 +426,7 @@ async function online(game = 'spy', appRoot = process.cwd()) {
   await connect();
   await isVisible(L(`.game-tile--${game}`), 8000);
   await tap(L(`.game-tile--${game}`));
-  await tap(btn('Грати з різних телефонів'));
+  await tap(btn('Грати з різних пристроїв'));
   await tap(btn('Створити кімнату'));
   check(`${game}: room created on the public relays`, await isVisible(L('.online-code-hero'), 30000));
   const code = (await ev(() => document.querySelector('.online-code-hero')?.textContent ?? '')).trim();
@@ -464,7 +464,7 @@ async function online(game = 'spy', appRoot = process.cwd()) {
     await connect();
     const txt = await ev(() => document.querySelector('main')?.innerText ?? '');
     check(`${game}: back in the same game after the background`, /\S/.test(txt) && !/Грати з різних|Кімнату не знайдено/.test(txt), txt.slice(0, 100).replace(/\s+/g, ' '));
-    // Bunker shows its host the badge only when something is wrong; the other games always show one.
+    // Bunker's admin has no badge beside a clock unless something is wrong; the other games always show one.
     const connected = async () => {
       if (await count('.conn--ok')) return true;
       return game === 'bunker' && !(await count('.conn'));
