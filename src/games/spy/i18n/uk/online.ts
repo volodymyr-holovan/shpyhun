@@ -13,8 +13,6 @@ export const online = {
   /** While the others are still looking at their cards. */
   readyTitle: 'Роль подивилися {ready}\u00a0із\u00a0{total}',
   readyTitleNear: 'Слово подивилися {ready}\u00a0із\u00a0{total}',
-  /** Who still has to look at the card; {names} is a list. */
-  waitingFor: 'Чекаємо: {names}',
   startRound: 'Почати без них',
   /** The admin came back after the deal: no card, but the round is still led from here. */
   adminUnseated: 'Цей раунд іде без тебе, але керуєш ти.',

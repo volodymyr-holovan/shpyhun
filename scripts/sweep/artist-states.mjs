@@ -59,6 +59,12 @@ const pad = async (p) => {
   await p.locator('.reveal-pad').first().click();
   await p.waitForTimeout(350);
 };
+/** An online room from a still preview (src/games/artist/online/screens/preview.ts), built with the real rules. */
+const online = (state, ...after) => async (p) => {
+  await p.evaluate(`(async()=>{const m=await import('/src/games/artist/online/screens/preview.ts');m.showArtistOnline(${JSON.stringify(state)},${JSON.stringify(GIRAFFE)})})()`);
+  await p.waitForTimeout(500);
+  for (const f of after) await f(p);
+};
 const cleanup = async (p) => p.evaluate(`window.__shpyhun.astore.endGame()`);
 
 export const ARTIST_STATES = [
@@ -91,9 +97,32 @@ export const ARTIST_STATES = [
   { id: 'art-vote-word', go: at("all();g=e.openAnswer(e.callVote(g),'word')"), after: cleanup },
   { id: 'art-end', go: then(at("all();g=e.openAnswer(e.openAnswer(e.callVote(g),'odd'),'word')"), (p) => p.waitForTimeout(2900)), after: cleanup },
   { id: 'art-end-many', go: then(at("all();g=e.openAnswer(e.openAnswer(e.callVote({...g,word:'Космічний корабель'}),'odd'),'word')", TWELVE), (p) => p.waitForTimeout(2900)), after: cleanup },
+  { id: 'art-on-lobby', go: online({ admin: true }) },
+  { id: 'art-on-lobby-many', go: online({ players: 12, laps: 1 }) },
+  { id: 'art-on-deal', go: online({ at: 'deal', seat: 2 }) },
+  { id: 'art-on-deal-card', go: online({ at: 'deal', seat: 1 }, pad) },
+  { id: 'art-on-ready', go: online({ at: 'ready', admin: true, players: 12 }) },
+  { id: 'art-on-guest', go: online({ at: 'ready', guest: true }) },
+  { id: 'art-on-draw-first', go: online({ at: 'draw', lines: 0 }) },
+  { id: 'art-on-draw-mine', go: online({ at: 'draw', lines: 5 }, line) },
+  { id: 'art-on-draw', go: online({ at: 'draw', lines: 6, players: 12 }) },
+  { id: 'art-on-draw-guest', go: online({ at: 'draw', lines: 3, guest: true }) },
+  { id: 'art-on-draw-away', go: online({ at: 'draw', lines: 7, admin: true, away: true }) },
+  { id: 'art-on-line', go: online({ at: 'draw', lines: 6, line: 'host' }) },
+  { id: 'art-on-menu', go: online({ at: 'draw', lines: 6, admin: true }, click(/^Меню гри/)) },
+  { id: 'art-on-talk', go: online({ at: 'talk', admin: true }) },
+  { id: 'art-on-talk-many', go: online({ at: 'talk', players: 12, laps: 1 }) },
+  { id: 'art-on-ballot', go: online({ at: 'ballot' }) },
+  { id: 'art-on-ballot-pick', go: online({ at: 'ballot', players: 12, laps: 1 }, click(/^Марія/)) },
+  { id: 'art-on-ballot-voted', go: online({ at: 'ballot', admin: true, voted: true, players: 12, laps: 1 }) },
+  { id: 'art-on-tally', go: online({ at: 'tally', admin: true, players: 12, laps: 1 }) },
+  { id: 'art-on-tie', go: online({ at: 'tie', admin: true, players: 6 }) },
+  { id: 'art-on-answers', go: online({ at: 'answers', admin: true, players: 12, laps: 1 }) },
+  { id: 'art-on-end', go: online({ at: 'end', admin: true }, (p) => p.waitForTimeout(2900)) },
+  { id: 'art-on-end-player', go: online({ at: 'end', players: 12, laps: 1 }, (p) => p.waitForTimeout(2900)) },
 ];
 
-const MUST = ARTIST_STATES.map((s) => s.id).filter((id) => /home|deal|draw|talk|vote|end/.test(id));
+const MUST = ARTIST_STATES.map((s) => s.id).filter((id) => /home|deal|draw|talk|vote|end|ready|ballot|tally|tie|answers/.test(id));
 
 export function addArtist(states, mustFit) {
   states.push(...ARTIST_STATES);

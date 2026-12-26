@@ -129,10 +129,26 @@ export function Pencils({ seats, up }: { seats: readonly number[]; up: (seat: nu
   );
 }
 
+/** Votes the way they are counted on paper: four strokes and the fifth across them. */
+export function Tally({ n }: { n: number }) {
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const x = Math.floor(i / 5) * 25 + (i % 5) * 5 + 2;
+    // No two strokes of a hand are the same.
+    const lean = [0.6, -0.4, 0.9, 0.2][i % 4]!;
+    d += i % 5 === 4 ? `M${x - 22} 9.5L${x - 2} 2.5` : `M${x + lean} 1.5L${x - lean * 0.6} ${10.5 + (i % 2) * 0.8}`;
+  }
+  return (
+    <svg class="tally" viewBox="0 0 60 12" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    </svg>
+  );
+}
+
 /** The same strip alone, over the cards of the deal. */
-export const PencilStrip = ({ n, seen }: { n: number; seen: number }) => (
+export const PencilStrip = ({ n, up }: { n: number; up: (seat: number) => boolean }) => (
   <svg class="pencils" viewBox={`0 0 1000 ${TRAY}`} aria-hidden="true">
     <path fill="var(--paper)" d={`M16 0H980Q1000 1 999 20L1000 ${TRAY - 16}Q998 ${TRAY} 984 ${TRAY}H18Q1 ${TRAY - 1} 1 ${TRAY - 20}L0 18Q2 1 16 0Z`} />
-    <Pencils seats={Array.from({ length: n }, (_, i) => i)} up={(i) => i < seen} />
+    <Pencils seats={Array.from({ length: n }, (_, i) => i)} up={up} />
   </svg>
 );

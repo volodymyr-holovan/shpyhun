@@ -23,7 +23,10 @@ export interface Theme {
   words: readonly string[];
 }
 
-export interface Game {
+/** A line on the sheet: its points, or online the same points in a short string (online/logic.ts). */
+export type Line = { readonly length: number };
+
+export interface Game<L extends Line = Points> {
   v: 1;
   id: string;
   createdAt: number;
@@ -47,7 +50,7 @@ export interface Game {
   opens: number[];
   checks: number[];
   /** The drawing, a line per turn; an empty one is a turn that was skipped. */
-  lines: Points[];
+  lines: L[];
   /** The two answers of the last screen. */
   shownOdd: boolean;
   shownWord: boolean;
@@ -149,14 +152,14 @@ export function createGame(cfg: GameConfig, history: History, now: number, rng: 
 
 /* ─────────────────────────── Whose turn ─────────────────────────── */
 
-export const isOdd = (g: Game, seat: number): boolean => g.odd.includes(seat);
-export const linesInAll = (g: Game): number => g.players.length * g.laps;
+export const isOdd = (g: Game<Line>, seat: number): boolean => g.odd.includes(seat);
+export const linesInAll = (g: Game<Line>): number => g.players.length * g.laps;
 /** The seat that draws line `k`. */
-export const drawerOf = (g: Game, k: number): number => (g.first + k) % g.players.length;
+export const drawerOf = (g: Game<Line>, k: number): number => (g.first + k) % g.players.length;
 /** The seat whose turn it is, or null when the drawing is done. */
-export const drawerNow = (g: Game): number | null => (g.phase === 'draw' && g.lines.length < linesInAll(g) ? drawerOf(g, g.lines.length) : null);
+export const drawerNow = (g: Game<Line>): number | null => (g.phase === 'draw' && g.lines.length < linesInAll(g) ? drawerOf(g, g.lines.length) : null);
 /** The seats in the order they draw. */
-export const turnOrder = (g: Game): number[] => g.players.map((_, k) => drawerOf(g, k));
+export const turnOrder = (g: Game<Line>): number[] => g.players.map((_, k) => drawerOf(g, k));
 
 /* ─────────────────────────── The deal ─────────────────────────── */
 
@@ -169,8 +172,10 @@ export function recordOpen(g: Game, i: number): Game {
 /** Next player; after the last one the drawing begins. Nobody skips their card. */
 export function dealNext(g: Game): Game {
   if (g.phase !== 'deal' || !g.opens[g.dealIdx]) return g;
-  return g.dealIdx >= g.players.length - 1 ? { ...g, phase: 'draw' } : { ...g, dealIdx: g.dealIdx + 1 };
+  return g.dealIdx >= g.players.length - 1 ? startDrawing(g) : { ...g, dealIdx: g.dealIdx + 1 };
 }
+
+export const startDrawing = <L extends Line>(g: Game<L>): Game<L> => (g.phase === 'deal' ? { ...g, phase: 'draw' } : g);
 
 /** A player without a name writes it on the cover, before the card is opened. Names stay unique. */
 export function renameSeat(g: Game, i: number, name: string): Game {
@@ -183,17 +188,17 @@ export function renameSeat(g: Game, i: number, name: string): Game {
 }
 
 /** Somebody forgot their card: counted, and shown to everybody. */
-export function recordCheck(g: Game, i: number): Game {
+export function recordCheck<L extends Line>(g: Game<L>, i: number): Game<L> {
   return (g.phase === 'draw' || g.phase === 'talk') && i >= 0 && i < g.players.length ? { ...g, checks: bump(g.checks, i) } : g;
 }
 
-export const looksAgain = (g: Game): { name: string; count: number }[] =>
+export const looksAgain = (g: Game<Line>): { name: string; count: number }[] =>
   g.players.map((name, i) => ({ name, count: Math.max(0, g.opens[i]! - 1) + g.checks[i]! })).filter((x) => x.count > 0);
 
 /* ─────────────────────────── The drawing ─────────────────────────── */
 
 /** The line is on the sheet for good and the phone goes on; after the last one the table talks. */
-export function addLine(g: Game, line: Points): Game {
+export function addLine<L extends Line>(g: Game<L>, line: L): Game<L> {
   if (drawerNow(g) === null) return g;
   const lines = [...g.lines, line];
   return { ...g, lines, phase: lines.length >= linesInAll(g) ? 'talk' : 'draw' };
@@ -201,17 +206,17 @@ export function addLine(g: Game, line: Points): Game {
 export const skipTurn = (g: Game): Game => addLine(g, []);
 
 /** «Стерти попередню лінію»: the phone was passed too soon. Also from the talk, before anybody votes. */
-export function takeBack(g: Game): Game {
+export function takeBack<L extends Line>(g: Game<L>): Game<L> {
   return (g.phase === 'draw' || g.phase === 'talk') && g.lines.length > 0 ? { ...g, phase: 'draw', lines: g.lines.slice(0, -1) } : g;
 }
 
 /* ─────────────────────────── The end ─────────────────────────── */
 
-export const callVote = (g: Game): Game => (g.phase === 'talk' ? { ...g, phase: 'vote', shownOdd: false, shownWord: false } : g);
+export const callVote = <L extends Line>(g: Game<L>): Game<L> => (g.phase === 'talk' ? { ...g, phase: 'vote', shownOdd: false, shownWord: false } : g);
 /** «Ще поговоримо»: possible only while both answers are closed. */
-export const backToTalk = (g: Game): Game => (g.phase === 'vote' && !g.shownOdd && !g.shownWord ? { ...g, phase: 'talk' } : g);
+export const backToTalk = <L extends Line>(g: Game<L>): Game<L> => (g.phase === 'vote' && !g.shownOdd && !g.shownWord ? { ...g, phase: 'talk' } : g);
 
-export function openAnswer(g: Game, which: 'odd' | 'word'): Game {
+export function openAnswer<L extends Line>(g: Game<L>, which: 'odd' | 'word'): Game<L> {
   if (g.phase !== 'vote') return g;
   const next = which === 'odd' ? { ...g, shownOdd: true } : { ...g, shownWord: true };
   return next.shownOdd && next.shownWord ? { ...next, phase: 'end' } : next;

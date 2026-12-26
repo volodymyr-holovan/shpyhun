@@ -148,6 +148,41 @@ export const artist = {
     exit: 'Вийти з гри',
   },
 
+  /** A room: everybody on their own device. */
+  online: {
+    /** A member without a typed name, by join order. */
+    player: 'Гравець {n}',
+    shareText: 'Код кімнати «Зайвого художника»: {code}',
+    needPlayers: 'Потрібно від {min} до {max} гравців на зв’язку.',
+    ready: 'Картку подивилися {ready}\u00a0із\u00a0{total}',
+    start: 'Почати без них',
+    /** Over the name of whoever draws, when their phone is gone. */
+    whoAway: 'Малює, але зараз офлайн',
+    /** On the drawer's own phone, one under the other. */
+    yourTurn: 'Твоя черга',
+    draw: 'Малюй',
+    ballot: 'Голосуй: хто зайвий?',
+    voted: 'Проголосували {n}\u00a0із\u00a0{total}',
+    voteHint: 'Торкнись імені або лінії',
+    notSelf: 'За себе голосувати не можна',
+    vote: 'Голосую: {name}',
+    voteChange: 'Змінити голос: {name}',
+    myVote: 'Твій голос: {name}',
+    count: 'Рахуємо голоси',
+    /** The count. */
+    most: 'Найбільше голосів: {name}',
+    tie: 'Голоси порівну',
+    nobody: 'Ніхто не голосував',
+    again: 'Голосуємо ще раз',
+    openOddMany: 'Відкрити, хто зайві',
+    /** A player's slip once the votes are counted. {votes}: "2 голоси". */
+    slip: '{name}, {votes}',
+    votes: { one: '{n} голос', few: '{n} голоси', many: '{n} голосів', other: '{n} голосу' },
+    toLobby: 'До кімнати',
+    toLobbyTitle: 'Закінчити раунд?',
+    toLobbyBody: 'Малюнок зникне, а всі залишаться в кімнаті.',
+  },
+
   rules: {
     title: 'Правила',
     sections: {

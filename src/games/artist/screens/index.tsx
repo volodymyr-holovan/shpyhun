@@ -4,6 +4,7 @@ import { HomeScreen } from './Home';
 import { SetupScreen } from './Setup';
 import { RulesScreen } from './Rules';
 import { artistBackGuard, GameScreen } from './Game';
+import { OnlineLazy } from './OnlineLazy';
 import '../styles/game.css';
 
 export const screens: GameScreens = {
@@ -17,6 +18,8 @@ export const screens: GameScreens = {
         return <GameScreen />;
       case 'artist/rules':
         return <RulesScreen />;
+      case 'artist/online':
+        return <OnlineLazy />;
       default:
         return null;
     }

@@ -57,7 +57,7 @@ When both cards are open the drawing is made again, line by line, in under three
 
 ### Not doing now
 
-- Online. The drawing is small enough to travel (§ 3), but the offline game has to be played first.
+- Online was left for later; it came after 1.7.0: `15-online-all.md` § 3.
 - A timer. A line takes seconds, and the table hurries people better than a clock.
 - A person who thinks up the subject and sits out: a good variant, but a second flow.
 - Scores and a gallery.

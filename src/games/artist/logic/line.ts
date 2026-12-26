@@ -63,17 +63,17 @@ function thin(p: Points, tolerance: number): number[] {
   return out;
 }
 
-/** The line as it is kept: without the points that do not change it, and never more than MAX_POINTS of them. */
-export function simplify(p: Points): number[] {
+/** The line as it is kept: without the points that do not change it, and never more than `most` of them. */
+export function simplify(p: Points, most = MAX_POINTS): number[] {
   if (p.length <= 4) return p.slice();
   let tolerance = 2;
   let out = thin(p, tolerance);
-  while (out.length / 2 > MAX_POINTS) out = thin(p, (tolerance *= 2));
+  while (out.length / 2 > most) out = thin(p, (tolerance *= 2));
   return out;
 }
 
 /** What the finger drew, ready to keep, or null when it only brushed the sheet. */
-export const finish = (raw: Points): number[] | null => (lengthOf(raw) >= MIN_LENGTH ? simplify(raw) : null);
+export const finish = (raw: Points, most = MAX_POINTS): number[] | null => (lengthOf(raw) >= MIN_LENGTH ? simplify(raw, most) : null);
 
 /** The line as an SVG path: smooth, through the middle of every pair of points. */
 export function pathOf(p: Points): string {

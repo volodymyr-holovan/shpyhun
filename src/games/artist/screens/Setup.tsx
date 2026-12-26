@@ -13,7 +13,7 @@ import { autoLaps, autoOdd, clampOdd, LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS } f
 import { THEMES, themesOn } from '../logic/themes';
 import { lapsNow, oddNow, patchSetup, players, setCount, setup, startGame } from '../state/store';
 
-/** «Тварини», «Їжа» та ще 2. */
+/** «Оля, Тарас та ще 2». */
 function listSome(names: readonly string[], show = 2): string {
   const head = names.slice(0, show).join(t('artist.setup.listJoin'));
   return names.length > show ? t('artist.setup.listMore', { names: head, n: names.length - show }) : head;
@@ -34,14 +34,37 @@ export function usePeople(): PeopleProps {
 /** Deals a new subject, to the same screen or from another one. */
 export const deal = (): boolean => startGame(themesOn(setup.value.off));
 
-type SheetName = 'odd' | 'laps' | 'themes' | 'names';
+export type SheetName = 'odd' | 'laps' | 'themes';
+
+/** The game in three clauses. `themes`: some of the chosen ones and how many more there are; none = any. */
+export function GameSaid({ odd, laps, themes, more, onOpen }: { odd: number; laps: number; themes: readonly string[]; more: number; /** Without it they are only read. */ onOpen?: (s: SheetName) => void }) {
+  const to = (s: SheetName) => onOpen && (() => onOpen(s));
+  const names = themes.map((name) => t('artist.setup.themeName', { name })).join(t('artist.setup.listJoin'));
+  return (
+    <>
+      <Say text={t('artist.setup.sayOdd')} value={t(`artist.setup.odd${odd}` as TextKey)} onClick={to('odd')} />
+      <Say text={t('artist.setup.sayLaps')} value={t(`artist.setup.laps${laps}` as TextKey)} onClick={to('laps')} />
+      {themes.length ? (
+        <Say text={t(themes.length > 1 ? 'artist.setup.sayThemes' : 'artist.setup.sayTheme')} value={more ? t('artist.setup.listMore', { names, n: more }) : names} onClick={to('themes')} />
+      ) : (
+        <Say text={t('artist.setup.sayAny')} value={t('artist.setup.sayAnyValue')} onClick={to('themes')} />
+      )}
+    </>
+  );
+}
+
+/** The themes in play for `GameSaid`: all of them are said as «будь-що». */
+export function themesSaid(off: readonly string[]): { themes: string[]; more: number } {
+  const on = themesOn(off);
+  const themes = on.length === THEMES.length ? [] : on.slice(0, 2).map((x) => x.name);
+  return { themes, more: themes.length ? on.length - themes.length : 0 };
+}
 
 export function SetupScreen() {
   const people = usePeople();
   const n = people.count;
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [sheet, setSheet] = useState<SheetName | 'names' | null>(null);
   const close = () => setSheet(null);
-  const on = themesOn(setup.value.off);
   const blocker = n < MIN_PLAYERS ? t(roster.value.length < MIN_PLAYERS ? 'artist.setup.addNames' : 'artist.setup.tooFew', { min: MIN_PLAYERS }) : '';
 
   return (
@@ -50,17 +73,7 @@ export function SetupScreen() {
       <div class="setup">
         <PeopleCount {...people} />
         <div class="says">
-          <Say text={t('artist.setup.sayOdd')} value={t(`artist.setup.odd${oddNow.value}` as TextKey)} onClick={() => setSheet('odd')} />
-          <Say text={t('artist.setup.sayLaps')} value={t(`artist.setup.laps${lapsNow.value}` as TextKey)} onClick={() => setSheet('laps')} />
-          {on.length === THEMES.length ? (
-            <Say text={t('artist.setup.sayAny')} value={t('artist.setup.sayAnyValue')} onClick={() => setSheet('themes')} />
-          ) : (
-            <Say
-              text={t(on.length > 1 ? 'artist.setup.sayThemes' : 'artist.setup.sayTheme')}
-              value={listSome(on.map((x) => t('artist.setup.themeName', { name: x.name })))}
-              onClick={() => setSheet('themes')}
-            />
-          )}
+          <GameSaid odd={oddNow.value} laps={lapsNow.value} {...themesSaid(setup.value.off)} onOpen={setSheet} />
           {people.useNames && n > 0 ? (
             <Say text={t(n === 1 ? 'artist.setup.sayOneName' : 'artist.setup.sayNames')} value={listSome(players.value)} onClick={() => setSheet('names')} />
           ) : (
@@ -106,7 +119,7 @@ const Done = ({ onClose }: { onClose: () => void }) => (
 /** The smallest table that may have two odd ones. */
 const twoFrom = Array.from({ length: MAX_PLAYERS + 1 }, (_, n) => n).find((n) => n >= MIN_PLAYERS && maxOdd(n) > 1)!;
 
-function OddSheet({ open, onClose, n }: SheetProps & { n: number }) {
+export function OddSheet({ open, onClose, n }: SheetProps & { n: number }) {
   const { odd } = setup.value;
   const most = maxOdd(n);
   return (
@@ -124,7 +137,7 @@ function OddSheet({ open, onClose, n }: SheetProps & { n: number }) {
   );
 }
 
-function LapsSheet({ open, onClose, n }: SheetProps & { n: number }) {
+export function LapsSheet({ open, onClose, n }: SheetProps & { n: number }) {
   return (
     <Sheet open={open} onClose={onClose} title={t('artist.setup.lapsTitle')} footer={<Done onClose={onClose} />}>
       <Segmented
@@ -138,7 +151,7 @@ function LapsSheet({ open, onClose, n }: SheetProps & { n: number }) {
   );
 }
 
-function ThemesSheet({ open, onClose }: SheetProps) {
+export function ThemesSheet({ open, onClose }: SheetProps) {
   const { off } = setup.value;
   const on = THEMES.filter((x) => !off.includes(x.id));
   const all = on.length === THEMES.length;

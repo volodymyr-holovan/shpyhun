@@ -6,8 +6,8 @@ import { bool, int, isObj, oneOf, own, strArr } from '../../../core/state/data';
 import { cleanLine } from '../../../core/logic/text';
 import { NAME_MAX } from '../../../core/state/roster';
 import type { PackedDeck } from '../../../core/logic/deck';
-import { LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS, type Game, type History, type Phase } from './engine';
-import { MAX_POINTS, SIDE } from './line';
+import { LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS, type Game, type History, type Line, type Phase } from './engine';
+import { MAX_POINTS, SIDE, type Points } from './line';
 
 export const KEYS = { setup: 'artist:setup', game: 'artist:game', history: 'artist:history', seen: 'artist:seen' } as const;
 
@@ -67,12 +67,15 @@ const isInt = (v: unknown, min: number, max: number): v is number => typeof v ==
 const ints = (raw: unknown, n: number, max: number): number[] | null => (Array.isArray(raw) && raw.length === n && raw.every((v) => isInt(v, 0, max)) ? (raw as number[]).slice() : null);
 
 /** A line: pairs of coordinates on the sheet; an empty one is a skipped turn. */
-const isLine = (raw: unknown): raw is number[] => Array.isArray(raw) && raw.length <= MAX_POINTS * 2 && raw.length % 2 === 0 && raw.every((v) => isInt(v, 0, SIDE));
+const lineFrom = (raw: unknown): Points | null => (Array.isArray(raw) && raw.length <= MAX_POINTS * 2 && raw.length % 2 === 0 && raw.every((v) => isInt(v, 0, SIDE)) ? raw.slice() : null);
 
 const PHASES: readonly Phase[] = ['deal', 'draw', 'talk', 'vote', 'end'];
 
 /** Null also for a game that is too old or finished: it is dropped quietly (state/store.ts). */
-export function parseGame(raw: unknown, now = Date.now()): Game | null {
+export const parseGame = (raw: unknown, now = Date.now()): Game | null => parseGameOf(raw, now, lineFrom);
+
+/** `lineOf` reads one line of the drawing, however it is written down; null when it is damaged. */
+export function parseGameOf<L extends Line>(raw: unknown, now: number, lineOf: (raw: unknown) => L | null): Game<L> | null {
   if (!isObj(raw) || own(raw, 'v') !== 1) return null;
   const list = own(raw, 'players');
   if (!Array.isArray(list)) return null;
@@ -100,7 +103,9 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   const checks = ints(own(raw, 'checks'), n, 9999);
   const lines = own(raw, 'lines');
   if (!isInt(laps, 1, LAPS.length) || !isInt(first, 0, n - 1) || !isInt(dealIdx, 0, n - 1) || !opens || !checks) return null;
-  if (!Array.isArray(lines) || lines.length > n * laps || !lines.every(isLine)) return null;
+  if (!Array.isArray(lines) || lines.length > n * laps) return null;
+  const drawing = lines.map(lineOf);
+  if (drawing.includes(null)) return null;
 
   const phase = oneOf<Phase | ''>(own(raw, 'phase'), PHASES, '');
   // The phase has to agree with the drawing.
@@ -128,7 +133,7 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
     dealIdx,
     opens,
     checks,
-    lines: lines.map((l) => l.slice()),
+    lines: drawing as L[],
     shownOdd,
     shownWord,
   };

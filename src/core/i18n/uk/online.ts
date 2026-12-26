@@ -99,6 +99,8 @@ export const online = {
   waitingAdmin: 'Чекаємо, поки адмін почне.',
   /** Closes the own card. */
   hideCard: 'Сховати',
+  /** Who still has to look at the card; {names} is a list. */
+  waitingFor: 'Чекаємо: {names}',
   /** Somebody who came in the middle of a round. */
   waitRound: 'Раунд уже йде. У наступному ти теж граєш.',
   /** On the phones of those who wait for the admin's next step. */

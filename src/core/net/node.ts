@@ -239,8 +239,9 @@ export class RoomNode<G> {
     return !!this.room && this.room.members.includes(this.me) && !this.room.kicked.includes(this.me);
   }
 
+  /** Whole milliseconds, also when the host is an older version that counted fractions. */
   roomNow(now: number): number {
-    return now + (this.offset ?? 0);
+    return Math.round(now + (this.offset ?? 0));
   }
 
   persist(): Persisted<G> {

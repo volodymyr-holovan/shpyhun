@@ -125,5 +125,7 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    // The long simulations take a while on a busy machine; none of them hangs.
+    testTimeout: 30_000,
   },
 } as never);

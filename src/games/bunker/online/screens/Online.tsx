@@ -6,13 +6,13 @@
  * briefing → deal → rounds → finale → lobby. The public scenes are the offline ones; every phone
  * adds only its own dossier, which opens with a tap and always starts covered, also after a reload.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Member, NetStore } from '../../../../core/net/store';
-import { Button, Dialog, Sheet } from '../../../../core/ui/components';
-import { pushLayer } from '../../../../core/ui/nav';
 import { RoomScreen } from '../../../../core/screens/online/Room';
-import { CodeBlock, ConnBadge, keepInRoom, PeopleList, PersonSheet, Trouble, troubleWith } from '../../../../core/screens/online/Shared';
+import { AdminMenu } from '../../../../core/screens/online/AdminMenu';
+import { useOwnLayer } from '../../../../core/screens/online/OwnCard';
+import { ConnBadge, keepInRoom, PersonSheet, Trouble, troubleWith } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import type { BunkerGame } from '../../logic/engine';
@@ -68,32 +68,16 @@ function Game({ b, v, g, onConn, onLeave }: { b: BunkerOnline; v: BunkerView; g:
   const admin = b.net.amAdmin.value;
   const s: TableState = { game: g, names: v.names };
   const [board, setBoard] = useState(false);
-  const [mine, setMine] = useState(false);
+  const mine = useOwnLayer();
   const [menu, setMenu] = useState(false);
   const [person, setPerson] = useState<Member | null>(null);
   const seated = v.mySeat >= 0;
   const over = g.phase === 'finale';
 
-  // «Моє досьє» is a layer over the table: back closes it first.
-  const open = useRef(false);
-  const closeMine = () => {
-    document.documentElement.classList.remove('role-open');
-    open.current = false;
-    setMine(false);
-  };
-  useEffect(() => {
-    if (!mine) return;
-    open.current = true;
-    return pushLayer(() => {
-      if (!open.current) return false;
-      closeMine();
-      return true;
-    });
-  }, [mine]);
   useEffect(() => {
     window.scrollTo(0, 0);
     // My own turn comes with its own cover; the finale is public.
-    if (mine && (over || (g.phase === 'turn' && g.turn === v.mySeat))) closeMine();
+    if (mine.open && (over || (g.phase === 'turn' && g.turn === v.mySeat))) mine.close();
   }, [v.step]);
 
   // One button in the corner, with the room's code on it: the admin's opens the game's menu, where the
@@ -107,13 +91,13 @@ function Game({ b, v, g, onConn, onLeave }: { b: BunkerOnline; v: BunkerView; g:
       end={<ConnBadge shell={b.shell} onClick={admin ? () => setMenu(true) : onConn} menu={admin ? t('bunker.round.menu') : undefined} />}
     />
   );
-  const tools = <LookPair onBoard={() => setBoard(true)} onMine={seated ? () => setMine(true) : undefined} />;
+  const tools = <LookPair onBoard={() => setBoard(true)} onMine={seated ? mine.show : undefined} />;
   const p: SceneProps = { b, v, g, s, admin, band, tools };
 
   let body: ComponentChildren;
   // An admin who joined later still leads the game, without a seat.
   if (!seated && !over && !admin) body = <Waiting p={p} onBoard={() => setBoard(true)} onLeave={onLeave} />;
-  else if (mine && v.mine) body = <OwnDossier v={v} band={band()} onHidden={closeMine} onBack={closeMine} />;
+  else if (mine.open && v.mine) body = <OwnDossier v={v} band={band()} onHidden={mine.close} onBack={mine.close} />;
   else
     switch (v.phase) {
       case 'briefing':
@@ -159,63 +143,28 @@ function Game({ b, v, g, onConn, onLeave }: { b: BunkerOnline; v: BunkerView; g:
 
 /* ─────────────────────────── The admin's menu ─────────────────────────── */
 
-type Ask = 'skip' | 'finish' | 'lobby';
-
 function AdminSheet({ p, open, onClose, onPerson, onConn }: { p: SceneProps; open: boolean; onClose: () => void; onPerson: (m: Member) => void; onConn: () => void }) {
   const { b, v, g } = p;
-  const [ask, setAsk] = useState<null | Ask>(null);
-  const run = (f: () => void) => () => {
-    onClose();
-    f();
-  };
   const early = g.phase === 'briefing' || g.phase === 'deal';
   const voting = g.phase === 'vote' || (g.phase === 'tie' && g.vote?.lot === null);
-  const asks: Record<Ask, { title: string; body: string; yes: string; run: () => void }> = {
-    skip: { title: t('bunker.turn.skipTitle'), body: t('bunker.turn.skipBody'), yes: t('bunker.turn.skip'), run: b.skip },
-    finish: { title: t('bunker.leave.finishTitle'), body: t('bunker.leave.finishBody'), yes: t('bunker.leave.finishYes'), run: b.finish },
-    lobby: { title: t('bunker.online.admin.toLobbyTitle'), body: t('bunker.online.admin.toLobbyBody'), yes: t('bunker.online.admin.toLobby'), run: b.toLobby },
-  };
-  const item = (label: string, f: () => void) => (
-    <Button block onClick={run(f)}>
-      {label}
-    </Button>
-  );
-  const seatOf = (m: Member) => {
-    const seat = v.seats.find((x) => x.pid === m.pid)?.seat;
-    return seat === undefined ? '' : seatNo(seat);
-  };
   return (
-    <>
-      <Sheet open={open} onClose={onClose} title={t('bunker.online.admin.title')}>
-        <CodeBlock shell={b.shell} />
-        <div class="menu-list">
-          {g.phase === 'turn' && item(t('bunker.turn.skip'), () => setAsk('skip'))}
-          {voting && item(t('bunker.vote.back'), b.back)}
-          {early && item(t('bunker.online.admin.toLobby'), () => setAsk('lobby'))}
-          {!early && g.phase !== 'finale' && item(t('bunker.leave.finish'), () => setAsk('finish'))}
-          {item(t('core.online.connTitle'), onConn)}
-        </div>
-        <PeopleList shell={b.shell} admin onMe={() => {}} onPerson={(m) => run(() => onPerson(m))()} note={seatOf} />
-      </Sheet>
-      <Dialog
-        open={ask !== null}
-        title={ask ? asks[ask].title : ''}
-        onClose={() => setAsk(null)}
-        actions={[
-          {
-            label: ask ? asks[ask].yes : '',
-            kind: 'primary',
-            onClick: () => {
-              const a = ask;
-              setAsk(null);
-              if (a) asks[a].run();
-            },
-          },
-          { label: t('core.common.cancel'), kind: 'secondary', onClick: () => setAsk(null) },
-        ]}
-      >
-        <p>{ask && asks[ask].body}</p>
-      </Dialog>
-    </>
+    <AdminMenu
+      shell={b.shell}
+      title={t('bunker.online.admin.title')}
+      open={open}
+      onClose={onClose}
+      onPerson={onPerson}
+      onConn={onConn}
+      items={[
+        g.phase === 'turn' && { label: t('bunker.turn.skip'), run: b.skip, ask: { title: t('bunker.turn.skipTitle'), body: t('bunker.turn.skipBody'), yes: t('bunker.turn.skip') } },
+        voting && { label: t('bunker.vote.back'), run: b.back },
+        early && { label: t('bunker.online.admin.toLobby'), run: b.toLobby, ask: { title: t('bunker.online.admin.toLobbyTitle'), body: t('bunker.online.admin.toLobbyBody'), yes: t('bunker.online.admin.toLobby') } },
+        !early && g.phase !== 'finale' && { label: t('bunker.leave.finish'), run: b.finish, ask: { title: t('bunker.leave.finishTitle'), body: t('bunker.leave.finishBody'), yes: t('bunker.leave.finishYes') } },
+      ]}
+      note={(m) => {
+        const seat = v.seats.find((x) => x.pid === m.pid)?.seat;
+        return seat === undefined ? '' : seatNo(seat);
+      }}
+    />
   );
 }

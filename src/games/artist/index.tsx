@@ -1,8 +1,10 @@
 /**
  * «Зайвий художник»: one drawing for the whole table, a line each, and one player does not know what is
- * being drawn. Concept: docs/concepts/13-artist.md. Offline only.
+ * being drawn. Concept: docs/concepts/13-artist.md, online docs/concepts/15-online-all.md §3.
  */
 import type { GameDefinition } from '../types';
+import { route } from '../../core/ui/nav';
+import { onlineBack, onlineSecret } from '../../core/ui/online-flag';
 import { bootArtist, game, hasUnfinished, resetArtist, restoreSetup, setup } from './state/store';
 import { MAX_PLAYERS, MIN_PLAYERS } from './logic/engine';
 import { HenTile } from './drawings';
@@ -16,6 +18,7 @@ export const artistGame: GameDefinition = {
   titleKey: 'artist.title',
   descriptionKey: 'artist.description',
   home: { name: 'artist/home' },
+  online: { name: 'artist/online' },
   players: [MIN_PLAYERS, MAX_PLAYERS],
   tile: () => <HenTile />,
 
@@ -23,9 +26,9 @@ export const artistGame: GameDefinition = {
   render: lazy.render,
   load: lazy.load,
   // The whole game until both answers are open; then the drawing may be photographed.
-  isSecret: (r) => r.name === 'artist/game' && game.value !== null && game.value.phase !== 'end',
+  isSecret: (r) => (r.name === 'artist/game' && game.value !== null && game.value.phase !== 'end') || (r.name === 'artist/online' && onlineSecret.value),
   boot: bootArtist,
-  backGuard: lazy.backGuard,
+  backGuard: () => (route.value.name === 'artist/online' ? (onlineBack.handle?.() ?? true) : lazy.backGuard()),
   backup: () => setup.value,
   restore: restoreSetup,
   reset: resetArtist,

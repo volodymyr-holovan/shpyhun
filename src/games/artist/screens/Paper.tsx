@@ -21,6 +21,8 @@ export interface Hand {
   armAt: number;
   /** The line that waits to be passed; a new one can be drawn when there is none. */
   draft: Points | null;
+  /** Points this line may keep (online the drawing has to fit a message). */
+  most?: number;
   onDraft: (line: Points | null) => void;
 }
 
@@ -34,9 +36,19 @@ interface PaperProps {
   onTap?: (x: number, y: number) => void;
   /** Counts the times the drawing was asked to be made again, line by line. */
   replay?: number;
+  /** Lines that have just come from another device: each draws itself once. */
+  fresh?: (k: number) => boolean;
 }
 
-export function Paper({ g, now = null, hand, only = null, onTap, replay = 0 }: PaperProps) {
+/** A line never changes, and the sheet is drawn again with every tap. */
+const paths = new WeakMap<Points, string>();
+function pathFor(line: Points): string {
+  let d = paths.get(line);
+  if (d === undefined) paths.set(line, (d = pathOf(line)));
+  return d;
+}
+
+export function Paper({ g, now = null, hand, only = null, onTap, replay = 0, fresh }: PaperProps) {
   const area = useRef<SVGRectElement>(null);
   const spot = (e: MouseEvent): [number, number] => place(e.clientX, e.clientY, area.current!.getBoundingClientRect());
   const drawn = g.lines.filter((l) => l.length).length;
@@ -56,10 +68,10 @@ export function Paper({ g, now = null, hand, only = null, onTap, replay = 0 }: P
           return (
             <path
               key={k}
-              class={only && !only.includes(seat) ? 'line is-faded' : 'line'}
-              d={pathOf(line)}
+              class={['line', only && !only.includes(seat) && 'is-faded', fresh?.(k) && 'is-new'].filter(Boolean).join(' ')}
+              d={pathFor(line)}
               stroke={PENCILS[seat]}
-              pathLength={replay ? 1 : undefined}
+              pathLength={replay || fresh?.(k) ? 1 : undefined}
               style={replay ? { '--k': String(k / n), '--n': String(1 / n) } : undefined}
             />
           );
@@ -81,7 +93,7 @@ export const pencil = { liftedAt: -Infinity };
  * The line under the finger. It is written straight into the page once per frame, without a render, so
  * it keeps up with the finger on an old phone. One finger draws; the others, and a sleeve, do not count.
  */
-function Stroke({ armAt, draft, onDraft, colour, area, spot }: Hand & { colour: string; area: { current: SVGRectElement | null }; spot: (e: MouseEvent) => [number, number] }) {
+function Stroke({ armAt, draft, most, onDraft, colour, area, spot }: Hand & { colour: string; area: { current: SVGRectElement | null }; spot: (e: MouseEvent) => [number, number] }) {
   const path = useRef<SVGPathElement>(null);
   const stroke = useRef<{ id: number; raw: number[]; frame: number } | null>(null);
 
@@ -121,7 +133,7 @@ function Stroke({ armAt, draft, onDraft, colour, area, spot }: Hand & { colour: 
     stroke.current = null;
     pencil.liftedAt = performance.now();
     cancelAnimationFrame(s.frame);
-    const line = finish(s.raw);
+    const line = finish(s.raw, most);
     show(line ?? []); // at once: a brush of the hand leaves nothing
     onDraft(line);
   };

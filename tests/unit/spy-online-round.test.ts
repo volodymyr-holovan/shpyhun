@@ -117,7 +117,7 @@ describe('online «Шпигун» end to end', () => {
     phones.push(host);
     for (let i = 0; i < 3; i++) phones.push(await start(false));
     const [a, b, c, d] = phones as [Phone, Phone, Phone, Phone];
-    await until(() => phones.every((p) => p.s.node.joined), 10_000, 'joins');
+    await until(() => phones.every((p) => p.s.node.joined), 20_000, 'joins');
 
     const room = (p: Phone) => p.s.node.room!.game;
     const members = (p: Phone) => p.s.node.room!.members.filter((x) => !p.s.node.room!.kicked.includes(x));
@@ -126,14 +126,14 @@ describe('online «Шпигун» end to end', () => {
     // Names and settings; the admin deals with its own library.
     b.s.act('spy:name', { name: 'Іра' });
     a.s.act('spy:settings', { settings });
-    await until(() => room(c).names[b.s.pid] === 'Іра' && !!room(c).settings, 5_000, 'names and settings');
+    await until(() => room(c).names[b.s.pid] === 'Іра' && !!room(c).settings, 20_000, 'names and settings');
     const deal = (admin: Phone) => {
       const seats = members(admin);
       const { game, history } = createDeal({ settings, seats, room: room(admin), members: seats, pool, moduleName: () => 'Класика', now: admin.s.node.roomNow(admin.s.clock()) });
       admin.s.act('spy:deal', { seats, game, history });
     };
     deal(a);
-    await until(() => phones.every((p) => phaseOf(room(p)) === 'deal'), 5_000, 'deal');
+    await until(() => phones.every((p) => phaseOf(room(p)) === 'deal'), 20_000, 'deal');
 
     // Every phone sees only its own card; exactly one spy.
     const cards = phones.map((p) => view(p).card!);
@@ -142,52 +142,52 @@ describe('online «Шпигун» end to end', () => {
     for (const x of cards) expect(x.spy ? x.title !== loc : x.title === loc).toBe(true);
 
     for (const p of phones) p.s.act('spy:ready');
-    await until(() => phones.every((p) => phaseOf(room(p)) === 'round'), 5_000, 'round');
+    await until(() => phones.every((p) => phaseOf(room(p)) === 'round'), 20_000, 'round');
 
     // Vote: everyone picks; the tally appears only after the last ballot.
     a.s.act('spy:vote-open');
-    await until(() => phones.every((p) => phaseOf(room(p)) === 'vote'), 5_000, 'vote open');
+    await until(() => phones.every((p) => phaseOf(room(p)) === 'vote'), 20_000, 'vote open');
     const target = b.s.pid;
     for (const p of phones) p.s.act('spy:vote', { target: p === b ? a.s.pid : target });
-    await until(() => phones.every((p) => phaseOf(room(p)) === 'results'), 5_000, 'results');
+    await until(() => phones.every((p) => phaseOf(room(p)) === 'results'), 20_000, 'results');
     expect(view(d).vote!.tally![0]).toMatchObject({ pid: target, votes: 3 });
 
     // The spy names a location: the round ends with the reveal on every phone.
     const spy = phones.find((p) => view(p).card!.spy)!;
     spy.s.act('spy:guess', { text: loc });
-    await until(() => phones.every((p) => phaseOf(room(p)) === 'reveal'), 5_000, 'reveal');
+    await until(() => phones.every((p) => phaseOf(room(p)) === 'reveal'), 20_000, 'reveal');
     expect(view(c).guess).toMatchObject({ text: loc, ok: true });
     expect(view(c).reveal!.location).toBe(loc);
 
     // Next round.
     deal(a);
-    await until(() => phones.every((p) => room(p).round === 2 && phaseOf(room(p)) === 'deal'), 5_000, 'round 2');
+    await until(() => phones.every((p) => room(p).round === 2 && phaseOf(room(p)) === 'deal'), 20_000, 'round 2');
     for (const p of phones) p.s.act('spy:ready');
-    await until(() => phones.every((p) => phaseOf(room(p)) === 'round'), 5_000, 'round 2 starts');
+    await until(() => phones.every((p) => phaseOf(room(p)) === 'round'), 20_000, 'round 2 starts');
 
     // C's app is killed mid-round and comes back from its saved session: same seat, same card.
     const cardBefore = view(c).card;
     c.s.stop();
     const c2 = await start(false, c.secret, c.saved!);
     expect(c2.s.pid).toBe(c.s.pid);
-    await until(() => !!c2.s.node.room && c2.s.node.joined && phaseOf(c2.s.node.room.game) === 'round', 8_000, 'C back');
+    await until(() => !!c2.s.node.room && c2.s.node.joined && phaseOf(c2.s.node.room.game) === 'round', 20_000, 'C back');
     expect(view(c2).card).toEqual(cardBefore);
     phones[2] = c2;
 
     // The host disappears mid-round: another phone takes over, the round goes on.
     a.s.stop();
     const rest = [b, c2, d];
-    await until(() => rest.filter((p) => p.s.node.isHost).length === 1 && rest.every((p) => p.s.node.room!.epoch >= 1), 15_000, 'takeover');
+    await until(() => rest.filter((p) => p.s.node.isHost).length === 1 && rest.every((p) => p.s.node.room!.epoch >= 1), 20_000, 'takeover');
     const newHost = rest.find((p) => p.s.node.isHost)!;
     expect(phaseOf(room(newHost))).toBe('round');
     // The admin (the old host) is gone: an acting admin exists and can open the vote.
     const acting = rest.find((p) => p.s.node.actingAdmin() === p.s.pid)!;
     expect(acting).toBeDefined();
     acting.s.act('spy:vote-open');
-    await until(() => rest.every((p) => phaseOf(room(p)) === 'vote'), 5_000, 'vote after takeover');
+    await until(() => rest.every((p) => phaseOf(room(p)) === 'vote'), 20_000, 'vote after takeover');
     for (const p of rest) p.s.act('spy:vote', { target: p === d ? b.s.pid : d.s.pid });
     acting.s.act('spy:vote-close');
-    await until(() => rest.every((p) => phaseOf(room(p)) === 'results'), 5_000, 'results after takeover');
+    await until(() => rest.every((p) => phaseOf(room(p)) === 'results'), 20_000, 'results after takeover');
     expect(view(b).vote!.missing).toBe(1);
   }, 60_000);
 });

@@ -4,7 +4,7 @@
  */
 import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';
-import { newCode } from '../../../core/logic/room-code';
+import { shellFor, stepped } from '../../../core/net/shell';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { truncate } from '../../../core/logic/text';
 import { shortfall, type Shortfall } from '../logic/deal';
@@ -30,9 +30,6 @@ export interface BunkerOnline {
   voteMode: Signal<VoteMode>;
   /** This phone's sets in play («Базовий, 16+»). */
   modules: ReadonlySignal<string>;
-  createRoom(): Promise<string>;
-  joinRoom(code: string): Promise<boolean>;
-  setName(name: string): void;
   pushSettings(): void;
   /** False when the deal failed (too few cards). */
   deal(): boolean;
@@ -109,50 +106,27 @@ async function build(opts: Partial<NetStoreOptions<BunkerRoom>>): Promise<Bunker
     return (ph === 'lobby' || ph === 'finale') && n >= ONLINE_MIN && n <= ONLINE_MAX;
   });
 
-  /** Game actions carry the step they were made at: a late one never acts on the next screen. */
-  const act = (kind: string, data: Record<string, unknown> = {}) => {
-    const room = net.room.value;
-    if (room) net.act(`bunker:${kind}`, { step: room.game.step, ...data });
-  };
-  const sendName = () => {
-    if (net.profileName.value) net.act('bunker:name', { name: net.profileName.value });
-  };
-  const setName = (name: string) => {
-    net.setProfileName(name);
-    if (net.room.value) net.act('bunker:name', { name: net.profileName.value });
-  };
+  const act = stepped(net, 'bunker');
+  const shell = shellFor(net, {
+    game: 'bunker',
+    empty: EMPTY_ROOM,
+    invite: () => t('bunker.online.shareText', { code: net.code.value ?? '' }),
+    nameOf,
+    opened: () => {
+      voteMode.value = 'secret';
+      o.pushSettings();
+    },
+  });
 
   const o: BunkerOnline = {
     net,
-    shell: {
-      net,
-      game: 'bunker',
-      invite: () => t('bunker.online.shareText', { code: net.code.value ?? '' }),
-      nameOf: (pid) => (net.room.value ? nameOf(net.room.value.game, pid, roster.value) : ''),
-      setName,
-      createRoom: () => o.createRoom(),
-      joinRoom: (code) => o.joinRoom(code),
-    },
+    shell,
     view,
     now,
     canDeal,
     short,
     voteMode,
     modules: computed(setsLine),
-    async createRoom() {
-      const code = newCode();
-      voteMode.value = 'secret';
-      await net.create(code, EMPTY_ROOM);
-      o.pushSettings();
-      sendName();
-      return code;
-    },
-    async joinRoom(code) {
-      const ok = await net.join(code);
-      if (ok) sendName();
-      return ok;
-    },
-    setName,
     pushSettings() {
       if (net.amAdmin.value) net.act('bunker:settings', { settings: settingsFromSetup(voteMode.value) });
     },

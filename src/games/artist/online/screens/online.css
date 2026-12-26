@@ -1,0 +1,55 @@
+/* «Зайвий художник» in a room: the sheet of the offline game (styles/game.css) with the room's words around it. */
+
+.screen--online .art .dock > .note {
+  min-height: var(--bar-tall);
+  padding: 8px 0;
+}
+/* The theme and the line's number share the band with the room's code. */
+.screen--online .art .band__meta {
+  white-space: normal;
+  line-height: 1.1;
+}
+/* A line that has come from another phone draws itself. */
+.line.is-new {
+  stroke-dasharray: 1 2;
+  animation: line-again 450ms var(--ease) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .line.is-new {
+    animation: none;
+  }
+}
+/* The votes stand where the pencil's line was. */
+.art-slip--counted {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.art-slip--counted span {
+  max-width: 100%;
+  padding-bottom: 1px;
+  border-bottom: 0;
+}
+.tally {
+  flex: none;
+  width: 60px;
+  max-width: 100%;
+  height: 12px;
+  color: var(--pencil);
+}
+
+/* Every scene has a row of the same height at the bottom, so the sheet keeps its size from turn to turn. */
+.screen--online .art .dock .btn,
+.art__said {
+  min-height: var(--bar-tall);
+}
+.art__said {
+  display: grid;
+  place-items: center;
+}
+.screen--online .art__dock {
+  gap: 10px;
+}
+.screen--online .art__dock .btn:not(.is-armed) {
+  color: var(--ink);
+}

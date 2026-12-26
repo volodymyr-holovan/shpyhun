@@ -248,3 +248,17 @@
     background: none;
   }
 }
+/* The lowest phones on their side, with a game that waits and two ways in under a name of two lines. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .home .home__foot {
+    --bar-tall: 50px;
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .home .home__foot .btn {
+    min-height: 50px;
+  }
+  .home__state {
+    margin-bottom: 0;
+  }
+}

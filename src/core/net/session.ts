@@ -228,7 +228,7 @@ export class OnlineSession<G> {
   }
 
   private now(): number {
-    return this.o.now ? this.o.now() : this.base + performance.now();
+    return this.o.now ? this.o.now() : Math.floor(this.base + performance.now());
   }
 
   private wallNow(): number {

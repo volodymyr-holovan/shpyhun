@@ -7,8 +7,31 @@ import type { ComponentChildren } from 'preact';
 import { FitText } from '../../ui/components';
 import { GuardedButton, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, RevealPad, useReveal } from '../../ui/deal';
 import { primeAudio } from '../../ui/device';
+import { pushLayer } from '../../ui/nav';
 import { RoleCard, RoleCardCover, useSlab, type CardFace } from '../../ui/role-card';
 import { t } from '../../i18n';
+
+/** «Моя картка» over the table: «back» closes it first. */
+export function useOwnLayer(): { open: boolean; show: () => void; close: () => void } {
+  const [open, setOpen] = useState(false);
+  // Read by the back button, which may come before the next render.
+  const up = useRef(false);
+  const close = () => {
+    document.documentElement.classList.remove('role-open');
+    up.current = false;
+    setOpen(false);
+  };
+  useEffect(() => {
+    if (!open) return;
+    up.current = true;
+    return pushLayer(() => {
+      if (!up.current) return false;
+      close();
+      return true;
+    });
+  }, [open]);
+  return { open, show: () => setOpen(true), close };
+}
 
 export interface OwnCardProps {
   who: string;

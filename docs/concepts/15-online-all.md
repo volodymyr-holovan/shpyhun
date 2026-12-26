@@ -35,13 +35,13 @@ The rules of the games do not change. The offline engines run on the host unchan
 
 1. **Lobby.** The code, the people, the game in clauses (how many odd ones, lines, themes).
 2. **The card.** Everybody opens their own. When all have looked, the drawing begins; the admin can start without somebody.
-3. **The drawing.** The phone of whoever draws is the sheet; «Готово» puts the line there for everybody, and on the other phones it draws itself. The others see whose turn it is and can look at their card. The admin can skip a turn (nobody is waited for forever) and take the last line back.
+3. **The drawing.** The phone of whoever draws is the sheet; «Готово» puts the line there for everybody, and on the other phones it draws itself. The others see whose turn it is and can look at their card. The own line is there at once, without waiting for the room. The admin can skip a turn (the button comes to the front when the phone of whoever draws has no connection) and take the last line back.
 4. **The talk.** Each phone picks out the lines of one player for itself, as on one phone.
-5. **The vote.** The same sheet and the same names: a tap on a name shows that player's lines and is the ballot; it can be changed until everybody has voted or the admin counts. Then the count, and in a tie another vote.
-6. **The answers.** «Зайвий» and «Слово» lie closed on every phone; the admin opens them. Between the two the odd one says aloud what was drawn.
+5. **The vote.** The same sheet and the same names: a tap on a name or a line shows that player's lines, and «Голосую: Тарас» under it is the ballot, so looking around is never a vote. It can be changed until everybody has voted or the admin counts. The votes stand on the names as strokes, the way they are counted on paper. In a tie there is one more vote among those who tied; the second tie is an answer too.
+6. **The answers.** The admin opens who the odd one is, on every phone at once; the word lies closed beside it. Now the odd one says aloud what was drawn, and the admin opens the word.
 7. **The end.** The replay, «Ще раунд», «До кімнати».
 
-**On the wire.** The snapshot carries the whole drawing and has to fit 21 000 bytes. A coordinate takes two characters; a line may keep `min(200, 16000 / lines / 4)` points: 111 of them in the longest game (12 players, three lines each), which is still finer than a finger.
+**On the wire.** The snapshot carries the whole drawing and has to fit 21 000 bytes. A coordinate takes two characters; a line may keep `min(200, 12000 / lines / 4)` points: 83 of them in the longest game (12 players, three lines each), which is still finer than a finger. The largest room, with the longest names, takes about 19 000 bytes (`tests/unit/artist-online.test.ts`).
 
 If the only odd one is removed from the room, the round has no point: it goes to the end with the answers open.
 

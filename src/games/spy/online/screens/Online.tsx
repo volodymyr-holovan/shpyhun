@@ -12,6 +12,7 @@ import type { SpyRoom, SpyView } from '../logic';
 import type { Member } from '../../../../core/net/store';
 import { Button, Dialog, FitText, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
 import { GuardedButton, HANDOVER_GUARD_MS } from '../../../../core/ui/deal';
+import { DealRoom } from '../../../../core/screens/online/Deal';
 import { OwnCard as CoreOwnCard } from '../../../../core/screens/online/OwnCard';
 import { RoomScreen } from '../../../../core/screens/online/Room';
 import { formatClock } from '../../../../core/ui/clock';
@@ -86,7 +87,7 @@ export function OnlineScreen({ spy }: { spy: SpyOnline }) {
         if (view.phase === 'lobby') return <Lobby spy={spy} view={view} onLeave={onLeave} onConn={onConn} />;
         // An admin who was not dealt in (their phone was gone) still leads the round for the others.
         if (!view.seated && !spy.net.amAdmin.value) return <NextRound spy={spy} onConn={onConn} onLeave={onLeave} />;
-        if (view.phase === 'deal') return <Deal spy={spy} view={view} onConn={onConn} />;
+        if (view.phase === 'deal') return <Deal spy={spy} view={view} onConn={onConn} key={view.round} />;
         if (view.phase === 'reveal') return <Reveal spy={spy} view={view} onConn={onConn} />;
         return <Round spy={spy} view={view} onConn={onConn} />;
       }}
@@ -218,54 +219,23 @@ function OwnCard({ view, onShown, onHidden, onGuess }: { view: SpyView; onShown?
 /* ─────────────────────────── Deal ─────────────────────────── */
 
 function Deal({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: () => void }) {
-  const me = view.players.find((p) => p.me);
-  const [again, setAgain] = useState(false);
   const seated = view.players.filter((p) => p.seated);
-  const ready = seated.filter((p) => p.ready);
-  const waiting = seated.filter((p) => !p.ready).map((p) => p.name);
-  const recheck = !!view.settings?.rules.allowRecheck;
-  const looking = view.seated && (!me?.ready || again);
-  const since = useMemo(() => performance.now(), [looking]);
-  if (looking) {
-    return (
-      <div class="play deal deal--online">
-        <Band spy={spy} onConn={onConn} />
-        <OwnCard
-          view={view}
-          onShown={() => {
-            if (me?.ready) spy.recheck();
-          }}
-          onHidden={() => {
-            if (!me?.ready) spy.ready();
-            setAgain(false);
-          }}
-        />
-      </div>
-    );
-  }
   return (
-    <div class="play">
-      <Band spy={spy} onConn={onConn} />
-      <div class="online__body online__body--center">
-        <h1 class="big">{t(view.near ? 'spy.online.readyTitleNear' : 'spy.online.readyTitle', { ready: ready.length, total: seated.length })}</h1>
-        {waiting.length > 0 && <p class="lead">{t('spy.online.waitingFor', { names: waiting.join(', ') })}</p>}
-        {!view.seated && <p class="note">{t('spy.online.adminUnseated')}</p>}
-      </div>
-      <CountingWire n={seated.length} landed={seated.map((p) => p.ready)} />
-      <div class="dock">
-        {view.seated && recheck && (
-          <Button block onClick={() => setAgain(true)}>
-            {t(view.near ? 'spy.game.round.myWord' : 'spy.online.myRole')}
-          </Button>
-        )}
-        {spy.net.amAdmin.value && (
-          // Appears where «Сховати» was: a second tap there must not start without the others.
-          <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--secondary btn--block" onTap={() => spy.startRound()}>
-            {t('spy.online.startRound')}
-          </GuardedButton>
-        )}
-      </div>
-    </div>
+    <DealRoom
+      band={<Band spy={spy} onConn={onConn} />}
+      card={(h) => <OwnCard view={view} {...h} />}
+      seated={view.seated}
+      ready={!!view.players.find((p) => p.me)?.ready}
+      onReady={() => spy.ready()}
+      onAgain={view.settings?.rules.allowRecheck ? () => spy.recheck() : undefined}
+      again={t(view.near ? 'spy.game.round.myWord' : 'spy.online.myRole')}
+      title={t(view.near ? 'spy.online.readyTitleNear' : 'spy.online.readyTitle', { ready: seated.filter((p) => p.ready).length, total: seated.length })}
+      waiting={seated.filter((p) => !p.ready).map((p) => p.name)}
+      note={view.seated ? undefined : t('spy.online.adminUnseated')}
+      art={<CountingWire n={seated.length} landed={seated.map((p) => p.ready)} />}
+      onStart={spy.net.amAdmin.value ? () => spy.startRound() : undefined}
+      start={t('spy.online.startRound')}
+    />
   );
 }
 

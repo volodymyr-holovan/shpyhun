@@ -99,7 +99,7 @@ export const lapsNow = computed(() => setup.value.laps || autoLaps(size()));
 
 /* ─────────────────────────── The game ─────────────────────────── */
 
-function deckOf(id: string, size: number): Deck {
+export function deckOf(id: string, size: number): Deck {
   let d = decks.get(id);
   if (d?.size !== size) decks.set(id, (d = unpackDeck(stored[id], size)));
   return d;
@@ -109,7 +109,7 @@ function deckOf(id: string, size: number): Deck {
 export const memory = (): ReadonlyMap<string, Deck> => decks;
 
 /** Everybody has seen their card and the drawing begins: only now is the subject used up. */
-function played(g: Game): void {
+export function played(g: Pick<Game, 'themeId' | 'of' | 'at'>): void {
   markUsed(deckOf(g.themeId, g.of), g.at);
   if (remember) schedule(KEYS.seen, () => ({ ...stored, ...Object.fromEntries([...decks].map(([id, d]) => [id, packDeck(d)])) }));
 }

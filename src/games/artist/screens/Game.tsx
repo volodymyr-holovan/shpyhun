@@ -14,7 +14,7 @@ import type { CardFace } from '../../../core/ui/role-card';
 import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
-import { HenCut, PencilStrip } from '../drawings';
+import { HenCut, PencilStrip, Tally } from '../drawings';
 import {
   addLine,
   backToTalk,
@@ -37,7 +37,7 @@ import {
 import { lineAt, type Points } from '../logic/line';
 import { PENCILS } from '../logic/pencils';
 import { endGame, game, nameSeat, setup, step } from '../state/store';
-import { Paper, pencil } from './Paper';
+import { Paper, pencil, type Hand } from './Paper';
 import { deal, usePeople } from './Setup';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
@@ -169,29 +169,31 @@ function Menu({ g }: { g: Game }) {
 
 /* ─────────────────────────── The cards ─────────────────────────── */
 
-function faceOf(g: Game, i: number): CardFace {
-  const odd = isOdd(g, i);
+/** What a card says to an odd one, or to somebody who knows the word. */
+export function face(odd: boolean, word: string, theme: string): CardFace {
   return {
-    word: odd ? t('artist.card.odd') : g.word,
-    note: t('artist.card.theme', { theme: g.theme.toLocaleLowerCase('uk') }),
+    word: odd ? t('artist.card.odd') : word,
+    note: t('artist.card.theme', { theme: theme.toLocaleLowerCase('uk') }),
     hint: t(odd ? 'artist.card.hintOdd' : 'artist.card.hintKnows'),
   };
 }
 
+const faceOf = (g: Game, i: number) => face(isOdd(g, i), g.word, g.theme);
+
 function Deal({ g }: { g: Game }) {
   const i = g.dealIdx;
-  const face = useMemo(() => faceOf(g, i), [g.id, i]);
+  const mine = useMemo(() => faceOf(g, i), [g.id, i]);
   return (
     <PassRound
       round={g.id}
       players={g.players}
       idx={i}
       seen={g.opens[i]! > 0}
-      face={face}
+      face={mine}
       texts={g.texts}
       odd={t('artist.card.odd')}
       art={<HenCut />}
-      count={<PencilStrip n={g.players.length} seen={i} />}
+      count={<PencilStrip n={g.players.length} up={(seat) => seat < i} />}
       canName={!setup.value.useNames}
       words={{
         open: t('artist.card.open'),
@@ -244,21 +246,33 @@ function Band({ text, children }: { text: string; children?: ComponentChildren }
   );
 }
 
-function Draw({ g }: { g: Game }) {
-  const k = g.lines.length;
-  const seat = drawerOf(g, k);
-  const last = k === linesInAll(g) - 1;
-  // One line per turn. A draft belongs to its turn, not to its number: after a hand-over, a skip or a step
-  // back there is none.
+/**
+ * The line of this turn, until it is passed. It belongs to its turn, not to its number: after a hand-over,
+ * a skip or a step back there is none. `online`: nobody hands the phone over, so the sheet never sleeps,
+ * and a line keeps `most` points.
+ */
+export function useDraft(k: number, online?: { most: number }): { hand: Hand; line: Points | null; /** When it can be passed or erased. */ armAt: number | null; erase: () => void } {
   const turn = useRef({ k: -1, at: 0 });
   if (turn.current.k !== k) turn.current = { k, at: performance.now() };
   const [draft, setDraft] = useState<{ turn: object; line: Points; at: number } | null>(null);
   const mine = draft?.turn === turn.current ? draft : null;
-  const armAt = mine && mine.at + LINE_GUARD_MS;
+  return {
+    hand: { armAt: online ? 0 : turn.current.at + SHEET_GUARD_MS, draft: mine?.line ?? null, most: online?.most, onDraft: (line) => setDraft(line && { turn: turn.current, line, at: performance.now() }) },
+    line: mine?.line ?? null,
+    armAt: mine && mine.at + LINE_GUARD_MS,
+    erase: () => setDraft(null),
+  };
+}
+
+function Draw({ g }: { g: Game }) {
+  const k = g.lines.length;
+  const seat = drawerOf(g, k);
+  const last = k === linesInAll(g) - 1;
+  const { hand, line, armAt, erase } = useDraft(k);
 
   const pass = () => {
     haptic(8);
-    if (mine) step((x) => (x.lines.length === k ? addLine(x, mine.line) : x));
+    if (line) step((x) => (x.lines.length === k ? addLine(x, line) : x));
   };
 
   return (
@@ -271,11 +285,11 @@ function Draw({ g }: { g: Game }) {
         </span>
       </h1>
       <div class="art__stage">
-        <Paper g={g} now={seat} hand={{ armAt: turn.current.at + SHEET_GUARD_MS, draft: mine?.line ?? null, onDraft: (line) => setDraft(line && { turn: turn.current, line, at: performance.now() }) }} />
-        {k === 0 && !mine && <p class="art__hint">{t('artist.draw.hint')}</p>}
+        <Paper g={g} now={seat} hand={hand} />
+        {k === 0 && !line && <p class="art__hint">{t('artist.draw.hint')}</p>}
       </div>
       <div class="dock art__dock">
-        <GuardedButton armAt={armAt} class="btn btn--secondary" onTap={() => setDraft(null)}>
+        <GuardedButton armAt={armAt} class="btn btn--secondary" onTap={erase}>
           {t('artist.draw.erase')}
         </GuardedButton>
         <PassButton
@@ -291,6 +305,32 @@ function Draw({ g }: { g: Game }) {
 }
 
 /* ─────────────────────────── The talk ─────────────────────────── */
+
+/** The players as slips of paper, in the order they draw, each underlined with its own pencil. */
+export function Slips({ g, only, onPick, count }: { g: Game; /** The ones whose lines are in colour; null = everybody. */ only: readonly number[] | null; onPick: (seat: number) => void; /** Votes, once they are counted. */ count?: (seat: number) => number | undefined }) {
+  return (
+    <div class="art__names" role="group" aria-label={t('artist.talk.names')}>
+      {turnOrder(g).map((i) => {
+        const lines = g.lines.filter((l, k) => l.length && drawerOf(g, k) === i).length;
+        const votes = count?.(i);
+        return (
+          <button
+            type="button"
+            key={i}
+            class={['art-slip', votes !== undefined && 'art-slip--counted', only && !only.includes(i) && 'is-faded'].filter(Boolean).join(' ')}
+            style={{ '--pencil': PENCILS[i] } as never}
+            aria-pressed={!!only?.includes(i)}
+            aria-label={votes === undefined ? t('artist.talk.slip', { name: g.players[i]!, lines: tn('artist.draw.lines', lines) }) : t('artist.online.slip', { name: g.players[i]!, votes: tn('artist.online.votes', votes) })}
+            onClick={() => onPick(i)}
+          >
+            <span dir="auto">{g.players[i]}</span>
+            {!!votes && <Tally n={votes} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** «Чия це лінія?»: a tap on a line or on a name leaves only that player's lines in colour. */
 function Talk({ g }: { g: Game }) {
@@ -315,24 +355,7 @@ function Talk({ g }: { g: Game }) {
           }}
         />
       </div>
-      <div class="art__names" role="group" aria-label={t('artist.talk.names')}>
-        {turnOrder(g).map((i) => {
-          const lines = g.lines.filter((l, k) => l.length && drawerOf(g, k) === i).length;
-          return (
-            <button
-              type="button"
-              key={i}
-              class={['art-slip', seat !== null && seat !== i && 'is-faded'].filter(Boolean).join(' ')}
-              style={{ '--pencil': PENCILS[i] } as never}
-              aria-pressed={seat === i}
-              aria-label={t('artist.talk.slip', { name: g.players[i]!, lines: tn('artist.draw.lines', lines) })}
-              onClick={() => pick(i)}
-            >
-              <span dir="auto">{g.players[i]}</span>
-            </button>
-          );
-        })}
-      </div>
+      <Slips g={g} only={seat === null ? null : [seat]} onPick={pick} />
       {looks && <p class="note art__looks">{t('artist.talk.looks', { list: looks })}</p>}
       <div class="dock">
         {/* It lies where «Готово» was. */}

@@ -27,6 +27,7 @@ export function HomeScreen() {
       name={t('artist.title')}
       art={<HenArt />}
       links={[{ label: t('artist.home.rules'), onClick: () => navigate({ name: 'artist/rules' }) }]}
+      online={() => navigate({ name: 'artist/online' })}
       unfinished={hasUnfinished() ? { state: stateText(game.value!), onContinue: () => navigate({ name: 'artist/game' }), onDrop: endGame } : null}
       onNew={() => {
         seatTable();
