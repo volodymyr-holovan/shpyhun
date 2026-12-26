@@ -92,6 +92,11 @@ const STATES = [
   { id: 'online-reveal', go: online({ phase: 'reveal', admin: true }) },
   { id: 'online-next', go: online({ phase: 'round', seated: false }) },
   { id: 'online-conn', go: online({ phase: 'round', line: 'lost' }, async (p) => p.locator('.conn').click()) },
+  { id: 'online-near-lobby', go: online({ phase: 'lobby', admin: true, near: true, old: true }) },
+  { id: 'online-near-wait', go: online({ phase: 'deal', admin: true, near: true, ready: true }) },
+  { id: 'online-near-round', go: online({ phase: 'round', admin: true, near: true }) },
+  { id: 'online-near-names', go: online({ phase: 'reveal', admin: true, near: true }) },
+  { id: 'online-near-end', go: online({ phase: 'reveal', admin: true, near: true, word: true }) },
   { id: 'online-line', go: online({ phase: 'round', line: 'host' }) },
   // The large code has gone up with the list: the corner shows it.
   { id: 'online-lobby-down', go: online({ phase: 'lobby', admin: true, players: 16 }, async (p) => { await p.locator('.online__body').evaluate((el) => el.scrollTo(0, 9999)); await p.waitForTimeout(300); }) },

@@ -42,6 +42,11 @@ export const ONLINE_MIN = 3;
 export const ONLINE_MAX = 16;
 const NAME_MAX = 24;
 const PID_RE = /^[0-9a-f]{64}$/;
+/**
+ * What this app can play in a room, said together with the name. 2: «Схоже слово» (docs/concepts/15-online-all.md
+ * §2). Apps up to 1.7.0 say nothing, and they would tell the spy who they are.
+ */
+export const SPY_ONLINE_V = 2;
 
 export interface SpySettings {
   mode: Mode;
@@ -73,6 +78,8 @@ export interface SpyRoom {
   settings: SpySettings | null;
   /** Display names chosen by the players (optional). */
   names: Record<Pid, string>;
+  /** `SPY_ONLINE_V` of every phone that has said it. Optional: a host up to 1.7.0 drops it. */
+  apps?: Record<Pid, number>;
   round: number;
   /** Who is dealt in this round, in seating order (index = seat in `game.players`). */
   seats: Pid[];
@@ -123,6 +130,8 @@ export interface DealInput {
   members: readonly Pid[];
   /** The admin's active location pool (from the offline library). */
   pool: readonly PoolItem[];
+  /** The pairs of «Схоже слово». */
+  pairs?: readonly (readonly [string, string])[];
   moduleName: (id: string) => string;
   /** Room time. */
   now: number;
@@ -132,7 +141,7 @@ export interface DealInput {
 /**
  * Runs on the admin's device, exactly as offline: the offline engine deals with the admin's own
  * library and the room's history. The list is always frozen into the game (other devices do not
- * have the admin's library).
+ * have the admin's library); «Схоже слово» has none.
  */
 export function createDeal(i: DealInput): { game: Game; history: History } {
   const names = i.seats.map((p) => nameOf(i.room, p, i.members));
@@ -144,6 +153,7 @@ export function createDeal(i: DealInput): { game: Game; history: History } {
       players: names,
       spyCount: i.settings.spies === 0 ? autoSpies(n) : clampSpies(i.settings.spies, n),
       pool: i.pool,
+      pairs: i.pairs,
       moduleName: i.moduleName,
       // The same table list as offline: enough to hide in, and small in a snapshot.
       rules: { ...i.settings.rules, listSize: TABLE_LIST },
@@ -153,7 +163,7 @@ export function createDeal(i: DealInput): { game: Game; history: History } {
     i.now,
     i.rng,
   );
-  return { game: { ...game, list: game.list ?? sortUk(i.pool.map((p) => p.text)) }, history };
+  return { game: { ...game, list: game.near === null ? (game.list ?? sortUk(i.pool.map((p) => p.text))) : null }, history };
 }
 
 /* ───────────────────────────── Host side: the rules ───────────────────────────── */
@@ -166,7 +176,7 @@ function parseSettings(raw: unknown): SpySettings | null {
   const r = isObj(rules) ? rules : {};
   const timer = own(raw, 'timer');
   return {
-    mode: oneOf(own(raw, 'mode'), ['words', 'questions'] as const, 'words'),
+    mode: oneOf(own(raw, 'mode'), ['words', 'questions', 'near'] as const, 'words'),
     spies: int(own(raw, 'spies'), 0, ONLINE_MAX, 0),
     timer: timer === -1 ? -1 : int(timer, 0, 3600, 0),
     modules: strArr(own(raw, 'modules'), 50).map((m) => cleanLine(m, 60)).filter(Boolean),
@@ -179,6 +189,9 @@ function parseSettings(raw: unknown): SpySettings | null {
     allowGuess: bool(own(raw, 'allowGuess'), true),
   };
 }
+
+/** Phones whose app has not said that it can play «Схоже слово». */
+export const cannotNear = (r: SpyRoom, pids: readonly Pid[]): Pid[] => pids.filter((p) => (r.apps?.[p] ?? 0) < SPY_ONLINE_V);
 
 function seatOf(r: SpyRoom, pid: Pid): number {
   return r.seats.indexOf(pid);
@@ -220,15 +233,16 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
   switch (i.kind) {
     case 'spy:name': {
       const name = cleanLine(own(d, 'name'), NAME_MAX);
+      const apps = { ...r.apps, [i.pid]: int(own(d, 'v'), 0, 1000, 0) };
       if (!name) {
         const { [i.pid]: _, ...rest } = r.names;
-        return { ...r, names: rest };
+        return { ...r, apps, names: rest };
       }
       // Unique among members: «Олег», «Олег 2».
       const taken = new Set(c.members.filter((p) => p !== i.pid).map((p) => dedupeKey(nameOf(r, p, c.members))));
       let unique = name;
       for (let k = 2; taken.has(dedupeKey(unique)); k++) unique = `${name.slice(0, NAME_MAX - 3)} ${k}`;
-      return { ...r, names: { ...r.names, [i.pid]: unique } };
+      return { ...r, apps, names: { ...r.names, [i.pid]: unique } };
     }
     case 'spy:settings': {
       if (!c.admin || (phase !== 'lobby' && phase !== 'reveal')) return r;
@@ -242,7 +256,8 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
       if (seats.length < ONLINE_MIN || seats.length > ONLINE_MAX || !seats.every((p) => c.members.includes(p))) return r;
       const game = parseGame(own(d, 'game'), c.now);
       const history = parseHistory(own(d, 'history'));
-      if (!game || !history || game.players.length !== seats.length || game.phase !== 'deal' || !game.list) return r;
+      if (!game || !history || game.players.length !== seats.length || game.phase !== 'deal') return r;
+      if (game.near === null ? !game.list : cannotNear(r, seats as Pid[]).length > 0) return r;
       return { ...r, seats: seats as Pid[], game, history, ready: [], vote: null, guess: null, round: r.round + 1 };
     }
     case 'spy:ready': {
@@ -277,7 +292,7 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
       return c.admin && phase === 'results' ? { ...r, vote: null, game: resumeTimer(g!, c.now) } : r;
     case 'spy:guess': {
       if ((phase !== 'round' && phase !== 'vote' && phase !== 'results') || seat < 0 || !isSpy(g!, seat)) return r;
-      if (!r.settings?.allowGuess || r.guess) return r;
+      if (!r.settings?.allowGuess || r.guess || g!.near !== null) return r;
       const text = cleanLine(own(d, 'text'), 200);
       const key = dedupeKey(text);
       const listed = (g!.list ?? []).find((x) => dedupeKey(x) === key);
@@ -286,6 +301,9 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
     }
     case 'spy:reveal':
       return c.admin && phase !== 'lobby' && phase !== 'reveal' ? endRound(r, c.now) : r;
+    case 'spy:word':
+      // «Схоже слово»: the names are open, the spy has said what the others had, now the word.
+      return c.admin && phase === 'reveal' && g!.near !== null && !g!.shownPlace ? { ...r, game: { ...g!, shownPlace: true } } : r;
     case 'spy:lobby':
       // «До кімнати»: the finished round is put away, so the admin can change the game and the people.
       return c.admin && phase === 'reveal' ? { ...r, game: null, seats: [], ready: [], vote: null, guess: null } : r;
@@ -299,9 +317,12 @@ function moveSeat(r: SpyRoom, from: Pid, to: Pid): SpyRoom {
   const sw = (p: Pid): Pid => (p === from ? to : p);
   // A name the new device had as a newcomer gives way to the seat's.
   const names = Object.fromEntries(Object.entries(r.names).filter(([p]) => p !== to || !(from in r.names)).map(([p, n]) => [sw(p), n]));
+  // What the old device could do says nothing about the new one.
+  const { [from]: _, ...apps } = r.apps ?? {};
   return {
     ...r,
     names,
+    ...(r.apps ? { apps } : {}),
     seats: r.seats.map(sw),
     ready: r.ready.map(sw),
     vote: r.vote && { ...r.vote, ballots: Object.fromEntries(Object.entries(r.vote.ballots).map(([p, v]) => [sw(p), sw(v)])) },
@@ -331,6 +352,9 @@ export function parseSpyRoom(raw: unknown, now: number): SpyRoom | null {
   const namesRaw = own(raw, 'names');
   const names: Record<Pid, string> = {};
   if (isObj(namesRaw)) for (const [k, v] of Object.entries(namesRaw).slice(0, 100)) if (isPid(k)) names[k] = cleanLine(v, NAME_MAX);
+  const appsRaw = own(raw, 'apps');
+  const apps: Record<Pid, number> = {};
+  if (isObj(appsRaw)) for (const [k, v] of Object.entries(appsRaw).slice(0, 100)) if (isPid(k)) apps[k] = int(v, 0, 1000, 0);
   const seats = strArr(own(raw, 'seats'), ONLINE_MAX).filter(isPid);
   const gameRaw = own(raw, 'game');
   const game = gameRaw === null || gameRaw === undefined ? null : parseGame(gameRaw, now);
@@ -353,6 +377,7 @@ export function parseSpyRoom(raw: unknown, now: number): SpyRoom | null {
     v: 1,
     settings: parseSettings(own(raw, 'settings')),
     names,
+    ...(isObj(appsRaw) ? { apps } : {}),
     round: int(own(raw, 'round'), 0, 1_000_000, 0),
     seats,
     game,
@@ -381,6 +406,8 @@ export interface SpyView {
   phase: SpyPhase;
   round: number;
   settings: SpySettings | null;
+  /** The game on the table is «Схоже слово». */
+  near: boolean;
   /** This phone is dealt in this round. */
   seated: boolean;
   /** This phone's own card, never another's. */
@@ -403,8 +430,8 @@ export interface SpyView {
     missing: number;
   } | null;
   guess: { by: string; text: string; ok: boolean } | null;
-  /** Only in the reveal phase. */
-  reveal: { location: string; spies: string[]; spyPids: Pid[]; theme: string } | null;
+  /** Only in the reveal phase. In «Схоже слово» the names come first: `location` is null until the admin opens the word. */
+  reveal: { location: string | null; spies: string[]; spyPids: Pid[]; theme: string; near: string | null } | null;
 }
 
 export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: number): SpyView {
@@ -447,9 +474,10 @@ export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: numbe
     phase,
     round: r.round,
     settings: r.settings,
+    near: !!g && g.near !== null,
     seated,
     card,
-    canGuess: seated && inRound && !!r.settings?.allowGuess && !r.guess && isSpy(g!, seat),
+    canGuess: seated && inRound && !!r.settings?.allowGuess && !r.guess && g!.near === null && isSpy(g!, seat),
     players,
     starter: g && phase !== 'lobby' && phase !== 'deal' ? g.players[g.starter] ?? null : null,
     timer: g && g.timerTotal > 0 ? { total: g.timerTotal, left: timeLeft(g, now), running: g.timerEndsAt !== null && g.phase === 'round' } : null,
@@ -458,7 +486,13 @@ export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: numbe
     guess: r.guess ? { by: nameOf(r, r.guess.by, members), text: r.guess.text, ok: r.guess.ok } : null,
     reveal:
       g && phase === 'reveal'
-        ? { location: g.location, spies: g.spies.map((s) => g.players[s]!), spyPids: g.spies.map((s) => r.seats[s]!), theme: g.moduleName }
+        ? {
+            location: g.near === null || g.shownPlace ? g.location : null,
+            spies: g.spies.map((s) => g.players[s]!),
+            spyPids: g.spies.map((s) => r.seats[s]!),
+            theme: g.moduleName,
+            near: g.shownPlace ? g.near : null,
+          }
         : null,
   };
 }

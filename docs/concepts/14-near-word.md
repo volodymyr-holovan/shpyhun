@@ -37,5 +37,5 @@ The history keeps the last pairs together with the last locations, and a recent 
 
 ## 6. Not now
 
-- **Online.** An older app in the room would read the mode as associations and show «Ти шпигун» to the one person who must not know. It needs a version gate first. The room keeps playing associations when this mode is chosen on the admin's phone.
+- **Online** came after 1.7.0, behind a version gate: an older app in the room would show «Ти шпигун» to the one person who must not know. See `15-online-all.md` §2.
 - **Own pairs.** Sets hold single words; a pair needs its own editor and its own export format.

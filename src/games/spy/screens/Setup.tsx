@@ -164,7 +164,7 @@ export function SetupScreen() {
       </BottomBar>
 
       <PeopleSheet {...people} open={sheet === 'names'} onClose={() => setSheet(null)} />
-      <ModeSheet near open={sheet === 'mode'} onClose={() => setSheet(null)} />
+      <ModeSheet open={sheet === 'mode'} onClose={() => setSheet(null)} />
       <SpiesSheet open={sheet === 'spies'} onClose={() => setSheet(null)} />
       <TimerSheet open={sheet === 'timer'} onClose={() => setSheet(null)} />
       <ModulesSheet open={sheet === 'modules'} onClose={() => setSheet(null)} />
@@ -254,11 +254,10 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
   );
 }
 
-/** `near`: «Схоже слово» may be chosen (one phone only, docs/concepts/14-near-word.md §6). */
-export function ModeSheet({ open, onClose, near = false }: { open: boolean; onClose: () => void; near?: boolean }) {
+export function ModeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = setup.value;
   const r = s.rules;
-  const mode = near || s.mode !== 'near' ? s.mode : 'words';
+  const mode = s.mode;
   const multi = activeModules.value.length >= 2;
   const spies = effectiveSpies.value;
   return (
@@ -266,7 +265,7 @@ export function ModeSheet({ open, onClose, near = false }: { open: boolean; onCl
       <div class="choices" role="radiogroup" aria-label={t('spy.setup.modeLabel')}>
         <Choice on={mode === 'words'} title={t('spy.setup.modeWords')} hint={t('spy.setup.modeWordsHint')} onPick={() => patchSetup({ mode: 'words' })} />
         <Choice on={mode === 'questions'} title={t('spy.setup.modeQuestions')} hint={t('spy.setup.modeQuestionsHint')} onPick={() => patchSetup({ mode: 'questions' })} />
-        {near && <Choice on={mode === 'near'} title={t('spy.setup.modeNear')} hint={t('spy.setup.modeNearHint')} onPick={() => patchSetup({ mode: 'near' })} />}
+        <Choice on={mode === 'near'} title={t('spy.setup.modeNear')} hint={t('spy.setup.modeNearHint')} onPick={() => patchSetup({ mode: 'near' })} />
       </div>
       <div class="block block--toggles">
         <h3 class="block__title">{t('spy.setup.extraRules')}</h3>

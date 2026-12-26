@@ -3,7 +3,7 @@
  * the timer in room time, re-checks, the vote, the spy's guess, the reveal, rounds, joins and drops.
  */
 import { describe, expect, it } from 'vitest';
-import { EMPTY_ROOM, createDeal, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings } from '../../src/games/spy/online/logic';
+import { EMPTY_ROOM, SPY_ONLINE_V, cannotNear, createDeal, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings } from '../../src/games/spy/online/logic';
 import { buildPool } from '../../src/games/spy/logic/pool';
 import { BUILTIN_MODULES } from '../../src/games/spy/data/builtin';
 import { DEFAULT_RULES, spyTitle } from '../../src/games/spy/logic/engine';
@@ -60,6 +60,66 @@ describe('deal', () => {
     expect(apply(base, A, 'spy:deal', { seats: [A, B, C], game, history })).toBe(base);
     expect(apply(base, A, 'spy:deal', { seats: [A, B], game: { ...game, players: game.players.slice(0, 2) }, history })).toBe(base);
     expect(apply(base, A, 'spy:deal', { seats: members, game: { ...game, list: null }, history })).toBe(base);
+  });
+});
+
+describe('«Схоже слово»', () => {
+  const pairs = [['Кава', 'Чай'], ['Річка', 'Озеро'], ['Кіт', 'Пес']] as const;
+  const near: SpySettings = { ...settings, mode: 'near' };
+  /** Everybody has said what their app can do; `old` have not. */
+  const room = (old: string[] = []) =>
+    members.reduce((r, p) => apply(r, p, 'spy:name', old.includes(p) ? { name: '' } : { name: '', v: SPY_ONLINE_V }), apply(EMPTY_ROOM, A, 'spy:settings', { settings: near }));
+  const deal = (r: SpyRoom, seats = members) => apply(r, A, 'spy:deal', { seats, ...createDeal({ settings: near, seats, room: r, members, pool: [], pairs, moduleName: () => '', now: 1_000_000 }) });
+
+  it('is dealt only when every phone in the round has said that it can play it', () => {
+    expect(room().settings!.mode).toBe('near');
+    expect(phaseOf(deal(room()))).toBe('deal');
+    const r = room([C]);
+    expect(cannotNear(r, members)).toEqual([C]);
+    expect(deal(r)).toBe(r);
+    // Without that phone the others may play.
+    expect(phaseOf(deal(r, [A, B, D]))).toBe('deal');
+    // A room that went through an old host has forgotten everybody.
+    const { apps: _, ...old } = room();
+    expect(deal(old)).toBe(old);
+    expect(parseSpyRoom(JSON.parse(JSON.stringify(old)), 1_000_000)!.apps).toBeUndefined();
+  });
+
+  it('no phone learns that it is the spy: not from its card, not from its buttons', () => {
+    let r = deal(room());
+    for (const p of members) r = apply(r, p, 'spy:ready');
+    expect(phaseOf(r)).toBe('round');
+    const words = new Set<string>();
+    for (const p of members) {
+      const v = viewFor(r, p, members, 1_000_000);
+      words.add(v.card!.title);
+      expect(v.card!.spy).toBe(false);
+      expect(v.canGuess).toBe(false);
+      expect(v.locations).toEqual([]);
+      expect(JSON.stringify(v)).not.toContain(p === spyOf(r) ? r.game!.location : r.game!.near!);
+    }
+    expect(words.size).toBe(2);
+    expect(apply(r, spyOf(r), 'spy:guess', { text: r.game!.location })).toBe(r);
+  });
+
+  it('opens the names first and the word when the admin says so', () => {
+    let r = deal(room());
+    r = apply(r, A, 'spy:start');
+    r = apply(r, A, 'spy:reveal');
+    let v = viewFor(r, B, members, 1_000_000).reveal!;
+    expect(v.spyPids).toEqual([spyOf(r)]);
+    expect([v.location, v.near]).toEqual([null, null]);
+    expect(apply(r, B, 'spy:word')).toBe(r);
+    r = parseSpyRoom(JSON.parse(JSON.stringify(apply(r, A, 'spy:word'))), 1_000_000)!;
+    v = viewFor(r, B, members, 1_000_000).reveal!;
+    expect([v.location, v.near]).toEqual([r.game!.location, r.game!.near]);
+    expect(apply(r, A, 'spy:word')).toBe(r);
+  });
+
+  it('a seat that goes on with another device waits for what that device can do', () => {
+    const r = spyRules.moveSeat!(room(), B, E);
+    expect(cannotNear(r, [A, E, C, D])).toEqual([E]);
+    expect(cannotNear(apply(r, E, 'spy:name', { name: 'Б', v: SPY_ONLINE_V }, { members: [A, E, C, D] }), [A, E, C, D])).toEqual([]);
   });
 });
 

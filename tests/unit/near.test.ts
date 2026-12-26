@@ -110,9 +110,9 @@ describe('the setup', () => {
     expect(NEAR_PAIRS.some((p) => p.includes(g.location) && p.includes(g.near!))).toBe(true);
   });
 
-  it('a room online plays associations instead', () => {
+  it('a room online plays it too, by the same clock', () => {
     patchSetup({ mode: 'near', timerWords: 240 });
-    expect(settingsFromSetup()).toMatchObject({ mode: 'words', timer: 240 });
+    expect(settingsFromSetup()).toMatchObject({ mode: 'near', timer: 240 });
   });
 });
 

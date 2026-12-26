@@ -29,10 +29,11 @@ export function noteRoom(players: readonly string[], spies: number, sets: readon
   return `${set}. ${t(spies > 2 ? 'spy.logic.card.otherSpies' : 'spy.logic.card.anotherSpy', { names })}`;
 }
 
-export const useSlab = (texts: readonly string[], ref: RefObject<HTMLElement>, key: string) => useCoreSlab(texts, ref, key, spyWord());
+/** In «Схоже слово» no card says «Шпигун», so its size has no say either. */
+export const useSlab = (texts: readonly string[], ref: RefObject<HTMLElement>, key: string, near = false) => useCoreSlab(texts, ref, key, near ? '' : spyWord());
 
-export function RoleCard({ card, ...p }: { card: Card; who: string; spec: SlabSpec; measure: number; room?: string }) {
-  return <CoreCard {...p} face={faceOf(card)} />;
+export function RoleCard({ card, near, ...p }: { card: Card; near?: boolean; who: string; spec: SlabSpec; measure: number; room?: string }) {
+  return <CoreCard {...p} face={faceOf(card, near)} />;
 }
 
 /** The crow cut out of the back of the card: the ground shows through it. */

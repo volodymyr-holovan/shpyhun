@@ -181,14 +181,14 @@ function Lobby({ spy, view, onLeave, onConn }: { spy: SpyOnline; view: SpyView; 
             />
           </div>
         )}
-        {admin && s && (
+        {admin && s && s.mode !== 'near' && (
           <div class="online__toggle">
             <Toggle checked={s.allowGuess} onChange={(v) => net.act('spy:settings', { settings: settingsFromSetup(v) })} label={t('spy.online.allowGuess')} hint={t('spy.online.allowGuessHint')} />
           </div>
         )}
       </div>
       <div class="dock">
-        <AdminDeal spy={spy} label={t('spy.online.deal')} />
+        <AdminDeal spy={spy} label={t(setupNow.mode === 'near' ? 'spy.setup.dealButtonNear' : 'spy.online.deal')} />
       </div>
 
       <ModeSheet open={sheet === 'mode'} onClose={() => setSheet(null)} />
@@ -206,6 +206,8 @@ function AdminDeal({ spy, label }: { spy: SpyOnline; label: string }) {
   // It takes the place of the button that led here: an impatient second tap must not deal.
   const [since] = useState(() => performance.now());
   if (!spy.net.amAdmin.value) return <p class="note online__wait">{t('core.online.waitingAdmin')}</p>;
+  const old = spy.tooOld.value;
+  if (old.length > 0) return <p class="note online__wait">{t('spy.online.tooOld', { names: old.join(', ') })}</p>;
   if (!spy.canDeal.value) return <p class="note online__wait">{t('spy.online.needPlayers')}</p>;
   return (
     <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--primary btn--lg btn--block" onTap={() => spy.deal() || toast(t('spy.setup.blockerTooFewLocations'))}>
@@ -227,13 +229,14 @@ function OwnCard({ view, onShown, onHidden, onGuess }: { view: SpyView; onShown?
     primeAudio(); // iOS: this tap lets the clock sound later
     onShown?.();
   }, disabledUntil: guardUntil });
-  const { spec, measure } = useSlab(view.locations, stageRef, `${view.round}`);
-  const me = view.players.find((p) => p.me);
   const card = view.card;
+  // «Схоже слово» has no public list: this phone's card is measured by its own word.
+  const { spec, measure } = useSlab(view.near ? [card?.title ?? ''] : view.locations, stageRef, `${view.round}`, view.near);
+  const me = view.players.find((p) => p.me);
   const seats = view.players.filter((p) => p.seated).map((p) => p.name);
   const s = view.settings;
   const spies = s ? (s.spies > 0 ? clampSpies(s.spies, seats.length) : autoSpies(seats.length)) : 1;
-  const room = s?.rules.spiesKnowEachOther && spies > 1 ? noteRoom(seats, spies, s.modules) : undefined;
+  const room = !view.near && s?.rules.spiesKnowEachOther && spies > 1 ? noteRoom(seats, spies, s.modules) : undefined;
   const wasShown = useRef(false);
   useEffect(() => {
     if (r.shown) wasShown.current = true;
@@ -244,7 +247,7 @@ function OwnCard({ view, onShown, onHidden, onGuess }: { view: SpyView; onShown?
       <div class="deal__stage" ref={stageRef}>
         {r.shown && card ? (
           <div class="deal__card">
-            <RoleCard card={card} who={me?.name ?? ''} spec={spec} measure={measure} room={room} />
+            <RoleCard card={card} near={view.near} who={me?.name ?? ''} spec={spec} measure={measure} room={room} />
           </div>
         ) : (
           <RoleCardCover room={room}>
@@ -279,7 +282,7 @@ function OwnCard({ view, onShown, onHidden, onGuess }: { view: SpyView; onShown?
             </GuardedButton>
           </>
         ) : (
-          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t('spy.online.show')} />
+          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t(view.near ? 'spy.game.card.openNear' : 'spy.online.show')} />
         )}
       </div>
     </>
@@ -318,7 +321,7 @@ function Deal({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: ()
     <div class="play">
       <Band spy={spy} onConn={onConn} />
       <div class="online__body online__body--center">
-        <h1 class="big">{t('spy.online.readyTitle', { ready: ready.length, total: seated.length })}</h1>
+        <h1 class="big">{t(view.near ? 'spy.online.readyTitleNear' : 'spy.online.readyTitle', { ready: ready.length, total: seated.length })}</h1>
         {waiting.length > 0 && <p class="lead">{t('spy.online.waitingFor', { names: waiting.join(', ') })}</p>}
         {!view.seated && <p class="note">{t('spy.online.adminUnseated')}</p>}
       </div>
@@ -326,7 +329,7 @@ function Deal({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: ()
       <div class="dock">
         {view.seated && recheck && (
           <Button block onClick={() => setAgain(true)}>
-            {t('spy.online.myRole')}
+            {t(view.near ? 'spy.game.round.myWord' : 'spy.online.myRole')}
           </Button>
         )}
         {spy.net.amAdmin.value && (
@@ -388,7 +391,7 @@ function Talk({ spy, view }: { spy: SpyOnline; view: SpyView }) {
               <FitText text={view.starter} max={92} min={34} />
             </span>
           </h1>
-          <p class="lead">{words ? t('spy.game.round.ruleWords') : t('spy.game.round.ruleQuestions')}</p>
+          <p class="lead">{t(view.near ? 'spy.game.round.ruleNear' : words ? 'spy.game.round.ruleWords' : 'spy.game.round.ruleQuestions')}</p>
         </section>
       )}
     </>
@@ -481,6 +484,7 @@ function Round({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: (
     </GuardedButton>
   );
   const recheck = !!view.settings?.rules.allowRecheck;
+  const mine = t(view.near ? 'spy.game.round.myWord' : 'spy.online.myRole');
 
   let actions: ComponentChildren = null;
   if (view.phase === 'vote' && vote) {
@@ -514,7 +518,7 @@ function Round({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: (
         {!view.seated && <p class="note">{t('spy.online.adminUnseated')}</p>}
         {checks.length > 0 && (
           <div class="round__audit">
-            <p>{t('spy.online.rechecked', { list: checks.map((p) => t(p.checks > 1 ? 'core.deal.auditItem' : 'core.deal.auditOnce', { name: p.name, count: p.checks })).join(', ') })}</p>
+            <p>{t(view.near ? 'spy.game.round.auditChecksNear' : 'spy.online.rechecked', { list: checks.map((p) => t(p.checks > 1 ? 'core.deal.auditItem' : 'core.deal.auditOnce', { name: p.name, count: p.checks })).join(', ') })}</p>
           </div>
         )}
       </div>
@@ -522,17 +526,17 @@ function Round({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: (
       <div class="dock">
         {/* Also after the tally: a caught spy names the location from the own card. */}
         <div class="pair">
-          <Button onClick={() => setListOpen(true)}>{t('spy.game.round.locations')}</Button>
-          {view.seated && recheck && <Button onClick={() => setRoleOpen(true)}>{t('spy.online.myRole')}</Button>}
+          {!view.near && <Button onClick={() => setListOpen(true)}>{t('spy.game.round.locations')}</Button>}
+          {view.seated && recheck && <Button onClick={() => setRoleOpen(true)}>{mine}</Button>}
           {/* Without second looks the way to a guess cannot lead over the card, and it stands on every phone. */}
-          {view.seated && !recheck && view.settings?.allowGuess && !view.guess && (
+          {view.seated && !recheck && !view.near && view.settings?.allowGuess && !view.guess && (
             <Button onClick={() => (view.canGuess ? setGuessOpen(true) : toast(t('spy.online.guessOnlySpy')))}>{t('spy.online.guessButton')}</Button>
           )}
         </div>
         {actions}
       </div>
 
-      <Sheet open={roleOpen} onClose={() => setRoleOpen(false)} title={t('spy.online.myRole')}>
+      <Sheet open={roleOpen} onClose={() => setRoleOpen(false)} title={mine}>
         {roleOpen && (
           <div class="recheck online-recheck" data-stage="">
             <OwnCard
@@ -637,24 +641,40 @@ function Reveal({ spy, view, onConn }: { spy: SpyOnline; view: SpyView; onConn: 
   const rv = view.reveal;
   const seated = view.players.filter((p) => p.seated).map((p) => p.pid);
   const spies = rv?.spies ?? [];
-  const [since] = useState(() => performance.now());
+  // «Схоже слово»: the names first, so that the spy can still say the word of the others.
+  const closed = !!rv && rv.location === null;
+  const since = useMemo(() => performance.now(), [closed]);
+  const admin = spy.net.amAdmin.value;
   const g = view.guess;
   return (
     <div class="play finale is-done">
       <Band spy={spy} onConn={onConn} />
       <CountingWire n={seated.length} landed={seated.map(() => true)} white={(rv?.spyPids ?? []).map((pid) => seated.indexOf(pid))} />
       <div class="answers">
-        <SpyAnswer names={spies} shown />
-        <PlaceAnswer location={rv?.location ?? ''} set={rv?.theme ?? ''} shown />
+        {closed && <h1 class="big">{t(spies.length > 1 ? 'spy.game.vote.canGuessNearMany' : 'spy.game.vote.canGuessNear')}</h1>}
+        <SpyAnswer names={spies} word={rv?.near} shown />
+        {!closed && <PlaceAnswer location={rv?.location ?? ''} set={rv?.theme ?? ''} near={view.near} shown />}
         {g && <p class="online__guessline">{t(g.ok ? 'spy.online.guessRight' : 'spy.online.guessWrong', { name: g.by, location: g.text })}</p>}
       </div>
       <div class="dock">
-        {spy.net.amAdmin.value && (
-          <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--secondary btn--block" onTap={() => expectChange(spy, () => spy.toLobby())}>
-            {t('spy.online.toLobby')}
-          </GuardedButton>
+        {closed ? (
+          admin ? (
+            <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--primary btn--lg btn--block" onTap={() => spy.openWord()}>
+              {t('spy.game.vote.openWord')}
+            </GuardedButton>
+          ) : (
+            <p class="note online__wait">{t('spy.online.waitingResults')}</p>
+          )
+        ) : (
+          <>
+            {admin && (
+              <GuardedButton armAt={since + HANDOVER_GUARD_MS} class="btn btn--secondary btn--block" onTap={() => expectChange(spy, () => spy.toLobby())}>
+                {t('spy.online.toLobby')}
+              </GuardedButton>
+            )}
+            <AdminDeal spy={spy} label={t('spy.online.nextRound')} />
+          </>
         )}
-        <AdminDeal spy={spy} label={t('spy.online.nextRound')} />
       </div>
     </div>
   );

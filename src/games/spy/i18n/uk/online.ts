@@ -5,12 +5,15 @@ export const online = {
   /** Admin, after a round. */
   toLobby: 'До кімнати',
   needPlayers: 'Потрібно від 3 до 16 гравців на зв’язку.',
+  /** «Схоже слово» is chosen; {names}: whose app is older and would tell the spy who they are. */
+  tooOld: 'У «Схоже слово» можна грати, коли застосунок оновлять: {names}.',
   /** Own card. */
   show: 'Відкрити роль',
   hide: 'Сховати',
   myRole: 'Моя роль',
   /** While the others are still looking at their cards. */
   readyTitle: 'Роль подивилися {ready}\u00a0із\u00a0{total}',
+  readyTitleNear: 'Слово подивилися {ready}\u00a0із\u00a0{total}',
   /** Who still has to look at the card; {names} is a list. */
   waitingFor: 'Чекаємо: {names}',
   startRound: 'Почати без них',

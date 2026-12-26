@@ -29,6 +29,10 @@ export interface PreviewState {
   /** What is wrong with the connection. */
   line?: 'lost' | 'host';
   tie?: boolean;
+  /** «Схоже слово»; `word`: its word is open at the end. */
+  near?: boolean;
+  word?: boolean;
+  old?: boolean;
 }
 
 const NAMES = ['Олена', 'Тарас', 'Марія-Анастасія Довгоіменна', 'Іван', 'Петро', 'Оксана', 'Богдан', 'Ярина'];
@@ -59,9 +63,10 @@ export function showOnline(o: PreviewState): void {
   const view: SpyView = {
     phase,
     round: 1,
-    settings: { mode: 'words', spies: 0, timer: 300, modules: ['Класика', 'Місто зблизька'], rules: DEFAULT_RULES, allowGuess: true },
+    near: !!o.near,
+    settings: { mode: o.near ? 'near' : 'words', spies: 0, timer: 300, modules: ['Класика', 'Місто зблизька'], rules: DEFAULT_RULES, allowGuess: true },
     seated: o.seated !== false,
-    card: o.spy ? { title: 'Ти шпигун', note: 'Набір невідомий', spy: true } : { title: 'Набережна', note: 'Набір «Місто зблизька»', spy: false },
+    card: o.near ? { title: 'Кавоварка', note: 'У когось слово трохи інше', spy: false } : o.spy ? { title: 'Ти шпигун', note: 'Набір невідомий', spy: true } : { title: 'Набережна', note: 'Набір «Місто зблизька»', spy: false },
     canGuess: !!o.spy && (phase === 'round' || phase === 'vote' || phase === 'results'),
     players,
     starter: phase === 'lobby' || phase === 'deal' ? null : NAMES[1]!,
@@ -79,7 +84,7 @@ export function showOnline(o: PreviewState): void {
           }
         : null,
     guess: null,
-    reveal: phase === 'reveal' ? { location: 'Набережна', spies: [NAMES[1]!], spyPids: [pids[1]!], theme: 'Місто зблизька' } : null,
+    reveal: phase === 'reveal' ? { location: o.near ? (o.word ? 'Кавоварка' : null) : 'Набережна', spies: [NAMES[1]!], spyPids: [pids[1]!], theme: o.near ? '' : 'Місто зблизька', near: o.word ? 'Чайник' : null } : null,
   };
   const noop = () => {};
   const net = {
@@ -121,6 +126,7 @@ export function showOnline(o: PreviewState): void {
     view: signal(o.net && o.net !== 'joined' ? null : view),
     now: signal(Date.now()),
     canDeal: computed(() => !!o.admin && n >= 3),
+    tooOld: signal(o.old ? [NAMES[1]!, NAMES[2]!] : []),
     createRoom: async () => '',
     joinRoom: async () => true,
     setName: noop,

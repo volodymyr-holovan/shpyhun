@@ -3,11 +3,12 @@
  * store plus this game's view and actions. Import with `await import('../online/store')` only when
  * the player chooses online play; then call `openSpyOnline()` once.
  */
-import { computed, signal, type ReadonlySignal } from '@preact/signals';
+import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';
 import { newCode } from '../../../core/logic/room-code';
 import { activeModules, activePool, getModule, setup } from '../state/store';
-import { EMPTY_ROOM, ONLINE_MAX, ONLINE_MIN, createDeal, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings, type SpyView } from './logic';
+import { EMPTY_ROOM, ONLINE_MAX, ONLINE_MIN, SPY_ONLINE_V, cannotNear, createDeal, nameOf, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings, type SpyView } from './logic';
+import { NEAR_PAIRS } from '../content/near-uk';
 import type { Pid } from '../../../core/net/types';
 
 export interface SpyOnline {
@@ -18,6 +19,8 @@ export interface SpyOnline {
   now: ReadonlySignal<number>;
   /** The admin can deal: 3–16 players on the line, in the lobby or after a reveal. */
   canDeal: ReadonlySignal<boolean>;
+  /** «Схоже слово» is chosen, and the apps of these players are too old for it. */
+  tooOld: ReadonlySignal<string[]>;
   createRoom(): Promise<string>;
   joinRoom(code: string): Promise<boolean>;
   setName(name: string): void;
@@ -37,6 +40,8 @@ export interface SpyOnline {
   continueRound(): void;
   guess(location: string): void;
   reveal(): void;
+  /** Admin, «Схоже слово»: the word after the names. */
+  openWord(): void;
   /** Admin, after the reveal: back to the room, where the game can be changed. */
   toLobby(): void;
 }
@@ -45,8 +50,7 @@ export interface SpyOnline {
 export function settingsFromSetup(allowGuess = true): SpySettings {
   const s = setup.value;
   return {
-    // «Схоже слово» is for one phone: an older app in the room would tell the spy.
-    mode: s.mode === 'questions' ? 'questions' : 'words',
+    mode: s.mode,
     spies: s.spies,
     timer: s.mode === 'questions' ? s.timerQuestions : s.timerWords,
     modules: activeModules.value.map((m) => m.name),
@@ -87,39 +91,54 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     if (!room || !me) return null;
     return viewFor(room.game, me, members.value, now.value);
   });
+  const tooOld = computed(() => {
+    const room = net.room.value;
+    const me = net.me.value;
+    if (!room || !me || setup.value.mode !== 'near') return [];
+    const name = (p: Pid) => nameOf(room.game, p, members.value);
+    // This phone has said it and the room does not know: the host's app is the old one.
+    if (cannotNear(room.game, [me]).length) return room.host === me || net.unacked('spy:name') ? [] : [name(room.host)];
+    return cannotNear(room.game, present.value).map(name);
+  });
   const canDeal = computed(() => {
     const room = net.room.value;
     if (!room || !net.amAdmin.value) return false;
+    if (setup.value.mode === 'near' && cannotNear(room.game, present.value).length) return false;
     const ph = phaseOf(room.game);
     const n = present.value.length;
     return (ph === 'lobby' || ph === 'reveal') && n >= ONLINE_MIN && n <= ONLINE_MAX;
   });
   const act = (kind: string, data: unknown = null) => net.act(kind, data);
 
-  const sendName = () => {
-    if (net.profileName.value) act('spy:name', { name: net.profileName.value });
-  };
+  const sendName = () => act('spy:name', { name: net.profileName.value, v: SPY_ONLINE_V });
+  /** The host that was told last; an old one forgets what this app can do, and is not told twice. */
+  let told = '';
+  effect(() => {
+    const room = net.room.value;
+    const me = net.me.value;
+    if (!room || !me) told = '';
+    else if (net.phase.value === 'joined' && cannotNear(room.game, [me]).length && told !== `${room.roomId}/${room.host}`) {
+      told = `${room.roomId}/${room.host}`;
+      queueMicrotask(sendName);
+    }
+  });
 
   const o: SpyOnline = {
     net,
     view,
     now,
     canDeal,
+    tooOld,
     async createRoom() {
       const code = newCode();
       await net.create(code, EMPTY_ROOM);
       o.pushSettings();
-      sendName();
       return code;
     },
-    async joinRoom(code) {
-      const ok = await net.join(code);
-      if (ok) sendName();
-      return ok;
-    },
+    joinRoom: (code) => net.join(code),
     setName(name) {
       net.setProfileName(name);
-      if (net.room.value) act('spy:name', { name: net.profileName.value });
+      if (net.room.value) sendName();
     },
     pushSettings() {
       if (net.amAdmin.value) act('spy:settings', { settings: settingsFromSetup(net.room.value?.game.settings?.allowGuess ?? true) });
@@ -129,7 +148,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
       if (!room || !canDeal.value) return false;
       const settings = settingsFromSetup(room.game.settings?.allowGuess ?? true);
       const pool = activePool.value;
-      if (pool.length < 2) return false;
+      if (pool.length < 2 && settings.mode !== 'near') return false;
       const seats = present.value.slice(0, ONLINE_MAX);
       const { game, history } = createDeal({
         settings,
@@ -137,6 +156,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
         room: room.game,
         members: members.value,
         pool,
+        pairs: NEAR_PAIRS,
         moduleName: (id) => getModule(id)?.name ?? '',
         now: net.roomNow(),
       });
@@ -156,6 +176,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     continueRound: () => act('spy:continue'),
     guess: (location) => act('spy:guess', { text: location }),
     reveal: () => act('spy:reveal'),
+    openWord: () => act('spy:word'),
     toLobby: () => act('spy:lobby'),
   };
   return o;
