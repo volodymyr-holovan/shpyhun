@@ -857,4 +857,4 @@ A host whose app goes to the background does not wait to be missed: it hands the
 
 ### 18.5 The code
 
-The room's code is on the button in the corner of every game screen, for everybody (beside a running clock in «Бункер» the button keeps only its dots). Behind it, at the top of the room's sheet and of the admin's menu, the code is large, with «Поділитися» and «Скопіювати код».
+The room's code is in the corner of every screen of a room, for everybody, all the time (the owner's request of 26 December): also while the connection is lost, when the band says what is wrong and the corner only changes its colour. Beside a running clock in «Бункер» it stands over the dots. In the lobby it appears there as soon as the large code has scrolled away. Behind it, at the top of the room's sheet and of the admin's menu, the code is large, with «Поділитися» and «Скопіювати код».

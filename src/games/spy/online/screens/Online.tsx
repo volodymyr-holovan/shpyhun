@@ -167,7 +167,7 @@ function Lobby({ spy, view, onLeave, onConn }: { spy: SpyOnline; view: SpyView; 
     <div class="play online-lobby">
       <Band spy={spy} meta={t('core.online.room')} onBack={onLeave} onConn={onConn} />
       <div class="online__body">
-        <CodeBlock shell={shell} />
+        <CodeBlock shell={shell} lobby />
         <PeopleList shell={shell} admin={admin} onMe={() => setNameOpen(true)} onPerson={setPerson} />
         {s && (
           <div class="says">

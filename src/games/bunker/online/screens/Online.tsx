@@ -9,11 +9,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
-import type { Member } from '../../../../core/net/store';
+import type { Member, NetStore } from '../../../../core/net/store';
 import { Button, Dialog, Screen, Sheet } from '../../../../core/ui/components';
 import { useWakeLock } from '../../../../core/ui/device';
 import { pushLayer } from '../../../../core/ui/nav';
-import { AskPrompt, CodeBlock, ConnBadge, ConnSheet, Entry, keepInRoom, LeaveDialog, PeopleList, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
+import { AskPrompt, CodeBlock, ConnBadge, ConnSheet, Entry, keepInRoom, LeaveDialog, PeopleList, PersonSheet, Searching, Trouble, troubleWith, useNotices } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import type { BunkerGame } from '../../logic/engine';
@@ -137,16 +137,15 @@ function Game({ b, v, g, onConn, onLeave }: { b: BunkerOnline; v: BunkerView; g:
     if (mine && (over || (g.phase === 'turn' && g.turn === v.mySeat))) closeMine();
   }, [v.step]);
 
-  // One button in the corner, with the room's code on it: the admin's opens the game's menu (the
-  // connection is in it). Something is wrong with the line, or a clock takes the band: ⋯ is the menu.
-  const st = b.net.status.value;
-  const trouble = st.lost || st.host === 'waiting' || st.clockIssue;
+  // One button in the corner, with the room's code on it: the admin's opens the game's menu, where the
+  // connection is too.
+  const trouble = troubleWith(b.net as NetStore<unknown>);
   const band = (meta = '', clock?: ComponentChildren) => (
     <Band
       meta={seated ? (meta ? t('bunker.online.band', { meta, seat: seatNo(v.mySeat) }) : seatNo(v.mySeat)) : meta}
       clock={clock}
-      end={(trouble || !admin || !clock) && <ConnBadge shell={b.shell} onClick={admin && !trouble ? () => setMenu(true) : onConn} menu={admin && !trouble ? t('bunker.round.menu') : undefined} plain={!!clock} />}
-      onMenu={admin && (trouble || clock) ? () => setMenu(true) : undefined}
+      said={trouble && <Trouble shell={b.shell} />}
+      end={<ConnBadge shell={b.shell} onClick={admin ? () => setMenu(true) : onConn} menu={admin ? t('bunker.round.menu') : undefined} />}
     />
   );
   const tools = <LookPair onBoard={() => setBoard(true)} onMine={seated ? () => setMine(true) : undefined} />;

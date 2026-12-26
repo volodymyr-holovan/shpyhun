@@ -111,6 +111,7 @@ const ONLINE = [
   ['mo-lock', mo({ phase: 'day', admin: true, locked: true })],
   ['mo-spectator', mo({ phase: 'spectator' })],
   ['mo-role', then(mo({ phase: 'day', mafia: true, players: 10 }), tap('Моя роль'), pad)],
+  ['mo-line', mo({ phase: 'day', line: 'host' })],
   ['mo-admin', then(mo({ phase: 'day', admin: true }), async (p) => { await p.locator('.conn').click({ timeout: 5000 }); await p.waitForTimeout(400); })],
 ];
 /** Their page may scroll: setup, rules and lists with sheets of their own. Every other one must fit. */

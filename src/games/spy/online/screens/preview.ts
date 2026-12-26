@@ -26,7 +26,8 @@ export interface PreviewState {
   players?: number;
   timerLeft?: number | null;
   voted?: string | null;
-  lost?: boolean;
+  /** What is wrong with the connection. */
+  line?: 'lost' | 'host';
   tie?: boolean;
 }
 
@@ -90,7 +91,7 @@ export function showOnline(o: PreviewState): void {
     members: signal(members),
     amHost: signal(!!o.admin),
     amAdmin: signal(!!o.admin),
-    status: signal({ open: 3, total: 3, lost: !!o.lost, host: 'ok' as const, clockIssue: false }),
+    status: signal({ open: 3, total: 3, lost: o.line === 'lost', host: o.line === 'host' ? ('waiting' as const) : ('ok' as const), clockIssue: false }),
     notices: signal([]),
     profileName: signal('Олена'),
     asking: signal(false),

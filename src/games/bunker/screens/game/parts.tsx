@@ -104,12 +104,12 @@ export function useFitCards<T extends HTMLElement = HTMLDivElement>(deps: unknow
 
 /* ─────────────────────────── The band ─────────────────────────── */
 
-/** `end`: what stands before the menu (online: the state of the connection, when there is something to say). */
-export function Band({ meta, aria, clock, end, onMenu, onBack }: { meta?: string; aria?: string; clock?: ComponentChildren; end?: ComponentChildren; onMenu?: () => void; onBack?: () => void }) {
+/** Online: `end` is the room's corner (its code and menu), `said` what is wrong with the line, in the place of `meta`. */
+export function Band({ meta, aria, clock, said, end, onMenu, onBack }: { meta?: string; aria?: string; clock?: ComponentChildren; said?: ComponentChildren; end?: ComponentChildren; onMenu?: () => void; onBack?: () => void }) {
   return (
     <div class={clock ? 'band bk-band bk-band--clock bk-sand' : 'band bk-band bk-sand'}>
       {onBack && <IconButton icon="back" label={t('bunker.finale.toHome')} class="band__start" onClick={onBack} />}
-      {clock || (
+      {clock || said || (
         <span class="band__meta" aria-label={aria}>
           {meta}
         </span>

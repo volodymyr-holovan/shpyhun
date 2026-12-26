@@ -98,6 +98,8 @@ const ONLINE_STATES = [
   { id: 'bk-on-threat', go: online({ at: 'threat', admin: true }) },
   { id: 'bk-on-took', go: online({ at: 'took', seat: 3 }) },
   { id: 'bk-on-close', go: online({ at: 'close', admin: true }) },
+  { id: 'bk-on-lost', go: online({ at: 'discussion', admin: true, timers: true, line: 'lost' }) },
+  { id: 'bk-on-line', go: online({ at: 'round', line: 'host' }) },
   { id: 'bk-on-waiting', go: online({ at: 'discussion', seated: false }) },
   { id: 'bk-on-admin', go: online({ at: 'discussion', admin: true, timers: true, players: 16 }, menu) },
   { id: 'bk-on-person', go: online({ at: 'round', admin: true }, menu, async (p) => p.locator('.sheet .people button').nth(2).click(), async (p) => p.waitForTimeout(400)) },

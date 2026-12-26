@@ -28,3 +28,16 @@
 .bk-band .conn--ok {
   color: var(--ink);
 }
+/* Beside the clock and its buttons the code stands over the dots. */
+.bk-band--clock .conn {
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 4px 3px;
+  border-radius: 16px;
+}
+.bk-band--clock .conn__code {
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0;
+}

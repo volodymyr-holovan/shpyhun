@@ -103,7 +103,7 @@ The app never decides who the spy is: the tally is shown and the table decides. 
 
 Secret screens (cover, card, guess picker) are routes declared in `isSecret`, so screenshots are blocked. Cards hide on blur and after 60 s, as offline (`core/ui/deal.tsx`).
 
-Every online screen loads through `keepInRoom(net)` (`Shared.tsx`): behind another window (`appPaused`: a host hands the room on), back again or online again (`appResumed`), closing (`appClosing`: goodbye). The corner of every game band is `ConnBadge`: the room's code and ⋯, or what is wrong with the line; behind it `ConnSheet` (or the admin's menu) starts with `CodeBlock`.
+Every online screen loads through `keepInRoom(net)` (`Shared.tsx`): behind another window (`appPaused`: a host hands the room on), back again or online again (`appResumed`), closing (`appClosing`: goodbye). The corner of every band of a room is `ConnBadge`: the room's code and ⋯, always; what is wrong with the line is said by `Trouble` in the place of the band's own words. Behind the corner `ConnSheet` (or the admin's menu) starts with `CodeBlock`.
 
 ## Errors and notices (Ukrainian text in i18n)
 

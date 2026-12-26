@@ -91,7 +91,10 @@ const STATES = [
   { id: 'online-settings', go: online({ phase: 'lobby', admin: true }, async (p) => clickText(p, 'Загадуємо')) },
   { id: 'online-reveal', go: online({ phase: 'reveal', admin: true }) },
   { id: 'online-next', go: online({ phase: 'round', seated: false }) },
-  { id: 'online-conn', go: online({ phase: 'round', lost: true }, async (p) => p.locator('.conn').click()) },
+  { id: 'online-conn', go: online({ phase: 'round', line: 'lost' }, async (p) => p.locator('.conn').click()) },
+  { id: 'online-line', go: online({ phase: 'round', line: 'host' }) },
+  // The large code has gone up with the list: the corner shows it.
+  { id: 'online-lobby-down', go: online({ phase: 'lobby', admin: true, players: 16 }, async (p) => { await p.locator('.online__body').evaluate((el) => el.scrollTo(0, 9999)); await p.waitForTimeout(300); }) },
   { id: 'menu', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'menu'})})()`) },
   // The room this phone fell out of (concept 07 §18.4).
   ...['game', 'lobby'].map((stage) => ({

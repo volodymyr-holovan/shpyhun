@@ -175,7 +175,7 @@
   color: var(--ink-2);
 }
 
-/* The room's menu; a word instead of the dots means something is wrong with the connection. */
+/* The corner of every screen of a room: its code and the way to its sheet. */
 .conn {
   display: inline-flex;
   align-items: center;
@@ -184,31 +184,34 @@
   min-width: var(--tap);
   min-height: var(--tap);
   margin-left: auto;
-  padding: 0 12px;
-  border-radius: var(--cut);
+  border-radius: 24px;
   font-weight: 800;
   white-space: nowrap;
 }
-.conn--ok {
-  padding: 0;
-  border-radius: 24px;
-}
-/* The room's code beside the dots. */
 .conn__code {
   padding-left: 12px;
   font-size: 1.1875rem;
   letter-spacing: 0.04em;
+  transition: opacity 160ms var(--ease);
+}
+.conn__code.is-away {
+  opacity: 0;
 }
 .conn__code + .icon {
   width: 42px;
 }
-.conn--unstable,
-.conn--waiting,
-.conn--lost {
+/* Something is wrong with the line: the corner stands out, and the band says what it is. */
+.conn--trouble {
   min-height: 40px;
-  margin-top: 4px;
+  margin-block: 4px;
   background: var(--ink);
   color: var(--ground);
+}
+.band .conn-trouble {
+  font: 800 1.0625rem/1.1 var(--face-text);
+  letter-spacing: 0;
+  white-space: normal;
+  text-wrap: balance;
 }
 .conn-list {
   list-style: none;

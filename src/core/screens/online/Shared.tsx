@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
 import type { Member, NetNotice, NetStore } from '../../net/store';
 import type { Pid } from '../../net/types';
 import { Button, Dialog, IconButton, Sheet, toast } from '../../ui/components';
@@ -96,31 +97,50 @@ export function useNotices<G>(shell: OnlineShell<G>): void {
 
 /* ─────────────────────────── Band and connection ─────────────────────────── */
 
+/** The room's code stands large on the page right now (the lobby, not scrolled). */
+const codeInSight = signal(false);
+
 export function Band<G>({ meta, onConn, menu, onBack, shell, children }: { meta: ComponentChildren; onConn?: () => void; /** What the corner opens, when it is more than the room's sheet. */ menu?: string; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
   return (
     <div class="band">
       {onBack && <IconButton icon="back" label={t('core.common.back')} class="band__start" onClick={onBack} />}
-      <span class="band__meta">{meta}</span>
+      {(onConn && <Trouble shell={shell} />) || <span class="band__meta">{meta}</span>}
       {children}
-      {/* Only the lobby has a way back in its band, and it shows the code itself. */}
-      {onConn && <ConnBadge shell={shell} onClick={onConn} menu={menu} plain={!!onBack} />}
+      {onConn && <ConnBadge shell={shell} onClick={onConn} menu={menu} />}
     </div>
   );
 }
 
-export function ConnBadge<G>({ shell, onClick, menu, plain }: { shell: OnlineShell<G>; onClick: () => void; menu?: string; /** No room for the code, or it is on the screen already. */ plain?: boolean }) {
-  const st = shell.net.status.value;
-  const state = st.lost ? 'lost' : st.host === 'waiting' ? 'waiting' : st.clockIssue ? 'unstable' : 'ok';
-  const word = st.lost ? t('core.online.lost') : st.host === 'waiting' ? t('core.online.waitingHost') : t('core.online.presence.online');
-  // While everything works the button is the room's own: its code, to be read to whoever lost the game
-  // (§18.5). The long codes of old rooms are in the sheet behind it.
+/** What is wrong with the line, or '' while everything works. */
+export function troubleWith(net: Pick<NetStore<unknown>, 'status'>): string {
+  const st = net.status.value;
+  return st.lost ? t('core.online.lost') : st.host === 'waiting' ? t('core.online.waitingShort') : st.clockIssue ? t('core.online.errors.clock') : '';
+}
+
+/** Said in the place of the band's own words, so that nothing moves and the code stays in its corner. */
+export function Trouble<G>({ shell }: { shell: OnlineShell<G> }) {
+  const said = troubleWith(shell.net as NetStore<unknown>);
+  return said ? (
+    <span class="band__meta conn-trouble" role="status">
+      {said}
+    </span>
+  ) : null;
+}
+
+/**
+ * The corner of every screen of a room: its code, to be read to whoever lost the game (§18.5), and the
+ * way to the room's sheet. It is always there; only a code standing large on the same screen takes its place.
+ */
+export function ConnBadge<G>({ shell, onClick, menu }: { shell: OnlineShell<G>; onClick: () => void; menu?: string }) {
+  const trouble = troubleWith(shell.net as NetStore<unknown>);
   const code = shell.net.code.value ?? '';
-  const short = !plain && isRoomCode(code) && code.length === CODE_LENGTH;
+  // The long codes of old rooms are in the sheet.
+  const short = isRoomCode(code) && code.length === CODE_LENGTH;
+  const label = `${menu ? `${menu}. ` : ''}${t('core.online.room')}${code ? ` ${code}` : ''}: ${trouble || t('core.online.presence.online')}`;
   return (
-    <button type="button" class={`conn conn--${state}`} onClick={onClick} aria-label={`${menu ? `${menu}. ` : ''}${t('core.online.room')}${code ? ` ${code}` : ''}: ${word}`}>
-      {state !== 'ok' && <span>{word}</span>}
-      {state === 'ok' && short && <span class="conn__code">{code}</span>}
-      {state === 'ok' && <Icon name="more" />}
+    <button type="button" class={trouble ? 'conn conn--trouble' : 'conn conn--ok'} onClick={onClick} aria-label={label}>
+      {short && <span class={codeInSight.value ? 'conn__code is-away' : 'conn__code'}>{code}</span>}
+      <Icon name="more" />
     </button>
   );
 }
@@ -359,11 +379,22 @@ export function Searching<G>({ shell, onLeave }: { shell: OnlineShell<G>; onLeav
  * The room's code, the biggest thing in a lobby and at the top of the room's sheet during a game: it is
  * read aloud across the table.
  */
-export function CodeBlock<G>({ shell }: { shell: OnlineShell<G> }) {
+export function CodeBlock<G>({ shell, lobby }: { shell: OnlineShell<G>; /** On the page itself, not in a sheet. */ lobby?: boolean }) {
   const code = shell.net.code.value ?? '';
+  const hero = useRef<HTMLParagraphElement>(null);
+  // Scrolled away with the list of players, it appears in the corner.
+  useEffect(() => {
+    if (!lobby || !hero.current || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((seen) => (codeInSight.value = seen[seen.length - 1]!.isIntersecting), { threshold: 0.6 });
+    io.observe(hero.current);
+    return () => {
+      io.disconnect();
+      codeInSight.value = false;
+    };
+  }, [lobby]);
   return (
     <section class="online-codecard">
-      <p class="online-code-hero" aria-label={t('core.online.codeLabel')}>
+      <p class="online-code-hero" ref={hero} aria-label={t('core.online.codeLabel')}>
         {code}
       </p>
       <div class="chips">

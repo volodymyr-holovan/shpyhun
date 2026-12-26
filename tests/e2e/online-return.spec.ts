@@ -77,6 +77,7 @@ test('online: the code during a game, a closed page back by one tap, the seat to
 
   // 1. Everybody can read the code out during the game.
   for (const p of [a, c]) {
+    await expect(p.locator('.conn .conn__code')).toHaveText(code);
     await p.locator('.conn').click();
     await expect(p.getByRole('dialog').locator('.online-code-hero')).toHaveText(code);
     await expect(p.getByRole('button', { name: 'Скопіювати код' })).toBeVisible();

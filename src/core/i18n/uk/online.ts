@@ -38,6 +38,8 @@ export const online = {
   returning: 'Повертаємо тебе в гру…',
   waitingHost: 'Чекаємо на пристрій, де йде гра…',
   lost: 'Немає зв’язку',
+  /** The same as `waitingHost`, in the band. */
+  waitingShort: 'Чекаємо зв’язку…',
   /** Presence of a player. */
   presence: {
     online: 'на зв’язку',

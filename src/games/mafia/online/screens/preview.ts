@@ -18,6 +18,8 @@ import { navigate, resetTo } from '../../../../core/ui/nav';
 export interface MafiaPreviewState {
   net?: 'idle' | 'searching' | 'failed' | 'joined';
   asking?: boolean;
+  /** What is wrong with the connection. */
+  line?: 'lost' | 'host';
   phase?: 'lobby' | 'deal' | 'wait' | 'night' | 'result' | 'news' | 'verdict' | 'last' | 'day' | 'vote' | 'revote' | 'defence' | 'kamikaze' | 'end' | 'spectator';
   admin?: boolean;
   players?: number;
@@ -171,7 +173,7 @@ export function showMafiaOnline(o: MafiaPreviewState): void {
     members: signal(list),
     amHost: signal(!!o.admin),
     amAdmin: signal(!!o.admin),
-    status: signal({ open: 3, total: 3, lost: false, host: 'ok' as const, clockIssue: false }),
+    status: signal({ open: 3, total: 3, lost: o.line === 'lost', host: o.line === 'host' ? ('waiting' as const) : ('ok' as const), clockIssue: false }),
     notices: signal([]),
     profileName: signal('Олена'),
     asking: signal(!!o.asking),
