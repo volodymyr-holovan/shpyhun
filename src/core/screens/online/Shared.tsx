@@ -101,10 +101,11 @@ export function useNotices<G>(shell: OnlineShell<G>): void {
 const codeInSight = signal(false);
 
 export function Band<G>({ meta, onConn, menu, onBack, shell, children }: { meta: ComponentChildren; onConn?: () => void; /** What the corner opens, when it is more than the room's sheet. */ menu?: string; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
+  const trouble = onConn ? troubleWith(shell.net as NetStore<unknown>) : '';
   return (
     <div class="band">
       {onBack && <IconButton icon="back" label={t('core.common.back')} class="band__start" onClick={onBack} />}
-      {(onConn && <Trouble shell={shell} />) || <span class="band__meta">{meta}</span>}
+      {trouble ? <Trouble shell={shell} /> : <span class="band__meta">{meta}</span>}
       {children}
       {onConn && <ConnBadge shell={shell} onClick={onConn} menu={menu} />}
     </div>
