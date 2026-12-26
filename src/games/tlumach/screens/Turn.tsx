@@ -2,10 +2,10 @@
  * The explainer's screens (docs/concepts/11-tlumach.md §2.3, §2.4): the hand-over with the score and
  * the 3-second count, the word with its two buttons, the pause cover, and the shared last word.
  */
-import { Fragment } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { Button, FitText, IconButton, toast } from '../../../core/ui/components';
+import { Button, FitText, toast } from '../../../core/ui/components';
 import { GuardedButton, HANDOVER_GUARD_MS } from '../../../core/ui/deal';
 import { blip, endSignal, haptic, primeAudio } from '../../../core/ui/device';
 import { keepFitted, largestSize } from '../../../core/ui/fit';
@@ -13,8 +13,9 @@ import { patchSettings, settings } from '../../../core/state/settings';
 import { screenCaptured } from '../../../core/platform/platform';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { explainer, inHat, lastInHat, lastTakers, LAST_MS, NOBODY, reached, STAGES, teamNow, type Game } from '../logic/engine';
-import { give, giveLast, loadWords, msLeft, nextPerson, pause, play, resumeTurn, retryWords, startTurn, tick, wordsState } from '../state/store';
-import { nameSize, Race, useFontSize } from './parts';
+import { loadWords, retryWords, wordsState } from '../state/store';
+import type { Table } from '../state/table';
+import { nameSize, Race, useFontSize, type BandOf } from './parts';
 
 const COUNT = 3;
 const COUNT_STEP_MS = 800;
@@ -29,22 +30,32 @@ const TICKS = 5;
 export const flash = signal(0);
 
 /** The time is up: of the turn, loud enough for the whole table; of the shared last word, shorter. */
-function signalEnd(): void {
+function signalEnd(table: Table): void {
   flash.value++;
-  if (play.value?.phase === 'last' && play.value.turn!.hidden) {
+  const g = table.play.value;
+  if (g?.phase === 'last' && g.turn!.hidden) {
     blip('end');
     haptic([260, 90, 260]);
   } else endSignal();
 }
 
-/** Pause with its own sound: thinking behind the pause should be heard. */
-export function pauseTurn(): void {
-  if (pause()) blip('pause');
-}
-
 /* ─────────────────────────── Before a turn ─────────────────────────── */
 
-export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
+interface ReadyProps {
+  g: Game;
+  band: BandOf;
+  /** «Почати хід» and the count; false when no turn can start now. */
+  start: () => boolean;
+  /** A tap on the name of whoever explains calls the next person. */
+  onPerson?: () => void;
+  /**
+   * In a room: how whoever explains is said («Пояснюєш ти»), and what stands in the place of the button on
+   * the phones of those who listen. The rule has nobody looking over a shoulder.
+   */
+  online?: { who: string; dock?: ComponentChildren };
+}
+
+export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
   const [armAt, setArmAt] = useState(() => performance.now() + HANDOVER_GUARD_MS);
   const [count, setCount] = useState<number | null>(null);
   const since = useRef(0);
@@ -75,7 +86,7 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
         setCount(count - 1);
         blip('tick');
       } else {
-        if (startTurn()) haptic(18);
+        if (start()) haptic(18);
         else cancel();
       }
     }, COUNT_STEP_MS);
@@ -115,24 +126,33 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
   const first = g.round === 1;
   /** The hat has just been filled: the table hears in full what is allowed from now on. */
   const opening = g.hat !== null && g.hat.left.length === g.hat.words.length;
-  const rule = g.hat ? t(`tlumach.hat.${opening ? 'rule' : 'again'}${g.hat.stage + 1}` as TextKey) : first ? t('tlumach.ready.rule') : null;
+  let rule = first ? t(online ? 'tlumach.online.rule' : 'tlumach.ready.rule') : null;
+  // «Суперники в екран не дивляться» has no sense where everybody has a phone of their own.
+  if (g.hat) rule = online && opening && g.hat.stage === 0 ? t('tlumach.online.hatRule') : t(`tlumach.hat.${opening ? 'rule' : 'again'}${g.hat.stage + 1}` as TextKey);
   const best = Math.max(...g.scores);
   const person = explainer(g);
-  const [before, after = ''] = t('tlumach.ready.explains').split('{value}');
+  const [before, after] = (online?.who ?? t('tlumach.ready.explains')).split('{value}');
+  const said =
+    after === undefined ? (
+      <b>{before}</b>
+    ) : (
+      <>
+        {before}
+        <b dir="auto">{person}</b>
+        {after}
+      </>
+    );
   return (
     <div class={(g.hat ? opening : !g.back && first && g.pos === 0) ? 'play tl-ready is-start' : 'play tl-ready'}>
-      <div class="band">
-        <span class="band__meta">
-          {g.hat
-            ? tn('tlumach.hat.left', inHat(g).length, { stage: g.hat.stage + 1, stages: STAGES })
-            : g.extra
-              ? t('tlumach.ready.extra')
-              : reached(g)
-                ? tn('tlumach.ready.reached', best, { bare: true })
-                : ''}
-        </span>
-        <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={onMenu} />
-      </div>
+      {band(
+        g.hat
+          ? tn('tlumach.hat.left', inHat(g).length, { stage: g.hat.stage + 1, stages: STAGES })
+          : g.extra
+            ? t('tlumach.ready.extra')
+            : reached(g)
+              ? tn('tlumach.ready.reached', best, { bare: true })
+              : '',
+      )}
       <div class="tl-main">
         <div class="tl-ready__who">
           <h1 class="tl-ready__h">
@@ -141,35 +161,40 @@ export function Ready({ g, onMenu }: { g: Game; onMenu: () => void }) {
               <FitText text={team} max={size} min={30} />
             </span>
           </h1>
-          {person !== null && (
-            <button type="button" class="say tl-ready__person" aria-label={t('tlumach.ready.explainsNext', { name: person })} onClick={() => nextPerson() && haptic(6)}>
-              {before}
-              <b dir="auto">{person}</b>
-              {after}
-            </button>
-          )}
+          {person !== null &&
+            (onPerson ? (
+              <button type="button" class="say tl-ready__person" aria-label={t('tlumach.ready.explainsNext', { name: person })} onClick={onPerson}>
+                {said}
+              </button>
+            ) : (
+              <p class="say say--plain tl-ready__person">{said}</p>
+            ))}
           {person === null && (first || !g.hat) && <p class="lead tl-ready__take">{t(first ? 'tlumach.ready.take' : 'tlumach.ready.rotate')}</p>}
           {rule && <p class={g.hat ? 'lead tl-ready__rule is-hat' : 'lead tl-ready__rule'}>{rule}</p>}
         </div>
         <Race g={g} next />
       </div>
       <div class="dock">
-        {!settings.value.sound && (
-          <Button kind="ghost" onClick={() => patchSettings({ sound: true })}>
-            {t('tlumach.ready.soundOff')}
-          </Button>
-        )}
-        {state === 'failed' ? (
+        {online?.dock ?? (
           <>
-            <p class="note">{t('tlumach.words.failed')}</p>
-            <Button kind="primary" block onClick={retryWords}>
-              {t('tlumach.words.retry')}
-            </Button>
+            {!settings.value.sound && (
+              <Button kind="ghost" onClick={() => patchSettings({ sound: true })}>
+                {t('tlumach.ready.soundOff')}
+              </Button>
+            )}
+            {state === 'failed' ? (
+              <>
+                <p class="note">{t('tlumach.words.failed')}</p>
+                <Button kind="primary" block onClick={retryWords}>
+                  {t('tlumach.words.retry')}
+                </Button>
+              </>
+            ) : (
+              <GuardedButton armAt={state === 'ready' ? armAt : null} class="btn btn--primary btn--block" onTap={begin}>
+                <span class="btn__label">{state === 'ready' ? t('tlumach.ready.start') : t('tlumach.setup.loading')}</span>
+              </GuardedButton>
+            )}
           </>
-        ) : (
-          <GuardedButton armAt={state === 'ready' ? armAt : null} class="btn btn--primary btn--block" onTap={begin}>
-            <span class="btn__label">{state === 'ready' ? t('tlumach.ready.start') : t('tlumach.setup.loading')}</span>
-          </GuardedButton>
         )}
       </div>
     </div>
@@ -236,7 +261,7 @@ function Word({ word }: { word: string }) {
 }
 
 /** Seconds left, refreshed by the running clock; plays the last ticks and the end. */
-function useClock(running: boolean, ticks: boolean): number {
+function useClock({ msLeft, tick }: Pick<Table, 'msLeft' | 'tick'>, running: boolean, ticks: boolean, onEnd: () => void): number {
   const [sec, setSec] = useState(() => Math.ceil(msLeft() / 1000));
   const last = useRef(sec);
   useEffect(() => {
@@ -251,7 +276,7 @@ function useClock(running: boolean, ticks: boolean): number {
     read();
     if (!running) return;
     const id = setInterval(() => {
-      if (tick()) signalEnd();
+      if (tick()) onEnd();
       else read();
     }, 100);
     return () => clearInterval(id);
@@ -263,7 +288,7 @@ function useClock(running: boolean, ticks: boolean): number {
  * The time as a level: a lighter blue that fills the screen and sinks to nothing, so it is felt while
  * the eyes are on the word, and seen from across the table. It moves towards the next second evenly.
  */
-function Tide({ sec, total, running }: { sec: number; total: number; running: boolean }) {
+export function Tide({ sec, total, running }: { sec: number; total: number; running: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setOn(true));
@@ -273,22 +298,27 @@ function Tide({ sec, total, running }: { sec: number; total: number; running: bo
   return <div class="tide" aria-hidden="true" style={{ transform: `translateY(${((1 - level) * 100).toFixed(2)}%)` }} />;
 }
 
-export function TurnView({ g, onMenu }: { g: Game; onMenu: () => void }) {
+/** `corner`: what stands at the end of the band while a word is on screen (a room's code). */
+export function TurnView({ g, table, band, corner }: { g: Game; table: Table; band: BandOf; corner?: ComponentChildren }) {
   const turn = g.turn!;
-  const sec = useClock(!turn.hidden, true);
+  const sec = useClock(table, !turn.hidden, true, () => signalEnd(table));
   const answer = (m: 'ok' | 'skip') => {
-    const r = give(m);
-    if (r === 'time') signalEnd();
+    const r = table.give(m);
+    if (r === 'time') signalEnd(table);
     if (r !== 'done') return;
     blip(m === 'ok' ? 'yes' : 'no');
     haptic(m === 'ok' ? 14 : [14, 60, 14]);
   };
-  if (turn.hidden) return <Covered onMenu={onMenu} sec={sec} total={g.cfg.sec} />;
+  // Pause has its own sound: thinking behind the pause should be heard.
+  const pause = () => {
+    if (table.pause()) blip('pause');
+  };
+  if (turn.hidden) return <Covered table={table} band={band} sec={sec} total={g.cfg.sec} />;
   return (
     <div class="play tl-turn">
       <Tide sec={sec} total={g.cfg.sec} running />
       <div class="band">
-        <button type="button" class="chip tl-pause" onClick={pauseTurn}>
+        <button type="button" class="chip tl-pause" onClick={pause}>
           <PauseGlyph />
           {t('tlumach.turn.pause')}
         </button>
@@ -296,6 +326,7 @@ export function TurnView({ g, onMenu }: { g: Game; onMenu: () => void }) {
         <span class="visually-hidden" aria-live="polite">
           {sec === 10 ? t('tlumach.turn.secondsLeft', { n: 10 }) : ''}
         </span>
+        {corner}
       </div>
       <Word word={turn.cur} />
       <div class="dock tl-answers">
@@ -313,7 +344,7 @@ export function TurnView({ g, onMenu }: { g: Game; onMenu: () => void }) {
   );
 }
 
-function Clock({ sec, last }: { sec: number; last?: boolean }) {
+export function Clock({ sec, last }: { sec: number; last?: boolean }) {
   return (
     <span class={last ? 'tl-clock is-last' : 'tl-clock'} role="timer" aria-label={t('tlumach.turn.secondsLeft', { n: sec })}>
       {/* A new figure for every one of the last seconds, so each of them beats. */}
@@ -328,7 +359,7 @@ const PauseGlyph = () => (
   </svg>
 );
 
-function Covered({ sec, total, onMenu }: { sec: number; total: number; onMenu: () => void }) {
+function Covered({ table, band, sec, total }: { table: Table; band: BandOf; sec: number; total: number }) {
   const [armAt] = useState(() => performance.now() + HANDOVER_GUARD_MS);
   const state = wordsState.value;
   useEffect(() => {
@@ -340,15 +371,12 @@ function Covered({ sec, total, onMenu }: { sec: number; total: number; onMenu: (
       return;
     }
     primeAudio();
-    if (resumeTurn()) haptic(18);
+    if (table.resumeTurn()) haptic(18);
   };
   return (
     <div class="play tl-covered">
       <Tide sec={sec} total={total} running={false} />
-      <div class="band">
-        <span class="band__meta" />
-        <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={onMenu} />
-      </div>
+      {band('')}
       <div class="tl-covered__body">
         <h1 class="big">{t('tlumach.turn.covered')}</h1>
         <p class="lead">{t('tlumach.turn.coveredNote')}</p>
@@ -373,25 +401,35 @@ function Covered({ sec, total, onMenu }: { sec: number; total: number; onMenu: (
 
 /* ─────────────────────────── The shared last word ─────────────────────────── */
 
-export function LastWord({ g }: { g: Game }) {
+export function LastWord({ g, table, corner }: { g: Game; table: Table; corner?: ComponentChildren }) {
   const [armAt] = useState(() => performance.now() + LAST_GUARD_MS);
   const turn = g.turn!;
-  const sec = useClock(!turn.hidden, false);
+  const sec = useClock(table, !turn.hidden, false, () => signalEnd(table));
   const own = teamNow(g);
   // One team may guess: the question is «did they», not «who».
   const alone = g.cfg.lastWord === 'own';
+  const title = <h1 class="tl-last__title">{t(alone ? 'tlumach.last.titleOwn' : 'tlumach.last.title')}</h1>;
   return (
     <div class={turn.hidden ? 'play tl-last is-who' : 'play tl-last'}>
       {!turn.hidden && <Tide sec={sec} total={LAST_MS / 1000} running />}
       <div class="band">
         {!turn.hidden && (
           <>
-            <h1 class="tl-last__title">{t(alone ? 'tlumach.last.titleOwn' : 'tlumach.last.title')}</h1>
+            {!corner && title}
             <Clock sec={sec} />
           </>
         )}
+        {corner}
       </div>
-      {turn.hidden ? <h1 class="big tl-last__who">{t(alone ? 'tlumach.last.whoOwn' : 'tlumach.last.who')}</h1> : <Word word={turn.cur} />}
+      {turn.hidden ? (
+        <h1 class="big tl-last__who">{t(alone ? 'tlumach.last.whoOwn' : 'tlumach.last.who')}</h1>
+      ) : (
+        <div class="tl-last__stage">
+          {/* With a room's code in the band the title has a line of its own. */}
+          {corner && title}
+          <Word word={turn.cur} />
+        </div>
+      )}
       <div class="dock takers">
         {lastTakers(g).map((i) => (
           <GuardedButton
@@ -399,13 +437,13 @@ export function LastWord({ g }: { g: Game }) {
             armAt={armAt}
             class={i === own ? 'taker is-own' : 'taker'}
             onTap={() => {
-              if (giveLast(i)) blip('yes');
+              if (table.giveLast(i)) blip('yes');
             }}
           >
             <span dir="auto">{alone ? t('tlumach.last.yes') : g.teams[i]}</span>
           </GuardedButton>
         ))}
-        <GuardedButton armAt={armAt} class="taker taker--none" onTap={() => giveLast(NOBODY)}>
+        <GuardedButton armAt={armAt} class="taker taker--none" onTap={() => table.giveLast(NOBODY)}>
           {t(alone ? 'tlumach.last.no' : 'tlumach.last.nobody')}
         </GuardedButton>
       </div>

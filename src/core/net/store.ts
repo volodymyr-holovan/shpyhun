@@ -378,7 +378,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       resetSignals();
     },
     act: (kind, data) => session?.act(kind, data),
-    unacked: (kind) => !!session?.node.unacked(kind),
+    unacked: (kind) => !!session?.unacked(kind),
     kick: (pid) => session?.act('room:kick', { pid }),
     transferAdmin: (pid) => session?.transferAdmin(pid),
     admit: (pid) => session?.act('room:admit', { pid }),

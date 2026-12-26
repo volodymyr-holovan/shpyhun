@@ -17,8 +17,8 @@ src/
     platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates),
                       link.ts (room links, pure), address.ts (the public web address), frame.ts (no running inside a frame)
     screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
-                      online/ (the online screens every game shares: entry, search, band, connection, sheets, late-join prompt; lazy)
-    net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store (lazy)
+                      online/ (what the rooms of every game share; lazy): Room (the frame: door, search, sheets), Shared (entry, band with the code, people, sheets), Deal and OwnCard (secret cards), Step (the way to the next scene), AdminMenu
+    net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store, people (members and their names), shell (a game's store for the shared screens), still (a room that stands still, for the layout sweep) (lazy)
     state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today), seats.ts (names written on the cover for tonight)
     styles/           tokens (colours, type), base, components, fonts, menu, home (start screens), pages (rules, settings), stage (a game in progress)
     ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's screens as a chunk), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the parts of the secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), pass-round (the whole deal screen of Spy and the artist: cover, card, hand-over; a second look), role-card (the card, one size for all words), answer (the closed and open answers of the last screen), taps (what the fingers have just been doing), fit (the largest text that fits its box)
@@ -49,16 +49,19 @@ src/
       styles/         theme (tokens under :root.game-mafia), screens, setup, info, game
       i18n/uk/        Ukrainian messages (namespace `mafia`): roles, voice lines, rules
     bunker/           «Бункер» (docs/concepts/09-bunker.md): logic, content (cards, lint, war policy), state, screens, online/ (lazy), i18n/uk/
-    tlumach/          «Alias» (docs/concepts/11-tlumach.md), offline only
+    tlumach/          «Alias» (docs/concepts/11-tlumach.md)
       logic/          engine (pure: turn, last word, review, circles; told the milliseconds left), words (drawing, the memory of played words), names, persist
       content/        uk/words-{easy,normal,hard}.txt (a word a line, append only; lazy chunks), lint (word rules shared with scripts/check-content.mjs)
-      state/store.ts  tlumach:setup, tlumach:game (written at once), tlumach:seen; the clock (performance.now, never stored)
+      state/store.ts  tlumach:setup, tlumach:game (written at once), tlumach:seen
+      state/table.ts  a running turn: the word, the clock (performance.now, never stored), the taps; the same in both ways to play
       screens/        Home, Setup, Rules, Game (shell), Turn (hand-over, count, word, pause, last word), Review (list, end)
-    artist/           «Зайвий художник» (docs/concepts/13-artist.md), offline only
+      online/         rooms (docs/concepts/15-online-all.md §4): logic, store (the explainer's phone and what it tells the room), screens (lazy)
+    artist/           «Зайвий художник» (docs/concepts/13-artist.md)
       logic/          engine (pure: deal, draw, talk, vote, end), line (a finger's touch → a short list of points → an SVG path), pencils (twelve colours), themes, persist
       content/        uk/themes.json (28 themes, 3,300 subjects), lint (rules shared with scripts/check-content.mjs)
       state/store.ts  artist:setup, artist:game (written at once), artist:seen, artist:history
       screens/        Home, Setup, Rules, Paper (the sheet), Game (draw, talk, vote and end; the deal is core/ui/pass-round)
+      online/         rooms (docs/concepts/15-online-all.md §3): logic, store, screens (lazy)
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks

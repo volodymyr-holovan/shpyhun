@@ -2,6 +2,7 @@
  * Alias setup. The number of teams is the one big number and it has a default; the rest is said, one
  * clause to a line, and a line opens its sheet. Splitting the players is one of those lines, never a step.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BottomBar, Button, Choice, Say, Screen, Segmented, Sheet, Stepper, Toggle, TopBar } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
@@ -10,6 +11,7 @@ import { t, tn, type TextKey } from '../../../core/i18n';
 import { LEVELS, type Level } from '../content/lint';
 import { HAT_SIZES, LAST_WORDS, MAX_TEAMS, MIN_TEAMS, SECONDS, TARGETS } from '../logic/engine';
 import { canRedraw, TEAM_NAME_MAX } from '../logic/names';
+import type { TlumachSetup } from '../logic/persist';
 import { playable } from '../logic/squads';
 import {
   hatFor,
@@ -32,7 +34,8 @@ import {
 } from '../state/store';
 import { SquadPeople } from './People';
 
-type SetupSheet = 'mode' | 'teams' | 'people' | 'words' | 'time' | 'target' | 'penalty' | 'last';
+type RuleSheet = 'mode' | 'words' | 'time' | 'target' | 'penalty' | 'last';
+type SetupSheet = RuleSheet | 'teams' | 'people';
 /** The ends of the text keys: sayLastAll, lastAll, lastAllHint. */
 const LAST_KEYS = { all: 'All', own: 'Own', off: 'Off' } as const;
 
@@ -46,6 +49,42 @@ function levelsSaid(on: readonly Level[]): string {
   const [first, second, third] = LEVELS.filter((l) => on.includes(l));
   if (third) return t('tlumach.setup.words.all');
   return t(`tlumach.setup.words.${first}${second ? second[0]!.toUpperCase() + second.slice(1) : ''}` as TextKey);
+}
+
+type Rules = Omit<TlumachSetup, 'teams' | 'squads'>;
+
+/** What the game is, a clause to a line; without `onOpen` they are only read. `between`: who plays, after the kind of the game. */
+export function RulesSaid({ s, teams, onOpen, between }: { s: Rules; teams: number; onOpen?: (sheet: RuleSheet) => void; between?: ComponentChildren }) {
+  const to = (sheet: RuleSheet) => onOpen && (() => onOpen(sheet));
+  return (
+    <>
+      <Say text={t('tlumach.setup.sayMode')} value={t(s.hat ? 'tlumach.setup.sayModeHat' : 'tlumach.setup.sayModeUsual')} onClick={to('mode')} />
+      {between}
+      <Say text={t('tlumach.setup.sayWords')} value={levelsSaid(s.levels)} onClick={to('words')} />
+      <Say text={t('tlumach.setup.sayTime')} value={tn('core.units.second', s.sec)} onClick={to('time')} />
+      {s.hat ? (
+        <Say text={t('tlumach.setup.sayHat')} value={tn('tlumach.setup.hatWords', hatFor(s, teams))} onClick={to('target')} />
+      ) : (
+        <Say text={t('tlumach.setup.sayTarget')} value={tn('tlumach.setup.points', targetFor(s, teams))} onClick={to('target')} />
+      )}
+      <Say text={t('tlumach.setup.sayPenalty')} value={t(s.penalty ? 'tlumach.setup.sayPenaltyOn' : 'tlumach.setup.sayPenaltyOff')} onClick={to('penalty')} />
+      {!s.hat && <Say text={t('tlumach.setup.sayLast')} value={t(`tlumach.setup.sayLast${LAST_KEYS[s.lastWord]}`)} onClick={to('last')} />}
+    </>
+  );
+}
+
+/** The sheets behind those clauses. They change this phone's setup. */
+export function RuleSheets({ sheet, teams, onClose }: { sheet: SetupSheet | null; teams: number; onClose: () => void }) {
+  return (
+    <>
+      <ModeSheet open={sheet === 'mode'} onClose={onClose} />
+      <WordsSheet open={sheet === 'words'} onClose={onClose} />
+      <TimeSheet open={sheet === 'time'} onClose={onClose} />
+      <TargetSheet open={sheet === 'target'} teams={teams} onClose={onClose} />
+      <PenaltySheet open={sheet === 'penalty'} onClose={onClose} />
+      <LastSheet open={sheet === 'last'} onClose={onClose} />
+    </>
+  );
 }
 
 export function SetupScreen() {
@@ -71,28 +110,26 @@ export function SetupScreen() {
           {max < MAX_TEAMS && s.teams.length === max && <p class="note">{t('tlumach.setup.moreTeams')}</p>}
         </div>
         <div class="says">
-          <Say text={t('tlumach.setup.sayMode')} value={t(s.hat ? 'tlumach.setup.sayModeHat' : 'tlumach.setup.sayModeUsual')} onClick={() => setSheet('mode')} />
-          {s.squads ? (
-            s.squads.map((people, i) => (
-              <Say key={i} text={t('tlumach.setup.saySquad', { value: '{value}', people: people.join(t('tlumach.setup.listJoin')) })} value={s.teams[i]!} onClick={() => setSheet('teams')} />
-            ))
-          ) : (
-            <Say text={t('tlumach.setup.sayTeams')} value={listSome(s.teams)} onClick={() => setSheet('teams')} />
-          )}
-          {s.squads ? (
-            <Say text={t('tlumach.setup.sayPhone')} value={t('tlumach.setup.sayPhoneValue')} onClick={() => setSheet('people')} />
-          ) : (
-            <Say text={t('tlumach.setup.saySelf')} value={t('tlumach.setup.saySelfValue')} onClick={() => setSheet('people')} />
-          )}
-          <Say text={t('tlumach.setup.sayWords')} value={levelsSaid(s.levels)} onClick={() => setSheet('words')} />
-          <Say text={t('tlumach.setup.sayTime')} value={tn('core.units.second', s.sec)} onClick={() => setSheet('time')} />
-          {s.hat ? (
-            <Say text={t('tlumach.setup.sayHat')} value={tn('tlumach.setup.hatWords', hatFor(s))} onClick={() => setSheet('target')} />
-          ) : (
-            <Say text={t('tlumach.setup.sayTarget')} value={tn('tlumach.setup.points', targetFor(s))} onClick={() => setSheet('target')} />
-          )}
-          <Say text={t('tlumach.setup.sayPenalty')} value={t(s.penalty ? 'tlumach.setup.sayPenaltyOn' : 'tlumach.setup.sayPenaltyOff')} onClick={() => setSheet('penalty')} />
-          {!s.hat && <Say text={t('tlumach.setup.sayLast')} value={t(`tlumach.setup.sayLast${LAST_KEYS[s.lastWord]}`)} onClick={() => setSheet('last')} />}
+          <RulesSaid
+            s={s}
+            teams={s.teams.length}
+            onOpen={setSheet}
+            between={
+              s.squads ? (
+                <>
+                  {s.squads.map((people, i) => (
+                    <Say key={i} text={t('tlumach.setup.saySquad', { value: '{value}', people: people.join(t('tlumach.setup.listJoin')) })} value={s.teams[i]!} onClick={() => setSheet('teams')} />
+                  ))}
+                  <Say text={t('tlumach.setup.sayPhone')} value={t('tlumach.setup.sayPhoneValue')} onClick={() => setSheet('people')} />
+                </>
+              ) : (
+                <>
+                  <Say text={t('tlumach.setup.sayTeams')} value={listSome(s.teams)} onClick={() => setSheet('teams')} />
+                  <Say text={t('tlumach.setup.saySelf')} value={t('tlumach.setup.saySelfValue')} onClick={() => setSheet('people')} />
+                </>
+              )
+            }
+          />
         </div>
       </div>
 
@@ -110,7 +147,6 @@ export function SetupScreen() {
         </BottomBar>
       )}
 
-      <ModeSheet open={sheet === 'mode'} onClose={close} />
       <TeamsSheet open={sheet === 'teams'} onClose={close} />
       <SquadPeople
         open={sheet === 'people'}
@@ -132,18 +168,14 @@ export function SetupScreen() {
           close();
         }}
       />
-      <WordsSheet open={sheet === 'words'} onClose={close} />
-      <TimeSheet open={sheet === 'time'} onClose={close} />
-      <TargetSheet open={sheet === 'target'} onClose={close} />
-      <PenaltySheet open={sheet === 'penalty'} onClose={close} />
-      <LastSheet open={sheet === 'last'} onClose={close} />
+      <RuleSheets sheet={sheet} teams={s.teams.length} onClose={close} />
     </Screen>
   );
 }
 
 /* ─────────────────────────── Sheets ─────────────────────────── */
 
-const Done = ({ onClick }: { onClick: () => void }) => (
+export const Done = ({ onClick }: { onClick: () => void }) => (
   <Button kind="primary" block onClick={onClick}>
     {t('tlumach.setup.done')}
   </Button>
@@ -204,7 +236,7 @@ function TeamsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-function NameField({ name, onSave, onDone }: { name: string; onSave: (v: string) => void; onDone: () => void }) {
+export function NameField({ name, onSave, onDone }: { name: string; onSave: (v: string) => void; onDone: () => void }) {
   const [draft, setDraft] = useState(name);
   const field = useRef<HTMLInputElement>(null);
   // The old name is selected, so typing replaces it. Before the paint: a quick first letter would be selected too.
@@ -273,7 +305,7 @@ function TimeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function TargetSheet({ open, teams, onClose }: { open: boolean; teams: number; onClose: () => void }) {
   const s = setup.value;
   if (s.hat) {
     return (
@@ -282,7 +314,7 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           label={t('tlumach.setup.hatTitle')}
           value={s.hatSize}
           onChange={(hatSize) => patchSetup({ hatSize })}
-          options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: hatFor({ ...s, hatSize: 'auto' }) }) }, ...HAT_SIZES.map((v) => ({ value: v, label: String(v) }))]}
+          options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: hatFor({ ...s, hatSize: 'auto' }, teams) }) }, ...HAT_SIZES.map((v) => ({ value: v, label: String(v) }))]}
         />
       </Sheet>
     );
@@ -293,7 +325,7 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         label={t('tlumach.setup.targetTitle')}
         value={s.target}
         onChange={(target) => patchSetup({ target })}
-        options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: targetFor({ ...s, target: 'auto' }) }) }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
+        options={[{ value: 'auto', label: t('tlumach.setup.targetAuto', { n: targetFor({ ...s, target: 'auto' }, teams) }) }, ...TARGETS.map((v) => ({ value: v, label: String(v) }))]}
       />
       {s.target === 'auto' && <p class="block__hint">{t('tlumach.setup.targetHint')}</p>}
     </Sheet>

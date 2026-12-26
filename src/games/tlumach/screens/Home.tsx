@@ -31,6 +31,7 @@ export function HomeScreen() {
       game="tlumach"
       name={t('tlumach.title')}
       art={<PerchArt />}
+      online={() => navigate({ name: 'tlumach/online' })}
       links={[{ label: t('tlumach.home.rules'), onClick: () => navigate({ name: 'tlumach/rules' }) }]}
       unfinished={hasUnfinished() ? { state: stateText(play.value!), onContinue: () => navigate({ name: 'tlumach/game' }), onDrop: endGame } : null}
       onNew={() => {

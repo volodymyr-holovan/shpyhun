@@ -1,6 +1,6 @@
 # Concept 14: «Схоже слово», a third way to play «Шпигун»
 
-Status: built, December 2026. One phone only.
+Status: built, December 2026. One phone; online since after 1.7.0 (`15-online-all.md` § 2).
 
 ## 1. Rules
 

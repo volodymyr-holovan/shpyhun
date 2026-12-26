@@ -2,8 +2,7 @@
  * Alias state (docs/concepts/11-tlumach.md §3, §4.3): the setup, the words with the memory of
  * shown ones, the game in progress and its clock.
  *
- * The clock lives here, on performance.now(); the stored game only holds the milliseconds left at the
- * last step. The game is written at once on every step, never debounced.
+ * The running turn is `state/table.ts`. The game is written at once on every step, never debounced.
  */
 import { batch, effect, signal } from '@preact/signals';
 import { schedule } from '../../../core/state/storage';
@@ -14,7 +13,6 @@ import { presentNames, roster } from '../../../core/state/roster';
 import { rememberPeople } from '../../../core/state/table';
 import type { Level } from '../content/lint';
 import {
-  answer,
   autoHat,
   autoTarget,
   changePeople,
@@ -27,19 +25,16 @@ import {
   MAX_TEAMS,
   passOver,
   rematch,
-  start,
-  takeLast,
-  timeUp,
   turnsSaid,
   turnWords,
   uncommit,
-  uncover,
   type Config,
   type Game,
 } from '../logic/engine';
 import { redrawNames, renameTeam, resizeTeams } from '../logic/names';
 import { defaultSetup, KEYS, parseGame, parseSeen, parseSetup, type TlumachSetup } from '../logic/persist';
 import { dealSquads, headcount, MAX_PEOPLE, MIN_SQUAD, moveOn, reseat, teamsFor } from '../logic/squads';
+import { createTable, type Lexicon } from './table';
 import { drawWord, levelAt, openSeen, packSeen, parseWords, playedWord, type Seen, type StoredSeen, type Words } from '../logic/words';
 
 /* ─────────────────────────── Signals ─────────────────────────── */
@@ -106,7 +101,7 @@ export function restoreSetup(raw: unknown): void {
 export const memory = (): Seen | null => seen;
 
 /** The word has been played, so its turn comes again only in the next circle. */
-function played(word: string): void {
+export function played(word: string): void {
   if (!words || !seen) return;
   playedWord(words, seen, word);
   if (remember) schedule(KEYS.seen, () => packSeen(seen!));
@@ -203,13 +198,13 @@ export function toggleLevel(l: Level, on: boolean): void {
 }
 
 /** The target of the next game: the chosen one, or by the number of teams. */
-export const targetFor = (s: TlumachSetup): number => (s.target === 'auto' ? autoTarget(s.teams.length) : s.target);
+export const targetFor = (s: Pick<TlumachSetup, 'target'>, teams: number): number => (s.target === 'auto' ? autoTarget(teams) : s.target);
 
 /** Words in the hat of the next game. */
-export const hatFor = (s: TlumachSetup): number => (s.hatSize === 'auto' ? autoHat(s.teams.length) : s.hatSize);
+export const hatFor = (s: Pick<TlumachSetup, 'hatSize'>, teams: number): number => (s.hatSize === 'auto' ? autoHat(teams) : s.hatSize);
 
 /** `n` new words for a hat, level by level. */
-function fillHat(levels: readonly Level[], n: number): string[] {
+export function fillHat(levels: readonly Level[], n: number): string[] {
   const out: string[] = [];
   for (let k = 0; k < n; k++) {
     const word = drawWord(words!, seen!, levelAt(levels, 1, k), out);
@@ -222,8 +217,8 @@ function fillHat(levels: readonly Level[], n: number): string[] {
 export function newGame(): boolean {
   const s = setup.value;
   if (s.hat && !words) return false;
-  const cfg: Config = { sec: s.sec, target: targetFor(s), penalty: s.penalty, lastWord: s.lastWord, levels: s.levels };
-  play.value = createGame(s.teams, cfg, randInt(s.teams.length), s.squads, said, s.hat ? fillHat(s.levels, hatFor(s)) : null);
+  const cfg: Config = { sec: s.sec, target: targetFor(s, s.teams.length), penalty: s.penalty, lastWord: s.lastWord, levels: s.levels };
+  play.value = createGame(s.teams, cfg, randInt(s.teams.length), s.squads, said, s.hat ? fillHat(s.levels, hatFor(s, s.teams.length)) : null);
   return true;
 }
 
@@ -235,134 +230,26 @@ export function endGame(): void {
 /** Marked on the menu and offered on the home screen. */
 export const hasUnfinished = (): boolean => play.value !== null && play.value.phase !== 'end';
 
-/* ─────────────────────────── The clock ─────────────────────────── */
+/* ─────────────────────────── The turn ─────────────────────────── */
 
-/** Two ticks further apart than this mean the page was frozen: that time is not charged. */
-const FROZEN_MS = 1500;
-/** Taps this soon after a new word are a bounce; after the start or a pause the hand is still arriving. */
-export const WORD_GUARD_MS = 250;
-export const OPEN_GUARD_MS = 450;
-
-/** performance.now() at which `turn.left` was true. */
-let base = 0;
-/** When the word was last uncovered, and how long taps are ignored after that. */
-let shownAt = 0;
-let guard = OPEN_GUARD_MS;
-/**
- * Milliseconds that were left when the word on screen first appeared: how long it was in play once the
- * time is out, pauses aside. A word that came back from storage counts as played.
- */
-let wordLeft = Infinity;
-let lastTick = 0;
-
-const now = (): number => performance.now();
-const running = (g: Game | null): boolean => !!g?.turn && !g.turn.hidden && (g.phase === 'turn' || g.phase === 'last');
-
-/** Milliseconds left right now. Time the page was frozen for is not counted. */
-export function msLeft(): number {
-  const g = play.value;
-  if (!g?.turn) return 0;
-  if (!running(g)) return g.turn.left;
-  const at = now() - lastTick > FROZEN_MS ? lastTick : now();
-  return Math.max(0, g.turn.left - (at - base));
-}
-
-/** The game was put in place from outside (the dev hook): start its clock now. */
-export const syncClock = (): void => {
-  wordLeft = Infinity;
-  rebase(true);
+export const lexicon: Lexicon = {
+  ready: () => words !== null,
+  next: (g, k) => drawWord(words!, seen!, levelAt(g.cfg.levels, g.round, k), turnWords(g)),
+  played,
 };
-
-function rebase(open: boolean): void {
-  base = shownAt = lastTick = now();
-  guard = open ? OPEN_GUARD_MS : WORD_GUARD_MS;
-}
+export const table = createTable(play, lexicon);
+export const { msLeft, syncClock, canShow, startTurn, give, tick, pause, resumeTurn, giveLast } = table;
 
 /* ─────────────────────────── Steps ─────────────────────────── */
 
-function set(next: Game): boolean {
-  if (next === play.value) return false;
+const step = (fn: (g: Game) => Game): boolean => {
+  const g = play.value;
+  const next = g && fn(g);
+  if (next === g) return false;
   play.value = next;
   return true;
-}
+};
 
-/** A word for the running turn: one of `from` (a hat), or a new one, when `k` words have been shown in it before. */
-function draw(g: Game, k: number, from: readonly string[] | null): string {
-  if (from) return from[randInt(from.length)]!;
-  return drawWord(words!, seen!, levelAt(g.cfg.levels, g.round, k), turnWords(g));
-}
-
-/** A word may appear: the lists are here, the screen is not recorded, and somebody is looking at it. */
-export const canShow = (): boolean => words !== null && !screenCaptured.value && document.visibilityState !== 'hidden';
-
-export function startTurn(): boolean {
-  const g = play.value;
-  if (!g || !canShow()) return false;
-  const next = start(g, (from) => draw(g, 0, from));
-  if (next === g) return false;
-  rebase(true);
-  wordLeft = next.turn!.left;
-  return set(next);
-}
-
-/** «Вгадали» / «Пропуск». Returns what happened, for the sound: nothing, the answer, or the end of the turn (no time, or no words in the hat). */
-export function give(m: 'ok' | 'skip'): 'ignored' | 'done' | 'time' {
-  const g = play.value;
-  if (!g || g.phase !== 'turn' || !running(g) || !words) return 'ignored';
-  if (now() - shownAt < guard) return 'ignored';
-  const left = msLeft();
-  if (left <= 0) return expire() ? 'time' : 'ignored';
-  if (!set(answer(g, m, left, (from) => draw(g, g.turn!.words.length + 1, from)))) return 'ignored';
-  played(g.turn!.cur);
-  if (play.value!.phase !== 'turn') return 'time';
-  rebase(false);
-  wordLeft = left;
-  return 'done';
-}
-
-/** The time ran out (of the turn, or of the shared last word). */
-function expire(): boolean {
-  const g = play.value;
-  if (!g || !running(g)) return false;
-  const word = g.turn!.cur;
-  const next = timeUp(g, wordLeft);
-  if (next === g) return false;
-  // Not one that was dropped as too fresh, and not one that goes back into the hat: they are still to be played.
-  if (g.phase === 'turn' && !g.hat && turnWords(next).includes(word)) played(word);
-  base = lastTick = now();
-  return set(next);
-}
-
-/** Called about ten times a second while the clock runs. True when the time has just run out. */
-export function tick(): boolean {
-  const g = play.value;
-  if (!running(g)) return false;
-  if (now() - lastTick > FROZEN_MS) {
-    pause();
-    return false;
-  }
-  lastTick = now();
-  return msLeft() <= 0 ? expire() : false;
-}
-
-/** Pause, blur, a call, back, recording: the clock stops and the word is covered. True if it did something. */
-export function pause(): boolean {
-  const g = play.value;
-  return g && running(g) ? set(cover(g, msLeft())) : false;
-}
-
-export function resumeTurn(): boolean {
-  const g = play.value;
-  if (!g || !canShow()) return false;
-  const next = uncover(g);
-  if (next === g) return false;
-  rebase(true);
-  return set(next);
-}
-
-const step = (fn: (g: Game) => Game): boolean => (play.value ? set(fn(play.value)) : false);
-
-export const giveLast = (to: number): boolean => step((g) => takeLast(g, to));
 export const flipWord = (i: number): boolean => step((g) => mark(g, i));
 export const reopenList = (): boolean => step(uncommit);
 /** Somebody else explains this turn. */

@@ -4,15 +4,16 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { Button, Dialog, Screen, Sheet } from '../../../core/ui/components';
-import { useWakeLock } from '../../../core/ui/device';
+import { Button, Dialog, IconButton, Screen, Sheet } from '../../../core/ui/components';
+import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
-import { changeSquads, endGame, finishGame, loadWords, pause, play, playWithoutNames, presentCount, reopenList } from '../state/store';
+import { changeSquads, endGame, finishGame, flipWord, giveLast, loadWords, nextPerson, nextTurn, pause, play, playWithoutNames, presentCount, reopenList, startTurn, table } from '../state/store';
 import { MIN_SQUAD } from '../logic/squads';
 import { SquadPeople } from './People';
 import { flash, LastWord, Ready, TurnView } from './Turn';
 import { End, Review } from './Review';
+import type { BandOf } from './parts';
 
 /** Set by the back guard; the game screen shows the dialog from it. */
 const leaveAsk = signal(false);
@@ -88,20 +89,25 @@ export function GameScreen() {
     if (presentCount() >= g.teams.length * MIN_SQUAD) changeSquads();
     setMenu(null);
   };
-  const openMenu = () => setMenu('menu');
+  const band: BandOf = (meta) => (
+    <div class="band">
+      <span class="band__meta">{meta}</span>
+      <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={() => setMenu('menu')} />
+    </div>
+  );
   let view;
   switch (g.phase) {
     case 'ready':
-      view = <Ready g={g} onMenu={openMenu} key={stepKey} />;
+      view = <Ready g={g} band={band} start={startTurn} onPerson={() => nextPerson() && haptic(6)} key={stepKey} />;
       break;
     case 'turn':
-      view = <TurnView g={g} onMenu={openMenu} key={stepKey} />;
+      view = <TurnView g={g} table={table} band={band} key={stepKey} />;
       break;
     case 'last':
-      view = <LastWord g={g} key={stepKey} />;
+      view = <LastWord g={g} table={table} key={stepKey} />;
       break;
     case 'review':
-      view = <Review g={g} onMenu={openMenu} key={stepKey} />;
+      view = <Review g={g} band={band} edit={{ flip: flipWord, last: giveLast }} hint={t('tlumach.review.hint')} onNext={nextTurn} key={stepKey} />;
       break;
     case 'end':
       view = <End g={g} onExit={exit} onSetup={setUp} key={stepKey} />;

@@ -1,6 +1,6 @@
 # Adding a game
 
-The app holds several party games behind one menu. This is how to add the next one; «Зайвий художник» (`src/games/artist`) is the smallest complete example of a game with a secret deal, «Alias» (`src/games/tlumach`) of one without: both are offline only, with one screen per phase. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
+The app holds several party games behind one menu. This is how to add the next one; «Зайвий художник» (`src/games/artist`) is the smallest complete example of a game with a secret deal, «Alias» (`src/games/tlumach`) of one without; both have one screen per phase, and an `online/` folder for rooms. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
 ## 1. Folder
 
@@ -111,3 +111,15 @@ A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restor
 - [ ] Every screen checked from 320 px phones to tablets, portrait and landscape; no overlaps, no stray scrolling.
 - [ ] Android device suite still passes; iOS CI build still passes.
 - [ ] Docs: this game's rules screen, README feature list.
+
+## Online
+
+A game can be played in rooms (`docs/concepts/07-online.md`, what each game does with them in `15-online-all.md`). What it brings itself:
+
+- `online/logic.ts`: the room's state with a version tag (`<id>-1`), `GameRules` (pure `apply` and `tick`; an intent that does not fit returns the same object), a parser for snapshots and saved rooms, and `viewFor`, the only thing the screens read: nothing in it that this phone may not show. People are indexes into the append-only list of members (`core/net/people.ts`). Every step carries the scene it was made at (`step`).
+- `online/store.ts`: `createNetStore`, `shellFor` and `stepped` (`core/net/shell.ts`), the actions.
+- `online/screens/Online.tsx`: `RoomScreen`, `DealRoom`, `OwnCard`, `AdminMenu`, `StepButton`, `Band` (`core/screens/online`); the game's own screens take their data and actions as props, so that both ways to play share them.
+- `screens/OnlineLazy.tsx` with `lazyOnline`, a route `<id>/online`, and in `index.tsx` the fields `online`, `isSecret` (`onlineSecret`) and `backGuard` (`onlineBack`).
+- `online/screens/preview.ts`: a still room for the layout sweep (`core/net/still.ts`).
+
+Tests: the rules with every action passed through JSON, noise against the parser, the size of the largest room (one message holds 21 000 bytes), a simulator run with the host lost in the middle, and three or four browser pages with a reload (`tests/e2e/rooms.ts`). Add the tag to `RELEASING.md`, «Online rooms and older versions».

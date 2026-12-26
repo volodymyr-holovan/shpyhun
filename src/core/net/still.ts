@@ -19,6 +19,8 @@ export interface StillRoom<G> {
   presence?: Record<number, Member['presence']>;
 }
 
+export const STILL_NOW = 1_700_000_000_000;
+
 export const stillPid = (i: number): Pid => (i + 1).toString(16).padStart(2, '0').repeat(32);
 
 export function stillNet<G>(o: StillRoom<G>): NetStore<G> {
@@ -42,7 +44,8 @@ export function stillNet<G>(o: StillRoom<G>): NetStore<G> {
     returning: signal(false),
     resumable: signal(null),
     strayed: signal(null),
-    roomNow: () => Date.now(),
+    // A clock that runs would never come to rest for the screenshot.
+    roomNow: () => STILL_NOW,
     unacked: () => false,
     dismiss: noop,
     act: noop,

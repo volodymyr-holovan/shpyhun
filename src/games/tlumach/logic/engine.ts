@@ -276,6 +276,13 @@ export function timeUp(g: Game, shownFor: number): Game {
   return { ...g, phase: 'review', turn: { ...t, words: [...t.words.filter((w) => !g.hat || w.w !== t.cur), { w: t.cur, m: 'none', late: true }], cur: '', left: 0 } };
 }
 
+/** The turn ends where it stands: its phone is gone. What was guessed counts, the word on screen does not. */
+export function cut(g: Game): Game {
+  const t = g.turn;
+  if ((g.phase !== 'turn' && g.phase !== 'last') || !t) return g;
+  return { ...g, phase: 'review', turn: { ...t, cur: '', left: 0, hidden: false, last: t.last && { w: t.last.w, to: NOBODY } } };
+}
+
 /** Teams that may take the last word: the one playing, or all of them; in an extra circle only those still in it. */
 export function lastTakers(g: Game): number[] {
   if (g.cfg.lastWord === 'own') return [teamNow(g)];
@@ -304,10 +311,17 @@ export function mark(g: Game, i: number): Game {
   const w = g.turn?.words[i];
   if (g.phase !== 'review' || !w) return g;
   const was = w.o ?? w.m;
-  let m: Mark;
-  if (w.late) m = w.m === 'ok' ? 'none' : 'ok';
-  else if (g.cfg.penalty) m = CYCLE[was][(CYCLE[was].indexOf(w.m) + 1) % 3]!;
-  else m = w.m === 'ok' ? 'skip' : 'ok';
+  if (w.late) return setMark(g, i, w.m === 'ok' ? 'none' : 'ok');
+  if (g.cfg.penalty) return setMark(g, i, CYCLE[was][(CYCLE[was].indexOf(w.m) + 1) % 3]!);
+  return setMark(g, i, w.m === 'ok' ? 'skip' : 'ok');
+}
+
+/** The same, said outright: what a tap on another phone has made of the word. */
+export function setMark(g: Game, i: number, m: Mark): Game {
+  const w = g.turn?.words[i];
+  // Nobody skipped a word that was on screen when the time ran out.
+  if (g.phase !== 'review' || !w || w.m === m || (w.late && m === 'skip')) return g;
+  const was = w.o ?? w.m;
   const next: TurnWord = { w: w.w, m, ...(w.late ? { late: true as const } : {}), ...(was !== m ? { o: was } : {}) };
   const words = g.turn!.words.map((x, k) => (k === i ? next : x));
   return { ...g, turn: { ...g.turn!, words } };

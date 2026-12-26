@@ -1,6 +1,6 @@
 # «Alias»: explain the word, in teams, on one phone
 
-Status: v3, December 2026: § 14 adds the hat, a second way to play with the same words. v2 was revised after two independent critiques (play and UX; logic and data); § 13 lists what changed. Offline only; online play is out of scope by the owner's decision.
+Status: v3, December 2026: § 14 adds the hat, a second way to play with the same words. v2 was revised after two independent critiques (play and UX; logic and data); § 13 lists what changed. One phone; online play came after 1.7.0 and is described in `15-online-all.md` § 4.
 
 ## 0. What it is, and what it is not
 

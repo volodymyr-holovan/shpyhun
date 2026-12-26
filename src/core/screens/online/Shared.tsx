@@ -410,6 +410,10 @@ export function CodeBlock<G>({ shell, lobby }: { shell: OnlineShell<G>; /** On t
   );
 }
 
+/** What there is to say about a member beside the name: «ти, адмін, офлайн». */
+export const marksOf = (m: Member, note?: string): string =>
+  [m.me && t('core.online.youMark'), m.admin && t('core.online.adminMark'), m.acting && t('core.online.actingMark'), m.presence !== 'online' && t(`core.online.presence.${m.presence}`), note].filter(Boolean).join(', ');
+
 /** Who is in the room. Presence is said only when something is wrong with it. */
 export function PeopleList<G>({ shell, admin, onMe, onPerson, note }: { shell: OnlineShell<G>; admin: boolean; onMe: () => void; onPerson: (m: Member) => void; note?: (m: Member) => string }) {
   const members = shell.net.members.value;
@@ -418,9 +422,7 @@ export function PeopleList<G>({ shell, admin, onMe, onPerson, note }: { shell: O
       <h2 class="block__title">{tn('core.units.player', members.length)}</h2>
       <ul class={members.length > 6 ? 'people people--two' : 'people'}>
         {members.map((m) => {
-          const marks = [m.me && t('core.online.youMark'), m.admin && t('core.online.adminMark'), m.acting && t('core.online.actingMark'), m.presence !== 'online' && t(`core.online.presence.${m.presence}`), note?.(m)]
-            .filter(Boolean)
-            .join(', ');
+          const marks = marksOf(m, note?.(m));
           return (
             <li key={m.pid} class={`people__row people__row--${m.presence}`}>
               <button type="button" class="people__btn" disabled={!m.me && !admin} onClick={() => (m.me ? onMe() : onPerson(m))}>

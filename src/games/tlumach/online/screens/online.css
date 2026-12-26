@@ -1,0 +1,95 @@
+/* Alias in a room: the screens of the offline game (styles/game.css), the teams of the lobby, and a turn as it
+ * is seen by those who listen. */
+
+/* ───────────── The lobby: who is with whom ───────────── */
+
+.crews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.crew__name {
+  padding-bottom: 2px;
+  font: 900 1.625rem/1.05 var(--face-display);
+  overflow-wrap: anywhere;
+}
+.crew .people__btn {
+  min-height: 46px;
+  padding: 5px 0 7px;
+}
+.crew .people__name {
+  font-size: 1.1875rem;
+  line-height: 1.1;
+}
+.crew .people__marks {
+  font-size: 1rem;
+  line-height: 1.1;
+}
+@media (max-width: 359px) {
+  .crew__name {
+    font-size: 1.375rem;
+  }
+}
+
+/* ───────────── A turn on the other phones ───────────── */
+
+.tl-listen__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tl-listen__top {
+  flex: none;
+}
+/* In the same place as before the turn, so that only what is under it changes. */
+.tl-listen__team {
+  display: block;
+  font-size: 2.5rem;
+  overflow-wrap: anywhere;
+}
+.tl-listen__top .lead {
+  margin-top: 6px;
+}
+.tl-listen__say {
+  margin-top: 12px;
+  padding: 0 var(--pad);
+  font: 900 1.75rem/1.1 var(--face-display);
+}
+.tl-listen__list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+  padding: 0 var(--pad) 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tl-listen .dock {
+  margin-top: 0;
+}
+.tl-listen__sec {
+  margin-left: -0.03em;
+}
+
+/* ───────────── The explainer's phone: the band is shared with the room's code ───────────── */
+
+.screen--online .tl-last__title {
+  flex: none;
+  padding: 0 var(--pad);
+}
+.screen--online .tl-last .tl-clock {
+  margin-left: 0;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .tl-listen__list {
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .tl-listen__team {
+    font-size: 2rem;
+  }
+  .tl-listen__say {
+    margin-top: 6px;
+    font-size: 1.375rem;
+  }
+}

@@ -4,6 +4,7 @@ import { HomeScreen } from './Home';
 import { SetupScreen } from './Setup';
 import { RulesScreen } from './Rules';
 import { GameScreen, tlumachBackGuard } from './Game';
+import { OnlineLazy } from './OnlineLazy';
 import '../styles/screens.css';
 import '../styles/game.css';
 
@@ -18,6 +19,8 @@ export const screens: GameScreens = {
         return <GameScreen />;
       case 'tlumach/rules':
         return <RulesScreen />;
+      case 'tlumach/online':
+        return <OnlineLazy />;
       default:
         return null;
     }

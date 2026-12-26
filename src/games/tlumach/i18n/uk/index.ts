@@ -220,6 +220,50 @@ export const tlumach = {
     leaveStay: 'Грати далі',
     ended: 'Гри немає',
   },
+  /** A room: everybody on their own device; the word is on the phone of whoever explains. */
+  online: {
+    /** A member without a typed name, by join order. */
+    player: 'Гравець {n}',
+    shareText: 'Код кімнати Alias: {code}',
+    needPlayers: 'Потрібно хоча б четверо гравців.',
+    /** Clauses of the lobby. */
+    sayMine: 'Ти в команді {value}',
+    sayTeams: 'Грають {value}',
+    teams: { one: '{n} команда', few: '{n} команди', many: '{n} команд', other: '{n} команди' },
+    mine: 'Твоя команда',
+    empty: 'ще нікого',
+    moveTo: 'Перевести в команду «{name}»',
+
+    /** Before a turn. */
+    youExplain: 'Пояснюєш ти',
+    away: 'Пояснює {value}, але зараз офлайн',
+    rule: 'Саме слово, спільнокореневі й переклад казати не можна.',
+    hatRule: 'Пояснюйте словами. Саме слово, спільнокореневі й переклад казати не можна.',
+    takeOver: 'Пояснюватиму я',
+    /** The admin calls somebody else of the team. */
+    call: 'Хай пояснює {name}',
+    fromNext: 'Ти в грі з наступного ходу.',
+
+    /** The turn on the phones of those who listen. */
+    guess: 'Вгадуй уголос!',
+    listen: 'Слухай, чи не звучить заборонене.',
+    whoSays: 'Хто вгадав, позначить {name}.',
+    whetherSays: 'Чи встигли, позначить {name}.',
+
+    /** Under the list, on the phones that cannot correct it. */
+    hint: 'Щось не так? Виправити може {name}.',
+    next: 'Далі веде {name}.',
+
+    cut: 'Закінчити хід',
+    cutTitle: 'Закінчити цей хід?',
+    cutBody: 'Вгадані слова зарахуються.',
+    /** On the explainer's phone. */
+    wasCut: 'Адмін закінчив цей хід.',
+    tooLate: 'Поки не було зв’язку, гра пішла далі без цього ходу.',
+    toLobby: 'До кімнати',
+    toLobbyTitle: 'Закінчити гру?',
+    toLobbyBody: 'Рахунок зникне, а всі залишаться в кімнаті.',
+  },
   rules: {
     title: 'Правила',
     sections: {

@@ -1,8 +1,12 @@
 /** Small pieces shared by the screens of Alias. */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n';
 import { Runner } from '../drawings';
 import { raceLength, standings, teamNow, type Game } from '../logic/engine';
+
+/** The top of a screen of the game around what it says there: the menu on one phone, the code of a room online. */
+export type BandOf = (meta: string) => ComponentChildren;
 
 /** Signed points with a real minus: «+6», «−1», «0». */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');

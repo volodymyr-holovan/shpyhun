@@ -1,6 +1,6 @@
 # Shpyhun («Шпигун»)
 
-Party games for one phone, offline, in Ukrainian; «Шпигун», «Мафія» and «Бункер» can also be played online by a room code. The app opens on a game menu:
+Party games for one phone, offline, in Ukrainian; every one of them can also be played online, each on their own phone, by a room code. The app opens on a game menu:
 
 - **«Шпигун»**: everyone sees the same secret location except the spy, who has to blend in.
 - **«Мафія»**: the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
@@ -13,12 +13,13 @@ Party games for one phone, offline, in Ukrainian; «Шпигун», «Мафія
 The app deals the roles secretly, runs an optional timer and keeps your location sets; the game itself happens out loud.
 
 - **Fastest start**: the number of players and «Роздати ролі», nothing else. The whole setup is one sentence whose words can be tapped; names, the timer and several spies are optional.
-- **Three modes**: associations (one word each), questions (players question each other) and a similar word: everybody has one, the spy's is a little different, and nobody knows whose it is, the spy included ([concept](docs/concepts/14-near-word.md); one phone only).
+- **Three modes**: associations (one word each), questions (players question each other) and a similar word: everybody has one, the spy's is a little different, and nobody knows whose it is, the spy included ([concept](docs/concepts/14-near-word.md)).
 - **3 to 99 players** on one device.
 - **20 built-in sets** (480 locations: places, Ukraine, animals, countries and cities, food, jobs, sport, transport, space, fairy tales, holidays) and an editor for your own sets, with import and export through files or plain text for messengers. (The code calls a set a "module".)
 - **A whole round on the phone**: the clock, who asks first, a vote (everyone points at once; online, on each phone), the spy's last guess, and a finale that opens the answers one by one.
 - **Secrecy**: a tap opens your role and it stays until you press «Передати», which hides it and hands the phone on in one move; a hand-over guard against double taps; roles hidden the moment the app loses focus; screenshots blocked during the game on Android; public counters when someone re-checks their role.
 - **Difficulty per set** (easy / medium / hard), shown in the library and the picker; rate your own sets in the editor.
+- **Online rooms** in every game: a five-character code, no accounts and no server of ours, end-to-end encrypted. Whoever drops out comes back to their seat under the same name, and the app reminds them of the room ([rooms](docs/concepts/07-online.md), [each game online](docs/concepts/15-online-all.md)).
 - **Offline, private**: no accounts, no ads, no analytics. The network is used for the Android update check against this repository's releases and for online rooms, which players open themselves.
 - Ukrainian UI; the code is ready for more languages ([docs/I18N.md](docs/I18N.md)) and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 

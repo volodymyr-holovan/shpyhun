@@ -251,12 +251,22 @@ export class OnlineSession<G> {
     };
   }
 
+  /** Actions on their way to the node. */
+  private readonly queued: string[] = [];
+
   /** A player action (see node.ts and the game's rules). */
   act(kind: string, data: unknown = null): void {
+    this.queued.push(kind);
     this.enqueue('local', async () => {
+      this.queued.splice(this.queued.indexOf(kind), 1);
       await this.send(this.node.act(kind, data, this.now()));
       this.publishSoon();
     });
+  }
+
+  /** An action of this kind has not been answered by the room yet. */
+  unacked(kind: string): boolean {
+    return this.queued.includes(kind) || this.node.unacked(kind);
   }
 
   /** Transfer admin rights (signed with this device's key; only the admin's own device can). */

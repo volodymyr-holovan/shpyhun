@@ -1,8 +1,10 @@
 /**
- * Alias: teams explain words against the clock, one phone. The phone draws the words, keeps the
- * time and adds up the table's own taps. Concept: docs/concepts/11-tlumach.md. Offline only.
+ * Alias: teams explain words against the clock. The phone draws the words, keeps the time and adds up
+ * the table's own taps. Concept: docs/concepts/11-tlumach.md, online docs/concepts/15-online-all.md §4.
  */
 import type { GameDefinition } from '../types';
+import { route } from '../../core/ui/nav';
+import { onlineBack, onlineSecret } from '../../core/ui/online-flag';
 import { bootTlumach, hasUnfinished, play, resetTlumach, restoreSetup, setup } from './state/store';
 import { PerchTile } from './drawings';
 import { lazyScreens } from '../../core/ui/lazy-game';
@@ -15,6 +17,7 @@ export const tlumachGame: GameDefinition = {
   titleKey: 'tlumach.title',
   descriptionKey: 'tlumach.description',
   home: { name: 'tlumach/home' },
+  online: { name: 'tlumach/online' },
   players: [4, 30],
   tile: () => <PerchTile />,
 
@@ -23,9 +26,9 @@ export const tlumachGame: GameDefinition = {
   load: lazy.load,
   // The whole game until its end, so the flag is already set when the first word appears. Reads the
   // signal, so the shell's effect follows the phase without a route change.
-  isSecret: (r) => r.name === 'tlumach/game' && play.value !== null && play.value.phase !== 'end',
+  isSecret: (r) => (r.name === 'tlumach/game' && play.value !== null && play.value.phase !== 'end') || (r.name === 'tlumach/online' && onlineSecret.value),
   boot: bootTlumach,
-  backGuard: lazy.backGuard,
+  backGuard: () => (route.value.name === 'tlumach/online' ? (onlineBack.handle?.() ?? true) : lazy.backGuard()),
   backup: () => setup.value,
   restore: restoreSetup,
   reset: resetTlumach,

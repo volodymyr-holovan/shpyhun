@@ -106,7 +106,51 @@ export const TLUMACH_STATES = [
   { id: 'menu-unfinished', go: then(at('play()'), async (p) => p.evaluate(`window.__shpyhun.nav.resetTo({name:'menu'})`)), after: cleanup },
 ];
 
-const MUST = ['tl-home', 'tl-home-resume', 'tl-ready', 'tl-ready-two', 'tl-ready-split', 'tl-ready-split-later', 'tl-ready-later', 'tl-ready-extra', 'tl-count', 'tl-turn', 'tl-turn-long', 'tl-turn-phrase', 'tl-covered', 'tl-last', 'tl-last-two', 'tl-last-who', 'tl-last-own', 'tl-last-own-who', 'tl-review-own', 'tl-review', 'tl-review-late', 'tl-review-empty', 'tl-end', 'tl-end-two', 'tl-end-early', 'menu-unfinished'];
+/** An online room from a still preview (src/games/tlumach/online/screens/preview.ts), built with the real rules. */
+const online = (state, ...after) => async (p) => {
+  await p.evaluate(`(async()=>{const m=await import('/src/games/tlumach/online/screens/preview.ts');m.showAliasOnline(${JSON.stringify(state)})})()`);
+  await p.waitForTimeout(600);
+  for (const f of after) await f(p);
+};
+const TEAMS = ['Восьминоги', 'Команда Олени', 'Їжаки', 'Вареники', 'Метелики', 'Пінгвіни'];
+const LATE = { scores: [21, 28] };
+const FULL = { players: 16, teams: TEAMS, scores: [21, 28, 19, 22, 30, 12] };
+
+TLUMACH_STATES.push(
+  { id: 'tl-on-lobby', go: online({ admin: true }) },
+  { id: 'tl-on-lobby-few', go: online({ admin: true, players: 2 }) },
+  { id: 'tl-on-lobby-many', go: online(FULL) },
+  { id: 'tl-on-lobby-hat', go: online({ admin: true, players: 8, hat: true, teams: TEAMS.slice(0, 3) }) },
+  { id: 'tl-on-mine', go: online({ admin: true }, click(/^Ти в команді/)) },
+  { id: 'tl-on-teams', go: online({ admin: true, players: 12, teams: TEAMS }, click(/^Грають/)) },
+  { id: 'tl-on-person', go: online({ admin: true, players: 8, teams: TEAMS.slice(0, 4) }, click(/^Марія/)) },
+  { id: 'tl-on-ready-mine', go: online({ at: 'ready', mine: true }) },
+  { id: 'tl-on-ready-mate', go: online({ at: 'ready', mate: true, ...LATE }) },
+  { id: 'tl-on-ready', go: online({ at: 'ready', ...FULL }) },
+  { id: 'tl-on-ready-away', go: online({ at: 'ready', admin: true, away: true, ...LATE }) },
+  { id: 'tl-on-ready-short', go: online({ at: 'ready', admin: true, short: true }) },
+  { id: 'tl-on-ready-hat', go: online({ at: 'ready', mine: true, hat: true, players: 8 }) },
+  { id: 'tl-on-turn-mine', go: online({ at: 'turn', mine: true, admin: true, words: 3 }) },
+  { id: 'tl-on-covered', go: online({ at: 'paused', mine: true }) },
+  { id: 'tl-on-turn-mate', go: online({ at: 'turn', mate: true }) },
+  { id: 'tl-on-turn', go: online({ at: 'turn', words: 16, ...FULL }) },
+  { id: 'tl-on-turn-hat', go: online({ at: 'turn', hat: true, words: 5 }) },
+  { id: 'tl-on-turn-away', go: online({ at: 'turn', away: true, admin: true }) },
+  { id: 'tl-on-turn-paused', go: online({ at: 'paused', mate: true, words: 0 }) },
+  { id: 'tl-on-turn-guest', go: online({ at: 'turn', guest: true }) },
+  { id: 'tl-on-turn-line', go: online({ at: 'turn', line: 'host' }) },
+  { id: 'tl-on-last-mine', go: online({ at: 'last', mine: true, admin: true, ...FULL }) },
+  { id: 'tl-on-last', go: online({ at: 'last' }) },
+  { id: 'tl-on-last-own', go: online({ at: 'last', own: true, mate: true }) },
+  { id: 'tl-on-who', go: online({ at: 'who' }) },
+  { id: 'tl-on-review', go: online({ at: 'review', words: 9 }) },
+  { id: 'tl-on-review-mine', go: online({ at: 'review', mine: true, words: 9, ...FULL }) },
+  { id: 'tl-on-menu', go: online({ at: 'turn', admin: true, ...FULL }, click(/^Меню гри/)) },
+  { id: 'tl-on-end', go: online({ at: 'end' }) },
+  { id: 'tl-on-end-admin', go: online({ at: 'end', admin: true, ...FULL }) },
+);
+
+const MUST = [...TLUMACH_STATES.filter((s) => /^tl-on-(ready|turn-|covered|last|who|end)/.test(s.id)).map((s) => s.id), 'tl-home', 'tl-home-resume', 'tl-ready', 'tl-ready-two', 'tl-ready-split', 'tl-ready-split-later', 'tl-ready-later', 'tl-ready-extra', 'tl-count', 'tl-turn', 'tl-turn-long', 'tl-turn-phrase', 'tl-covered', 'tl-last', 'tl-last-two', 'tl-last-who', 'tl-last-own', 'tl-last-own-who', 'tl-review-own', 'tl-review', 'tl-review-late', 'tl-review-empty', 'tl-end', 'tl-end-two', 'tl-end-early', 'menu-unfinished'];
 
 export function addTlumach(states, mustFit) {
   states.push(...TLUMACH_STATES);

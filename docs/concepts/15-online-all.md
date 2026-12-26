@@ -1,6 +1,6 @@
 # Online for every game
 
-Status: concept of 26 December 2026, built after 1.7.0. It extends `07-online.md` (rooms, relays, coming back) and follows the way «Бункер» plays online (`09-bunker.md` §3). Three things were still for one phone only: «Схоже слово» in «Шпигун», «Зайвий художник» and «Alias».
+Status: built, December 2026, after 1.7.0. It extends `07-online.md` (rooms, relays, coming back) and follows the way «Бункер» plays online (`09-bunker.md` §3). Three things were for one phone only until then: «Схоже слово» in «Шпигун», «Зайвий художник» and «Alias».
 
 ## 1. What the phones change
 
@@ -49,10 +49,10 @@ If the only odd one is removed from the room, the round has no point: it goes to
 
 4–16 players, everybody with their own phone, 2–6 teams.
 
-1. **Lobby.** Two teams by default. A newcomer joins the smallest one. A tap on one's own name changes the name or the team; the admin can move anybody, mix everybody, and change the number and the names of the teams.
-2. **The hand-over.** The score, the team, who explains. The explainer has «Почати хід»; a teammate can take the turn («Пояснюватиму я»), the admin can give it to the next person.
+1. **Lobby.** Two teams by default, with their people under them. A newcomer joins the smallest one; «Ти в команді …» opens the choice of another. The admin can move anybody, mix everybody, and change the number and the names of the teams. Nobody is moved by themselves here, or a swap made by hand would be undone; only a new number of teams balances them.
+2. **The hand-over.** The score, the team, who explains. The explainer has «Почати хід»; a teammate can take the turn («Пояснюватиму я»), the admin can call anybody of the team, and has the button for it at hand when the explainer's phone is offline.
 3. **The turn.** The explainer's phone runs it exactly as on one phone, clock, sounds and all. The other phones show the time, who explains, and the words already guessed. **Nobody else sees the word on screen**, also not the other teams: with a shared last word, or with the hat, they will be guessing it themselves.
-4. **The last word and the list.** As on one phone, on the explainer's screen; the list is seen by everybody, and the explainer and the admin can correct it.
+4. **The last word and the list.** As on one phone, on the explainer's screen; the list is seen by everybody, and the explainer and the admin can correct it. A correction says what the word has become, not «turn it over», so a message that is sent twice changes nothing.
 5. **The end.** The race and the winner on every phone.
 
 ### 4.1 The turn belongs to the explainer's phone
@@ -65,6 +65,7 @@ A turn has a word every two or three seconds, and a message to the host and back
 - If the explainer's phone loses the network, the turn is played to its end and delivered when the network is back.
 - If its page is reloaded, the turn comes back from the room, covered, with the time that was left.
 - If the phone is gone for good, the admin ends the turn; the words it had sent count.
+- One turn has at most 100 words, twice what anybody can say; the list before it is kept to be reopened only up to 50, so that the room fits one message.
 - A turn is known by the hand-over it began at (`from`). If somebody else took the turn at the same moment, the host refuses the late one and that phone says so.
 
 ### 4.2 Words
@@ -73,7 +74,7 @@ The explainer's phone draws the words from its own lists and its own memory of p
 
 ### 4.3 People come and go
 
-Between turns the teams follow the room (`squads.reseat`): whoever has left is gone, a newcomer joins the smallest team, a team left with one person takes somebody from the largest. When there are fewer than two people for each team, the hand-over says so and waits; the admin can go on with fewer teams or finish the game.
+Between turns the teams follow the room (`squads.reseat`): whoever has left is gone, a newcomer joins the smallest team, a team left with one person takes somebody from the largest. When there are fewer than two people for each team, the hand-over says so and waits; the admin takes the room back to the lobby, where the teams can be made anew. If the explainer is removed in the middle of a turn, it ends with what was guessed.
 
 ## 5. Critique, and what it changed
 

@@ -4,4 +4,6 @@ export type TlumachRoute =
   | { name: 'tlumach/setup' }
   /** The game in progress (secret until its end: a word may be on screen). */
   | { name: 'tlumach/game' }
-  | { name: 'tlumach/rules' };
+  | { name: 'tlumach/rules' }
+  /** Loaded on demand (online/screens). */
+  | { name: 'tlumach/online' };

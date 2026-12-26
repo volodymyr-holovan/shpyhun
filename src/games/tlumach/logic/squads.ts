@@ -11,10 +11,10 @@ export const MAX_PEOPLE = 30;
 
 export type Squads = string[][];
 
-export const headcount = (s: readonly (readonly string[])[]): number => s.reduce((n, x) => n + x.length, 0);
+export const headcount = (s: readonly (readonly unknown[])[]): number => s.reduce((n, x) => n + x.length, 0);
 
 /** Every team can play. A move by hand may leave one short for a moment. */
-export const playable = (s: readonly (readonly string[])[]): boolean => s.every((x) => x.length >= MIN_SQUAD);
+export const playable = (s: readonly (readonly unknown[])[]): boolean => s.every((x) => x.length >= MIN_SQUAD);
 
 /** The most teams this many people can make. */
 export const teamsFor = (people: number): number => Math.floor(people / MIN_SQUAD);
@@ -27,18 +27,22 @@ export function dealSquads(names: readonly string[], teams: number, rng?: U32Sou
   return out;
 }
 
-/**
- * The people have changed, the teams have not: those who left are gone, a newcomer joins the smallest
- * team, and a team left short takes somebody from the largest.
- */
-export function reseat(squads: readonly (readonly string[])[], names: readonly string[]): Squads {
-  const here = new Set(names);
+const smallest = <T>(squads: T[][]): T[] => squads.reduce((a, b) => (b.length < a.length ? b : a));
+
+/** Those who left are gone, a newcomer joins the smallest team; everybody else stays where they are. */
+export function seatAll<T>(squads: readonly (readonly T[])[], people: readonly T[]): T[][] {
+  const here = new Set(people);
   const out = squads.map((s) => s.filter((n) => here.has(n)));
-  const smallest = () => out.reduce((a, b) => (b.length < a.length ? b : a));
   const seated = new Set(out.flat());
-  for (const n of names) if (!seated.has(n)) smallest().push(n);
-  if (names.length >= out.length * MIN_SQUAD) {
-    while (!playable(out)) smallest().push(out.reduce((a, b) => (b.length > a.length ? b : a)).pop()!);
+  for (const n of people) if (!seated.has(n)) smallest(out).push(n);
+  return out;
+}
+
+/** The people have changed, the teams have not: everybody is seated, and a team left short takes somebody from the largest. */
+export function reseat<T>(squads: readonly (readonly T[])[], people: readonly T[]): T[][] {
+  const out = seatAll(squads, people);
+  if (people.length >= out.length * MIN_SQUAD) {
+    while (!playable(out)) smallest(out).push(out.reduce((a, b) => (b.length > a.length ? b : a)).pop()!);
   }
   return out;
 }

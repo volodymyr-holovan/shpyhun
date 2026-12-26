@@ -37,7 +37,8 @@ Every phone in a room runs the rules, so two versions with different rules must 
 
 - **Mafia**: raise `MAFIA_ONLINE_V` (`src/games/mafia/online/logic.ts`). The lobby names the phones that need an update and the deal waits for them.
 - **Bunker**: change `ROOM_TAG` (`src/games/bunker/online/logic.ts`). A phone with another tag leaves with «Кімнату створено в іншій версії застосунку»; version 1.5.0 says «Це код кімнати іншої гри».
-- **Spy**: nothing to raise as long as a saved room of the last release still plays on.
+- **Spy**: a saved room of the last release must still play on. «Схоже слово» needs every phone to know it: each says `SPY_ONLINE_V` (`src/games/spy/online/logic.ts`) with its name, and the lobby names the ones to update.
+- **«Зайвий художник»**, **Alias**: change `ROOM_TAG` in the game's `online/logic.ts` (`artist-1`, `tlumach-1`), as for Bunker.
 - **Room codes**: 1.6.1 made them short. A room it creates cannot be entered from 1.6.0, whose field takes digits only; 1.6.1 enters rooms of both.
 
 ## The signing key
