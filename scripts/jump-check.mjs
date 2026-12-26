@@ -66,7 +66,7 @@ const back = () => tap('back', page.locator('.topbar__back, .band__start, .home_
 for (const [id, name] of [['spy', 'Шпигун'], ['mafia', 'Мафія'], ['bunker', 'Бункер'], ['tlumach', 'Alias'], ['artist', 'Зайвий художник']]) {
   try {
     await tap(`${name}: menu → home`, `.game-tile--${id}`, 900);
-    if (!['tlumach', 'artist'].includes(id)) { await tap(`${name}: online`, btn(/різних пристроїв/i)); await back(); }
+    await tap(`${name}: online`, btn(/різних пристроїв/i)); await back();
     await tap(`${name}: rules`, btn('Правила')); await back();
     await tap(`${name}: new game`, btn('Нова гра'));
     const say = page.locator('.say').first();
