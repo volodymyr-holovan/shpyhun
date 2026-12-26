@@ -42,6 +42,9 @@ public class UpdaterPlugin extends Plugin {
     /** The only repository this app updates from. */
     static final String REPO = "volodymyr-holovan/shpyhun";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    /** The same answer without the API: GitHub redirects this page to the newest release's own page. */
+    private static final String LATEST = "https://github.com/" + REPO + "/releases/latest";
+    private static final java.util.regex.Pattern LATEST_TAG = java.util.regex.Pattern.compile("https://github\\.com/" + java.util.regex.Pattern.quote(REPO) + "/releases/tag/(v\\d{1,4}\\.\\d{1,4}\\.\\d{1,4})");
     private static final long MAX_APK_BYTES = 60L * 1024 * 1024;
     private static final String UA = "Shpyhun-Android-Updater";
 
@@ -109,10 +112,49 @@ public class UpdaterPlugin extends Plugin {
         }
     }
 
+    /** The release a «latest» redirect leads to, or null. The file's name is the release script's (scripts/android-release.sh). */
+    static JSObject fromRedirect(String location) {
+        java.util.regex.Matcher m = location == null ? null : LATEST_TAG.matcher(location);
+        if (m == null || !m.matches()) return null;
+        String tag = m.group(1);
+        String url = "https://github.com/" + REPO + "/releases/download/" + tag + "/Shpyhun-" + tag.substring(1) + ".apk";
+        if (!isOwnAsset(url)) return null;
+        JSObject r = new JSObject();
+        r.put("status", "ok");
+        r.put("tag", tag);
+        r.put("notes", "");
+        r.put("apkUrl", url);
+        r.put("apkSize", 0);
+        return r;
+    }
+
+    /**
+     * GitHub's API answers 60 questions an hour per address, and a mobile operator puts thousands of phones
+     * behind one: there the API refuses most of them. The redirect of the releases page has no such limit.
+     */
+    private JSObject latestByRedirect() {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(LATEST).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("HEAD");
+            c.setConnectTimeout(10_000);
+            c.setReadTimeout(15_000);
+            c.setRequestProperty("User-Agent", UA);
+            int code = c.getResponseCode();
+            return code >= 300 && code < 400 ? fromRedirect(c.getHeaderField("Location")) : null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     /** Latest release: { tag, name, notes, apkUrl, apkSize } or { status: "none" }. */
     @PluginMethod
     public void check(PluginCall call) {
-        getBridge().execute(() -> {
+        // A thread of its own: the plugins' shared one must not wait up to 50 s for a slow network.
+        new Thread(() -> {
             HttpURLConnection c = null;
             try {
                 c = (HttpURLConnection) new URL(API).openConnection();
@@ -128,7 +170,9 @@ public class UpdaterPlugin extends Plugin {
                     return;
                 }
                 if (code != 200) {
-                    call.reject("http " + code);
+                    JSObject r = latestByRedirect();
+                    if (r != null) call.resolve(r);
+                    else call.reject("http " + code);
                     return;
                 }
                 String body;
@@ -162,11 +206,13 @@ public class UpdaterPlugin extends Plugin {
                 }
                 call.resolve(r);
             } catch (Exception e) {
-                call.reject("offline");
+                JSObject r = latestByRedirect();
+                if (r != null) call.resolve(r);
+                else call.reject("offline");
             } finally {
                 if (c != null) c.disconnect();
             }
-        });
+        }, "update-check").start();
     }
 
     private static String readAll(InputStream in, int max) throws Exception {

@@ -55,7 +55,14 @@ export function isNewer(candidate: string, current: string): boolean {
   return false;
 }
 
-const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+/**
+ * How often to ask GitHub by itself: at every start (not twice within ten minutes), and once an hour when
+ * the app is brought back or the network is. A question that got no answer is asked again soon, and
+ * at the next occasion.
+ */
+const START_GAP_MS = 10 * 60_000;
+const RETURN_GAP_MS = 60 * 60_000;
+const RETRY_MS = [20_000, 2 * 60_000, 10 * 60_000];
 const KEY = 'shpyhun.update';
 
 interface Cached {
@@ -92,7 +99,30 @@ function offer(release: Release | null): boolean {
   return false;
 }
 
-/** Called once by the native shell. Shows a known update at once, checks GitHub at most every 6 h. */
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let failures = 0;
+
+/** Ask unless a recent answer is known. Quiet: it only ever adds the menu's notice. */
+async function autoCheck(gap: number, now = Date.now()): Promise<void> {
+  const cached = readCache();
+  if (cached && now >= cached.at && now - cached.at < gap) return;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  if (await checkForUpdate(false)) {
+    failures = 0;
+    return;
+  }
+  const wait = RETRY_MS[failures++];
+  if (wait !== undefined) retryTimer = setTimeout(() => void autoCheck(START_GAP_MS), wait);
+}
+
+/** The network is back, or the app is: an occasion to ask. */
+function onOccasion(): void {
+  failures = 0;
+  void autoCheck(RETURN_GAP_MS);
+}
+
+/** Called once by the native shell. Shows a known update at once, then asks GitHub. */
 export async function installUpdater(b: UpdaterBackend, now = Date.now()): Promise<void> {
   backend = b;
   canUpdate.value = true;
@@ -103,14 +133,15 @@ export async function installUpdater(b: UpdaterBackend, now = Date.now()): Promi
   }
   const cached = readCache();
   if (!offer(cached?.release ?? null)) void b.cleanup().catch(() => {}); // a finished update leaves its APK behind
-  if (!cached || now - cached.at >= CHECK_EVERY_MS || now < cached.at) void checkForUpdate(false);
+  if (typeof window !== 'undefined') window.addEventListener('online', onOccasion);
+  void autoCheck(START_GAP_MS, now);
 }
 
-/** Ask GitHub now. `manual` reports "up to date" / "offline" to the settings screen. */
-export async function checkForUpdate(manual = true): Promise<void> {
-  if (!backend) return;
+/** Ask GitHub now. `manual` reports "up to date" / "offline" to the settings screen. False: no answer. */
+export async function checkForUpdate(manual = true): Promise<boolean> {
+  if (!backend) return true;
   const k = appUpdate.value.kind;
-  if (k === 'checking' || k === 'downloading' || k === 'permission' || k === 'ready') return;
+  if (k === 'checking' || k === 'downloading' || k === 'permission' || k === 'ready') return true;
   if (manual) appUpdate.value = { kind: 'checking' };
   const mark = appUpdate.value;
   let release: Release | null;
@@ -118,12 +149,16 @@ export async function checkForUpdate(manual = true): Promise<void> {
     release = await backend.latest();
   } catch {
     if (appUpdate.value === mark && manual) appUpdate.value = { kind: 'offline' };
-    return;
+    return false;
   }
   writeCache({ at: Date.now(), release });
   // The user may have started a download meanwhile: never overwrite what they are doing.
-  if (appUpdate.value !== mark) return;
-  if (!offer(release)) appUpdate.value = manual ? { kind: 'latest' } : { kind: 'idle' };
+  if (appUpdate.value !== mark) return true;
+  if (offer(release)) return true;
+  if (manual) appUpdate.value = { kind: 'latest' };
+  // A quiet check takes back only an offer: the answer to a tap in Settings stays as it is.
+  else if (mark.kind === 'available') appUpdate.value = { kind: 'idle' };
+  return true;
 }
 
 /** Download (if needed) and hand the APK to the system installer. */
@@ -167,11 +202,12 @@ async function install(release: Release, ask: boolean): Promise<void> {
   else appUpdate.value = { kind: 'error', release, messageKey: 'core.update.invalidFile' };
 }
 
-/** Back from the "allow installs" settings page: carry on with the install by itself. */
+/** Back in the app: ask again if it has been a while; from the "allow installs" page: carry on with the install. */
 export function onAppResume(): void {
   const st = appUpdate.value;
   // Never reopen the settings page by itself: if the permission is still off, the button stays.
   if (st.kind === 'permission') void install(st.release, false);
+  else onOccasion();
 }
 
 export function formatSize(bytes: number): string {

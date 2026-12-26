@@ -9,10 +9,11 @@ import './core/styles/menu.css';
 import './core/styles/home.css';
 import { render } from 'preact';
 import { App } from './app';
-import { initNav, route, setBackGuard, setRootRoute } from './core/ui/nav';
+import { initNav, layersOpen, route, setBackGuard, setRootRoute } from './core/ui/nav';
 import { backGuardFor, GAMES, START_ROUTE } from './games/registry';
 import { bootApp } from './boot';
-import { registerServiceWorker } from './core/ui/sw-register';
+import { newestVersion, registerServiceWorker } from './core/ui/sw-register';
+import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
@@ -21,6 +22,8 @@ import { t } from './core/i18n';
 
 async function start(): Promise<void> {
   if (inFrame()) return showFramed();
+  // The web version opens from its own copy; is there a newer one on the server?
+  const newest = newestVersion(location.hash);
   // First of all: the room code must not stay in the address bar or the history.
   let link = takeRoomLink();
   if (inNativeShell()) {
@@ -28,6 +31,8 @@ async function start(): Promise<void> {
     await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
   }
   await bootApp();
+  await newest.hold();
+  if (newest.go()) return;
   // An unfinished game is offered on its home screen ("Продовжити"), never
   // reopened straight onto a card.
   setRootRoute(START_ROUTE);
@@ -52,8 +57,11 @@ async function start(): Promise<void> {
     Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook(), (await import('./games/tlumach/dev')).devHook(), (await import('./games/artist/dev')).devHook());
   }
   requestPersistence();
-  registerServiceWorker();
+  registerServiceWorker(nothingGoesOn);
 }
+
+/** Only the menu is open, so a newer version of the page may take its place: it opens on the menu too. */
+const nothingGoesOn = (): boolean => route.value.name === START_ROUTE.name && !liveRoom() && !layersOpen();
 
 /** The type and the games' screens (core/ui/lazy-game.tsx), one at a time while the phone has nothing else to do. */
 async function loadGames(): Promise<void> {

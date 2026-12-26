@@ -26,6 +26,8 @@ interface Host {
   log: string[];
   /** Replaces the text of a served file (a newer release). */
   patch: Map<string, (s: string) => string>;
+  /** Holds a file back for so many ms. */
+  delay: Map<string, number>;
   close(): void;
 }
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -35,6 +37,7 @@ const BUILD = process.env.E2E_PORT ? `node_modules/.tmp/dist-${process.env.E2E_P
 async function pagesHost(dir = BUILD): Promise<Host> {
   const log: string[] = [];
   const patch: Host['patch'] = new Map();
+  const delay: Host['delay'] = new Map();
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
@@ -46,7 +49,8 @@ async function pagesHost(dir = BUILD): Promise<Host> {
       readFile(join(dir, rel)).then(
         (body) => {
           const p = patch.get(rel);
-          res.writeHead(200, { 'content-type': TYPES[extname(rel)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(p ? p(body.toString('utf8')) : body);
+          const answer = () => res.writeHead(200, { 'content-type': TYPES[extname(rel)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(p ? p(body.toString('utf8')) : body);
+          setTimeout(answer, delay.get(rel) ?? 0);
         },
         () => res.writeHead(404).end(),
       );
@@ -57,6 +61,7 @@ async function pagesHost(dir = BUILD): Promise<Host> {
     url: `http://localhost:${(server.address() as AddressInfo).port}/shpyhun/`,
     log,
     patch,
+    delay,
     close: () => {
       server.closeAllConnections();
       server.close();
@@ -312,7 +317,15 @@ test('inside a frame there is no game, only a link out', async ({ page, baseURL 
   await expect(frame.locator('.screen, input, button')).toHaveCount(0);
 });
 
-test('from a subfolder: plays offline, and a new release waits for a tap, then replaces the old one', async ({ browser }, info) => {
+/** The host gets a new release: another build of the same files, with a word in its title to tell it by. */
+function release(host: Host, name: string, build: number): void {
+  host.patch.set('sw.js', (s) => s.replace(/const VERSION = '\w+'/, `const VERSION = '${name}'`).replace(/const BUILD = \d+/, `const BUILD = ${build}`));
+  host.patch.set('index.html', (s) => s.replace('</title>', ` · ${name}</title>`).replace(/name="build" content="\d+"/, `name="build" content="${build}"`));
+  host.patch.set('version.json', (s) => s.replace(/"build":\d+/, `"build":${build}`));
+}
+const LATER = Date.now() + 1e9;
+
+test('from a subfolder: plays offline, and a start after a new release shows the new version at once', async ({ browser }, info) => {
   test.skip(info.project.name === 'iphone-webkit', 'Playwright’s WebKit has no service workers');
   const host = await pagesHost();
   const context = await browser.newContext();
@@ -322,7 +335,7 @@ test('from a subfolder: plays offline, and a new release waits for a tap, then r
   await page.reload();
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${host.url}sw.js`);
   // The narrator, the portraits and the word lists are not part of the first download: they come on the page's request, once it is quiet.
-  const media = () => page.evaluate(async () => (await (await caches.open((await caches.keys())[0]!)).keys()).filter((r) => /\.(m4a|webp)$|\/words-/.test(r.url)).length);
+  const media = () => page.evaluate(async () => (await (await caches.open((await caches.keys()).at(-1)!)).keys()).filter((r) => /\.(m4a|webp)$|\/words-/.test(r.url)).length);
   expect(await media()).toBe(0);
   await page.evaluate(() => navigator.serviceWorker.controller!.postMessage('media'));
   await expect.poll(media, { timeout: 20_000 }).toBeGreaterThan(90);
@@ -331,20 +344,104 @@ test('from a subfolder: plays offline, and a new release waits for a tap, then r
   await openSpy(page);
   await context.setOffline(false);
 
-  host.patch.set('sw.js', (s) => s.replace(/const VERSION = '\w+'/, "const VERSION = 'next'"));
-  host.patch.set('index.html', (s) => s.replace('</title>', ' · next</title>'));
-  await page.reload();
-  // The old version keeps running until the player agrees.
-  await expect(page.getByText('Є нова версія застосунку.')).toBeVisible();
-  expect(await page.title()).not.toContain('next');
-  await openSpy(page);
-  await page.goBack();
-  await page.getByRole('button', { name: 'Оновити' }).click();
+  release(host, 'next', LATER);
+  await page.goto(host.url);
   await expect(page).toHaveTitle(/next/);
-  expect(await page.evaluate(() => caches.keys())).toEqual(['shpyhun-next']);
-  // The new version took over what the old one had, without fetching it again.
+  // Nobody is asked anything, the address is clean, and the new copy takes over from the old one.
+  await expect(page.locator('.menu__games')).toBeVisible();
+  expect(page.url()).toBe(host.url);
+  await expect(page.locator('.notice')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => caches.keys()), { timeout: 20_000 }).toEqual(['shpyhun-next']);
+  // It has everything the old one had, without fetching it again.
   expect(await media()).toBeGreaterThan(90);
   expect(host.log.filter((l) => l.includes('.m4a')).length).toBeLessThan(90);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveTitle(/next/);
+  await openSpy(page);
+  await context.close();
+  host.close();
+});
+
+test('a new release: a room link keeps its code on the way to the new version', async ({ browser }, info) => {
+  test.skip(info.project.name === 'iphone-webkit', 'Playwright’s WebKit has no service workers');
+  const host = await pagesHost();
+  const context = await browser.newContext();
+  let page = await context.newPage();
+  await page.goto(host.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.close();
+  release(host, 'next', LATER);
+  page = await context.newPage();
+  await page.goto(`${host.url}#r=A7K3M&g=bunker`);
+  await expect(page).toHaveTitle(/next/);
+  await expect(page.locator('#online-code')).toHaveValue('A7K3M');
+  expect(page.url()).toBe(host.url);
+  expect(host.log.some((l) => l.includes('A7K3M'))).toBe(false);
+  await context.close();
+  host.close();
+});
+
+test('a new release never interrupts: a player who has started stays, the page out of sight gives way', async ({ browser }, info) => {
+  test.skip(info.project.name === 'iphone-webkit', 'Playwright’s WebKit has no service workers');
+  const host = await pagesHost();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(host.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  release(host, 'next', LATER);
+  // A slow line: the answer comes after the first tap.
+  host.delay.set('version.json', 1500);
+  await page.reload();
+  await openSpy(page);
+  // The new copy is complete, and waits.
+  await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), { timeout: 20_000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  expect(await page.title()).not.toContain('next');
+  const hide = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await hide(true);
+  await page.waitForTimeout(500);
+  await hide(false);
+  expect(await page.title()).not.toContain('next');
+  await expect(page.locator('.home--spy')).toBeVisible();
+  // On the menu nothing is lost.
+  await page.goBack();
+  await expect(page.locator('.menu__games')).toBeVisible();
+  await hide(true);
+  await expect(page).toHaveTitle(/next/, { timeout: 10_000 });
+  await context.close();
+  host.close();
+});
+
+test('a server that contradicts itself, or a line that breaks, never sends a page round in circles', async ({ browser }, info) => {
+  test.skip(info.project.name === 'iphone-webkit', 'Playwright’s WebKit has no service workers');
+  const host = await pagesHost();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(host.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  let loads = 0;
+  page.on('framenavigated', () => loads++);
+  // Halfway through a release: the number is new, the page is still the old one.
+  host.patch.set('version.json', (s) => s.replace(/"build":\d+/, `"build":${LATER}`));
+  await page.reload();
+  await expect(page.locator('.menu__games')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(loads).toBe(1);
+  // The new page is there, but its script does not arrive.
+  release(host, 'next', LATER + 1);
+  host.patch.set('index.html', (s) => s.replace('</title>', ' · next</title>').replace(/name="build" content="\d+"/, `name="build" content="${LATER + 1}"`).replace(/assets\/index-[\w-]+\.js/, 'assets/index-gone.js'));
+  await page.reload();
+  await expect(page.locator('.menu__games')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(loads).toBe(2);
+  expect(await page.title()).not.toContain('next');
   await context.close();
   host.close();
 });

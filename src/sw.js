@@ -1,5 +1,7 @@
 /* Service worker template. vite.config.ts fills in VERSION and ASSETS at build time. */
 const VERSION = '__VERSION__';
+/** When this version was built: the page asks, to tell its own copy from a newer one. */
+const BUILD = __BUILD__;
 const ASSETS = __ASSETS__;
 const CACHE = 'shpyhun-' + VERSION;
 
@@ -20,7 +22,8 @@ async function fill() {
     ASSETS.map(async (url) => {
       const had = url.startsWith('./assets/') ? await caches.match(url) : undefined;
       if (had) await cache.put(url, had);
-      else if (!isMedia(url)) missing.push(new Request(url, { cache: 'reload' }));
+      // A name with a hash never changes its content: what the page has just fetched is not fetched again.
+      else if (!isMedia(url)) missing.push(url.startsWith('./assets/') ? url : new Request(url, { cache: 'reload' }));
     }),
   );
   await cache.addAll(missing);
@@ -60,23 +63,32 @@ async function routes(event) {
 self.addEventListener('install', (event) => {
   event.waitUntil(Promise.all([fill(), routes(event)]));
   // No skipWaiting here: swapping files under a running game could break it.
-  // The page asks us to take over (see 'skip-waiting') when it is safe.
+  // The page asks us to take over (core/ui/sw-register.ts) when it is safe.
 });
 
+/** Copies of older versions go, once no other page may still be running on one. */
+async function prune() {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  // (A copy that waits to take over is newer, not older.)
+  if (pages.length > 1 || self.registration.waiting || self.registration.installing) return;
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((k) => k.startsWith('shpyhun-') && k !== CACHE).map((k) => caches.delete(k)));
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('shpyhun-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil(prune().then(() => self.clients.claim()));
 });
 
 self.addEventListener('message', (event) => {
   if (event.data === 'skip-waiting') self.skipWaiting();
+  if (event.data === 'build') event.ports[0]?.postMessage(BUILD);
   if (event.data === 'media') {
     // A lost connection leaves the rest for the next visit.
-    filling ??= media().catch(() => {}).then(() => (filling = null));
+    filling ??= media()
+      .catch(() => {})
+      .then(prune)
+      .catch(() => {})
+      .then(() => (filling = null));
     event.waitUntil(filling);
   }
 });
@@ -88,11 +100,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    // App shell: always the cached index, so the game opens offline.
-    event.respondWith(
-      caches.open(CACHE).then((cache) => cache.match('./').then((hit) => hit || fetch(req))),
-    );
+    // The page comes from here, so the game opens at once and offline. `?v=…`: that page has found out
+    // that the server has a newer one (core/ui/sw-register.ts).
+    const own = () => caches.open(CACHE).then((cache) => cache.match('./').then((hit) => hit || fetch(req)));
+    event.respondWith(url.searchParams.has('v') ? fetch(url.href, { cache: 'no-cache' }).then((r) => (r.ok ? r : own()), own) : own());
     return;
   }
+  // The question which version is current is for the server.
+  if (url.pathname.endsWith('/version.json')) return;
   event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appUpdate, checkForUpdate, currentVersion, installUpdater, isNewer, onAppResume, parseVersion, startUpdate, type Release, type UpdaterBackend } from '../../src/core/platform/update';
 
 const rel = (version: string): Release => ({ version, url: `https://github.com/volodymyr-holovan/shpyhun/releases/download/v${version}/Shpyhun-${version}.apk`, size: 1_000_000, notes: '' });
@@ -142,5 +142,102 @@ describe('update flow', () => {
     onAppResume();
     await tick();
     expect(appUpdate.value.kind).toBe('ready');
+  });
+});
+
+describe('asking by itself', () => {
+  const MIN = 60_000;
+  let store: Map<string, string>;
+  beforeEach(() => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 26, 12) });
+    store = new Map();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    appUpdate.value = { kind: 'idle' };
+    currentVersion.value = '1.1.0';
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A phone whose GitHub answers `out` (an error: no answer). */
+  function phone() {
+    const net = { out: rel('1.1.0') as Release | Error, asked: 0 };
+    const { b } = fake({
+      latest: async () => {
+        net.asked++;
+        if (net.out instanceof Error) throw net.out;
+        return net.out;
+      },
+    });
+    return { b, net };
+  }
+
+  it('asks at every start, but not twice in ten minutes', async () => {
+    const { b, net } = phone();
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked).toBe(1);
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked).toBe(1);
+    net.out = rel('1.2.0');
+    await vi.advanceTimersByTimeAsync(6 * MIN);
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked).toBe(2);
+    expect(appUpdate.value).toMatchObject({ kind: 'available', release: { version: '1.2.0' } });
+  });
+
+  it('an app that is never closed finds the new version when it is brought back', async () => {
+    const { b, net } = phone();
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(20 * MIN);
+    net.out = rel('1.2.0');
+    onAppResume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked).toBe(1);
+    await vi.advanceTimersByTimeAsync(45 * MIN);
+    onAppResume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked).toBe(2);
+    expect(appUpdate.value.kind).toBe('available');
+  });
+
+  it('no answer: it asks again in seconds, then in minutes, then waits for an occasion', async () => {
+    const { b, net } = phone();
+    net.out = new Error('http 403');
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked).toBe(1);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(net.asked).toBe(2);
+    await vi.advanceTimersByTimeAsync(2 * MIN);
+    expect(net.asked).toBe(3);
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(net.asked).toBe(4);
+    await vi.advanceTimersByTimeAsync(300 * MIN);
+    expect(net.asked).toBe(4);
+    expect(appUpdate.value.kind).toBe('idle');
+    net.out = rel('1.2.0');
+    onAppResume();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(appUpdate.value.kind).toBe('available');
+  });
+
+  it('a quiet check leaves the answer in Settings alone, and takes back an offer that is gone', async () => {
+    const { b, net } = phone();
+    await installUpdater(b);
+    await checkForUpdate(true);
+    expect(appUpdate.value.kind).toBe('latest');
+    await checkForUpdate(false);
+    expect(appUpdate.value.kind).toBe('latest');
+    net.out = rel('1.2.0');
+    await checkForUpdate(false);
+    expect(appUpdate.value.kind).toBe('available');
+    net.out = rel('1.1.0');
+    await checkForUpdate(false);
+    expect(appUpdate.value.kind).toBe('idle');
   });
 });

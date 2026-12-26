@@ -55,6 +55,9 @@ export function lastLayerClosedAt(): number {
   return layerClosedAt;
 }
 
+/** A sheet or a dialog is open. */
+export const layersOpen = (): boolean => layers.length > 0;
+
 export function pushLayer(close: () => boolean): () => void {
   layers.push(close);
   syncTrap();

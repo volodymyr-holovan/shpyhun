@@ -5,14 +5,20 @@ import { fileURLToPath } from 'node:url';
 import { cspConnectSrc } from './src/core/net/relays';
 import { cleanAddress } from './src/core/platform/link';
 
+/** The moment of this build. It orders versions: a page takes over from the copy a browser keeps only when it is newer. */
+const BUILD = Date.now();
+
 /**
- * Emits sw.js with a precache list of every built asset and a content hash as
+ * Emits version.json (which build is on the server) and sw.js with a precache list of every built asset and a content hash as
  * the cache version, so each deploy gets a fresh cache and old ones are dropped.
  */
 function serviceWorker(): Plugin {
   return {
     name: 'shpyhun-sw',
     apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace('<!--BUILD-->', `<meta name="build" content="${BUILD}" />`);
+    },
     generateBundle(_opts, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
       const assets = ['./', ...files.map((f) => './' + f)];
@@ -22,10 +28,12 @@ function serviceWorker(): Plugin {
         hash.update(f);
         hash.update(item.type === 'chunk' ? item.code : typeof item.source === 'string' ? item.source : Buffer.from(item.source));
       }
+      hash.update(String(BUILD));
       const version = hash.digest('hex').slice(0, 12);
       const template = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
-      const code = template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets));
+      const code = template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets)).replace('__BUILD__', String(BUILD));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: code });
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build: BUILD }) });
     },
   };
 }

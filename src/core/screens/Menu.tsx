@@ -13,7 +13,6 @@ import { formatCode } from '../logic/room-code';
 import { returnToRoom, roomGameTitle } from '../../room-link';
 import { shareText } from '../platform/platform';
 import { PUBLIC_ADDRESS } from '../platform/address';
-import { updateReady, applyUpdate } from '../ui/sw-register';
 import { t, tn } from '../i18n';
 import { flood } from '../ui/flood';
 import { UpdateNotice } from './UpdateCard';
@@ -45,7 +44,7 @@ function WayBack() {
   );
 }
 
-/** App-wide notices: the way back to a room, a newer web build, an Android update, a room link that failed, storage trouble. */
+/** App-wide notices: the way back to a room, an Android update, a room link that failed, storage trouble. */
 function Notices() {
   const issue = storageIssue.value;
   const badLink = linkError.value;
@@ -58,14 +57,6 @@ function Notices() {
           <button type="button" class="notice__close" aria-label={t('core.menu.close')} onClick={() => (linkError.value = null)}>
             <Icon name="close" size={18} />
           </button>
-        </div>
-      )}
-      {updateReady.value && (
-        <div class="notice notice--update">
-          <p>{t('core.menu.updateAvailable')}</p>
-          <Button kind="secondary" onClick={applyUpdate}>
-            {t('core.menu.updateButton')}
-          </Button>
         </div>
       )}
       <UpdateNotice />

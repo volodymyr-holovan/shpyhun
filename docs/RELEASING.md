@@ -19,7 +19,7 @@ The script:
 4. builds the signed, minified release APK and verifies the signature;
 5. commits `Release x.y.z`, tags `vx.y.z`, pushes, and creates the GitHub release with `Shpyhun-x.y.z.apk` attached.
 
-Installed apps see the release on their next start (they check at most every 6 hours) or immediately from *Settings → Updates*.
+Installed apps see the release on their next start (or when they are brought back after an hour), or immediately from *Settings → Updates*.
 
 Release notes are written in **English** (the repository language). Keep them short: what players notice.
 
@@ -49,7 +49,7 @@ Every phone in a room runs the rules, so two versions with different rules must 
 
 ## The web version
 
-Live since 23 December 2026 at <https://volodymyr-holovan.github.io/shpyhun/>. `.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages on every `v*` tag, so each Android release also updates the site. By hand: *Actions → Pages → Run workflow*.
+Live since 23 December 2026 at <https://volodymyr-holovan.github.io/shpyhun/>. `.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages on every `v*` tag, so each Android release also updates the site. Visitors get the new version with their next visit, without being asked (docs/ARCHITECTURE.md, «Builds»). By hand: *Actions → Pages → Run workflow*.
 
 What makes it run, all in the repository's settings:
 

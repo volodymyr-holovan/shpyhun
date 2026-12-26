@@ -26,7 +26,7 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 
 **Android 7.0+** (phones and tablets): download `Shpyhun-x.y.z.apk` from the [latest release](https://github.com/volodymyr-holovan/shpyhun/releases/latest) and open it on the phone. Android asks once to allow installs from that source.
 
-The app then updates itself: on start (at most every 6 hours) or from *Settings → Updates* it checks this repository's releases, downloads a newer APK, verifies that it is signed with the same key and hands it to the Android installer. No update is offered in the middle of a game.
+The app then updates itself: on every start, when it is brought back after an hour, or from *Settings → Updates* it checks this repository's releases, downloads a newer APK, verifies that it is signed with the same key and hands it to the Android installer. No update is offered in the middle of a game.
 
 **iPhone and iPad**: open <https://volodymyr-holovan.github.io/shpyhun/> in Safari, then *Share → Add to Home Screen*. It opens full screen like an app, works offline and updates itself. A native iOS app is prepared but not released ([docs/IOS.md](docs/IOS.md)).
 

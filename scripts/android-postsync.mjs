@@ -12,6 +12,6 @@ const html = readFileSync(file, 'utf8');
 const out = html.replace(/(<meta name="viewport" content="[^"]*?),\s*viewport-fit=cover/, '$1');
 if (out === html && html.includes('viewport-fit=cover')) throw new Error('viewport meta not found in ' + file);
 writeFileSync(file, out.replace(/\s*<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>/g, '').replace(/\s*<meta (?:property="og|name="twitter)[^>]*>/g, ''));
-const webOnly = readdirSync(root).filter((f) => /^(?:preview\.jpg|sw\.js|manifest\.webmanifest|icon.*\.(?:png|svg))$/.test(f));
+const webOnly = readdirSync(root).filter((f) => /^(?:preview\.jpg|sw\.js|version\.json|manifest\.webmanifest|icon.*\.(?:png|svg))$/.test(f));
 for (const f of webOnly) rmSync(`${root}/${f}`);
 console.log(`android: viewport-fit=cover removed (native safe-area padding), ${webOnly.length} web-only files left out`);

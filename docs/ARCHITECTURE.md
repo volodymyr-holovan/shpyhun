@@ -124,6 +124,7 @@ All user-visible text goes through `t()` / `tn()` with type-checked keys; see [I
 ## Builds
 
 - Web: `npm run build` → `dist/` with a strict CSP and a service worker for offline use. Paths are relative, so it runs in any folder; `VITE_PUBLIC_URL` is its public address ([RELEASING.md](RELEASING.md#the-web-version)).
+- The web version opens from its own offline copy, so it starts at once; while it starts it asks the server which build is current (`version.json`, `core/ui/sw-register.ts`). A newer one is fetched and shown instead, before the menu is drawn or while nobody has touched it. A player who was quicker keeps their version; the new one takes over when the page is out of sight with only the menu open, or at the next start. Nobody is asked, and a page tries each build once, so it cannot go round in circles.
 - Android: `scripts/android-build.sh` → web build, `cap sync`, Gradle (R8-minified, signed release APK ≈ 2.9 MB, 1.8 MB of it the narrator's voice and the Mafia cards); files only a browser asks for are left out by `scripts/android-postsync.mjs`.
 - iOS: `npm run ios:sync`, then Xcode on a Mac ([IOS.md](IOS.md)).
 - Version: `package.json` `version` is the single source (Android `versionName`/`versionCode`, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`, the Settings screen).
