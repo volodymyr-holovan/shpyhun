@@ -10,22 +10,19 @@ import type { ComponentChildren } from 'preact';
 import { openSpyOnline, settingsFromSetup, type SpyOnline } from '../store';
 import type { SpyRoom, SpyView } from '../logic';
 import type { Member } from '../../../../core/net/store';
-import { Button, Dialog, FitText, Screen, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
-import { useReveal, RevealPad, GuardedButton, HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PASS_AFTER_RELEASE_MS } from '../../../../core/ui/deal';
+import { Button, Dialog, FitText, SearchField, Sheet, Toggle, toast } from '../../../../core/ui/components';
+import { GuardedButton, HANDOVER_GUARD_MS } from '../../../../core/ui/deal';
+import { OwnCard as CoreOwnCard } from '../../../../core/screens/online/OwnCard';
+import { RoomScreen } from '../../../../core/screens/online/Room';
 import { formatClock } from '../../../../core/ui/clock';
-import { primeAudio, useClockSounds, useWakeLock } from '../../../../core/ui/device';
+import { useClockSounds } from '../../../../core/ui/device';
 import {
   Band as CoreBand,
   CodeBlock,
-  ConnSheet,
-  Entry as CoreEntry,
   keepInRoom,
-  LeaveDialog,
   NameSheet,
   PeopleList,
   PersonSheet,
-  Searching,
-  useNotices,
   type OnlineShell,
 } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
@@ -35,9 +32,8 @@ import { searchKey } from '../../logic/pool';
 import { setup, tips } from '../../state/store';
 import { CountingWire } from '../../drawings';
 import { LocationsSheet, PlaceAnswer, SpyAnswer } from '../../screens/game/Game';
-import { noteRoom, RoleCard, RoleCardCover, useSlab } from '../../screens/game/RoleCard';
+import { CoverCrow, faceOf, noteRoom, spyWord } from '../../screens/game/RoleCard';
 import { GameSaid, ModeSheet, ModulesSheet, SpiesSheet, TimerSheet, type SetupSheet } from '../../screens/Setup';
-import { onlineBack, onlineSecret } from '../../screens/online-flag';
 import './online.css';
 
 /** The loader's entry: opens the one store, wires the app lifecycle, returns the screen. */
@@ -72,72 +68,34 @@ function shellOf(spy: SpyOnline): OnlineShell<SpyRoom> {
 const GAME_PHASES = new Set(['deal', 'round', 'vote', 'results', 'reveal']);
 
 export function OnlineScreen({ spy }: { spy: SpyOnline }) {
-  const net = spy.net;
-  const shell = shellOf(spy);
-  const phase = net.phase.value;
   const view = spy.view.value;
-  const [leaveAsk, setLeaveAsk] = useState(false);
-  const [connOpen, setConnOpen] = useState(false);
-  const inRoom = phase === 'joined' || phase === 'searching';
-  const inGame = phase === 'joined' && !!view && GAME_PHASES.has(view.phase);
-  useWakeLock(inGame && view!.phase !== 'reveal');
-
-  // Secret screens: no screenshots while a card can be on screen (FLAG_SECURE, iOS cover).
-  useEffect(() => {
-    onlineSecret.value = inGame;
-  }, [inGame]);
-  useEffect(
-    () => () => {
-      onlineSecret.value = false;
-      onlineBack.handle = null;
-    },
-    [],
-  );
-  // The system back button: in a room it asks before leaving.
-  onlineBack.handle = () => {
-    if (!inRoom) return true;
-    document.documentElement.classList.remove('role-open');
-    window.dispatchEvent(new Event('blur'));
-    setLeaveAsk(true);
-    return false;
-  };
-
-  // One-off notices: shown once as a toast, then dismissed.
-  useNotices(shell);
-
-  const leave = () => {
-    setLeaveAsk(false);
-    void net.leave();
-  };
-  const onLeave = () => setLeaveAsk(true);
-  const onConn = () => setConnOpen(true);
-
-  let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry spy={spy} />;
-  else if (phase === 'searching' || !view) body = <Searching shell={shell} onLeave={onLeave} />;
-  else if (view.phase === 'lobby') body = <Lobby spy={spy} view={view} onLeave={onLeave} onConn={onConn} />;
-  // An admin who was not dealt in (their phone was gone) still leads the round for the others.
-  else if (!view.seated && !net.amAdmin.value) body = <NextRound spy={spy} onConn={onConn} onLeave={onLeave} />;
-  else if (view.phase === 'deal') body = <Deal spy={spy} view={view} onConn={onConn} />;
-  else if (view.phase === 'reveal') body = <Reveal spy={spy} view={view} onConn={onConn} />;
-  else body = <Round spy={spy} view={view} onConn={onConn} />;
-
+  const inGame = !!view && GAME_PHASES.has(view.phase);
+  const over = inGame && view.phase === 'reveal';
   return (
-    <Screen name="online" game="spy" stage={inGame} bright={inGame && view!.seated && view!.phase === 'reveal'}>
-      {body}
-      <ConnSheet shell={shell} open={connOpen} onClose={() => setConnOpen(false)} onLeave={onLeave} />
-      <LeaveDialog open={leaveAsk} onClose={() => setLeaveAsk(false)} onLeave={leave} />
-    </Screen>
+    <RoomScreen
+      shell={shellOf(spy)}
+      ready={!!view}
+      stage={inGame}
+      secret={inGame}
+      awake={inGame && !over}
+      bright={over && view.seated}
+      privacy={{ show: !tips.value.includes('online-privacy'), seen: () => (tips.value = [...tips.value, 'online-privacy']) }}
+    >
+      {({ onConn, onLeave }) => {
+        if (!view) return null;
+        if (view.phase === 'lobby') return <Lobby spy={spy} view={view} onLeave={onLeave} onConn={onConn} />;
+        // An admin who was not dealt in (their phone was gone) still leads the round for the others.
+        if (!view.seated && !spy.net.amAdmin.value) return <NextRound spy={spy} onConn={onConn} onLeave={onLeave} />;
+        if (view.phase === 'deal') return <Deal spy={spy} view={view} onConn={onConn} />;
+        if (view.phase === 'reveal') return <Reveal spy={spy} view={view} onConn={onConn} />;
+        return <Round spy={spy} view={view} onConn={onConn} />;
+      }}
+    </RoomScreen>
   );
 }
 
 function Band({ meta = '', onConn, onBack, spy }: { meta?: ComponentChildren; onConn?: () => void; onBack?: () => void; spy: SpyOnline }) {
   return <CoreBand shell={shellOf(spy)} meta={meta} onConn={onConn} onBack={onBack} />;
-}
-
-function Entry({ spy }: { spy: SpyOnline }) {
-  const privacy = !tips.value.includes('online-privacy');
-  return <CoreEntry shell={shellOf(spy)} privacy={privacy} onPrivacySeen={() => (tips.value = [...tips.value, 'online-privacy'])} />;
 }
 
 /* ─────────────────────────── Lobby ─────────────────────────── */
@@ -218,74 +176,42 @@ function AdminDeal({ spy, label }: { spy: SpyOnline; label: string }) {
 
 /* ─────────────────────────── The own card ─────────────────────────── */
 
-/**
- * This phone's card: a cover, then the card with «Сховати». On one's own phone there is no pass
- * button; the card still hides when the app loses focus or after a minute untouched.
- */
+/** This phone's card; a spy names the location from it. */
 function OwnCard({ view, onShown, onHidden, onGuess }: { view: SpyView; onShown?: () => void; onHidden?: () => void; onGuess?: () => void }) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [guardUntil] = useState(() => performance.now() + 300);
-  const r = useReveal({ persist: true, onShow: () => {
-    primeAudio(); // iOS: this tap lets the clock sound later
-    onShown?.();
-  }, disabledUntil: guardUntil });
   const card = view.card;
-  // «Схоже слово» has no public list: this phone's card is measured by its own word.
-  const { spec, measure } = useSlab(view.near ? [card?.title ?? ''] : view.locations, stageRef, `${view.round}`, view.near);
-  const me = view.players.find((p) => p.me);
   const seats = view.players.filter((p) => p.seated).map((p) => p.name);
   const s = view.settings;
   const spies = s ? (s.spies > 0 ? clampSpies(s.spies, seats.length) : autoSpies(seats.length)) : 1;
-  const room = !view.near && s?.rules.spiesKnowEachOther && spies > 1 ? noteRoom(seats, spies, s.modules) : undefined;
-  const wasShown = useRef(false);
-  useEffect(() => {
-    if (r.shown) wasShown.current = true;
-    else if (wasShown.current) onHidden?.();
-  }, [r.shown]);
+  if (!card) return null;
   return (
-    <>
-      <div class="deal__stage" ref={stageRef}>
-        {r.shown && card ? (
-          <div class="deal__card">
-            <RoleCard card={card} near={view.near} who={me?.name ?? ''} spec={spec} measure={measure} room={room} />
-          </div>
-        ) : (
-          <RoleCardCover room={room}>
-            <div class="cover__name">
-              <FitText text={me?.name ?? ''} max={88} min={34} />
-            </div>
-            <p class="cover__hint">{t('core.deal.hintOthers')}</p>
-          </RoleCardCover>
-        )}
-      </div>
-      <div class="deal__controls">
-        {r.shown ? (
-          <>
-            {onGuess && view.canGuess && (
+    <CoreOwnCard
+      who={view.players.find((p) => p.me)?.name ?? ''}
+      face={faceOf(card, view.near)}
+      // «Схоже слово» has no public list: this phone's card is measured by its own word.
+      texts={view.near ? [card.title] : view.locations}
+      odd={view.near ? '' : spyWord()}
+      round={`${view.round}`}
+      art={<CoverCrow />}
+      room={!view.near && s?.rules.spiesKnowEachOther && spies > 1 ? noteRoom(seats, spies, s.modules) : undefined}
+      open={t(view.near ? 'spy.game.card.openNear' : 'spy.online.show')}
+      onShown={onShown}
+      onHidden={onHidden}
+      extra={
+        onGuess && view.canGuess
+          ? (hide) => (
               <Button
                 block
                 onClick={() => {
-                  r.hide();
+                  hide();
                   onGuess();
                 }}
               >
                 {t('spy.online.guessButton')}
               </Button>
-            )}
-            {/* Guarded like «Передати»: the tap that opened the card lands here on a touchscreen. */}
-            <GuardedButton
-              armAt={r.shownAt !== null && r.releasedAt !== null ? Math.max(r.shownAt + PASS_MIN_VIEW_MS, r.releasedAt + PASS_AFTER_RELEASE_MS) : null}
-              class="btn btn--primary btn--block"
-              onTap={() => r.hide()}
-            >
-              {t('spy.online.hide')}
-            </GuardedButton>
-          </>
-        ) : (
-          <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={t(view.near ? 'spy.game.card.openNear' : 'spy.online.show')} />
-        )}
-      </div>
-    </>
+            )
+          : undefined
+      }
+    />
   );
 }
 

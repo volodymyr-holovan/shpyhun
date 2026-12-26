@@ -4,7 +4,8 @@
  */
 import type { GameDefinition } from '../types';
 import { backupMafia, bootMafia, game, isOver, resetMafia, restoreMafia } from './state/store';
-import { MAFIA_ONLINE, onlineBack, onlineSecret } from './screens/online-flag';
+import { MAFIA_ONLINE } from './screens/online-flag';
+import { onlineBack, onlineSecret } from '../../core/ui/online-flag';
 import { route } from '../../core/ui/nav';
 import { FlockTile } from './drawings';
 import { lazyScreens } from '../../core/ui/lazy-game';

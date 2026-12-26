@@ -16,7 +16,8 @@ import { BriefingBody, Pages, RoundBody } from '../../screens/game/Table';
 import { called, listed } from '../../screens/game/parts';
 import { Burrow } from '../../drawings';
 import type { BunkerView } from '../logic';
-import { AdminLeads, roomClock, roundMeta, StepButton, type SceneProps } from './common';
+import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
+import { roomClock, roundMeta, type SceneProps } from './common';
 
 /* ─────────────────────────── The own dossier ─────────────────────────── */
 
@@ -77,7 +78,7 @@ export function Briefing({ p }: { p: SceneProps }) {
     <div class="play bk-top bk-briefing">
       {p.band(t('bunker.cats.catastrophe'))}
       <BriefingBody g={p.g} />
-      <div class="dock">{p.admin ? <StepButton v={p.v} label={t('bunker.briefing.deal')} run={p.b.next} /> : <AdminLeads />}</div>
+      <div class="dock">{p.admin ? <StepButton step={p.v.step} label={t('bunker.briefing.deal')} run={p.b.next} /> : <AdminLeads />}</div>
     </div>
   );
 }
@@ -121,7 +122,7 @@ export function Deal({ p }: { p: SceneProps }) {
           </NextButton>
         )}
         {/* Round 1 starts by itself when everybody has looked; this is for a phone that went quiet. */}
-        {p.admin && <StepButton v={v} kind="secondary" label={t('bunker.online.deal.start')} run={b.next} />}
+        {p.admin && <StepButton step={v.step} kind="secondary" label={t('bunker.online.deal.start')} run={b.next} />}
       </div>
     </div>
   );
@@ -134,7 +135,7 @@ export function RoundStart({ p }: { p: SceneProps }) {
       <RoundBody s={p.s} />
       <div class="dock">
         {p.tools}
-        {p.admin ? <StepButton v={p.v} label={t('bunker.round.start')} run={p.b.next} /> : <AdminLeads />}
+        {p.admin ? <StepButton step={p.v.step} label={t('bunker.round.start')} run={p.b.next} /> : <AdminLeads />}
       </div>
     </div>
   );
@@ -189,9 +190,9 @@ export function Turn({ p }: { p: SceneProps }) {
         <div class="dock">
           {p.tools}
           {mine ? (
-            <StepButton v={v} label={t('bunker.online.turn.done')} run={b.done} />
+            <StepButton step={v.step} label={t('bunker.online.turn.done')} run={b.done} />
           ) : (
-            p.admin && <StepButton v={v} kind="secondary" label={next === null ? t('bunker.turn.toDiscussion') : t('bunker.turn.next', { who: called(s, next) })} run={b.next} />
+            p.admin && <StepButton step={v.step} kind="secondary" label={next === null ? t('bunker.turn.toDiscussion') : t('bunker.turn.next', { who: called(s, next) })} run={b.next} />
           )}
         </div>
       </div>
@@ -230,7 +231,7 @@ export function Discussion({ p }: { p: SceneProps }) {
       <Pages s={s} start={g.starter} />
       <div class="dock">
         {p.tools}
-        {p.admin ? <StepButton v={v} label={label} run={p.b.next} /> : <AdminLeads />}
+        {p.admin ? <StepButton step={v.step} label={label} run={p.b.next} /> : <AdminLeads />}
       </div>
     </div>
   );

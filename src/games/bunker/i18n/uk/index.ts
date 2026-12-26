@@ -281,7 +281,6 @@ export const bunker = {
     shareText: 'Код кімнати «Бункера»: {code}',
     /** The band: the round and this phone's own seat. */
     band: '{meta}, ти {seat}',
-    adminLeads: 'Далі веде адмін.',
     lobby: {
       needPlayers: 'Потрібно від {min} до {max} гравців.',
       sayVote: 'Голосуємо {value}',

@@ -97,6 +97,12 @@ export const online = {
   room: 'Кімната',
   players: 'Гравці',
   waitingAdmin: 'Чекаємо, поки адмін почне.',
+  /** Closes the own card. */
+  hideCard: 'Сховати',
+  /** Somebody who came in the middle of a round. */
+  waitRound: 'Раунд уже йде. У наступному ти теж граєш.',
+  /** On the phones of those who wait for the admin's next step. */
+  adminLeads: 'Далі веде адмін.',
   /** Leaving a room. */
   leaveConfirm: 'Вийти з кімнати?',
   leaveBody: 'Повернутися можна з тим самим ім’ям і кодом.',

@@ -13,10 +13,10 @@
  * `step` grows with every change of scene. Game intents carry the step they were made at and are
  * dropped when it has passed, so a double tap or a late resend never acts on the next screen.
  */
-import { cleanLine, dedupeKey } from '../../../core/logic/text';
+import { cleanLine } from '../../../core/logic/text';
+import { keptNames, parseNames, renamed, ROSTER_MAX, rosterOf } from '../../../core/net/people';
 import { int, isObj, oneOf, own } from '../../../core/state/data';
 import type { GameCtx, GameRules, Intent, Pid } from '../../../core/net/types';
-import { NAME_MAX } from '../../../core/state/roster';
 import { t } from '../../../core/i18n';
 import type { U32Source } from '../../../core/logic/random';
 import {
@@ -61,8 +61,6 @@ import { defaultPlan, MAX_PLAYERS, MIN_PLAYERS } from '../logic/rules';
 
 export const ONLINE_MIN = MIN_PLAYERS;
 export const ONLINE_MAX = MAX_PLAYERS;
-/** Cap of the members list in the protocol: no player index is larger. */
-const ROSTER_MAX = 100;
 /** The modules line in the lobby and the briefing; the built-ins come first, so 16+ is never cut. */
 export const MODULES_MAX = 120;
 const MINUTE = 60_000;
@@ -144,8 +142,6 @@ export const EMPTY_ROOM: BunkerRoom = {
 export type RoomPhase = 'lobby' | Phase;
 
 export const phaseOf = (r: BunkerRoom): RoomPhase => r.game?.phase ?? 'lobby';
-
-const rosterOf = (c: { roster?: Pid[]; members: Pid[] }): readonly Pid[] => c.roster ?? c.members;
 
 /** The name shown for a member: the typed one, or «Гравець N» by join order. */
 export function nameOf(r: BunkerRoom, pid: Pid, roster: readonly Pid[]): string {
@@ -286,19 +282,8 @@ function advance(r: BunkerRoom): BunkerRoom {
 }
 
 function setName(r: BunkerRoom, pid: Pid, raw: unknown, c: GameCtx): BunkerRoom {
-  const roster = rosterOf(c);
-  const at = roster.indexOf(pid);
-  if (at < 0 || at >= ROSTER_MAX) return r;
-  const name = cleanLine(raw, NAME_MAX);
-  let unique = name;
-  if (name) {
-    // Unique among members: «Олег», «Олег 2».
-    const taken = new Set(c.members.filter((p) => p !== pid).map((p) => dedupeKey(nameOf(r, p, roster))));
-    for (let k = 2; taken.has(dedupeKey(unique)); k++) unique = `${name.slice(0, NAME_MAX - 3)} ${k}`;
-  }
-  if ((r.names[at] ?? '') === unique) return r;
-  const names = Array.from({ length: Math.max(r.names.length, at + 1) }, (_, i) => (i === at ? unique : (r.names[i] ?? '')));
-  return { ...r, names };
+  const names = renamed(r.names, pid, raw, c, (p) => nameOf(r, p, rosterOf(c)));
+  return names === r.names ? r : { ...r, names };
 }
 
 function applyDeal(r: BunkerRoom, d: Record<string, unknown>, c: GameCtx): BunkerRoom {
@@ -313,8 +298,7 @@ function applyDeal(r: BunkerRoom, d: Record<string, unknown>, c: GameCtx): Bunke
   return {
     ...r,
     no: r.no + 1,
-    // Names of people who left the room are dropped here, so they never pile up.
-    names: r.names.map((x, i) => (c.members.includes(roster[i] ?? '') ? x : '')),
+    names: keptNames(r.names, c),
     seats: seats.map((p) => roster.indexOf(p as Pid)),
     game,
     ready: [],
@@ -463,7 +447,7 @@ export function parseBunkerRoom(raw: unknown): BunkerRoom | null {
     no: int(own(raw, 'no'), 0, 1_000_000, 0),
     step: int(own(raw, 'step'), 0, 1e9, 0),
     settings: parseSettings(own(raw, 'settings')),
-    names: Array.isArray(names) ? names.slice(0, ROSTER_MAX).map((x) => cleanLine(x, NAME_MAX)) : [],
+    names: parseNames(names),
     seats: seats as number[],
     game,
     ready: Array.isArray(ready) ? [...new Set(ready.filter((x): x is number => isInt(x, 0, n - 1)))] : [],

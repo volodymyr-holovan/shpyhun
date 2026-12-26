@@ -15,7 +15,8 @@ import { FinaleBody, finaleDone, finaleMeta, finaleNextLabel } from '../../scree
 import { called, listed, who } from '../../screens/game/parts';
 import { SeatLabel } from '../../screens/game/Table';
 import { ONLINE_MAX, ONLINE_MIN } from '../logic';
-import { AdminLeads, roomClock, roundMeta, StepButton, type SceneProps } from './common';
+import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
+import { roomClock, roundMeta, type SceneProps } from './common';
 
 /* ─────────────────────────── The ballot ─────────────────────────── */
 
@@ -74,7 +75,7 @@ export function Ballot({ p }: { p: SceneProps }) {
               {t('bunker.online.vote.close')}
             </NextButton>
           ) : (
-            <StepButton v={v} label={t('bunker.online.vote.close')} run={b.closeVote} />
+            <StepButton step={v.step} label={t('bunker.online.vote.close')} run={b.closeVote} />
           ))}
       </div>
       <Dialog
@@ -147,7 +148,7 @@ export function Result({ p }: { p: SceneProps }) {
               <NextButton kind="secondary" onTap={b.back}>
                 {t('bunker.vote.back')}
               </NextButton>
-              <StepButton v={p.v} label={t('bunker.online.vote.again')} run={b.recount} />
+              <StepButton step={p.v.step} label={t('bunker.online.vote.again')} run={b.recount} />
             </>
           ) : (
             <>
@@ -175,7 +176,7 @@ export function Result({ p }: { p: SceneProps }) {
             <NextButton kind="secondary" onTap={b.back}>
                 {t('bunker.vote.back')}
               </NextButton>
-            <StepButton v={p.v} label={t('bunker.online.vote.goes', { who: called(s, top) })} run={() => b.exclude(top)} />
+            <StepButton step={p.v.step} label={t('bunker.online.vote.goes', { who: called(s, top) })} run={() => b.exclude(top)} />
           </>
         ) : (
           <>
@@ -196,7 +197,7 @@ export function Tie({ p }: { p: SceneProps }) {
   const tied = vote.tie ?? [];
   const again = vote.k === 1;
   const defending = !again && v.def >= 0 && v.def < tied.length;
-  const step = (label: string, run: () => void) => (p.admin ? <StepButton v={v} label={label} run={run} /> : <AdminLeads />);
+  const step = (label: string, run: () => void) => (p.admin ? <StepButton step={v.step} label={label} run={run} /> : <AdminLeads />);
   if (vote.lot !== null) {
     const lot = vote.lot;
     return (
@@ -260,7 +261,7 @@ export function Excluded({ p }: { p: SceneProps }) {
                   {t('bunker.excluded.undo')}
                 </NextButton>
               )}
-              <StepButton v={v} label={t('bunker.excluded.open')} run={b.open} />
+              <StepButton step={v.step} label={t('bunker.excluded.open')} run={b.open} />
             </>
           ) : (
             <AdminLeads />
@@ -274,7 +275,7 @@ export function Excluded({ p }: { p: SceneProps }) {
       <div class="bk-stage">
         <OutDossier s={s} seat={seat} />
       </div>
-      <div class="dock">{p.admin ? <StepButton v={v} label={afterOut(g)} run={b.next} /> : <AdminLeads />}</div>
+      <div class="dock">{p.admin ? <StepButton step={v.step} label={afterOut(g)} run={b.next} /> : <AdminLeads />}</div>
     </div>
   );
 }
@@ -292,8 +293,8 @@ export function Finale({ p, onBoard }: { p: SceneProps; onBoard: () => void }) {
   const me = v.mySeat;
   let dock: ComponentChildren;
   if (!p.admin) dock = end || (canTake && (took === null || took === NOBODY || took === me)) ? null : <AdminLeads />;
-  else if (!end) dock = <StepButton v={v} label={finaleNextLabel(s)} run={b.next} />;
-  else if (b.canDeal.value) dock = <StepButton v={v} label={t('bunker.finale.again')} run={() => void (b.deal() || toast(t('bunker.setup.dealFailed')))} />;
+  else if (!end) dock = <StepButton step={v.step} label={finaleNextLabel(s)} run={b.next} />;
+  else if (b.canDeal.value) dock = <StepButton step={v.step} label={t('bunker.finale.again')} run={() => void (b.deal() || toast(t('bunker.setup.dealFailed')))} />;
   else dock = <p class="note online__wait">{t('bunker.online.lobby.needPlayers', { min: ONLINE_MIN, max: ONLINE_MAX })}</p>;
   return (
     <div class={`play bk-finale bk-finale--${at.k} ${at.k === 'in' || at.k === 'story' ? 'bk-top' : ''}`} key={g.finale!.step}>

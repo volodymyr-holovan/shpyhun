@@ -8,12 +8,11 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { signal } from '@preact/signals';
 import type { Member, NetStore } from '../../../../core/net/store';
-import { Button, Dialog, Screen, Sheet } from '../../../../core/ui/components';
-import { useWakeLock } from '../../../../core/ui/device';
+import { Button, Dialog, Sheet } from '../../../../core/ui/components';
 import { pushLayer } from '../../../../core/ui/nav';
-import { AskPrompt, CodeBlock, ConnBadge, ConnSheet, Entry, keepInRoom, LeaveDialog, PeopleList, PersonSheet, Searching, Trouble, troubleWith, useNotices } from '../../../../core/screens/online/Shared';
+import { RoomScreen } from '../../../../core/screens/online/Room';
+import { CodeBlock, ConnBadge, keepInRoom, PeopleList, PersonSheet, Trouble, troubleWith } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import type { BunkerGame } from '../../logic/engine';
@@ -21,7 +20,6 @@ import { loadBuiltins } from '../../state/store';
 import { BoardSheet } from '../../screens/game/Table';
 import { finaleDone } from '../../screens/game/Finale';
 import { Band, LookPair, seatNo, type TableState } from '../../screens/game/parts';
-import { onlineBack, onlineSecret } from '../../screens/online-flag';
 import type { BunkerView } from '../logic';
 import { openBunkerOnline, type BunkerOnline } from '../store';
 import { Lobby } from './Lobby';
@@ -40,66 +38,27 @@ export async function loadOnline() {
   };
 }
 
-/** The privacy line at the entry: once per app run. */
-const privacySeen = signal(false);
-
 /* ─────────────────────────── The screen ─────────────────────────── */
 
 export function OnlineScreen({ b }: { b: BunkerOnline }) {
-  const net = b.net;
-  const phase = net.phase.value;
   const view = b.view.value;
-  const [leaveAsk, setLeaveAsk] = useState(false);
-  const [connOpen, setConnOpen] = useState(false);
-  const inRoom = phase === 'joined' || phase === 'searching';
-  const inGame = phase === 'joined' && !!view?.game;
-  const seated = inGame && view!.mySeat >= 0;
-
+  const game = view?.game;
   useEffect(() => void loadBuiltins(), []);
-  // No screenshots while this phone's dossier can be on screen (FLAG_SECURE, iOS cover).
-  useEffect(() => {
-    onlineSecret.value = seated;
-  }, [seated]);
-  useEffect(
-    () => () => {
-      onlineSecret.value = false;
-      onlineBack.handle = null;
-    },
-    [],
-  );
-  // The system back button: in a room it asks before leaving.
-  onlineBack.handle = () => {
-    if (!inRoom) return true;
-    document.documentElement.classList.remove('role-open');
-    window.dispatchEvent(new Event('blur'));
-    setLeaveAsk(true);
-    return false;
-  };
-  useNotices(b.shell);
-  useWakeLock(inGame && view!.phase !== 'finale');
-
-  const onConn = () => setConnOpen(true);
-  const onLeave = () => setLeaveAsk(true);
-  let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry shell={b.shell} privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
-  else if (phase === 'searching' || !view) body = <Searching shell={b.shell} onLeave={onLeave} />;
-  else if (!view.game) body = <Lobby b={b} v={view} onLeave={onLeave} onConn={onConn} />;
-  else body = <Game b={b} v={view} g={view.game} onConn={onConn} onLeave={onLeave} key={view.no} />;
-
   return (
-    <Screen name="online" game="bunker" stage={inGame} bright={inGame && finaleDone(view!.game!)}>
-      {body}
-      <ConnSheet shell={b.shell} open={connOpen} onClose={() => setConnOpen(false)} onLeave={onLeave} />
-      <LeaveDialog
-        open={leaveAsk}
-        onClose={() => setLeaveAsk(false)}
-        onLeave={() => {
-          setLeaveAsk(false);
-          void net.leave();
-        }}
-      />
-      <AskPrompt shell={b.shell} />
-    </Screen>
+    <RoomScreen
+      shell={b.shell}
+      ready={!!view}
+      stage={!!game}
+      secret={!!game && view!.mySeat >= 0}
+      awake={!!game && view!.phase !== 'finale'}
+      bright={!!game && finaleDone(game)}
+    >
+      {({ onConn, onLeave }) => {
+        if (!view) return null;
+        if (!game) return <Lobby b={b} v={view} onLeave={onLeave} onConn={onConn} />;
+        return <Game b={b} v={view} g={game} onConn={onConn} onLeave={onLeave} key={view.no} />;
+      }}
+    </RoomScreen>
   );
 }
 

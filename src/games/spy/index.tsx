@@ -2,7 +2,7 @@
  * «Шпигун» (Spy): everyone but the spy sees the same location; the spy has to blend in.
  */
 import type { GameDefinition } from '../types';
-import { onlineBack, onlineSecret } from './screens/online-flag';
+import { onlineBack, onlineSecret } from '../../core/ui/online-flag';
 import { bootSpy, resetSpy, game } from './state/store';
 import { route } from '../../core/ui/nav';
 import { lazyScreens } from '../../core/ui/lazy-game';

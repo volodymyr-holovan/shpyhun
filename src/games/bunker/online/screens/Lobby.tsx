@@ -9,7 +9,7 @@ import { setup } from '../../state/store';
 import { GameSaid, ModulesSheet, PlanSheet, TimersSheet, type SetupSheet } from '../../screens/Setup';
 import { ONLINE_MAX, ONLINE_MIN, type BunkerView } from '../logic';
 import type { BunkerOnline, VoteMode } from '../store';
-import { StepButton } from './common';
+import { StepButton } from '../../../../core/screens/online/Step';
 
 export function Lobby({ b, v, onLeave, onConn }: { b: BunkerOnline; v: BunkerView; onLeave: () => void; onConn: () => void }) {
   const net = b.net;
@@ -62,7 +62,7 @@ export function Lobby({ b, v, onLeave, onConn }: { b: BunkerOnline; v: BunkerVie
         {!admin ? (
           <p class="note online__wait">{t('core.online.waitingAdmin')}</p>
         ) : b.canDeal.value ? (
-          <StepButton v={v} label={t('bunker.setup.start')} run={() => void (b.deal() || toast(t('bunker.setup.dealFailed')))} />
+          <StepButton step={v.step} label={t('bunker.setup.start')} run={() => void (b.deal() || toast(t('bunker.setup.dealFailed')))} />
         ) : (
           <p class="note online__wait">
             {lack ? t('bunker.setup.shortfall', { cat: t(`bunker.cats.${lack.cat}` as TextKey), have: lack.have, need: lack.need }) : t('bunker.online.lobby.needPlayers', { min: ONLINE_MIN, max: ONLINE_MAX })}

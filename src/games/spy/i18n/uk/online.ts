@@ -9,7 +9,6 @@ export const online = {
   tooOld: 'У «Схоже слово» можна грати, коли застосунок оновлять: {names}.',
   /** Own card. */
   show: 'Відкрити роль',
-  hide: 'Сховати',
   myRole: 'Моя роль',
   /** While the others are still looking at their cards. */
   readyTitle: 'Роль подивилися {ready}\u00a0із\u00a0{total}',

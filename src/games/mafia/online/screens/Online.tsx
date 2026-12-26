@@ -8,19 +8,17 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { signal } from '@preact/signals';
 import { openMafiaOnline, type MafiaOnline } from '../store';
 import { narration, timerLine, type MafiaRoomPhase, type MafiaSlice, type MafiaView } from '../logic';
 import { queue, setVoiceEnabled, stopVoice, unlockVoice } from '../../voice';
 import type { Member } from '../../../../core/net/store';
-import { Button, Dialog, Screen, Toggle } from '../../../../core/ui/components';
-import { useWakeLock } from '../../../../core/ui/device';
+import { Button, Dialog, Toggle } from '../../../../core/ui/components';
 import { t } from '../../../../core/i18n';
-import { AskPrompt, Band, ConnSheet, Entry, keepInRoom, LeaveDialog, PersonSheet, Searching, useNotices } from '../../../../core/screens/online/Shared';
+import { RoomScreen } from '../../../../core/screens/online/Room';
+import { Band, keepInRoom, PersonSheet } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
 import { Town } from '../../drawings';
 import { useNightfall } from '../../screens/nightfall';
-import { onlineBack, onlineSecret } from '../../screens/online-flag';
 import { AdminMenu, AdminNext, MakeHostButton, RemoveButton, ReseatButton } from './Admin';
 import { Lobby } from './Lobby';
 import { NightForm } from './NightForm';
@@ -39,68 +37,34 @@ export async function loadOnline() {
   };
 }
 
-/** The privacy line at the entry: once per app run (Spy keeps its own note). */
-const privacySeen = signal(false);
-
 export function OnlineScreen({ m }: { m: MafiaOnline }) {
-  const net = m.net;
-  const phase = net.phase.value;
   const view = m.view.value;
   const slice = m.slice.value;
-  const [leaveAsk, setLeaveAsk] = useState(false);
-  const [connOpen, setConnOpen] = useState(false);
-  const inRoom = phase === 'joined' || phase === 'searching';
-  const inGame = phase === 'joined' && !!view && view.phase !== 'lobby';
-  const seated = inGame && !!view && view.mySeat >= 0;
-  const over = inGame && view!.phase === 'end';
-  useWakeLock(inGame && !over);
-  useNightfall(inGame && view!.phase === 'night');
-
-  // No screenshots while this phone's role can be on screen (FLAG_SECURE, iOS cover).
-  useEffect(() => {
-    onlineSecret.value = seated;
-  }, [seated]);
+  const inGame = m.net.phase.value === 'joined' && !!view && view.phase !== 'lobby';
+  const over = inGame && view.phase === 'end';
+  useNightfall(inGame && view.phase === 'night');
   useEffect(() => {
     // The first tap on the online screen lets the narrator speak later (iOS, concept §8).
     document.addEventListener('pointerdown', unlockOnce, { capture: true });
-    return () => {
-      document.removeEventListener('pointerdown', unlockOnce, { capture: true });
-      onlineSecret.value = false;
-      onlineBack.handle = null;
-    };
+    return () => document.removeEventListener('pointerdown', unlockOnce, { capture: true });
   }, []);
-  onlineBack.handle = () => {
-    if (!inRoom) return true;
-    document.documentElement.classList.remove('role-open');
-    window.dispatchEvent(new Event('blur'));
-    setLeaveAsk(true);
-    return false;
-  };
-  useNotices(m.shell);
   useNarrator(m, inGame ? view : null);
-
-  const leave = () => {
-    setLeaveAsk(false);
-    void net.leave();
-  };
-  const onConn = () => setConnOpen(true);
-  const onLeave = () => setLeaveAsk(true);
-
-  let body: ComponentChildren;
-  if (phase === 'idle' || phase === 'failed') body = <Entry shell={m.shell} privacy={!privacySeen.value} onPrivacySeen={() => (privacySeen.value = true)} />;
-  else if (phase === 'searching' || !view) body = <Searching shell={m.shell} onLeave={onLeave} />;
-  else if (view.phase === 'lobby') body = <Lobby m={m} v={view} onLeave={onLeave} onConn={onConn} />;
-  else body = <Game m={m} v={view} slice={slice} onConn={onConn} onLeave={onLeave} />;
-
   return (
-    <Screen name="online" game="mafia" stage={inGame} bright={over}>
-      {body}
-      <ConnSheet shell={m.shell} open={connOpen} onClose={() => setConnOpen(false)} onLeave={onLeave}>
-        {view?.settings && speaksHere(m, view) !== 'off' && <Toggle checked={!m.localMute.value} onChange={(on) => m.setLocalMute(!on)} label={t('mafia.online.voice.local')} />}
-      </ConnSheet>
-      <LeaveDialog open={leaveAsk} onClose={() => setLeaveAsk(false)} onLeave={leave} />
-      <AskPrompt shell={m.shell} />
-    </Screen>
+    <RoomScreen
+      shell={m.shell}
+      ready={!!view}
+      stage={inGame}
+      secret={inGame && view.mySeat >= 0}
+      awake={inGame && !over}
+      bright={over}
+      device={view?.settings && speaksHere(m, view) !== 'off' && <Toggle checked={!m.localMute.value} onChange={(on) => m.setLocalMute(!on)} label={t('mafia.online.voice.local')} />}
+    >
+      {({ onConn, onLeave }) => {
+        if (!view) return null;
+        if (view.phase === 'lobby') return <Lobby m={m} v={view} onLeave={onLeave} onConn={onConn} />;
+        return <Game m={m} v={view} slice={slice} onConn={onConn} onLeave={onLeave} />;
+      }}
+    </RoomScreen>
   );
 }
 

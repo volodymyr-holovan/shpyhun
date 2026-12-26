@@ -4,7 +4,7 @@
  * in. Concept: docs/concepts/09-bunker.md (offline on one phone, or online by a room code).
  */
 import type { GameDefinition } from '../types';
-import { onlineBack, onlineSecret } from './screens/online-flag';
+import { onlineBack, onlineSecret } from '../../core/ui/online-flag';
 import { backupBunker, bootBunker, hasUnfinished, resetBunker, restoreBunker } from './state/store';
 import { route } from '../../core/ui/nav';
 import { BurrowTile } from './drawings';
