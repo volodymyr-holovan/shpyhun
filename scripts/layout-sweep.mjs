@@ -2,19 +2,21 @@
 // Reports horizontal overflow, scrolling on screens that must fit, clipped text and
 // overlapping elements, and saves a screenshot of each state.
 // Usage: dev server on :5173 (npm run dev), then:
-//   node scripts/layout-sweep.mjs [outDir] [filter] [insets] [still] [sizes=p320s,p390] [base=http://localhost:5173/]
+//   node scripts/layout-sweep.mjs [outDir] [filter] [insets] [still] [calm] [sizes=p320s,p390] [base=http://localhost:5173/]
 // The filter is a part of a state's id, or several separated by «|»; «^» anchors it to the start.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const OUT = process.argv[2] ?? 'test-results/layout';
-const FILTER = new RegExp(/=|^(insets|still)$/.test(process.argv[3] ?? '') ? '' : (process.argv[3] ?? ''));
+const FILTER = new RegExp(/=|^(insets|still|calm)$/.test(process.argv[3] ?? '') ? '' : (process.argv[3] ?? ''));
 // 'insets': pretend to be a phone with a camera island and a home indicator (iPhone-like safe
 // areas; the side cutout in landscape) and check that nothing readable or tappable sits in them.
 const INSETS = process.argv.includes('insets');
 // 'still': every state draws the same cards and names each time, so the pictures of two versions
 // (another one served elsewhere, `base=`) can be compared pixel by pixel.
 const STILL = process.argv.includes('still');
+// 'calm': a phone with «Reduce motion» on.
+const CALM = process.argv.includes('calm');
 /** `name=a,b` anywhere among the arguments. */
 const list = (name) => process.argv.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1).split(',');
 const SIZES = list('sizes');
@@ -317,6 +319,24 @@ function audit([mustFit, ins]) {
   return [...new Set(out)];
 }
 
+/** Text that keeps changing its place or size while nobody touches anything; a clock moves far less often. */
+async function unrest() {
+  const things = [...document.querySelectorAll('main *, .layer *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const moves = new Map();
+  let last = null;
+  for (let i = 0; i < 12; i++) {
+    await new Promise(requestAnimationFrame);
+    const now = things.map((e) => {
+      const r = e.getBoundingClientRect();
+      return `${r.left},${r.top},${r.width},${r.height},${e.textContent}`;
+    });
+    if (last) now.forEach((v, k) => v !== last[k] && moves.set(k, (moves.get(k) ?? 0) + 1));
+    last = now;
+  }
+  const k = [...moves].filter(([, n]) => n > 5).map(([i]) => i)[0];
+  return k === undefined ? '' : `"${things[k].textContent.trim().slice(0, 30)}"`;
+}
+
 const browser = await chromium.launch({ channel: 'chrome' });
 const report = [];
 /** Viewports, a few at a time: each has its own browser context, so they cannot disturb one another. */
@@ -334,6 +354,7 @@ const worker = async () => {
       isMobile: vp.mobile,
       hasTouch: vp.mobile,
       deviceScaleFactor: 1,
+      reducedMotion: CALM ? 'reduce' : 'no-preference',
     });
     ctx.setDefaultTimeout(8000);
     const p = await ctx.newPage();
@@ -374,6 +395,8 @@ const worker = async () => {
         await st.go(p);
         await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
         issues = await p.evaluate(audit, [MUST_FIT.has(st.id), ins]);
+        const restless = await p.evaluate(unrest);
+        if (restless) issues.push(`never comes to rest: ${restless}`);
         await p.screenshot({ path: `${OUT}/${key}.png` });
         if (st.release) await p.mouse.up();
         await st.after?.(p);

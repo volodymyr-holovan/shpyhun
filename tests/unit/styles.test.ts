@@ -47,6 +47,20 @@ const read = (list: string[]) => list.flatMap((f) => selectors(readFileSync(new 
 const core = new Set(read(files('core/styles')).flatMap(classes));
 const sheets = new Map(GAMES.map((g) => [g.id as string, read(files(`games/${g.id}/styles`))]));
 
+describe('motion', () => {
+  const all = ['core/styles', ...GAMES.map((g) => `games/${g.id}/styles`)].flatMap(files).map((f) => [f, readFileSync(new URL(f, root), 'utf8').replace(/\/\*[^]*?\*\//g, '')] as const);
+  // A font size, a width or a height that arrives late sends everything that measures into a loop.
+  it.each(all)('%s animates nothing that a script measures', (_f, css) => {
+    const values = [...css.matchAll(/transition(?:-property)?:\s*([^;}]+)/g)].map((m) => m[1]!.trim());
+    for (const v of values) {
+      if (v === 'none' || v === 'none !important') continue;
+      for (const part of v.replace(/\([^)]*\)/g, '').split(',')) expect(part.trim().split(/\s+/)[0]).toMatch(/^(transform|opacity|color|background-color|box-shadow|width)$/);
+    }
+    // A duration without a property means every property.
+    expect(css).not.toMatch(/transition-duration:/);
+  });
+});
+
 describe('the styles of the games', () => {
   it.each([...sheets.keys()])('%s reaches only its own screens', (id) => {
     const others = new Set([...sheets].filter(([k]) => k !== id).flatMap(([, list]) => list.flatMap(classes)));

@@ -299,3 +299,26 @@ test('a similar word: nobody is told who the spy is, there is no list, and the e
   await page.getByRole('button', { name: 'Ще раунд' }).click();
   await expect(page.locator('.reveal-pad').first()).toHaveText('Відкрити слово');
 });
+
+test.describe('a phone with «Reduce motion» on', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  // The names flickered between two sizes on every frame: a size set by a script took effect a frame late.
+  test('the name on the cover is fitted once and holds still', async ({ page }) => {
+    await page.getByRole('button', { name: 'Нова гра' }).click();
+    await setPlayers(page, 5);
+    await page.getByRole('button', { name: 'Роздати ролі' }).click();
+    const name = page.locator('.cover__name .fit');
+    await expect(name).toBeVisible();
+    const seen = await name.evaluate(async (el) => {
+      const sizes: string[] = [];
+      for (let i = 0; i < 30; i++) {
+        await new Promise(requestAnimationFrame);
+        sizes.push(getComputedStyle(el).fontSize);
+      }
+      return { sizes: [...new Set(sizes.slice(3))], cut: el.scrollWidth > el.parentElement!.clientWidth + 1 };
+    });
+    expect(seen.sizes).toHaveLength(1);
+    expect(seen.cut).toBe(false);
+  });
+});

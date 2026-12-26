@@ -241,13 +241,16 @@ html:not(.role-open) .role-card:not(.role-card--cover) {
   }
 }
 
+/* No motion at all, never "a very short one". A duration alone gives every element a transition of every
+   property: a size set by a script then takes effect a frame later, whatever measures it reads the old
+   one, and the names on the cards flicker between two sizes (core/ui/fit.ts). Every animation here ends
+   in the plain state of its element, so without it nothing is missing. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
