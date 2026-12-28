@@ -328,6 +328,8 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 | Own chip «Немає зв’язку» | after 15 s with no event from any relay | Reconnects are silent before that. |
 | Watch mode | host silent 35 s | Players start room-topic heartbeats so candidates can see who is alive. Screen: «Чекаємо на хоста…». |
 | Host takeover | **90 s** silent + 10 s × rank | Silence counts from the last heartbeat a member heard, so the **safe outage bound is about 65 s** (90 s − one 15 s beat − the 5 s listen − slack); tested at 62 s. That covers an iPhone host reading Discord for a minute, a metro stop or a Wi-Fi switch. A real loss costs about 1.5–2 min. |
+| A burst | the first **16** snapshots of a host (actions of a player) as they come, then one per **2 s**; after **6** within **20 s** the next ones go to one relay in rotation; an action that is not answered is said again on all of them, and so is the last snapshot once it is calm | A finger that never stops tapping must not use up the budget of the whole party. What waits is gathered into the next snapshot, and an unsent choice (`GameRules.lastWins`: a name, the settings, a ballot) gives way to the newer one. The same thing said again before the host has answered (a card looked at once more) is not sent at all: it would cost a snapshot for everybody. Ordinary play never reaches it. |
+| Returns | one question and one report per **2 s** | A phone put away and called back again and again (`needMinGap`). |
 | Snapshot request | host silent 30 s (two missed beats), before watch mode, every 10 s | One lost heartbeat must not add up to a takeover: `need` goes to all relays. |
 | Claim window | 5 s | Time for vetoes and better claims. |
 | Early takeover by the admin | host silent ≥ 50 s | A non-host admin sees «Хост не на зв’язку · Призначити новий». Same claim rules, rank 0. |
@@ -347,7 +349,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 | intents (vote bursts, all relays) | ≈ 16 |
 | **Worst case** | **≈ 70–80** |
 
-That is below the probe's 100/min requirement. Relays with stricter limits (such as noteguard's example of 8/min) fail the probe and are not listed. All numbers live in one `NET_TIMING` constant; tests inject small values.
+That is below the probe's 100/min requirement. Relays with stricter limits (such as noteguard's example of 8/min) fail the probe and are not listed. All numbers live in one `NET_TIMING` constant; tests inject small values. `tests/unit/online-stress.test.ts` keeps a stormy party under it: ten taps a second for minutes, phones put away and called back, doors opened and shut at once; `scripts/monkey-online.mjs` does it with real pages, everybody tapping at once, and counts what they write.
 
 ### 7.2 Succession
 

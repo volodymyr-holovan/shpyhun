@@ -24,9 +24,10 @@ export function shellFor<G>(net: NetStore<G>, o: ShellOptions<G>): OnlineShell<G
     invite: o.invite,
     nameOf: (pid) => (net.room.value ? o.nameOf(net.room.value.game, pid, net.room.value.members) : ''),
     setName(name) {
+      const was = net.profileName.value;
       net.setProfileName(name);
-      // An empty one too: it takes the old name back.
-      if (net.room.value) net.act(`${o.game}:name`, { name: net.profileName.value });
+      // An empty one too: it takes the old name back. The same one again says nothing.
+      if (net.room.value && net.profileName.value !== was) net.act(`${o.game}:name`, { name: net.profileName.value });
     },
     async createRoom() {
       const code = newCode();

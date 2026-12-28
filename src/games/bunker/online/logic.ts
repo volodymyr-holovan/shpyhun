@@ -410,6 +410,7 @@ function applyIntent(r: BunkerRoom, i: Intent, c: GameCtx): BunkerRoom {
 }
 
 export const bunkerRules: GameRules<BunkerRoom> = {
+  lastWins: ['bunker:name', 'bunker:settings', 'bunker:ready', 'bunker:vote', ['bunker:pause', 'bunker:resume']],
   apply(r, i, c) {
     const next = applyIntent(r, i, c);
     return next === r ? r : settleRoom(r, startIfReady(next, c), c.now);

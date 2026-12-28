@@ -12,14 +12,19 @@ export interface FakeRelay {
   port: number;
   /** Silently drop everything to and from one page (its `window.__clientId`): a dead network the sockets don't notice. */
   mute(client: string, on: boolean): void;
+  /** How many events were refused because of the limit. */
+  refused(): number;
   close(): Promise<void>;
 }
 
-export async function startRelay(): Promise<FakeRelay> {
+/** `limit`: events a minute that each relay takes from all the pages together (they are one address), as public ones do. */
+export async function startRelay(limit = Infinity): Promise<FakeRelay> {
   const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
   await new Promise<void>((r) => wss.once('listening', () => r()));
   const subs = new Map<WsSocket, { relay: string; client: string; filters: Map<string, string[]> }>();
   const muted = new Set<string>();
+  const taken = new Map<string, number[]>();
+  let refused = 0;
   wss.on('connection', (ws, req) => {
     const u = new URL(req.url ?? '/', 'ws://x');
     const relay = u.pathname.slice(1);
@@ -43,6 +48,14 @@ export async function startRelay(): Promise<FakeRelay> {
         me.filters.delete(m[1] as string);
       } else if (m[0] === 'EVENT') {
         const e = m[1] as { id: string; tags: string[][] };
+        const lately = (taken.get(me.relay) ?? []).filter((t) => t > Date.now() - 60_000);
+        taken.set(me.relay, lately);
+        if (lately.length >= limit) {
+          refused++;
+          ws.send(JSON.stringify(['OK', e.id, false, 'rate-limited: slow down']));
+          return;
+        }
+        lately.push(Date.now());
         ws.send(JSON.stringify(['OK', e.id, true, '']));
         const topic = e.tags?.[0]?.[1];
         for (const [c, s] of subs) {
@@ -54,6 +67,7 @@ export async function startRelay(): Promise<FakeRelay> {
   });
   return {
     port: (wss.address() as AddressInfo).port,
+    refused: () => refused,
     mute: (client, on) => void (on ? muted.add(client) : muted.delete(client)),
     close: () =>
       new Promise((r) => {
@@ -78,7 +92,8 @@ export async function redirectRelays(context: BrowserContext, port: number): Pro
     class Redirected extends Native {
       constructor(url: string | URL, protocols?: string | string[]) {
         const m = /^wss:\/\/([^/]+)/.exec(String(url));
-        super(off ? 'ws://127.0.0.1:9/' : m ? `ws://127.0.0.1:${p}/${m[1]}?c=${id}` : url, protocols);
+        super(off && m ? 'ws://127.0.0.1:9/' : m ? `ws://127.0.0.1:${p}/${m[1]}?c=${id}` : url, protocols);
+        if (!m) return; // the dev server's own socket: without it the page is loaded anew
         ((window as unknown as { __hosts: string[] }).__hosts ??= []).push(`${off ? 'off ' : ''}${m?.[1] ?? ''}`);
         open.add(this);
         this.addEventListener('close', () => open.delete(this));

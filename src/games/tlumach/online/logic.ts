@@ -269,6 +269,7 @@ const scene = (r: AliasRoom): string => (r.game ? [r.no, r.game.phase, r.game.ro
 const stepped = (prev: AliasRoom, next: AliasRoom): AliasRoom => (next === prev || scene(prev) === scene(next) ? next : { ...next, step: prev.step + 1 });
 
 export const aliasRules: GameRules<AliasRoom> = {
+  lastWins: ['tlumach:name', 'tlumach:settings', 'tlumach:teams', 'tlumach:mix', 'tlumach:turn'],
   apply(r, i, c) {
     const next = applyIntent(r, i, c);
     return next === r ? r : stepped(r, follow(next, c));

@@ -91,6 +91,32 @@ function better(a: Claim, b: Claim): boolean {
   return a.from < b.from;
 }
 
+/** How fast one device may speak: a burst is let through, then one at a time (Timing.burst, Timing.pace). */
+class Pace {
+  private left: number;
+  private at = 0;
+  /** When the last few went (Timing.calm). */
+  private readonly last: number[] = [];
+  constructor(private readonly t: Timing) {
+    this.left = t.burst;
+  }
+  /** Tapping without a pause: the relays are to be spared. */
+  busy(now: number): boolean {
+    return this.last.length >= this.t.calm && now - this.last[0]! < this.t.calmIn;
+  }
+  /** From when on the next one may go. */
+  freeAt(): number {
+    return this.left >= 1 ? -Infinity : this.at + (1 - this.left) * this.t.pace;
+  }
+  /** One has gone, whether it was its turn or not (a snapshot that somebody asked for). */
+  take(now: number): void {
+    this.left = Math.max(0, Math.min(this.t.burst, this.left + Math.max(0, now - this.at) / this.t.pace) - 1);
+    this.at = now;
+    this.last.push(now);
+    if (this.last.length > this.t.calm) this.last.shift();
+  }
+}
+
 export class RoomNode<G> {
   readonly me: Pid;
   readonly t: Timing;
@@ -132,6 +158,11 @@ export class RoomNode<G> {
   private nextSeq = 1;
   pending: Intent[] = [];
   private sentSeq = 0;
+  /** Up to here an action may have reached somebody: it stays as it was said. */
+  private goneSeq = 0;
+  /** How fast this device may speak (Timing.burst, Timing.pace). */
+  private readonly snapPace: Pace;
+  private readonly actPace: Pace;
   private sentAt = -Infinity;
   private tries = 0;
   /** Own ack per snapshot at the current epoch, for durability. */
@@ -140,6 +171,8 @@ export class RoomNode<G> {
   /* Host. */
   private dirtyAt: number | null = null;
   private lastSnapAt = -Infinity;
+  /** The last snapshot went to one relay only: once it is calm, all of them get it. */
+  private owed = false;
   private lastHbAt = -Infinity;
   private lastNeedAt = -Infinity;
   private memberRev: Record<Pid, number> = {};
@@ -162,6 +195,7 @@ export class RoomNode<G> {
   private announce = false;
   /** That report goes to the room topic (after a demotion: it endorses the newer epoch for everyone). */
   private announceRoom = false;
+  private lastReportAt = -Infinity;
   /** A snapshot request that came up while listening. */
   private needLater = false;
   /** Ask for the state at the next tick, listening or not (after a restart or a resume, §18.1). */
@@ -185,6 +219,8 @@ export class RoomNode<G> {
     this.random = cfg.random ?? cryptoU32;
     this.vault = cfg.vault;
     this.t = { ...NET_TIMING, ...cfg.timing };
+    this.snapPace = new Pace(this.t);
+    this.actPace = new Pace(this.t);
     this.hostHeardAt = now;
     this.lastRecvAt = now;
     if (restore) {
@@ -194,6 +230,7 @@ export class RoomNode<G> {
       this.pending = restore.pending.slice();
       const ack = restore.room?.acks[this.me] ?? 0;
       this.nextSeq = Math.max(restore.nextSeq, ack + 1);
+      this.goneSeq = this.nextSeq - 1;
       this.view = restore.view;
       this.snapView = restore.view;
       this.admitted = restore.admitted;
@@ -340,10 +377,21 @@ export class RoomNode<G> {
   /** A local player action. */
   act(kind: string, data: unknown, now: number): Out<G>[] {
     this.lastNow = now;
-    const intent: Intent = { pid: this.me, seq: this.nextSeq++, kind, data };
-    this.pending.push(intent);
+    const last = this.pending[this.pending.length - 1];
+    // Only the last one in the queue: what was done in between keeps its place.
+    const again = last && this.sameMatter(last.kind, kind) && last.seq > (this.room?.acks[this.me] ?? 0);
+    // On its way already, word for word (a card looked at once more before the host has answered): one more
+    // message, and one more snapshot for everybody, would say nothing new.
+    if (again && last.kind === kind && JSON.stringify(last.data) === JSON.stringify(data)) return this.tick(now);
+    if (again && !this.isHost && last.seq > this.goneSeq) this.pending[this.pending.length - 1] = { ...last, kind, data };
+    else this.pending.push({ pid: this.me, seq: this.nextSeq++, kind, data });
     this.save();
     return this.tick(now);
+  }
+
+  /** Both say how one and the same thing is now (`GameRules.lastWins`). */
+  private sameMatter(a: string, b: string): boolean {
+    return !!this.rules.lastWins?.some((k) => (typeof k === 'string' ? k === a && k === b : k.includes(a) && k.includes(b)));
   }
 
   /** The admin hands the rights to `to`: an entry signed with this device's key, sent as an intent. */
@@ -502,7 +550,8 @@ export class RoomNode<G> {
     if (this.suspended) return [];
     this.lastNow = now;
     if (now - this.lastRecvAt >= this.t.gap) this.inGap = true;
-    if (this.needNow && this.room) {
+    // Put away and called back time after time, one question answers for all of them.
+    if (this.needNow && this.room && now - this.lastNeedSentAt >= this.t.needMinGap) {
       // Before the listening is over (§18.1): asking is not speaking for the room.
       this.needNow = false;
       this.lastNeedSentAt = now;
@@ -552,8 +601,8 @@ export class RoomNode<G> {
    */
   private snapDueAt(): number {
     const at = this.dirtyAt!;
-    if (this.rules.quiet?.(this.room!.game)) return at + this.t.quietCoalesce;
-    return Math.max(at, Math.min(at + this.t.coalesce, this.lastSnapAt + this.t.lead));
+    if (this.rules.quiet?.(this.room!.game)) return Math.max(at + this.t.quietCoalesce, this.snapPace.freeAt());
+    return Math.max(at, Math.min(at + this.t.coalesce, this.lastSnapAt + this.t.lead), this.snapPace.freeAt());
   }
 
   /**
@@ -582,19 +631,21 @@ export class RoomNode<G> {
     return { succ, ages, stable };
   }
 
-  private snapOut(now: number): Out<G> {
+  private snapOut(now: number, fanout: 'all' | 'one' = 'all'): Out<G> {
     this.vaultSync(now);
     const room = this.room!;
     this.view = this.computeView(now);
     this.snapView = this.view;
     this.succAt = now;
     this.lastSnapAt = now;
+    this.snapPace.take(now);
+    this.owed = fanout === 'one';
     this.dirtyAt = null;
     this.recordAck(room.epoch, room.host, room.rev, room.acks[this.me] ?? 0);
     this.save();
     return {
       topic: 'room',
-      fanout: 'all',
+      fanout,
       // The private part never leaves the device: the vault header carries it sealed.
       msg: { t: 'snap', from: this.me, ep: room.epoch, rev: room.rev, hostNow: this.roomNow(now), state: this.vault ? this.vault.strip(room) : room, view: this.view },
     };
@@ -632,8 +683,9 @@ export class RoomNode<G> {
     }
     this.vaultSync(now);
     if (this.vault && this.room) this.vault.hostTick(this.room, this.hostEnv(now));
-    if (this.dirtyAt !== null && now >= this.snapDueAt()) out.push(this.snapOut(now));
-    else if (now - this.lastSnapAt >= this.t.snapEvery) out.push(this.snapOut(now));
+    // One after another without a pause: a relay in rotation carries each, and the last one goes to all.
+    if (this.dirtyAt !== null && now >= this.snapDueAt()) out.push(this.snapOut(now, this.snapPace.busy(now) ? 'one' : 'all'));
+    else if (now - this.lastSnapAt >= (this.owed ? this.t.pace : this.t.snapEvery)) out.push(this.snapOut(now));
     else if (this.hbSoon || now - Math.max(this.lastSnapAt, this.lastHbAt) >= this.t.hostHb) {
       this.hbSoon = false;
       this.lastHbAt = now;
@@ -917,8 +969,11 @@ export class RoomNode<G> {
     // Takeover waits for the group's freshest contact with the host, not just ours.
     const groupSilence = now - Math.max(this.hostHeardAt, this.peerHostAt);
     const watch = silence >= this.t.watchAfter;
-    if (this.announce || now - this.lastPhbAt >= (watch ? this.t.watchPhb : this.t.phb)) {
+    // One report for a flurry of returns; a demoted host tells its former members at once.
+    const report = this.announce && (this.announceRoom || now - this.lastReportAt >= this.t.needMinGap);
+    if (report || now - this.lastPhbAt >= (watch ? this.t.watchPhb : this.t.phb)) {
       this.lastPhbAt = now;
+      if (this.announce) this.lastReportAt = now;
       // In a quiet step (a night of picks, concept 10 §12) a report after a gap goes to one relay in
       // rotation: every phone hits the same gap when the host falls silent, and 16 reports on every
       // relay would eat the write budget. A demoted host still tells everyone on every relay.
@@ -1248,8 +1303,14 @@ export class RoomNode<G> {
     // (concept 10 §2.4.8, §12).
     const priv = !!this.rules.privateKinds?.includes(next.kind);
     if (priv && now - this.hostHeardAt >= this.t.privateQuiet) return [];
+    let fanout: 'all' | 'one' = 'all';
     if (next.seq !== this.sentSeq) {
+      if (now < this.actPace.freeAt()) return [];
+      // Unanswered, it is said again on every relay.
+      if (this.actPace.busy(now)) fanout = 'one';
+      this.actPace.take(now);
       this.sentSeq = next.seq;
+      this.goneSeq = Math.max(this.goneSeq, next.seq);
       this.tries = 0;
     } else {
       const sched = priv ? this.t.privateResend : this.t.resend;
@@ -1265,7 +1326,7 @@ export class RoomNode<G> {
     this.sentAt = now;
     this.tries++;
     this.lastPhbAt = now;
-    return [{ topic: 'inbox', fanout: 'all', msg: { t: 'intent', from: this.me, intent: sent } }];
+    return [{ topic: 'inbox', fanout, msg: { t: 'intent', from: this.me, intent: sent } }];
   }
 
   /** An intent of this kind is still waiting for the host's ack (the store's state-based resends). */

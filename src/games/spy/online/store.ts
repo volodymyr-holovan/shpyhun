@@ -137,8 +137,9 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     },
     joinRoom: (code) => net.join(code),
     setName(name) {
+      const was = net.profileName.value;
       net.setProfileName(name);
-      if (net.room.value) sendName();
+      if (net.room.value && net.profileName.value !== was) sendName();
     },
     pushSettings() {
       if (net.amAdmin.value) act('spy:settings', { settings: settingsFromSetup(net.room.value?.game.settings?.allowGuess ?? true) });
@@ -164,7 +165,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
       act('spy:deal', { seats, game, history });
       return true;
     },
-    ready: () => act('spy:ready'),
+    ready: () => act('spy:ready', { round: net.room.value?.game.round }),
     startRound: () => act('spy:start'),
     recheck: () => act('spy:check'),
     pauseTimer: () => act('spy:pause'),

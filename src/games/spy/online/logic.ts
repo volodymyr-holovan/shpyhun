@@ -261,6 +261,8 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
       return { ...r, seats: seats as Pid[], game, history, ready: [], vote: null, guess: null, round: r.round + 1 };
     }
     case 'spy:ready': {
+      // Said in the last round by a phone that was cut off: this card has not been looked at.
+      if (int(own(d, 'round'), 0, Number.MAX_SAFE_INTEGER, r.round) !== r.round) return r;
       if (phase !== 'deal' || seat < 0 || r.ready.includes(i.pid)) return r;
       return startIfAllReady({ ...r, ready: [...r.ready, i.pid] }, c.members, c.now);
     }
@@ -331,6 +333,7 @@ function moveSeat(r: SpyRoom, from: Pid, to: Pid): SpyRoom {
 }
 
 export const spyRules: GameRules<SpyRoom> = {
+  lastWins: ['spy:name', 'spy:settings', 'spy:ready', 'spy:vote', ['spy:pause', 'spy:resume']],
   apply: (r, i, c) => applyIntent(r, i, c),
   tick(r, c) {
     // The timer ran out: the vote opens by itself (the table may still decide otherwise).

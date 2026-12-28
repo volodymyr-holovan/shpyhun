@@ -251,22 +251,29 @@ export class OnlineSession<G> {
     };
   }
 
-  /** Actions on their way to the node. */
-  private readonly queued: string[] = [];
+  /** The node has taken an action that the screen has not been told about. */
+  private told = true;
 
-  /** A player action (see node.ts and the game's rules). */
+  /**
+   * A player action (see node.ts and the game's rules). The node takes it at once: it is synchronous, and an
+   * action must not wait in the queue behind the messages that are being opened, nor be dropped with them.
+   */
   act(kind: string, data: unknown = null): void {
-    this.queued.push(kind);
+    if (this.stopped) return;
+    const outs = this.node.act(kind, data, this.now());
+    // Hundreds of taps in one go: the screen is told once.
+    if (!outs.length && !this.told) return;
+    this.told = false;
     this.enqueue('local', async () => {
-      this.queued.splice(this.queued.indexOf(kind), 1);
-      await this.send(this.node.act(kind, data, this.now()));
+      this.told = true;
+      await this.send(outs);
       this.publishSoon();
     });
   }
 
   /** An action of this kind has not been answered by the room yet. */
   unacked(kind: string): boolean {
-    return this.queued.includes(kind) || this.node.unacked(kind);
+    return this.node.unacked(kind);
   }
 
   /** Transfer admin rights (signed with this device's key; only the admin's own device can). */

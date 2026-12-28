@@ -350,6 +350,16 @@ describe('rounds, joins and drops', () => {
   });
 });
 
+describe('a look at the card', () => {
+  it('counts for the round it was said in: a phone that was cut off says it late', () => {
+    const r = dealt();
+    expect(apply(r, B, 'spy:ready', { round: r.round - 1 }).ready).toEqual([]);
+    expect(apply(r, B, 'spy:ready', { round: r.round }).ready).toEqual([B]);
+    // An older version of the app does not say which.
+    expect(apply(r, B, 'spy:ready').ready).toEqual([B]);
+  });
+});
+
 describe('validation', () => {
   it('round-trips a room through JSON and rejects broken ones', () => {
     let r = apply(dealt(), A, 'spy:start');

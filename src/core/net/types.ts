@@ -222,6 +222,14 @@ export interface GameRules<G> {
    */
   privateKinds?: readonly string[];
   /**
+   * Intent kinds that say how something is now (a name, the settings, a ballot), not what has happened:
+   * a newer one takes the place of one that has not left the device yet, so a finger that taps through
+   * ten choices sends the first and the last. Said again word for word before the host has answered, it
+   * is not sent a second time. Kinds that speak of the same thing (to put somebody up, to take that back)
+   * stand together in a list.
+   */
+  lastWins?: readonly (string | readonly string[])[];
+  /**
    * The game is in a step of private picks (concept 10 §2.5): the host coalesces changes into one
    * snapshot per `Timing.quietCoalesce`, so snapshots follow bursts of picks, not each pick.
    */

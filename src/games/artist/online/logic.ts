@@ -280,6 +280,7 @@ const scene = (r: ArtistRoom): string => [r.no, phaseOf(r), r.game?.lines.length
 const stepped = (prev: ArtistRoom, next: ArtistRoom): ArtistRoom => (next === prev || scene(prev) === scene(next) ? next : { ...next, step: prev.step + 1 });
 
 export const artistRules: GameRules<ArtistRoom> = {
+  lastWins: ['artist:name', 'artist:settings', 'artist:ready', 'artist:vote'],
   apply(r, i, c) {
     const next = applyIntent(r, i, c);
     return next === r ? r : stepped(r, follow(next, c));

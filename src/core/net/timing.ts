@@ -13,6 +13,16 @@ export const NET_TIMING = {
   lead: 1_000,
   /** …and for this long while the game is quiet (GameRules.quiet: a night of picks). */
   quietCoalesce: 1_000,
+  /**
+   * A finger that never stops tapping: after this many snapshots (or actions of one device) in a row…
+   * Relays shut out an address that writes more than about 80 events a minute.
+   */
+  burst: 16,
+  /** …they go out one per so many milliseconds, with everything that has gathered. */
+  pace: 2_000,
+  /** After this many within `calmIn` the next ones go to one relay in rotation, not to every one. */
+  calm: 6,
+  calmIn: 20_000,
   /** Player heartbeat. */
   phb: 25_000,
   /** Player heartbeat on the room topic while the host is silent. */

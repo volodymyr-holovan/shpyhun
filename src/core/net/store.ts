@@ -362,21 +362,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       if (!storedSession) return;
       await start(storedSession.code, { restore: storedSession.saved });
     },
-    leave: async () => {
-      const cur = session;
-      stopTimers();
-      session = null;
-      if (cur) {
-        // Out of a running game with the button: the way back stays open (§18.4), a wrong tap costs nothing.
-        const back = s.phase.value === 'joined' && storedSession?.code === code && storedSession.stage === 'game' && !!storedSession.saved.node.room && storedSession.saved.node.room.members.length > 1;
-        await cur.leave();
-        // Only now: a host that hands the room on saves it once more.
-        if (back) keepLeft();
-        else if (storedSession?.code === code) forget();
-      }
-      code = null;
-      resetSignals();
-    },
+    leave: () => (leaving ??= depart().finally(() => (leaving = null))),
     act: (kind, data) => session?.act(kind, data),
     unacked: (kind) => !!session?.unacked(kind),
     kick: (pid) => session?.act('room:kick', { pid }),
@@ -398,6 +384,10 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   };
 
   let session: OnlineSession<G> | null = null;
+  /** Counts the ways into a room: one that was given up while its keys were being made ends quietly. */
+  let attempt = 0;
+  /** On the way out: whoever opens the next room waits for it, a second «Вийти» is the same one. */
+  let leaving: Promise<void> | null = null;
   let refreshTimer: ReturnType<typeof setInterval> | null = null;
   let searchTimer: ReturnType<typeof setTimeout> | null = null;
   let noRelayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -416,6 +406,23 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     if (searchTimer) clearTimeout(searchTimer);
     if (noRelayTimer) clearTimeout(noRelayTimer);
     refreshTimer = searchTimer = noRelayTimer = null;
+  }
+
+  async function depart(): Promise<void> {
+    attempt++;
+    const cur = session;
+    stopTimers();
+    session = null;
+    if (cur) {
+      // Out of a running game with the button: the way back stays open (§18.4), a wrong tap costs nothing.
+      const back = s.phase.value === 'joined' && storedSession?.code === code && storedSession.stage === 'game' && !!storedSession.saved.node.room && storedSession.saved.node.room.members.length > 1;
+      await cur.leave();
+      // Only now: a host that hands the room on saves it once more.
+      if (back) keepLeft();
+      else if (storedSession?.code === code) forget();
+    }
+    code = null;
+    resetSignals();
   }
 
   /** Delete the saved room, including its key (review M5): on leave, kick or failure. */
@@ -457,6 +464,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   function fail(e: NetError): void {
     const cur = session;
     const c = code;
+    attempt++;
     stopTimers();
     session = null;
     code = null;
@@ -479,7 +487,13 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   const offerOf = (x: StoredSession<G>) => (x.stage === 'over' ? null : { game: x.game, code: x.code, stage: x.stage, left: !!x.left });
 
   async function start(c: string, extra: Partial<SessionOptions<G>>): Promise<void> {
-    if (session) await s.leave();
+    const mine = ++attempt;
+    if (session || leaving) {
+      await s.leave();
+      // Leaving is an attempt of its own; anything beyond it is a newer wish than this one.
+      if (attempt > mine + 1) return;
+    }
+    const current = ++attempt;
     code = c;
     resuming = !!extra.restore;
     batch(() => {
@@ -489,7 +503,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.code.value = formatCode(c);
       dropped.value = null;
     });
-    session = await OnlineSession.start<G>({
+    let entered = false;
+    const fresh = await OnlineSession.start<G>({
       code: c,
       deviceSecret,
       rules: o.rules,
@@ -508,14 +523,19 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         const room = saved.node.room;
         // Still at the door (perhaps with a wrong code): nothing to come back to, and the room this
         // phone can go back to must not give way to it.
-        if (!code || !room) return;
-        const entry: StoredSession<G> = { v: 1, game: o.gameId, code, savedAt: Date.now(), stage: o.stageOf ? o.stageOf(room.game) : 'game', saved };
+        if (code !== c || !room || (!entered && current !== attempt)) return;
+        const entry: StoredSession<G> = { v: 1, game: o.gameId, code: c, savedAt: Date.now(), stage: o.stageOf ? o.stageOf(room.game) : 'game', saved };
         storedSession = entry;
         // Write-ahead: immediately (the node calls this before anything leaves the device).
         save(K_SESSION, () => entry, 0);
       },
     });
-    s.me.value = session.pid;
+    // «Скасувати» while the keys were being made (a second or so on an old phone): the room must not get a
+    // guest who has already gone.
+    if (current !== attempt) return fresh.stop();
+    entered = true;
+    session = fresh;
+    s.me.value = fresh.pid;
     refreshTimer = setInterval(refresh, REFRESH_MS);
     if (!extra.create) {
       noRelayTimer = setTimeout(() => {

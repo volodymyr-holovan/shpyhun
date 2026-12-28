@@ -495,7 +495,9 @@ test('the clock keeps its time while a dossier covers it, and after a vote opene
   expect(await left()).toBeGreaterThanOrEqual(before - 2);
   // A sheet does not touch it: the table goes on arguing.
   await page.getByRole('button', { name: 'Що відкрито' }).click();
+  await expect(page.locator('.layer--sheet')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.locator('.layer--sheet')).toHaveCount(0);
   expect(await left()).toBeLessThanOrEqual(before);
   // The buttons under a closed sheet sleep for a moment (LAYER_GUARD_MS).
   await page.waitForTimeout(500);
