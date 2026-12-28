@@ -156,7 +156,10 @@ function monkey(seed) {
         await null;
         const open = document.querySelector('.role-card:not(.role-card--cover)');
         if (open && document.documentElement.classList.contains('role-open')) bad = 'a card stays open when the app is put away';
-        for (let k = 0; k < 3; k++) tap(...point());
+        for (let k = 0; k < 3; k++) {
+          tap(...point());
+          await null; // the screen is drawn before the next finger can land
+        }
         delete document.visibilityState;
         document.dispatchEvent(new Event('visibilitychange'));
         window.dispatchEvent(new Event('focus'));
@@ -251,6 +254,7 @@ async function worker(w) {
     await p.setViewportSize(rnd() < 0.3 ? { width: 640, height: 360 } : phone);
   };
   let since = 0;
+  let heap = 0;
   for (let job = queue.shift(); job; job = queue.shift()) {
     const { st } = job;
     const issues = [];
@@ -258,6 +262,7 @@ async function worker(w) {
     try {
       // The last state may have asked for a fresh page («Оновити», «Стерти все»).
       if (!(await p.evaluate(() => !!window.__monkey).catch(() => false))) await open();
+      heap = await p.evaluate(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6));
       await st.go(p).catch(() => {}); // a click of the state's own that did not land is no matter here
       const base = SEED * 1000 + hash(st.id);
       await p.evaluate((v) => window.__monkey.seed(v), base);
@@ -307,6 +312,13 @@ async function worker(w) {
     } catch (e) {
       const m = String(e.message).split('\n')[0];
       if (!/reloaded|Execution context was destroyed|navigation/.test(m)) issues.push(`the test itself: ${m} after ${done.join(', ')}`);
+      if (/crashed/.test(m)) {
+        // Too much for the page or for this computer: say so and go on with a fresh one.
+        report.push(st.id);
+        console.log(`${st.id}\n  - ${issues.join('\n  - ')}; ${heap} MB before it`);
+        await ctx.close().catch(() => {});
+        return worker(w);
+      }
       await open().catch(() => {});
     }
     issues.push(...errors.splice(0).map((m) => `error: ${m}`));
