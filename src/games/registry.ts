@@ -25,6 +25,9 @@ export const gamesHere = (): readonly GameDefinition[] => {
   return import.meta.env.DEV && standIns.value.length ? [...here, ...standIns.value] : here;
 };
 
+/** The saved state of every game, for what asks all of them: a backup, «reset everything». */
+export const wakeAll = (): Promise<unknown> => Promise.all(GAMES.map((g) => g.wake()));
+
 /** Where the app starts and where "home" leads. */
 export const START_ROUTE: Route = { name: 'menu' };
 
@@ -42,5 +45,5 @@ export function isSecretRoute(route: Route): boolean {
 /** Back guard of the game the current screen belongs to. */
 export function backGuardFor(route: Route): (() => boolean) | undefined {
   const g = gameOf(route);
-  return g?.backGuard ? () => g.backGuard!() : undefined;
+  return g && (() => g.backGuard());
 }

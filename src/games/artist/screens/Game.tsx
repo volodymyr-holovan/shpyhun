@@ -15,7 +15,8 @@ import { haptic, useWakeLock } from '../../../core/ui/device';
 import { justDrew } from '../../../core/ui/pen';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { inSentence, t, tn } from '../../../core/i18n';
-import { HenCut, PencilStrip, Tally } from '../drawings';
+import { HenCut } from '../drawings';
+import { PencilStrip, Tally } from '../pencils';
 import {
   addLine,
   backToTalk,

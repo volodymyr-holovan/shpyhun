@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { t } from '../../../../core/i18n';
 import { FitText } from '../../../../core/ui/components';
 import { artUrl } from '../../art';
-import { Town } from '../../drawings';
+import { Town } from '../../town';
 import { isMafia, type RoleId } from '../../logic/roles';
 import { seatOf, shooter, type MafiaGame } from '../../logic/engine';
 

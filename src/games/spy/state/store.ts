@@ -1,6 +1,6 @@
 import { signal, computed, effect, batch } from '@preact/signals';
 import { schedule, flush, wipeAll, type Backend } from '../../../core/state/storage';
-import { int, isObj, makeReader, oneOf, openData, own, bool, storageIssue, strArr, type Reader } from '../../../core/state/data';
+import { int, isObj, makeReader, oneOf, openData, own, bool, strArr, type Reader } from '../../../core/state/data';
 import { bootSettings, parseSettings, resetSettings, settings, type Settings } from '../../../core/state/settings';
 import { cleanLine, dedupeKey } from '../../../core/logic/text';
 import { LIMITS, uniqueName, type ModuleData, cleanList, parseDifficulty, type Difficulty } from '../logic/modules';
@@ -275,11 +275,10 @@ export const ready = signal(false);
  */
 export async function bootStore(custom?: Backend): Promise<void> {
   const raw = await openData(custom);
-  const { read, corrupt } = makeReader(raw);
+  const read = makeReader(raw);
   bootSettings(read);
   bootRoster(read);
   bootSpy(raw, read);
-  if (corrupt() && storageIssue.value === 'none') storageIssue.value = 'corrupt';
 }
 
 /**

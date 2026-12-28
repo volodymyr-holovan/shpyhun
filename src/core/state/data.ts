@@ -1,6 +1,6 @@
 /**
  * Boot-time data access shared by the core and every game: one read of storage,
- * a reader that remembers corruption, and the storage problems the UI reports.
+ * a reader that reports corruption, and the storage problems the UI mentions.
  */
 import { signal } from '@preact/signals';
 import { keepCorrupt, onStorageIssue, openStorage, type Backend, type StorageIssue } from './storage';
@@ -15,25 +15,23 @@ onStorageIssue((i) => {
 /** Parse one stored key; a value that fails to parse is kept aside and reported, never silently lost. */
 export type Reader = <T>(key: string, parse: (v: unknown) => T | null) => T | null;
 
-export function makeReader(raw: ReadonlyMap<string, string>): { read: Reader; corrupt: () => boolean } {
-  let corrupt = false;
-  const read: Reader = (key, parse) => {
+export function makeReader(raw: ReadonlyMap<string, string>): Reader {
+  const spoilt = (key: string, s: string) => {
+    keepCorrupt(key, s);
+    if (storageIssue.peek() === 'none') storageIssue.value = 'corrupt';
+  };
+  return (key, parse) => {
     const s = raw.get(key);
     if (s === undefined) return null;
     try {
       const v = parse(JSON.parse(s));
-      if (v === null) {
-        corrupt = true;
-        keepCorrupt(key, s);
-      }
+      if (v === null) spoilt(key, s);
       return v;
     } catch {
-      corrupt = true;
-      keepCorrupt(key, s);
+      spoilt(key, s);
       return null;
     }
   };
-  return { read, corrupt: () => corrupt };
 }
 
 /** Open storage once and read everything. A failed read gives an empty map (storage is then memory-only). */

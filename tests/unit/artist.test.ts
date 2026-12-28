@@ -34,6 +34,7 @@ import { allThemes, themesOn } from '../../src/games/artist/logic/themes';
 import { subjectProblems } from '../../src/games/artist/content/lint';
 import * as store from '../../src/games/artist/state/store';
 import { written } from '../../src/core/state/seats';
+import { wakeAll } from '../../src/games/registry';
 import { bootApp, resetApp } from '../../src/boot';
 
 const THEMES = allThemes.value;
@@ -384,6 +385,7 @@ describe('stored values', () => {
 describe('the store', () => {
   beforeEach(async () => {
     await bootApp();
+    await wakeAll();
     await resetApp();
     written.value = [];
   });

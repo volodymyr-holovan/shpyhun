@@ -14,7 +14,7 @@ import { exclusionsIn, featuresThrough, speakingOrder } from '../../logic/rules'
 import { circleStart, type OfflineState } from '../../logic/offline';
 import { TRAIT_CATS } from '../../content/lint';
 import { act, actGame, setup } from '../../state/store';
-import { Burrow } from '../../drawings';
+import { Burrow } from '../../burrow';
 import { TableClock } from './clock';
 import { Audit, Band, called, Cards, catLabel, Fit, LookPair, publicCats, seatNo, told, useFitCards, who, type TableState } from './parts';
 

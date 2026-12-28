@@ -17,7 +17,7 @@ import { t } from '../../../../core/i18n';
 import { RoomScreen } from '../../../../core/screens/online/Room';
 import { Band, keepInRoom, PersonSheet } from '../../../../core/screens/online/Shared';
 import { trackRoom } from '../../../../core/state/join';
-import { Town } from '../../drawings';
+import { Town } from '../../town';
 import { useNightfall } from '../../screens/nightfall';
 import { AdminMenu, AdminNext, MakeHostButton, RemoveButton, ReseatButton } from './Admin';
 import { Lobby } from './Lobby';

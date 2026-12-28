@@ -3,7 +3,7 @@
  * game's own picture (GameDefinition.tile); the app-wide notices (update, storage) stand above them.
  * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
-import { gamesHere } from '../../games/registry';
+import { gamesHere, wakeAll } from '../../games/registry';
 import { navigate } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
@@ -21,6 +21,8 @@ import { lazyScreens } from '../ui/lazy-game';
 import { UpdateNotice } from './UpdateCard';
 
 export const gamesPage = lazyScreens('menu', () => import('./Games'));
+/** A backup and a reset are about every game, so they come with it. */
+export const settingsPage = lazyScreens('settings', async () => (await Promise.all([import('./Settings'), wakeAll()]))[0]);
 
 /** The plain address, for someone who has no app yet. */
 function share(): void {

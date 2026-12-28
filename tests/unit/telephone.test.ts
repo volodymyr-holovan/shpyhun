@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newDeck, markUsed } from '../../src/core/logic/deck';
 import { written } from '../../src/core/state/seats';
+import { wakeAll } from '../../src/games/registry';
 import { bootApp, resetApp } from '../../src/boot';
 import { warHits } from '../../src/games/bunker/content/policy';
 import { addStroke, CODE_MAX, isFull, PENS, readSketch, RUBBER, undoStroke, widthOf } from '../../src/games/telephone/logic/sketch';
@@ -261,6 +262,7 @@ describe('what is stored', () => {
 describe('the store', () => {
   beforeEach(async () => {
     await bootApp();
+    await wakeAll();
     resetApp();
     written.value = [];
   });

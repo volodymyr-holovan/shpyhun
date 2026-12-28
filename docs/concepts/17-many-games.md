@@ -78,10 +78,10 @@ One field for everything: a name, a name with mistakes, «гра де треба
 
 | | Now | Rule |
 |---|---|---|
-| First script | each game's state is read at the start (6 games: 97 KB) | at twelve games `boot` moves into the game's chunk; what the menu needs, «is something unfinished», becomes one small key `core:open` that games write |
+| First script | done ahead of time: a game's state is a chunk of its own, the start has only names, pictures and colours (6 games: 106 → 48 KB) | about 1.5 KB for every further game; a game left unfinished, known by its storage key, is woken before the menu is drawn |
 | Background loading | all games are fetched after the first paint | at twelve: favourites and the last three; the rest at the tap. The service worker still stores all for offline use |
 | Colours | one per game | a family of twelve grounds; a colour may come twice, never side by side, and the palette test knows the family |
-| Pictures | in the first script | a field off the screen is not painted (`content-visibility`, done) |
+| Pictures | in the first script, the parts only a game's own screens draw come with them | a field off the screen is not painted (`content-visibility`, done) |
 | Android | one APK | fine up to about 20 MB; recordings are what weighs, and they are per game and language |
 | Several people working | a game touches the registry, routes, catalog type | the registry is the only list; everything else asks it |
 

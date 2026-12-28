@@ -13,7 +13,7 @@ import { t } from '../../../../core/i18n';
 import type { MafiaGame } from '../../logic/engine';
 import { begin, leaveGame } from '../../logic/story';
 import { endGame, game, isOver, SetupError, startGame, undo, undoStack } from '../../state/store';
-import { Town } from '../../drawings';
+import { Town } from '../../town';
 import { stopVoice } from '../../voice';
 import { useNightfall } from '../nightfall';
 import { PlayersSheet } from '../Setup';

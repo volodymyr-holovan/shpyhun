@@ -17,7 +17,7 @@ import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
-import { gamesPage } from './core/screens/Menu';
+import { gamesPage, settingsPage } from './core/screens/Menu';
 import { FIELDS_MAX } from './core/logic/shelf';
 import { warmFonts } from './core/ui/slab';
 import { t } from './core/i18n';
@@ -83,6 +83,7 @@ async function loadGames(): Promise<void> {
   }
   await idle();
   await gamesPage.load();
+  await settingsPage.load();
 }
 
 /** Last resort: never leave a blank screen. Built with DOM APIs, no innerHTML. */

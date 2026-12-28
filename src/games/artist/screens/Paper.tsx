@@ -4,7 +4,7 @@
  * box lets it be; coordinates are the line's own (logic/line.ts).
  */
 import { useRef } from 'preact/hooks';
-import { Pencils, TRAY } from '../drawings';
+import { Pencils, TRAY } from '../pencils';
 import { drawerOf, turnOrder, type Game } from '../logic/engine';
 import { finish, PEN, SIDE, type Points } from '../../../core/logic/line';
 import { PENCILS } from '../logic/pencils';

@@ -1,8 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { navDir, route, goBack, stack, type Route } from './core/ui/nav';
 import { Toasts } from './core/ui/components';
-import { SettingsScreen } from './core/screens/Settings';
-import { gamesPage, MenuScreen } from './core/screens/Menu';
+import { gamesPage, MenuScreen, settingsPage } from './core/screens/Menu';
 import { gameOf } from './games/registry';
 import { JoinAsk } from './core/screens/JoinAsk';
 
@@ -10,7 +9,7 @@ import { JoinAsk } from './core/screens/JoinAsk';
 function renderRoute(r: Route) {
   if (r.name === 'menu') return <MenuScreen />;
   if (r.name === 'games') return gamesPage.render(r);
-  if (r.name === 'settings') return <SettingsScreen />;
+  if (r.name === 'settings') return settingsPage.render(r);
   return gameOf(r)?.render(r) ?? null;
 }
 

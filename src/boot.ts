@@ -1,9 +1,9 @@
 /**
- * App-wide boot and reset: storage is opened once, then the core settings and
- * every registered game read their own keys.
+ * App-wide boot and reset: storage is opened once; the core reads its keys at once, a game when its
+ * state has come (core/ui/lazy-game.tsx).
  */
 import { flush, wipeAll, type Backend } from './core/state/storage';
-import { makeReader, openData, storageIssue } from './core/state/data';
+import { makeReader, openData } from './core/state/data';
 import { effect } from '@preact/signals';
 import { bootSettings, resetSettings, settings } from './core/state/settings';
 import { setLanguage } from './core/i18n';
@@ -15,14 +15,15 @@ import { GAMES } from './games/registry';
 
 export async function bootApp(custom?: Backend): Promise<void> {
   const raw = await openData(custom);
-  const { read, corrupt } = makeReader(raw);
+  const read = makeReader(raw);
   bootSettings(read);
   bootRoster(read);
   bootTable(read);
   bootGames(read);
   bootDropped(raw.get(K_SESSION));
   for (const g of GAMES) g.boot(raw, read);
-  if (corrupt() && storageIssue.value === 'none') storageIssue.value = 'corrupt';
+  // An unfinished game is marked on the menu from the first moment; the other games come after it.
+  await Promise.all(GAMES.filter((g) => g.mayContinue(raw)).map((g) => g.wake().catch(() => {})));
   // The UI language follows the setting ('system' = the phone's language when supported).
   await setLanguage(settings.value.language);
   effect(() => {

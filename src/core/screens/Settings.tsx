@@ -7,6 +7,7 @@ import { Button, Choice, Dialog, Screen, Toggle, TopBar, toast } from '../ui/com
 import { inNativeShell, nativeApi, phoneBrowser, pickTextFile, saveFile, type LinkState } from '../platform/platform';
 import { resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
+import type { GameScreens } from '../ui/lazy-game';
 import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
 import { setLanguage, t, tn } from '../i18n';
@@ -64,7 +65,7 @@ function LanguageSettings() {
   );
 }
 
-export function SettingsScreen() {
+function SettingsScreen() {
   const st = settings.value;
   const native = inNativeShell();
   const phone = phoneBrowser();
@@ -192,3 +193,5 @@ export function SettingsScreen() {
     </Screen>
   );
 }
+
+export const screens: GameScreens = { render: () => <SettingsScreen /> };

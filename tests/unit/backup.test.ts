@@ -6,13 +6,16 @@ import * as spy from '../../src/games/spy/state/store';
 import * as mafia from '../../src/games/mafia/state/store';
 import * as tlumach from '../../src/games/tlumach/state/store';
 import { favourites } from '../../src/core/state/games';
-import { GAMES } from '../../src/games/registry';
+import { GAMES, wakeAll } from '../../src/games/registry';
 
 type Json = Record<string, unknown>;
 const parsed = (): Json => JSON.parse(makeBackup()) as Json;
 const games = (j: Json): Json => j['games'] as Json;
 
-beforeAll(async () => bootApp());
+beforeAll(async () => {
+  await bootApp();
+  await wakeAll();
+});
 beforeEach(async () => resetApp());
 
 describe('the backup of every game', () => {

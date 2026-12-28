@@ -14,7 +14,7 @@ import { nextSpeaker } from '../../logic/rules';
 import { armAfterOpen, Cover, OwnCards, PublicCardBody, TurnPicker, useKeyboardFocus, useOnHidden } from '../../screens/game/Secret';
 import { BriefingBody, Pages, RoundBody } from '../../screens/game/Table';
 import { called, listed } from '../../screens/game/parts';
-import { Burrow } from '../../drawings';
+import { Burrow } from '../../burrow';
 import type { BunkerView } from '../logic';
 import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { roomClock, roundMeta, type SceneProps } from './common';

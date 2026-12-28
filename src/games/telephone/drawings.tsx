@@ -3,7 +3,6 @@
  * the wings are still there, and so is the eye. It looks left and stands on (x, y), about 330 × 340 units.
  */
 import { at, slit, type Place } from '../../core/ui/papercut';
-import type { Kind } from './logic/chain';
 
 const BODY =
   'M-96 -176C-86 -204 -54 -216 -24 -202C-10 -196 4 -201 26 -206C80 -216 124 -190 134 -142C139 -112 134 -88 130 -64C127 -44 127 -26 129 -10Q129 0 119 0L81 0Q72 0 72 -9C73 -28 69 -44 60 -58C40 -50 14 -50 -8 -57C-11 -40 -11 -24 -9 -9Q-9 0 -18 0L-56 0Q-65 0 -65 -9C-65 -32 -67 -54 -74 -76C-80 -84 -88 -88 -95 -90C-101 -78 -105 -64 -109 -50C-114 -30 -126 -20 -141 -21C-158 -22 -168 -36 -165 -51C-163 -61 -152 -65 -147 -57C-144 -51 -148 -47 -143 -43C-136 -39 -131 -47 -129 -59C-125 -84 -126 -100 -122 -120C-119 -142 -107 -158 -96 -176Z';
@@ -82,51 +81,3 @@ export const ElephantCut = () => (
     <circle cx="-86" cy="-150" r="9" fill="var(--card-back)" />
   </svg>
 );
-
-/* ─────────────────────────── The chain ─────────────────────────── */
-
-const SLOT = 52;
-/** A slip cut by hand; `w` × `h` round the origin. */
-const slipPath = (w: number, h: number, k: number): string => {
-  const a = k % 2 ? 1.6 : -1.2;
-  return `M${-w / 2 + a} ${-h / 2}L${w / 2} ${-h / 2 - a}L${w / 2 - a} ${h / 2}L${-w / 2} ${h / 2 + a}Z`;
-};
-const SQUIGGLE = 'M-11 7C-9 -9 -2 -10 -2 -1S6 9 11 -8';
-
-/**
- * The chain so far, a slip for every turn: drawings and words that are there, the one that is being
- * made, the ones to come. Nothing of what is on them.
- */
-export function ChainRow({ n, step, kindAt, label, open }: { n: number; step: number; kindAt: (k: number) => Kind | undefined; label: string; /** What is not there may still come: nobody was skipped. */ open?: boolean }) {
-  return (
-    <svg class="tel-chain" viewBox={`0 0 ${Math.max(n, 6) * SLOT} 60`} role="img" aria-label={label}>
-      <g transform={`translate(${((Math.max(n, 6) - n) * SLOT) / 2} 32)`}>
-        {Array.from({ length: n }, (_, k) => {
-          const kind = k < step ? kindAt(k) : undefined;
-          return (
-            <g key={k} transform={`translate(${SLOT * (k + 0.5)} ${k === step ? -4 : 0})`}>
-              {k === step ? (
-                <path d={slipPath(44, 44, k)} fill="var(--ink-2)" />
-              ) : k > step || (open && !kind) ? (
-                <path d={slipPath(36, 36, k)} fill="var(--tone)" />
-              ) : kind === 'draw' ? (
-                <>
-                  <path d={slipPath(36, 36, k)} fill="var(--paper)" />
-                  <path d={SQUIGGLE} fill="none" stroke="var(--shade)" stroke-width="3.4" stroke-linecap="round" />
-                </>
-              ) : kind === 'say' ? (
-                <>
-                  <path d={slipPath(38, 24, k)} fill="var(--paper)" />
-                  <path d="M-12 -3H11M-12 4H5" stroke="var(--shade)" stroke-width="3" stroke-linecap="round" />
-                </>
-              ) : (
-                // Somebody was skipped.
-                <path d="M-8 0H8" stroke="var(--edge)" stroke-width="4" stroke-linecap="round" />
-              )}
-            </g>
-          );
-        })}
-      </g>
-    </svg>
-  );
-}

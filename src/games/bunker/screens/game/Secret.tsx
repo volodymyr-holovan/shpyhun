@@ -15,7 +15,8 @@ import { CAT, hiddenCats, inCount, revealsDue, roundsOf, type BunkerGame } from 
 import { nextSpeaker } from '../../logic/rules';
 import { dealHide, dealOpen, dealPass, recheck, turnCommit, turnHide, turnNext, turnOpen, type OfflineState } from '../../logic/offline';
 import { act, setup } from '../../state/store';
-import { Asleep, Burrow } from '../../drawings';
+import { Asleep } from '../../drawings';
+import { Burrow } from '../../burrow';
 import { TableClock } from './clock';
 import { Band, called, Cards, catLabel, Fit, listed, useFitCards, who, type TableState } from './parts';
 

@@ -3,12 +3,16 @@
  * comes back out of it, the shared number of people, and a deal that remembers its cards.
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { wakeAll } from '../../src/games/registry';
 import { bootApp, resetApp } from '../../src/boot';
 import { exportModule, LIMITS } from '../../src/games/bunker/logic/content';
 import * as store from '../../src/games/bunker/state/store';
 import { ADULT, BASE } from './bunker-helpers';
 
-beforeAll(async () => bootApp());
+beforeAll(async () => {
+  await bootApp();
+  await wakeAll();
+});
 beforeEach(async () => {
   await resetApp();
   await store.loadBuiltins();

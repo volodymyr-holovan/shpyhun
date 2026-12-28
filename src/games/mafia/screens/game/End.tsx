@@ -6,7 +6,7 @@ import { resetTo } from '../../../../core/ui/nav';
 import { t } from '../../../../core/i18n';
 import type { Chapter, Deed, MafiaGame, Winner } from '../../logic/engine';
 import { endGame, SetupError, startGame } from '../../state/store';
-import { Winners } from '../../drawings';
+import { Winners } from '../../town';
 import { PlayersSheet } from '../Setup';
 import { useLines } from './Day';
 import { People } from './Table';

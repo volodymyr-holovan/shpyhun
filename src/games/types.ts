@@ -27,36 +27,34 @@ export interface GameDefinition {
   players: readonly [min: number, max: number];
   /** The game's picture on its field of the game menu (an SVG that keeps to the right half). */
   tile(): ComponentChildren;
-  /** True while a started game waits to be continued (marked on the menu). */
-  hasUnfinished(): boolean;
   /** The game's start screen. */
   home: Route;
   /** Online play: where a room link leads. Unset when this build does not offer it. */
   online?: Route;
-  /**
-   * Render a route that belongs to this game, or null when it isn't one of its routes. The screens are a
-   * chunk of their own (core/ui/lazy-game.tsx); `load` fetches it, main.tsx calls it after the first paint.
-   */
-  render(route: Route): ComponentChildren | null;
-  load(): Promise<void>;
   /** Fetch the chunk of the online screens ahead of the route that shows them (src/room-link.ts). */
   fetchOnline(): Promise<unknown>;
+
+  /* The rest is made by lazyGame() (core/ui/lazy-game.tsx) from the game's state/index.ts and screens/index.tsx. */
+
+  /** What storage held at the start: the raw key → JSON map (keys without the storage prefix) and a reader that reports corruption. */
+  boot(raw: ReadonlyMap<string, string>, read: Reader): void;
+  /** A game in progress is saved, so its state is worth fetching before the menu is drawn. */
+  mayContinue(raw: ReadonlyMap<string, string>): boolean;
+  /** Fetch the state and give it what storage held. Rejects without a network and a copy of the chunk. */
+  wake(): Promise<void>;
+  /** True while a started game waits to be continued (marked on the menu); false while the state is not here. */
+  hasUnfinished(): boolean;
+  /** Fetch the screens and the state. main.tsx calls it after the first paint. */
+  load(): Promise<void>;
+  /** Draw a route of this game (a waiting screen while it is being fetched). */
+  render(route: Route): ComponentChildren | null;
   /** Routes that show secret information: screenshots and the recents preview are blocked there. */
   isSecret(route: Route): boolean;
-  /**
-   * Read this game's saved data and start persisting it. Called once at boot with
-   * the raw key → JSON map (keys without the storage prefix) and a corruption-aware reader.
-   */
-  boot(raw: ReadonlyMap<string, string>, read: Reader): void;
   /** Back gesture guard (e.g. "leave the round?"). Return true to allow leaving. */
-  backGuard?(): boolean;
-  /**
-   * What a backup keeps of this game: its setup and the player's own sets, never a game in progress.
-   * Spy has none here: its part stands at the top level of the file, where versions before 1.6 read it.
-   */
-  backup?(): unknown;
-  /** Take a backup's part back. The value comes from a file: parse it as defensively as at boot. */
-  restore?(raw: unknown): void;
-  /** "Reset everything": put this game's in-memory state back to defaults (storage is wiped by the core). */
+  backGuard(): boolean;
+  /** The game's part of a backup, undefined when it has none. Only after `wake`. */
+  backup(): unknown;
+  restore(raw: unknown): void;
+  /** "Reset everything". */
   reset(): void;
 }

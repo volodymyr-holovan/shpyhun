@@ -8,7 +8,7 @@ import { GuardedButton, NextButton, RevealPad } from '../../../../core/ui/deal';
 import { formatClock } from '../../../../core/ui/clock';
 import { useClockSounds } from '../../../../core/ui/device';
 import { t, tn } from '../../../../core/i18n';
-import { Town, Winners } from '../../drawings';
+import { Town, Winners } from '../../town';
 import { RoleCover } from '../../screens/game/Card';
 import { Gone, LONG_MS } from '../../screens/game/Day';
 import { PersonRow } from '../../screens/game/Table';

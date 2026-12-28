@@ -100,6 +100,7 @@ In another language the lists are written anew (`18-languages.md`); a language m
 | `telephone:setup` | number of players, names on or off, seconds per turn |
 | `telephone:game` | the chain in progress, written at once on every step |
 | `telephone:draft` | the unfinished work of the one who holds the phone |
+| `telephone:room` | the same for one's own work in a room, so that a reload does not lose it |
 | `telephone:seen` | tasks played (installed app only) |
 
 ## 10. Not doing now

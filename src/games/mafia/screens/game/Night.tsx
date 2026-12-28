@@ -13,7 +13,7 @@ import { planStep, type StepPlan } from '../../logic/night';
 import { dawn } from '../../logic/story';
 import { commit, game, setGame } from '../../state/store';
 import { lineText, type VoiceId } from '../../voice';
-import { Town } from '../../drawings';
+import { Town } from '../../town';
 import { allowed, PickGrid, pickOf, picksFor, tapped } from './Picks';
 import { useIdle } from './Table';
 import { currentStep, useTimeline, type Timeline } from './timeline';
