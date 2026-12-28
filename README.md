@@ -1,12 +1,19 @@
 # Shpyhun («Шпигун»)
 
-Party games for one phone, offline, in Ukrainian; every one of them can also be played online, each on their own phone, by a room code. The app opens on a game menu:
+Six party games in Ukrainian for a table with one phone, or for everybody on their own phone by a room code: a Spyfall-like spy game, Mafia (Werewolf), Bunker, word explaining, and two drawing games. Free and offline, no ads, no accounts.
 
-- **«Шпигун»**: everyone sees the same secret location except the spy, who has to blend in.
-- **«Мафія»**: the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
-- **«Бункер»**: a catastrophe, a shelter with room for half the group and a secret dossier each. The players argue about who gets in; the phone deals, keeps the public record and helps to vote ([concept](docs/concepts/09-bunker.md)).
+**[Play in the browser](https://volodymyr-holovan.github.io/shpyhun/)** · **[Download for Android](https://github.com/volodymyr-holovan/shpyhun/releases/latest)** · [iPhone and iPad](#install)
+
+![The game menu, a Mafia role card, a dossier in «Бункер», a word in «Alias» and the end of a round of «Зайвий художник»](docs/images/games.webp)
+
+- **«Шпигун»** (Spy): everyone sees the same secret location except the spy, who has to blend in.
+- **«Мафія»** (Mafia): the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
+- **«Бункер»** (Bunker): a catastrophe, a shelter with room for half the group and a secret dossier each. The players argue about who gets in; the phone deals, keeps the public record and helps to vote ([concept](docs/concepts/09-bunker.md)).
 - **«Alias»**: teams explain words against the clock. The explainer holds the phone; more than 20,000 words in three levels, one of them for children, and none comes back before the others have had their turn; the last word is open to everyone. In the hat mode the same words go round three times: explained, mimed, then said in one word ([concept](docs/concepts/11-tlumach.md)).
 - **«Зайвий художник»** (the odd artist): the table draws one picture on the phone, a line each, and one player does not know what it is. More than 3,300 subjects in 28 themes, a pencil of one's own colour, and at the end only the odd one's lines stay in colour ([concept](docs/concepts/13-artist.md)).
+- **«Зіпсований телефон»** (broken telephone): the first player draws a task, the second writes what they see, the third draws what is written, and so on; then the whole chain is shown. On several phones there are as many chains as players, all at once ([concept](docs/concepts/16-broken-telephone.md)).
+
+The menu finds a game by its name, by its picture or by a description, mistakes included: «нас восьмеро, один малює, інші вгадують» is enough ([how the search works](docs/concepts/17-many-games.md)).
 
 ## «Шпигун»
 
@@ -21,7 +28,7 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 - **Difficulty per set** (easy / medium / hard), shown in the library and the picker; rate your own sets in the editor.
 - **Online rooms** in every game: a five-character code, no accounts and no server of ours, end-to-end encrypted. Whoever drops out comes back to their seat under the same name, and the app reminds them of the room ([rooms](docs/concepts/07-online.md), [each game online](docs/concepts/15-online-all.md)).
 - **Offline, private**: no accounts, no ads, no analytics. The network is used for the Android update check against this repository's releases and for online rooms, which players open themselves.
-- Ukrainian UI; the code is ready for more languages ([docs/I18N.md](docs/I18N.md)) and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
+- Ukrainian only so far; the code is ready for more languages, English, German and Russian first ([docs/I18N.md](docs/I18N.md)), and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 
 ## Install
 
@@ -73,7 +80,7 @@ Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub r
 
 ## Tech
 
-Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 3 MB, most of it the narrator's voice and the Mafia cards. The web version draws its menu from about 120 KB (gzipped) plus 105 KB of subset fonts and fetches the games right after it.
+Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 3 MB, most of it the narrator's voice and the Mafia cards. The web version draws its menu from about 60 KB of code and styles (gzipped) plus 105 KB of subset fonts and fetches the games right after it.
 
 ## License
 

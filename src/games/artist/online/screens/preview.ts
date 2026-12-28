@@ -8,8 +8,8 @@ import { stillNet, stillPid, stillShell } from '../../../../core/net/still';
 import type { GameCtx, Pid } from '../../../../core/net/types';
 import { navigate, resetTo } from '../../../../core/ui/nav';
 import { createGame, EMPTY_HISTORY, linesInAll } from '../../logic/engine';
-import { finish } from '../../logic/line';
-import { THEMES } from '../../logic/themes';
+import { finish } from '../../../../core/logic/line';
+import { allThemes } from '../../logic/themes';
 import { onlinePreview } from '../../screens/OnlineLazy';
 import { artistRules, EMPTY_ROOM, nameOf, packLine, viewFor, type ArtistRoom } from '../logic';
 import type { ArtistOnline } from '../store';
@@ -50,7 +50,7 @@ export function showArtistOnline(o: PreviewState, drawing: number[][]): void {
   pids.forEach((p, i) => act(p, 'name', { name: NAMES[i % NAMES.length]! }));
   act(admin, 'settings', { settings: { odd: 0, laps: o.laps ?? 0, themes: o.players === 12 ? ['Тварини', 'Їжа'] : [], more: o.players === 12 ? 3 : 0 } });
   if (at !== 'lobby') {
-    const { game } = createGame({ players: pids.map((_, i) => String(i)), odd: n > 8 ? 2 : 1, laps: o.laps ?? 2, themes: THEMES.slice(0, 1) }, EMPTY_HISTORY, 1);
+    const { game } = createGame({ players: pids.map((_, i) => String(i)), odd: n > 8 ? 2 : 1, laps: o.laps ?? 2, themes: allThemes.value.slice(0, 1) }, EMPTY_HISTORY, 1);
     act(admin, 'deal', { game: { ...game, word: 'Жирафа', odd: n > 8 ? [1, 5] : [1], first: 0 }, history: EMPTY_HISTORY });
     const ready = at === 'deal' ? 0 : at === 'ready' ? 3 : n;
     for (let i = 0; i < ready; i++) act(pids[i]!, 'ready');

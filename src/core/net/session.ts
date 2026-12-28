@@ -51,6 +51,9 @@ export interface SessionOptions<G> {
   onPersist?: (s: SavedSession<G>) => void;
   /** Resume after an app restart. */
   restore?: SavedSession<G>;
+  /** The files of a game that has some (./shelf.ts): what was stored of them, and where a changed shelf goes. */
+  files?: readonly string[];
+  onFiles?: (texts: string[]) => void;
   /** The display name a joining device sends with its hello (the admin sees it in a late-join prompt). */
   joinName?: () => string;
   /**
@@ -160,8 +163,14 @@ export class OnlineSession<G> {
       timing: o.timing,
       maxMembers: o.maxMembers,
       random: cryptoU32,
+      myName: () => o.joinName?.() ?? '',
       // A game with a private part gets the vault (concept 10 §2.4): sealed, synchronous, in the node.
       vault: o.rules.secret ? new Vault<G>({ me: id.pid, sk: toHex(id.secret), roomId, cipher: realCipher(), secret: o.rules.secret }) : undefined,
+      files: o.files,
+      onFiles: (texts: string[]) => {
+        o.onFiles?.(texts);
+        this.changed();
+      },
       onPersist: (p: Persisted<G>) => o.onPersist?.({ node: p, key: this.keys ? toB64(this.keys.key) : null, kg: this.keys?.kg ?? 0 }),
     };
     if (o.restore) {
@@ -251,22 +260,29 @@ export class OnlineSession<G> {
     };
   }
 
-  /** Actions on their way to the node. */
-  private readonly queued: string[] = [];
+  /** The node has taken an action that the screen has not been told about. */
+  private told = true;
 
-  /** A player action (see node.ts and the game's rules). */
-  act(kind: string, data: unknown = null): void {
-    this.queued.push(kind);
+  /**
+   * A player action (see node.ts and the game's rules). The node takes it at once: it is synchronous, and an
+   * action must not wait in the queue behind the messages that are being opened, nor be dropped with them.
+   */
+  act(kind: string, data: unknown = null, file?: string): void {
+    if (this.stopped) return;
+    const outs = this.node.act(kind, data, this.now(), file);
+    // Hundreds of taps in one go: the screen is told once.
+    if (!outs.length && !this.told) return;
+    this.told = false;
     this.enqueue('local', async () => {
-      this.queued.splice(this.queued.indexOf(kind), 1);
-      await this.send(this.node.act(kind, data, this.now()));
+      this.told = true;
+      await this.send(outs);
       this.publishSoon();
     });
   }
 
   /** An action of this kind has not been answered by the room yet. */
   unacked(kind: string): boolean {
-    return this.queued.includes(kind) || this.node.unacked(kind);
+    return this.node.unacked(kind);
   }
 
   /** Transfer admin rights (signed with this device's key; only the admin's own device can). */

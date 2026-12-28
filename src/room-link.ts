@@ -20,6 +20,18 @@ export function takeRoomLink(): RoomLink | null {
   return link;
 }
 
+/**
+ * A guest with a slow network: the game and its room are fetched side by side while the app starts, not
+ * one after another once the screen asks for them.
+ */
+export function fetchRoom(link: RoomLink): void {
+  const game = GAMES.find((g) => g.id === link.game);
+  if (!game?.online) return;
+  void game.load();
+  // The screen says what is wrong when it does not come.
+  void game.fetchOnline().catch(() => {});
+}
+
 /** A link opened over the running app (the installed web app, a pasted address): same handling. */
 export function watchRoomLinks(): void {
   window.addEventListener('hashchange', () => {

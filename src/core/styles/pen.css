@@ -1,0 +1,71 @@
+/* ───────────── The sheet of paper and the pencils (core/ui/pen.tsx) ───────────── */
+
+.paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.paper__sheet {
+  fill: var(--paper);
+}
+.paper__area {
+  fill: transparent;
+}
+.paper--live .paper__area {
+  cursor: crosshair;
+  touch-action: none;
+}
+.line {
+  transition: opacity 160ms var(--ease);
+}
+.line.is-faded {
+  opacity: 0.14;
+}
+
+.pencil {
+  transform: translateY(38px);
+  transition: transform 220ms var(--spring);
+}
+.pencil.is-up {
+  transform: none;
+}
+.pencil__wood {
+  fill: #dcc190;
+}
+
+/* The drawing made again: every line in its turn, the whole in under three seconds. */
+.is-replay .line {
+  stroke-dasharray: 1 2;
+  animation: line-again calc(2.4s * var(--n)) linear calc(0.2s + 2.4s * var(--k)) backwards;
+}
+.is-replay .line.is-faded {
+  animation:
+    line-again calc(2.4s * var(--n)) linear calc(0.2s + 2.4s * var(--k)) backwards,
+    line-fade 400ms var(--ease) 2.7s backwards;
+}
+@keyframes line-again {
+  0% {
+    stroke-dashoffset: 1.02;
+    visibility: hidden;
+  }
+  1% {
+    visibility: visible;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    visibility: visible;
+  }
+}
+@keyframes line-fade {
+  from {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-replay .line,
+  .is-replay .line.is-faded {
+    animation: none;
+  }
+}

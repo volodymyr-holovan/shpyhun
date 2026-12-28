@@ -13,7 +13,7 @@ import { adminSeat, chainHead } from './admin';
 import { formatCode, readCode } from '../logic/room-code';
 import { fromB64, toB64 } from './crypto';
 import { newDeviceSecret } from './identity';
-import { isRoomState } from './protocol';
+import { isFile, isRoomState } from './protocol';
 import { OnlineSession, type SavedSession, type SessionOptions } from './session';
 import { NET_TIMING } from './timing';
 import { parseVaultSaved } from './vault';
@@ -93,6 +93,10 @@ export interface Resumable {
 
 const K_DEVICE = 'net:device';
 const K_PROFILE = 'net:profile';
+/** The files of the room in `net:session` (./shelf.ts): apart, so that a step of the game does not write them all again. */
+const K_FILES = 'net:files';
+/** A shelf is written when it has rested for this long. */
+const FILES_REST_MS = 500;
 const NAME_MAX = 24;
 
 interface StoredSession<G> {
@@ -170,7 +174,7 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
         room: parsedRoom,
         nextSeq: Math.max(1, Math.floor(num(own(node, 'nextSeq')) ?? 1)),
         pending: Array.isArray(pending)
-          ? pending.filter((i): i is { pid: Pid; seq: number; kind: string; data: unknown } => isObj(i) && typeof i.pid === 'string' && Number.isSafeInteger(i.seq) && typeof i.kind === 'string').slice(-500)
+          ? pending.filter((i): i is { pid: Pid; seq: number; kind: string; data: unknown } => isObj(i) && typeof i.pid === 'string' && Number.isSafeInteger(i.seq) && typeof i.kind === 'string' && (i.file === undefined || isFile(i.file))).slice(-500)
           : [],
         view: isView(view) ? view : null,
         viewAt: num(own(node, 'viewAt')) ?? 0,
@@ -186,7 +190,19 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
   };
 }
 
+/** Whatever is no file is refused by the shelf itself; here only the shape and the size. */
+export function parseFiles(raw: unknown): { code: string; f: string[] } | null {
+  if (!isObj(raw)) return null;
+  const code = readCode(String(own(raw, 'code') ?? ''));
+  const f = own(raw, 'f');
+  return code && Array.isArray(f) && f.length <= FILES_MAX && f.every(isFile) ? { code, f } : null;
+}
+
 /* ───────────── The store ───────────── */
+
+const NO_FILES: ReadonlyMap<string, string> = new Map();
+/** Files of one room at the most: a dozen chains and what waits for its state. */
+const FILES_MAX = 200;
 
 export interface NetStore<G> {
   phase: Signal<NetPhase>;
@@ -220,6 +236,8 @@ export interface NetStore<G> {
    * trusted (signed along the pinned key chain) and its key holders. Null without one.
    */
   vault: Signal<{ trusted: boolean; holders: Pid[] } | null>;
+  /** The files the game's state names, by fingerprint, as far as they are here (./shelf.ts). */
+  files: Signal<ReadonlyMap<string, string>>;
   resumable: Signal<Resumable | null>;
   /** The code typed here belongs to a room of this other game: the entry goes there and clears it. */
   strayed: Signal<{ game: string; code: string } | null>;
@@ -229,7 +247,8 @@ export interface NetStore<G> {
   join(input: string): Promise<boolean>;
   resume(): Promise<void>;
   leave(): Promise<void>;
-  act(kind: string, data: unknown): void;
+  /** `file`: something too big for the state that comes with the action. */
+  act(kind: string, data: unknown, file?: string): void;
   /** An action of this kind is still waiting for the host's ack (state-based resends). */
   unacked(kind: string): boolean;
   kick(pid: Pid): void;
@@ -348,6 +367,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     returning: signal(false),
     slice: signal(null),
     vault: signal(null),
+    files: signal(NO_FILES),
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
     strayed: signal(null),
     roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
@@ -362,22 +382,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       if (!storedSession) return;
       await start(storedSession.code, { restore: storedSession.saved });
     },
-    leave: async () => {
-      const cur = session;
-      stopTimers();
-      session = null;
-      if (cur) {
-        // Out of a running game with the button: the way back stays open (§18.4), a wrong tap costs nothing.
-        const back = s.phase.value === 'joined' && storedSession?.code === code && storedSession.stage === 'game' && !!storedSession.saved.node.room && storedSession.saved.node.room.members.length > 1;
-        await cur.leave();
-        // Only now: a host that hands the room on saves it once more.
-        if (back) keepLeft();
-        else if (storedSession?.code === code) forget();
-      }
-      code = null;
-      resetSignals();
-    },
-    act: (kind, data) => session?.act(kind, data),
+    leave: () => (leaving ??= depart().finally(() => (leaving = null))),
+    act: (kind, data, file) => session?.act(kind, data, file),
     unacked: (kind) => !!session?.unacked(kind),
     kick: (pid) => session?.act('room:kick', { pid }),
     transferAdmin: (pid) => session?.transferAdmin(pid),
@@ -398,6 +404,10 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   };
 
   let session: OnlineSession<G> | null = null;
+  /** Counts the ways into a room: one that was given up while its keys were being made ends quietly. */
+  let attempt = 0;
+  /** On the way out: whoever opens the next room waits for it, a second «Вийти» is the same one. */
+  let leaving: Promise<void> | null = null;
   let refreshTimer: ReturnType<typeof setInterval> | null = null;
   let searchTimer: ReturnType<typeof setTimeout> | null = null;
   let noRelayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -410,6 +420,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   let checkedGame: unknown = undefined;
   let kind: 'ours' | 'other-game' | 'other-version' = 'ours';
   let tooBigAt = -Infinity;
+  /** The stored shelf, for the way back into its room. */
+  let shelf = read(K_FILES, parseFiles);
 
   function stopTimers(): void {
     if (refreshTimer) clearInterval(refreshTimer);
@@ -418,12 +430,31 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     refreshTimer = searchTimer = noRelayTimer = null;
   }
 
+  async function depart(): Promise<void> {
+    attempt++;
+    const cur = session;
+    stopTimers();
+    session = null;
+    if (cur) {
+      // Out of a running game with the button: the way back stays open (§18.4), a wrong tap costs nothing.
+      const back = s.phase.value === 'joined' && storedSession?.code === code && storedSession.stage === 'game' && !!storedSession.saved.node.room && storedSession.saved.node.room.members.length > 1;
+      await cur.leave();
+      // Only now: a host that hands the room on saves it once more.
+      if (back) keepLeft();
+      else if (storedSession?.code === code) forget();
+    }
+    code = null;
+    resetSignals();
+  }
+
   /** Delete the saved room, including its key (review M5): on leave, kick or failure. */
   function forget(): void {
     storedSession = null;
     s.resumable.value = null;
     dropped.value = null;
     save(K_SESSION, () => undefined);
+    if (shelf) save(K_FILES, () => undefined);
+    shelf = null;
   }
 
   function keepLeft(): void {
@@ -448,6 +479,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.returning.value = false;
       s.slice.value = null;
       s.vault.value = null;
+      s.files.value = NO_FILES;
       s.notices.value = [];
     });
     checkedGame = undefined;
@@ -457,6 +489,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   function fail(e: NetError): void {
     const cur = session;
     const c = code;
+    attempt++;
     stopTimers();
     session = null;
     code = null;
@@ -479,7 +512,13 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   const offerOf = (x: StoredSession<G>) => (x.stage === 'over' ? null : { game: x.game, code: x.code, stage: x.stage, left: !!x.left });
 
   async function start(c: string, extra: Partial<SessionOptions<G>>): Promise<void> {
-    if (session) await s.leave();
+    const mine = ++attempt;
+    if (session || leaving) {
+      await s.leave();
+      // Leaving is an attempt of its own; anything beyond it is a newer wish than this one.
+      if (attempt > mine + 1) return;
+    }
+    const current = ++attempt;
     code = c;
     resuming = !!extra.restore;
     batch(() => {
@@ -489,13 +528,21 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.code.value = formatCode(c);
       dropped.value = null;
     });
-    session = await OnlineSession.start<G>({
+    let entered = false;
+    const fresh = await OnlineSession.start<G>({
       code: c,
       deviceSecret,
       rules: o.rules,
       maxMembers: o.maxMembers,
       ...o.session,
       ...extra,
+      files: extra.restore && shelf?.code === c ? shelf.f : [],
+      onFiles: (f) => {
+        if (code !== c || current !== attempt) return;
+        const mine = { code: c, f };
+        shelf = mine;
+        save(K_FILES, () => (shelf === mine ? mine : undefined), FILES_REST_MS);
+      },
       onChange: () => refresh(),
       joinName: () => s.profileName.value,
       onTooBig: () => {
@@ -508,14 +555,19 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         const room = saved.node.room;
         // Still at the door (perhaps with a wrong code): nothing to come back to, and the room this
         // phone can go back to must not give way to it.
-        if (!code || !room) return;
-        const entry: StoredSession<G> = { v: 1, game: o.gameId, code, savedAt: Date.now(), stage: o.stageOf ? o.stageOf(room.game) : 'game', saved };
+        if (code !== c || !room || (!entered && current !== attempt)) return;
+        const entry: StoredSession<G> = { v: 1, game: o.gameId, code: c, savedAt: Date.now(), stage: o.stageOf ? o.stageOf(room.game) : 'game', saved };
         storedSession = entry;
         // Write-ahead: immediately (the node calls this before anything leaves the device).
         save(K_SESSION, () => entry, 0);
       },
     });
-    s.me.value = session.pid;
+    // «Скасувати» while the keys were being made (a second or so on an old phone): the room must not get a
+    // guest who has already gone.
+    if (current !== attempt) return fresh.stop();
+    entered = true;
+    session = fresh;
+    s.me.value = fresh.pid;
     refreshTimer = setInterval(refresh, REFRESH_MS);
     if (!extra.create) {
       noRelayTimer = setTimeout(() => {
@@ -618,6 +670,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         if (noRelayTimer) clearTimeout(noRelayTimer);
       }
       s.room.value = room;
+      s.files.value = node.files();
       s.slice.value = node.vaultSlice();
       const vv = node.vaultView();
       const was = s.vault.value;

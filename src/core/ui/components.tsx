@@ -166,6 +166,12 @@ export function Stepper({
     };
     rep.current.t = setTimeout(tick, delay);
   };
+  const click = (d: number) => (e: MouseEvent) => {
+    // The click that ends a hold has already been counted; one from the keyboard never ends a hold.
+    const held = rep.current.repeated && e.detail > 0;
+    rep.current.repeated = false;
+    if (!held) set(value + d);
+  };
   return (
     <div class={size === 'lg' ? 'stepper stepper--lg' : 'stepper'} role="group" aria-label={label}>
       <button
@@ -173,7 +179,7 @@ export function Stepper({
         class="stepper__btn"
         aria-label={t('core.common.decrease', { label })}
         disabled={value <= min}
-        onClick={() => (rep.current.repeated ? (rep.current.repeated = false) : set(value - 1))}
+        onClick={click(-1)}
         onPointerDown={start(-1)}
         onPointerUp={stop}
         onPointerLeave={stop}
@@ -192,7 +198,7 @@ export function Stepper({
         class="stepper__btn"
         aria-label={t('core.common.increase', { label })}
         disabled={value >= max}
-        onClick={() => (rep.current.repeated ? (rep.current.repeated = false) : set(value + 1))}
+        onClick={click(1)}
         onPointerDown={start(1)}
         onPointerUp={stop}
         onPointerLeave={stop}
@@ -377,7 +383,8 @@ function useEscape(open: boolean, onClose: () => void) {
   // Updated during render, so a back press between "closed" and the effect cleanup is not swallowed.
   const openRef = useRef(open);
   openRef.current = open;
-  useEffect(() => {
+  // Before the first paint: a back press that comes as soon as the sheet is seen must close the sheet, not the game.
+  useLayoutEffect(() => {
     if (!open) return;
     const release = pushLayer(() => {
       if (!openRef.current) return false;
@@ -400,6 +407,8 @@ function useFocusOnOpen(open: boolean) {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
+    // This runs after the first paint: somebody quick is typing in a field of the sheet already.
+    if (el?.contains(prev)) return;
     const first = el?.querySelector<HTMLElement>('[data-autofocus]') ?? el;
     first?.focus({ preventScroll: true });
     return () => prev?.focus?.({ preventScroll: true });
@@ -574,7 +583,7 @@ export function Empty({ title, children }: { title: string; children?: Component
   );
 }
 
-export function SearchField({ value, onInput, placeholder }: { value: string; onInput: (v: string) => void; placeholder: string }) {
+export function SearchField({ value, onInput, placeholder, max }: { value: string; onInput: (v: string) => void; placeholder: string; max?: number }) {
   return (
     <label class="search">
       <Icon name="search" class="search__icon" />
@@ -583,6 +592,7 @@ export function SearchField({ value, onInput, placeholder }: { value: string; on
         type="search"
         value={value}
         placeholder={placeholder}
+        maxLength={max}
         autocomplete="off"
         autocapitalize="off"
         spellcheck={false}

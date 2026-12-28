@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPool, poolHealth, searchKey, sortUk } from '../../src/games/spy/logic/pool';
+import { buildPool, poolHealth, searchKey, sortWords } from '../../src/games/spy/logic/pool';
 import { dedupeKey } from '../../src/core/logic/text';
 
 describe('buildPool', () => {
@@ -74,13 +74,13 @@ describe('poolHealth', () => {
   });
 });
 
-describe('sortUk', () => {
+describe('sortWords', () => {
   it('orders "Ґанок, Єнот, Їжак, Іван, Абрикос" in Ukrainian alphabetical order', () => {
-    expect(sortUk(['Ґанок', 'Єнот', 'Їжак', 'Іван', 'Абрикос'])).toEqual(['Абрикос', 'Ґанок', 'Єнот', 'Іван', 'Їжак']);
+    expect(sortWords(['Ґанок', 'Єнот', 'Їжак', 'Іван', 'Абрикос'])).toEqual(['Абрикос', 'Ґанок', 'Єнот', 'Іван', 'Їжак']);
   });
 
   it('places Ґ after Г, Є after Е, І and Ї after И, Й after Ї', () => {
-    expect(sortUk(['Йод', 'Їжак', 'Іван', 'Иней', 'Єнот', 'Ехо', 'Ґанок', 'Гора', 'Яма', 'Абрикос'])).toEqual([
+    expect(sortWords(['Йод', 'Їжак', 'Іван', 'Иней', 'Єнот', 'Ехо', 'Ґанок', 'Гора', 'Яма', 'Абрикос'])).toEqual([
       'Абрикос',
       'Гора',
       'Ґанок',
@@ -96,7 +96,7 @@ describe('sortUk', () => {
 
   it('is case-insensitive and does not mutate its input', () => {
     const input = Object.freeze(['яма', 'Банк', 'абрикос']);
-    expect(sortUk(input)).toEqual(['абрикос', 'Банк', 'яма']);
+    expect(sortWords(input)).toEqual(['абрикос', 'Банк', 'яма']);
     expect(input).toEqual(['яма', 'Банк', 'абрикос']);
   });
 });

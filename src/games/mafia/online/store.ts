@@ -354,8 +354,9 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
       return ok;
     },
     setName(name) {
+      const was = net.profileName.value;
       net.setProfileName(name);
-      if (net.room.value) sendName();
+      if (net.room.value && net.profileName.value !== was) sendName();
     },
     pushSettings() {
       const room = net.room.value;

@@ -1,0 +1,159 @@
+/*
+ * The page of games (core/screens/Games.tsx): search and chips that stay in view, shelves of fields under
+ * them. The fields are those of the menu, all of one height; see menu.css for what they share.
+ */
+.screen.screen--games {
+  width: calc(100% + var(--safe-l) + var(--safe-r));
+  max-width: none;
+  margin: 0 calc(-1 * var(--safe-r)) 0 calc(-1 * var(--safe-l));
+  padding-bottom: calc(24px + var(--safe-b));
+}
+.games-top__row > .icon-btn:first-child {
+  margin-left: -12px;
+}
+/* One line, whatever is chosen: «Малюнки, тихі, короткі» ends in dots before it breaks. */
+.games-chips {
+  flex-wrap: nowrap;
+  margin: 8px 0 4px;
+}
+.games-chips > .chip {
+  flex: none;
+}
+.games-chips > .chip:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.games-chips__long {
+  min-width: 0;
+  padding-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip.is-on .icon,
+.game-tile__star[aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+.games-tags {
+  margin-top: 20px;
+}
+
+.games-shelf__name {
+  margin: 18px calc(var(--pad) + var(--safe-r)) 10px calc(var(--pad) + var(--safe-l));
+  font: 900 1.6875rem/1.1 var(--face-display);
+  letter-spacing: -0.01em;
+}
+.games-shelf:first-of-type .games-shelf__name {
+  margin-top: 8px;
+}
+.games-none {
+  display: grid;
+  gap: 14px;
+  padding: 24px calc(var(--pad) + var(--safe-r)) 28px calc(var(--pad) + var(--safe-l));
+}
+.games-none__say {
+  font: 900 1.6875rem/1.1 var(--face-display);
+}
+
+.fields {
+  --row: 104px;
+  --left: calc(var(--pad) + var(--safe-l)); /* of a field in the first column and in the others */
+  --right: var(--safe-r); /* of a field in the last column */
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game-tile.game-tile--low {
+  height: 104px;
+  min-height: 0;
+  padding: 0;
+  /* What is far off the screen is not painted. */
+  content-visibility: auto;
+  contain-intrinsic-size: 100% 104px;
+}
+/* The picture and the words are one button, the star beside them another. */
+.game-tile__open {
+  position: absolute;
+  top: 0;
+  right: calc(52px + var(--right));
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4px 0 13px var(--left);
+  text-align: left;
+}
+.game-tile__open:focus-visible {
+  outline-offset: -6px;
+}
+.game-tile--low .game-tile__name {
+  max-width: 7.4em;
+  font-size: 1.875rem;
+}
+.game-tile--low.game-tile--artist .game-tile__name,
+.game-tile--low.game-tile--telephone .game-tile__name {
+  max-width: 5.6em;
+  font-size: 1.75rem;
+}
+.game-tile--low .game-tile__players,
+.game-tile--low .game-tile__unfinished {
+  margin-top: 3px;
+  font-size: 1.0625rem;
+}
+.game-tile--low .game-tile__art {
+  width: 150px;
+}
+/* The words stay in the sky, above the ground line. */
+.game-tile--bunker > .game-tile__open {
+  padding-top: 0;
+  padding-bottom: 42px;
+}
+.game-tile__star {
+  position: absolute;
+  top: 0;
+  right: var(--right);
+  bottom: 0;
+  display: grid;
+  place-items: start center;
+  width: 52px;
+  padding: 15px 0 0;
+}
+
+@media (min-width: 560px) {
+  .fields {
+    /* As on the menu: the column at the camera cutout is wider by it. */
+    grid-template-columns: calc((100% - var(--safe-l) - var(--safe-r)) / 2 + var(--safe-l)) minmax(0, 1fr);
+  }
+  .game-tile--low:nth-child(even) {
+    --left: var(--pad);
+  }
+  .game-tile--low:nth-child(odd) {
+    --right: 0px;
+  }
+  .game-tile--low .game-tile__art {
+    width: 128px;
+  }
+}
+@media (min-width: 760px) {
+  .game-tile--low .game-tile__art {
+    width: 150px;
+  }
+}
+@media (min-width: 1100px) {
+  .fields {
+    grid-template-columns: calc((100% - var(--safe-l) - var(--safe-r)) / 3 + var(--safe-l)) repeat(2, minmax(0, 1fr));
+  }
+  .game-tile--low:nth-child(n) {
+    --left: var(--pad);
+    --right: 0px;
+  }
+  .game-tile--low:nth-child(3n + 1) {
+    --left: calc(var(--pad) + var(--safe-l));
+  }
+  .game-tile--low:nth-child(3n) {
+    --right: var(--safe-r);
+  }
+}

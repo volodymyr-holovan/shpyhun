@@ -7,7 +7,7 @@ import { t } from '../i18n';
 
 export const written = signal<readonly (string | undefined)[]>([]);
 
-const key = (s: string): string => s.toLocaleLowerCase('uk');
+const key = (s: string): string => s.toLowerCase();
 
 /** Labels of the first `count` seats, every one different. */
 export function seatNames(count: number): string[] {

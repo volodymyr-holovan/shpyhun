@@ -8,23 +8,24 @@ src/
   room-link.ts        opening a room link (`#r=<code>&g=<game>`): strip, validate, ask, lead to the join screen
   app.tsx             app shell: renders the current route (core screen or a game's screen)
   backup.ts           one backup file for every game (Spy at the top level, as before 1.6; the others under `games`)
-  boot.ts             bootApp() / resetApp(): open storage once, boot settings and every game
-  i18n/catalog.ts     merged message catalog (all namespaces, all languages)
+  boot.ts             bootApp() / resetApp(): open storage once, boot settings, wake the games that were left unfinished
+  i18n/               languages.ts (which there are, which are ready), catalog.ts (what the start needs; a game's words come with its screens), find/ (the words the search knows, a chunk per language)
   sw.js               service-worker template (PWA only; vite.config.ts fills in the asset list)
   core/
     i18n/             t(), tn(), locale, language resolution; Ukrainian core messages
-    logic/            random (crypto RNG, weighted draws), deck (drawing from a long list without repeats), text (cleaning, normalising user text)
+    logic/            random (crypto RNG, weighted draws), deck (drawing from a long list without repeats), text (cleaning, normalising user text), line (a finger's touch → a short list of points → an SVG path), find (the search over the games), shelf (the page of games: shelves, filters)
     platform/         platform.ts (web/native seam), native.ts (Capacitor shell), update.ts (GitHub updates),
                       link.ts (room links, pure), address.ts (the public web address), frame.ts (no running inside a frame)
-    screens/          app-level screens: Menu (the game menu, start screen), Settings, update notice;
+    screens/          app-level screens: Menu (the game menu, start screen), Games (search, filters, shelves; lazy), Settings (lazy, with every game's state), update notice;
                       online/ (what the rooms of every game share; lazy): Room (the frame: door, search, sheets), Shared (entry, band with the code, people, sheets), Deal and OwnCard (secret cards), Step (the way to the next scene), AdminMenu
-    net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store, people (members and their names), shell (a game's store for the shared screens), still (a room that stands still, for the layout sweep) (lazy)
-    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today), seats.ts (names written on the cover for tonight)
+    net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store, people (members and their names), shell (a game's store for the shared screens), shelf (what is too large for a message: drawings, sent once and fetched by whoever lacks them), still (a room that stands still, for the layout sweep) (lazy)
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today), seats.ts (names written on the cover for tonight), games.ts (favourites, the last games played, where the page of games was left)
     styles/           tokens (colours, type), base, components, fonts, menu, home (start screens), pages (rules, settings), stage (a game in progress)
-    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's screens as a chunk), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the parts of the secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), pass-round (the whole deal screen of Spy and the artist: cover, card, hand-over; a second look), role-card (the card, one size for all words), answer (the closed and open answers of the last screen), taps (what the fingers have just been doing), fit (the largest text that fits its box)
+    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's state and screens as chunks), pen (drawing with a finger, a mouse or a pencil), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the parts of the secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), pass-round (the whole deal screen of Spy and the artist: cover, card, hand-over; a second look), role-card (the card, one size for all words), answer (the closed and open answers of the last screen), taps (what the fingers have just been doing), fit (the largest text that fits its box)
     assets/           fonts (Alegreya Sans, subset by scripts/build-fonts.py)
   games/
     types.ts          GameDefinition: what a game provides to the shell
+    kinds.ts          the shelves a game can stand on and the tags it can wear
     registry.ts       GAMES list, START_ROUTE, route → game lookup
     routes.ts         union of every game's route types
     spy/              the Spy game
@@ -57,11 +58,17 @@ src/
       screens/        Home, Setup, Rules, Game (shell), Turn (hand-over, count, word, pause, last word), Review (list, end)
       online/         rooms (docs/concepts/15-online-all.md §4): logic, store (the explainer's phone and what it tells the room), screens (lazy)
     artist/           «Зайвий художник» (docs/concepts/13-artist.md)
-      logic/          engine (pure: deal, draw, talk, vote, end), line (a finger's touch → a short list of points → an SVG path), pencils (twelve colours), themes, persist
+      logic/          engine (pure: deal, draw, talk, vote, end), pencils (twelve colours), themes, persist
       content/        uk/themes.json (28 themes, 3,300 subjects), lint (rules shared with scripts/check-content.mjs)
       state/store.ts  artist:setup, artist:game (written at once), artist:seen, artist:history
       screens/        Home, Setup, Rules, Paper (the sheet), Game (draw, talk, vote and end; the deal is core/ui/pass-round)
       online/         rooms (docs/concepts/15-online-all.md §3): logic, store, screens (lazy)
+    telephone/        «Зіпсований телефон» (docs/concepts/16-broken-telephone.md)
+      logic/          chain (who draws and who describes which chain at which step; the same on one phone and in a room), sketch (a drawing as a string of a few kilobytes at most, parsed defensively), tasks (somebody and what they do), new-task (one this phone has not seen lately), persist
+      content/        uk/tasks.json, lint (rules shared with scripts/check-content.mjs)
+      state/store.ts  telephone:setup, telephone:game (written at once), telephone:draft (the drawing under the pen), telephone:room, telephone:seen
+      screens/        Home, Setup, Rules, Game (hand-over, draw, describe, the show)
+      online/         rooms: as many chains as players, all at once; the drawings go through the shelf
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks
@@ -70,11 +77,15 @@ tests/                unit (Vitest), e2e (Playwright)
 
 ## Dependency direction
 
-`core` never imports a game's runtime code, with three deliberate exceptions at the edges: `boot.ts`, `app.tsx` and `core/platform/native.ts` ask the **registry** which game owns a route. Types flow the other way only through `games/routes.ts` (type-only). Games import from `core` freely and never from each other.
+`core` never imports a game's runtime code, with a few deliberate exceptions at the edges: `boot.ts`, `app.tsx`, `core/platform/native.ts` and the two screens that list the games ask the **registry** which game owns a route. Types flow the other way only through `games/routes.ts` (type-only). Games import from `core` freely and never from each other.
 
 ## What loads when
 
-The menu is drawn from the entry chunk: the core, every game's `index.tsx` (name, picture, saved state) and its messages. A game's screens and CSS are one chunk per game (`core/ui/lazy-game.tsx`), which `main.tsx` fetches in idle time right after the first paint (after opening the type once, `warmFonts`: the first text in a face is dear, and it is then not paid at a tap); a tap that comes earlier waits for its game. Online play and the word lists of «Alias» are further chunks, fetched when they are needed. In the web version the service worker keeps all of them for offline use, and an update downloads only the files whose content has changed. The narrator's recordings and the portraits (two thirds of the weight) are fetched last, two at a time, once the page has been quiet for some seconds.
+The menu is drawn from the entry chunk: the core and, of every game, its `index.tsx` (name, picture, colour) with the few messages those need (`i18n/uk/shell.ts`). It is about 48 KB gzipped and should stay that small when there are thirty games: `tests/unit/texts.test.ts` checks that no engine, store or screen of a game gets into it.
+
+A game then comes in two chunks (`core/ui/lazy-game.tsx`): its saved **state** (`state/index.ts`: store, engine, parsers) and its **screens** with their messages and CSS. `main.tsx` fetches them game by game in idle time right after the first paint (after opening the type once, `warmFonts`: the first text in a face is dear, and it is then not paid at a tap); a tap that comes earlier waits for its game. Until its state is here a game is *asleep*: `boot()` only notes that the app has started, `hasUnfinished()` says no, `isSecret()` says no (it has no screen to show a secret on), and `backup()` throws. Two things do not wait: a game with something unfinished is woken before the menu is drawn, so that nothing on it changes afterwards, and the settings, where a backup and a reset concern every game, open with all of them awake (`wakeAll`). `tests/unit/asleep.test.ts` holds these rules.
+
+A room link fetches its game and the room side by side (`fetchRoom`), so a guest on a slow network does not wait for one after the other. Whatever is dear to make and not needed at every start (the browser's splitter of letters, collation, long patterns) is made at its first use (`core/logic/once.ts`). The page of games with its search, the settings, online play and the word lists of «Alias» are further chunks, fetched when they are needed. In the web version the service worker keeps all of them for offline use, and an update downloads only the files whose content has changed. The narrator's recordings and the portraits (two thirds of the weight) are fetched last, two at a time, once the page has been quiet for some seconds.
 
 Speed is checked where it hurts: `node scripts/perf-check.mjs` drives a production build in Chrome with the graphics card switched off (many computers and old phones draw that way) and counts the frames lost after every tap. Only transforms and opacity of small or flat things are animated; nothing takes a picture of the page.
 
@@ -82,7 +93,11 @@ Speed is checked where it hurts: `node scripts/perf-check.mjs` drives a producti
 
 `core/ui/nav.ts` keeps a stack of routes (`signal<Route[]>`). Browsers get one extra "trap" history entry while the user is deeper than the root, so the system back gesture is handled in-app; on Android the hardware back button calls `systemBack()` directly. Open sheets and dialogs register as **layers**, and back closes the top layer first. A game can install a **back guard** (for example "leave the round?").
 
-Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) have no prefix. The root route is `START_ROUTE` from the registry: the game menu (core route `menu`).
+Route names are namespaced `<gameId>/<screen>`; app-level screens (`menu`, `games`, `settings`) have no prefix. The root route is `START_ROUTE` from the registry: the game menu.
+
+## The menu and the search
+
+With up to eight games the menu is a field of colour for each, and the line above them opens the page of games (`games`); with more, the page itself is the menu (`FIELDS_MAX` in `core/logic/shelf.ts`). The page has shelves by kind, favourites and the last games first, a sheet of filters, and a search that takes a description as readily as a name: `core/logic/find.ts` reads the text word by word (stems, wrong letters, the other keyboard layout, numbers of people, «без», «не»), adds up what each word says for each game and turns the sums into shares. Its words are data: general ones in `core/i18n/uk/find.ts`, a game's own in `games/<id>/i18n/uk/find.ts`. How it weighs them: [concepts/17-many-games.md](concepts/17-many-games.md).
 
 ## Room links
 
@@ -98,9 +113,9 @@ Route names are namespaced `<gameId>/<screen>`; app-level screens (`settings`) h
 ## State and storage
 
 - One async key/value backend (`localStorage` in browsers and the WebView). Keys are prefixed `shpyhun.v1.` in storage; code sees them without the prefix.
-- Storage is read **once** at boot (`bootApp`). The core boots `settings`; each game reads its own keys through a `Reader` that parses defensively and keeps unreadable values aside under `corrupt:*` keys instead of losing them.
-- Writes are debounced per key and flushed when the page is hidden (phones kill background apps without warning). The running game is written immediately.
-- Spy predates the multi-game layout, so its keys are unprefixed (`setup`, `modules`, `mod:<id>`, `builtinPrefs`, `history`, `game`). `roster` (the people list) now belongs to the core and is shared by every game. **New games prefix their keys `<gameId>:`** (Mafia: `mafia:setup`, `mafia:game`).
+- Storage is read at boot (`bootApp`) for the core's own keys, and once more by each game at the moment its state arrives: another window may have saved something while the game slept. All of it goes through a `Reader` that parses defensively, keeps unreadable values aside under `corrupt:*` keys instead of losing them, and tells the menu.
+- Writes are debounced per key and flushed when the page is hidden (phones kill background apps without warning). The running game is written immediately. A start writes only what it had to repair (`starting()` in `storage.ts`): neither what it has just read nor the defaults of what was never saved, so opening a second window changes nothing for the first.
+- Spy predates the multi-game layout, so its keys are unprefixed (`setup`, `modules`, `mod:<id>`, `builtinPrefs`, `history`, `game`). `roster` (the people list), `core:table` and `core:games` (favourites and the last games) belong to the core. **New games prefix their keys `<gameId>:`** (Mafia: `mafia:setup`, `mafia:game`).
 
 ## The Spy engine
 

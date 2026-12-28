@@ -31,10 +31,10 @@ import {
   type Mode,
   type Rules,
 } from '../logic/engine';
-import { sortUk, type PoolItem } from '../logic/pool';
+import { sortWords, type PoolItem } from '../logic/pool';
 import { parseGame, parseHistory } from '../state/store';
 import { bool, int, isObj, oneOf, own, strArr } from '../../../core/state/data';
-import { t } from '../../../core/i18n';
+import { compareText, t } from '../../../core/i18n';
 import type { U32Source } from '../../../core/logic/random';
 
 /** Online limits (§4.3): the write budget per relay and a vote grid that fits 320 px. */
@@ -163,7 +163,7 @@ export function createDeal(i: DealInput): { game: Game; history: History } {
     i.now,
     i.rng,
   );
-  return { game: { ...game, list: game.near === null ? (game.list ?? sortUk(i.pool.map((p) => p.text))) : null }, history };
+  return { game: { ...game, list: game.near === null ? (game.list ?? sortWords(i.pool.map((p) => p.text))) : null }, history };
 }
 
 /* ───────────────────────────── Host side: the rules ───────────────────────────── */
@@ -261,6 +261,8 @@ function applyIntent(r: SpyRoom, i: Intent, c: GameCtx): SpyRoom {
       return { ...r, seats: seats as Pid[], game, history, ready: [], vote: null, guess: null, round: r.round + 1 };
     }
     case 'spy:ready': {
+      // Said in the last round by a phone that was cut off: this card has not been looked at.
+      if (int(own(d, 'round'), 0, Number.MAX_SAFE_INTEGER, r.round) !== r.round) return r;
       if (phase !== 'deal' || seat < 0 || r.ready.includes(i.pid)) return r;
       return startIfAllReady({ ...r, ready: [...r.ready, i.pid] }, c.members, c.now);
     }
@@ -331,6 +333,7 @@ function moveSeat(r: SpyRoom, from: Pid, to: Pid): SpyRoom {
 }
 
 export const spyRules: GameRules<SpyRoom> = {
+  lastWins: ['spy:name', 'spy:settings', 'spy:ready', 'spy:vote', ['spy:pause', 'spy:resume']],
   apply: (r, i, c) => applyIntent(r, i, c),
   tick(r, c) {
     // The timer ran out: the vote opens by itself (the table may still decide otherwise).
@@ -343,6 +346,7 @@ export const spyRules: GameRules<SpyRoom> = {
   },
   nameOf: (r, pid, _roster, members) => nameOf(r, pid, members),
   moveSeat,
+  plays: (r, pid) => !!r.game && r.seats.includes(pid),
 };
 
 /* ───────────────────────────── Validation (snapshots, saved sessions) ───────────────────────────── */
@@ -459,7 +463,7 @@ export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: numbe
     if (!r.vote.open) {
       const counts = new Map<Pid, number>();
       for (const [, target] of ballots) counts.set(target, (counts.get(target) ?? 0) + 1);
-      tally = [...counts].map(([pid, votes]) => ({ pid, name: nameOf(r, pid, members), votes })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'uk'));
+      tally = [...counts].map(([pid, votes]) => ({ pid, name: nameOf(r, pid, members), votes })).sort((a, b) => b.votes - a.votes || compareText(a.name, b.name));
     }
     vote = {
       open: r.vote.open,

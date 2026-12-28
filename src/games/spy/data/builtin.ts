@@ -1,4 +1,6 @@
-import { t, type TextKey } from '../../../core/i18n';
+import { signal } from '@preact/signals';
+import { compareText, perLanguage, t, type TextKey } from '../../../core/i18n';
+import { uk } from '../content/uk';
 import type { Difficulty } from '../logic/modules';
 
 export interface BuiltinModule {
@@ -11,45 +13,42 @@ export interface BuiltinModule {
   readonly locations: readonly string[];
 }
 
-// Bundled at build time; validated by scripts/check-content.mjs.
-const files = import.meta.glob<BuiltinModule>('../content/uk/*.json', { eager: true, import: 'default' });
-
-/** Display order of groups; modules inside a group keep this file order. */
-const TAG_ORDER = ['місця', 'тварини', 'країни', 'їжа', 'інше'];
-const PREFERRED = [
-  'places-classic',
-  'places-city',
-  'places-adventure',
-  'places-ukraine',
-  'animals-wild',
-  'animals-home',
-  'animals-sea',
-  'animals-birds-insects',
-  'countries-europe',
-  'countries-world',
-  'cities-world',
-  'food-dishes',
-  'food-ukrainian',
-  'food-sweets',
-  'jobs',
-  'hobbies-sport',
-];
-
-function rank(m: BuiltinModule): [number, number, string] {
-  const t = TAG_ORDER.indexOf(m.tag);
-  const p = PREFERRED.indexOf(m.id);
-  return [t === -1 ? TAG_ORDER.length : t, p === -1 ? PREFERRED.length : p, m.name];
+/** What one language brings to the game: its own sets and words, not translated ones (docs/I18N.md, «Content»). */
+export interface SpyContent {
+  /** Ids are for ever: players' choices and backups name them. Ukrainian ones are plain, others begin with `<lang>-`. */
+  readonly modules: readonly BuiltinModule[];
+  /** The groups of the library, in order. A tag without a message of its own (TAG_KEYS) is its own title. */
+  readonly tags: readonly string[];
+  /** The modules inside their groups, in order. */
+  readonly order: readonly string[];
+  /** What a new player starts with. */
+  readonly start: readonly string[];
+  /** «Схоже слово»: two words that share most of their associations. */
+  readonly pairs: readonly (readonly [string, string])[];
 }
 
-export const BUILTIN_MODULES: readonly BuiltinModule[] = Object.freeze(
-  Object.values(files)
-    .map((m) => Object.freeze({ ...m, locations: Object.freeze(m.locations.slice()) }))
-    .sort((a, b) => {
-      const ra = rank(a);
-      const rb = rank(b);
-      return ra[0] - rb[0] || ra[1] - rb[1] || ra[2].localeCompare(rb[2], 'uk');
-    }),
-);
+function sorted(c: SpyContent): readonly BuiltinModule[] {
+  const at = (list: readonly string[], x: string) => (list.includes(x) ? list.indexOf(x) : list.length);
+  return Object.freeze(
+    c.modules
+      .map((m) => Object.freeze({ ...m, locations: Object.freeze(m.locations.slice()) }))
+      .sort((a, b) => at(c.tags, a.tag) - at(c.tags, b.tag) || at(c.order, a.id) - at(c.order, b.id) || compareText(a.name, b.name)),
+  );
+}
+
+/** The sets and words of the language in use. */
+export const builtins = signal<readonly BuiltinModule[]>([]);
+export const startWith = signal<readonly string[]>([]);
+export const nearPairs = signal<SpyContent['pairs']>([]);
+
+void perLanguage<SpyContent>({ uk }, (c) => {
+  builtins.value = sorted(c);
+  startWith.value = c.start;
+  nearPairs.value = c.pairs;
+}).load();
+
+/** Ids of built-in sets in languages other than Ukrainian: kept in what is stored while their language is not in use. */
+export const foreignId = (id: string): boolean => /^(?:de|en|ru)-/.test(id);
 
 /**
  * Content tag → message key. Tags ('місця', 'свої' …) are data ids stored in the content
@@ -70,13 +69,7 @@ export function tagLabel(tag: string): string {
   return key ? t(key) : tag;
 }
 
-/**
- * Tag → label. Each label is a getter, so reading TAG_LABELS[tag] always gives the current
- * language (and re-renders on a language change); Object.keys() still lists the tags in order.
- */
-export const TAG_LABELS: Readonly<Record<string, string>> = Object.freeze(
-  Object.defineProperties(
-    Object.create(null) as Record<string, string>,
-    Object.fromEntries(Object.keys(TAG_KEYS).map((tag) => [tag, { enumerable: true, get: () => tagLabel(tag) }])),
-  ) as Record<string, string>,
-);
+/** The tag of the player's own sets. */
+export const OWN_TAG = 'свої';
+/** The groups in the order they are shown: the player's own first. */
+export const tagOrder = (): string[] => [OWN_TAG, ...new Set(builtins.value.map((m) => m.tag))];

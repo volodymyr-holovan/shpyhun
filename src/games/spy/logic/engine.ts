@@ -3,7 +3,7 @@
  * randomness and time are passed in, so every rule is unit-testable.
  */
 import { randInt, type U32Source, cryptoU32, randomId, weightedIndex, weightedSample } from '../../../core/logic/random';
-import { type PoolItem, sortUk } from './pool';
+import { type PoolItem, sortWords } from './pool';
 import { t, tn } from '../../../core/i18n';
 
 /** `near` is «Схоже слово» (docs/concepts/14-near-word.md): everybody has a word, the spy's is a little different. */
@@ -202,8 +202,8 @@ export function createGame(
   else if (cfg.rules.listSize > 0 && cfg.pool.length > cfg.rules.listSize) {
     const others = cfg.pool.filter((p) => p.key !== loc.key);
     const picked = weightedSample(others.map(() => 1), cfg.rules.listSize - 1, rng).map((i) => others[i]!.text);
-    list = sortUk([...picked, loc.text]);
-  } else list = sortUk(cfg.pool.map((p) => p.text));
+    list = sortWords([...picked, loc.text]);
+  } else list = sortWords(cfg.pool.map((p) => p.text));
 
   const game: Game = {
     v: 1,
@@ -400,9 +400,9 @@ export function reveal(g: Game, now: number): Game {
 /** A player without a name writes it on the cover, before the card is opened. Names stay unique. */
 export function renameSeat(g: Game, i: number, name: string): Game {
   if (g.phase !== 'deal' || i !== g.dealIdx || (g.opens[i] ?? 0) > 0 || !name) return g;
-  const taken = new Set(g.players.filter((_, k) => k !== i).map((p) => p.toLocaleLowerCase('uk')));
+  const taken = new Set(g.players.filter((_, k) => k !== i).map((p) => p.toLowerCase()));
   let unique = name;
-  for (let k = 2; taken.has(unique.toLocaleLowerCase('uk')); k++) unique = `${name} ${k}`;
+  for (let k = 2; taken.has(unique.toLowerCase()); k++) unique = `${name} ${k}`;
   const players = g.players.slice();
   players[i] = unique;
   return { ...g, players };

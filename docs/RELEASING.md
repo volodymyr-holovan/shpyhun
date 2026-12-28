@@ -27,6 +27,7 @@ Release notes are written in **English** (the repository language). Keep them sh
 
 - [ ] Unit, content and web e2e tests pass.
 - [ ] `node scripts/layout-sweep.mjs` shows no new issues.
+- [ ] `node scripts/monkey.mjs` and `node scripts/monkey-online.mjs <game>` find nothing wrong (thousands of taps, on one phone and in a room).
 - [ ] Device suite on the emulator passes (`node scripts/android-e2e.mjs`), plus `android-smoke-release.mjs` on the release APK.
 - [ ] If the updater changed: `scripts/android-update-test.mjs` with an older build signed with the same key.
 - [ ] CI is green on `main`.
@@ -38,7 +39,7 @@ Every phone in a room runs the rules, so two versions with different rules must 
 - **Mafia**: raise `MAFIA_ONLINE_V` (`src/games/mafia/online/logic.ts`). The lobby names the phones that need an update and the deal waits for them.
 - **Bunker**: change `ROOM_TAG` (`src/games/bunker/online/logic.ts`). A phone with another tag leaves with «Кімнату створено в іншій версії застосунку»; version 1.5.0 says «Це код кімнати іншої гри».
 - **Spy**: a saved room of the last release must still play on. «Схоже слово» needs every phone to know it: each says `SPY_ONLINE_V` (`src/games/spy/online/logic.ts`) with its name, and the lobby names the ones to update.
-- **«Зайвий художник»**, **Alias**: change `ROOM_TAG` in the game's `online/logic.ts` (`artist-1`, `tlumach-1`), as for Bunker.
+- **«Зайвий художник»**, **Alias**, **«Зіпсований телефон»**: change `ROOM_TAG` in the game's `online/logic.ts` (`artist-1`, `tlumach-1`, `telephone-1`), as for Bunker.
 - **Room codes**: 1.6.1 made them short. A room it creates cannot be entered from 1.6.0, whose field takes digits only; 1.6.1 enters rooms of both.
 
 ## The signing key

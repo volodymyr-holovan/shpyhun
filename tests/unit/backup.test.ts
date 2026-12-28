@@ -5,13 +5,17 @@ import { bootApp, resetApp } from '../../src/boot';
 import * as spy from '../../src/games/spy/state/store';
 import * as mafia from '../../src/games/mafia/state/store';
 import * as tlumach from '../../src/games/tlumach/state/store';
-import { GAMES } from '../../src/games/registry';
+import { favourites } from '../../src/core/state/games';
+import { GAMES, wakeAll } from '../../src/games/registry';
 
 type Json = Record<string, unknown>;
 const parsed = (): Json => JSON.parse(makeBackup()) as Json;
 const games = (j: Json): Json => j['games'] as Json;
 
-beforeAll(async () => bootApp());
+beforeAll(async () => {
+  await bootApp();
+  await wakeAll();
+});
 beforeEach(async () => resetApp());
 
 describe('the backup of every game', () => {
@@ -65,6 +69,20 @@ describe('the backup of every game', () => {
     const j = JSON.stringify(parsed()).replace(/"games":\{/, '"games":{"__proto__":{"polluted":1},');
     applyBackup(readBackup(j)!);
     expect(({} as Json)['polluted']).toBeUndefined();
+  });
+
+  it('brings the favourites, and leaves them alone when the file knows none', () => {
+    favourites.value = ['artist', 'spy'];
+    const text = makeBackup();
+    favourites.value = ['mafia'];
+    applyBackup(readBackup(text)!);
+    expect(favourites.value).toEqual(['artist', 'spy']);
+    const old = JSON.parse(text) as Json;
+    delete old['favourites'];
+    applyBackup(readBackup(JSON.stringify(old))!);
+    expect(favourites.value).toEqual(['artist', 'spy']);
+    applyBackup(readBackup(JSON.stringify({ ...old, favourites: [1, '../x', 'bunker'] }))!);
+    expect(favourites.value).toEqual(['bunker']);
   });
 
   it('a file that is not ours is refused', () => {

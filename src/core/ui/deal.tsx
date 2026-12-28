@@ -50,6 +50,10 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; pe
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = null;
   };
+  const restTimer = () => {
+    clearTimers();
+    idleTimer.current = setTimeout(hide, persist ? IDLE_HIDE_MS : PEEK_HIDE_MS);
+  };
 
   const show = () => {
     if (since.current !== null) return;
@@ -66,7 +70,7 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; pe
     setReleasedAt(since.current);
     haptic(18);
     opts.onShow();
-    idleTimer.current = setTimeout(hide, persist ? IDLE_HIDE_MS : PEEK_HIDE_MS);
+    restTimer();
   };
 
   const hide = () => {
@@ -147,6 +151,17 @@ export function useReveal(opts: { onShow: () => void; disabledUntil?: number; pe
       window.removeEventListener('pointercancel', onCancel, true);
     };
   }, []);
+
+  // A card somebody works on (draws, writes) is not left alone: every touch and every letter counts anew.
+  useEffect(() => {
+    if (!persist) return;
+    const busy = () => since.current !== null && restTimer();
+    const events = ['pointerdown', 'pointerup', 'keydown', 'input'] as const;
+    for (const e of events) window.addEventListener(e, busy, true);
+    return () => {
+      for (const e of events) window.removeEventListener(e, busy, true);
+    };
+  }, [persist]);
 
   useEffect(() => {
     const onHide = () => hide();
@@ -299,13 +314,15 @@ export function NextButton({ kind = 'primary', class: cls, disabled, quick, onTa
 }
 
 /** «ПЕРЕДАТИ»: hides the card and hands over; disarmed (outline, aria-disabled) until `armAt`. */
-export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
+export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub?: string; aria: string; onPass: () => void }) {
   return (
     <GuardedButton armAt={armAt} class="pass" aria={aria} onTap={onPass}>
       <span class="pass__word">{word}</span>
-      <span class="pass__sub" dir="auto">
-        {sub}
-      </span>
+      {sub && (
+        <span class="pass__sub" dir="auto">
+          {sub}
+        </span>
+      )}
     </GuardedButton>
   );
 }

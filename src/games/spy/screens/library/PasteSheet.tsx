@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { getUserModule, totalUserLocations, updateModule, type UserModule } from '../../state/store';
 import { cleanList, LIMITS, parseListPreview, type ParsedList, type Separator } from '../../logic/modules';
-import { t, tn } from '../../../../core/i18n';
+import { formatNumber, t, tn } from '../../../../core/i18n';
 import { Button, Segmented, Sheet, toast } from '../../../../core/ui/components';
 
 /* ───────────────────── Shared list helpers (also used by Editor) ───────────────────── */
@@ -37,15 +37,6 @@ export function cleanItem(raw: string): string {
   return cleanList([raw]).items[0] ?? '';
 }
 
-/** Group numbers the Ukrainian way: 20 000. */
-export function fmtNum(n: number): string {
-  try {
-    return n.toLocaleString('uk');
-  } catch {
-    return String(n);
-  }
-}
-
 /** How many locations still fit into `cur`, if its list is kept (`add`) or replaced. */
 export function roomFor(cur: UserModule, keepExisting = true): number {
   const others = totalUserLocations.value - cur.locations.length;
@@ -56,9 +47,9 @@ export function roomFor(cur: UserModule, keepExisting = true): number {
 /** Plain explanation of which limit stops the user from adding to `cur`. */
 export function noRoomText(cur: UserModule): string {
   if (cur.locations.length >= LIMITS.locationsPerModule) {
-    return t('spy.library.paste.noRoomModule', { max: fmtNum(LIMITS.locationsPerModule) });
+    return t('spy.library.paste.noRoomModule', { max: formatNumber(LIMITS.locationsPerModule) });
   }
-  return t('spy.library.paste.noRoomTotal', { max: fmtNum(LIMITS.totalLocations) });
+  return t('spy.library.paste.noRoomTotal', { max: formatNumber(LIMITS.totalLocations) });
 }
 
 /** Guess the separator the same way parseLocationList does. */
@@ -225,7 +216,7 @@ export function PasteSheet({ id, onClose }: { id: string; onClose: () => void })
             {pv.tooLong > 0 && <p class="paste__note">{t('spy.library.paste.tooLong', { max: LIMITS.location })}</p>}
             {pv.overflow > 0 && (
               <p class="paste__note paste__note--warn">
-                {t('spy.library.paste.overflow', { perModule: fmtNum(LIMITS.locationsPerModule), total: fmtNum(LIMITS.totalLocations) })}
+                {t('spy.library.paste.overflow', { perModule: formatNumber(LIMITS.locationsPerModule), total: formatNumber(LIMITS.totalLocations) })}
               </p>
             )}
             {mode === 'replace' && n > 0 && (

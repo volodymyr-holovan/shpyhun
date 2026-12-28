@@ -686,3 +686,11 @@ describe('module difficulty', () => {
     expect(exportText({ name: 'A', description: '', locations: ['Банк'], difficulty: 2 })).not.toMatch(/2|склад/i);
   });
 });
+
+describe('the built-in sets', () => {
+  it('have a place in the library, every one of them: the start sorts nothing by the alphabet', async () => {
+    const { builtins } = await import('../../src/games/spy/data/builtin');
+    const { uk } = await import('../../src/games/spy/content/uk');
+    expect(builtins.value.map((m) => m.id)).toEqual([...uk.order]);
+  });
+});

@@ -12,7 +12,7 @@ import { isObj, own, type Reader } from '../../../core/state/data';
 import { presentNames, roster } from '../../../core/state/roster';
 import { playersFor, rememberPeople } from '../../../core/state/table';
 import { randomId } from '../../../core/logic/random';
-import { t, tn } from '../../../core/i18n';
+import { inSentence, perLanguage, t, tn } from '../../../core/i18n';
 import {
   DEFAULT_SETUP,
   KEYS,
@@ -103,24 +103,20 @@ export function resetBunker(): void {
 
 /* ─────────────────────────── Built-in content ─────────────────────────── */
 
-let loading: Promise<void> | null = null;
+/** The cards, written anew for each language. */
+const cards = perLanguage(
+  { uk: () => Promise.all([import('../content/uk/base.json'), import('../content/uk/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]) },
+  ([b, a]) => {
+    const base = sanitizeModule(b, { id: 'base' })?.module;
+    const adult = sanitizeModule(a, { id: 'adult' })?.module;
+    if (!base || !adult) return;
+    builtins.value = [base, adult];
+    void activePool.value; // sorted now, while the start screen is being read, and not under the tap on «Нова гра»
+  },
+);
 
 /** Load the built-in modules once (a separate chunk). */
-export function loadBuiltins(): Promise<void> {
-  if (builtins.value) return Promise.resolve();
-  loading ??= Promise.all([import('../content/uk/base.json'), import('../content/uk/adult.json')])
-    .then(([b, a]) => {
-      const base = sanitizeModule(b.default, { id: 'base' })?.module;
-      const adult = sanitizeModule(a.default, { id: 'adult' })?.module;
-      if (!base || !adult) return;
-      builtins.value = [base, adult];
-      void activePool.value; // sorted now, while the start screen is being read, and not under the tap on «Нова гра»
-    })
-    .catch(() => {
-      loading = null;
-    });
-  return loading;
-}
+export const loadBuiltins = (): Promise<void> => cards.load().catch(() => {});
 
 /* ─────────────────────────── Setup ─────────────────────────── */
 
@@ -186,11 +182,9 @@ export function setNames(): string[] {
 
 /* ─────────────────────────── Game ─────────────────────────── */
 
-const lowerFirst = (s: string) => (s ? s.charAt(0).toLocaleLowerCase('uk') + s.slice(1) : s);
-
 /** «Жінка, 34 роки, лівша». */
 export const bodyFormat: BodyFormat = (sex, age, detail) =>
-  t('bunker.logic.body', { sex: sex === 'm' ? t('bunker.logic.sexM') : t('bunker.logic.sexF'), age: tn('bunker.logic.age', age), detail: lowerFirst(detail) });
+  t('bunker.logic.body', { sex: sex === 'm' ? t('bunker.logic.sexM') : t('bunker.logic.sexF'), age: tn('bunker.logic.age', age), detail: inSentence(detail) });
 
 export class SetupError extends Error {}
 

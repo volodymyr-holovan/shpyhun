@@ -994,9 +994,11 @@ function scheduleClose(r: MafiaRoom, c: Ctx): MafiaRoom {
 }
 
 export const mafiaRules: GameRules<MafiaRoom> = {
+  lastWins: ['mafia:name', 'mafia:settings', 'mafia:seen', ['mafia:nominate', 'mafia:withdraw'], 'mafia:ballot', ['mafia:pause', 'mafia:resume']],
   // The night forms and ballots: later resends, none into a silent inbox (concept §2.4.8, §12).
   privateKinds: ['mafia:form', 'mafia:ballot', 'mafia:kamikaze'],
   nameOf: (r, pid, roster) => nameAt(r, roster.indexOf(pid)),
+  plays: (r, pid, roster) => !!r.pub && r.seats.includes(roster.indexOf(pid)),
   // Snapshots follow slot bursts and ballots, not each pick (concept §2.5).
   quiet: (r) => r.pub?.phase === 'night' || r.pub?.phase === 'vote',
   // The private part is sealed for the key holders; every phone opens only its own slice (§2.4).

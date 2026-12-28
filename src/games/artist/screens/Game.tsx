@@ -12,9 +12,11 @@ import { auditList, PassRound, RecheckSheet } from '../../../core/ui/pass-round'
 import { PeopleSheet } from '../../../core/ui/people';
 import type { CardFace } from '../../../core/ui/role-card';
 import { haptic, useWakeLock } from '../../../core/ui/device';
+import { justDrew } from '../../../core/ui/pen';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
-import { t, tn } from '../../../core/i18n';
-import { HenCut, PencilStrip, Tally } from '../drawings';
+import { inSentence, t, tn } from '../../../core/i18n';
+import { HenCut } from '../drawings';
+import { PencilStrip, Tally } from '../pencils';
 import {
   addLine,
   backToTalk,
@@ -34,10 +36,10 @@ import {
   turnOrder,
   type Game,
 } from '../logic/engine';
-import { lineAt, type Points } from '../logic/line';
+import { lineAt, type Points } from '../../../core/logic/line';
 import { PENCILS } from '../logic/pencils';
 import { endGame, game, nameSeat, setup, step } from '../state/store';
-import { Paper, pencil, type Hand } from './Paper';
+import { Paper, type Hand } from './Paper';
 import { deal, usePeople } from './Setup';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
@@ -46,13 +48,10 @@ type Layer = null | 'menu' | 'card' | 'redeal' | 'people';
 /** Opened by ⋯ and by «back» (the guard below is installed before the screen is). */
 const layer = signal<Layer>(null);
 
-/** Back this soon after a line is the edge of the screen under the same finger. */
-const BACK_AFTER_LINE_MS = 500;
-
 export function artistBackGuard(): boolean {
   const g = game.value;
   if (route.value.name !== 'artist/game' || !g || g.phase === 'end') return true;
-  if (performance.now() - pencil.liftedAt < BACK_AFTER_LINE_MS) return false;
+  if (justDrew()) return false;
   window.dispatchEvent(new Event('blur')); // hides an open card, and a press that is about to open one
   layer.value = 'menu';
   return false;
@@ -173,7 +172,7 @@ function Menu({ g }: { g: Game }) {
 export function face(odd: boolean, word: string, theme: string): CardFace {
   return {
     word: odd ? t('artist.card.odd') : word,
-    note: t('artist.card.theme', { theme: theme.toLocaleLowerCase('uk') }),
+    note: t('artist.card.theme', { theme: inSentence(theme) }),
     hint: t(odd ? 'artist.card.hintOdd' : 'artist.card.hintKnows'),
   };
 }

@@ -41,7 +41,7 @@ import {
   type History,
   type Rules,
 } from '../../src/games/spy/logic/engine';
-import { sortUk, type PoolItem } from '../../src/games/spy/logic/pool';
+import { sortWords, type PoolItem } from '../../src/games/spy/logic/pool';
 import { dedupeKey } from '../../src/core/logic/text';
 import type { U32Source } from '../../src/core/logic/random';
 
@@ -225,10 +225,10 @@ describe('createGame — invariants over 3 000 seeded games', () => {
         ok(g.list !== null && g.list.length === rules.listSize, 'list size');
         ok(g.list!.includes(g.location), 'list contains the answer');
         ok(new Set(g.list).size === g.list!.length, 'list has no duplicates');
-        ok(same(g.list, sortUk(g.list!)), 'list sorted (uk collation)');
+        ok(same(g.list, sortWords(g.list!)), 'list sorted (uk collation)');
         ok(g.list!.every((t) => pool.some((p) => p.text === t)), 'list is a subset of the pool');
       } else {
-        ok(same(g.list, sortUk(pool.map((p) => p.text))), 'whole pool is the frozen public list when no subset is drawn');
+        ok(same(g.list, sortWords(pool.map((p) => p.text))), 'whole pool is the frozen public list when no subset is drawn');
       }
       // Fresh state
       ok(g.v === 1 && g.createdAt === NOW && g.phase === 'deal' && g.dealIdx === 0 && g.timerEndsAt === null, 'fresh state');

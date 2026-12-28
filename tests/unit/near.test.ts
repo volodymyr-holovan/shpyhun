@@ -1,9 +1,9 @@
 /** «Схоже слово», a mode of «Шпигун» (docs/concepts/14-near-word.md). */
 import { afterEach, describe, expect, it } from 'vitest';
 import { callVote, cardFor, createGame, DEFAULT_RULES, EMPTY_HISTORY, GameError, type GameConfig, type History } from '../../src/games/spy/logic/engine';
-import { DEFAULT_SETUP, parseGame, parseSetup, patchSetup, setup, startGame, timerSecondsFor } from '../../src/games/spy/state/store';
+import { defaultSetup, parseGame, parseSetup, patchSetup, setup, startGame, timerSecondsFor } from '../../src/games/spy/state/store';
 import { settingsFromSetup } from '../../src/games/spy/online/store';
-import { NEAR_PAIRS } from '../../src/games/spy/content/near-uk';
+import { NEAR_PAIRS } from '../../src/games/spy/content/uk/near';
 import { NEAR_MAX, pairProblems, PAIRS_MIN } from '../../src/games/spy/content/near-lint';
 import { LIMITS } from '../../src/games/spy/logic/modules';
 
@@ -98,7 +98,7 @@ describe('«Схоже слово»', () => {
 
 describe('the setup', () => {
   afterEach(() => {
-    setup.value = DEFAULT_SETUP;
+    setup.value = defaultSetup();
   });
 
   it('keeps the mode, plays without any set, and shares the clock with associations', () => {

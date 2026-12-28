@@ -392,7 +392,7 @@ async function bars() {
     const got = [pixel(12, 12), pixel(12, -12)];
     check(`bars: ${name}`, got.every((p) => p.every((c, i) => Math.abs(c - want[i]) <= 3)), `${bg}, on screen ${got.map((p) => p.join(',')).join(' and ')}`);
   };
-  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist']) {
+  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone']) {
     await tap(L(`.game-tile--${game}`));
     await wears(`${game}, its first screen`);
     await tap(btn('Нова гра'));
@@ -544,6 +544,18 @@ async function tlumach() {
  * «Зайвий художник» with real touches: the deal, a line each with a finger on the sheet, the edge of the
  * screen under a drawing finger, the answers. Screenshots are blocked until both answers are open.
  */
+/** A finger from one place of the sheet to another, both as shares of its side. */
+async function stroke(x1, y1, x2, y2, sheet = '.paper__area') {
+  const at = await ev((sel) => {
+    const r = document.querySelector(sel).getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth };
+  }, sheet);
+  wv ??= webviewBounds();
+  const k = wv.w / at.vw;
+  const px = (x, y) => [String(Math.round(wv.x + (at.x + at.w * x) * k)), String(Math.round(wv.y + (at.y + at.h * y) * k))];
+  adb('shell', 'input', 'swipe', ...px(x1, y1), ...px(x2, y2), '350');
+  await sleep(400);
+}
 async function artist() {
   adb('shell', 'am', 'force-stop', PKG);
   adb('shell', 'pm', 'clear', PKG);
@@ -571,18 +583,6 @@ async function artist() {
   const known = await ev(() => Object.values(JSON.parse(localStorage.getItem('shpyhun.v1.artist:seen') ?? '{}')).reduce((n, d) => n + d.r.length, 0));
   check('artist: the subject is remembered once the drawing begins', known === 1, String(known));
   const stored = () => ev(() => JSON.parse(localStorage.getItem('shpyhun.v1.artist:game') ?? 'null'));
-  /** A finger from one place of the sheet to another, both as shares of its side. */
-  const stroke = async (x1, y1, x2, y2) => {
-    const at = await ev(() => {
-      const r = document.querySelector('.paper__area').getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth };
-    });
-    wv ??= webviewBounds();
-    const k = wv.w / at.vw;
-    const px = (x, y) => [String(Math.round(wv.x + (at.x + at.w * x) * k)), String(Math.round(wv.y + (at.y + at.h * y) * k))];
-    adb('shell', 'input', 'swipe', ...px(x1, y1), ...px(x2, y2), '350');
-    await sleep(400);
-  };
   await sleep(600);
   await stroke(0.2, 0.2, 0.8, 0.4);
   check('artist: a finger draws a line', await isVisible(L('.pass.is-armed'), 2000));
@@ -622,6 +622,75 @@ async function artist() {
   check('artist: both answers are open', (await count('.answer--closed')) === 0);
   check('artist: the drawing may be photographed', secureFlag() === false);
   await screenshot('artist-end');
+}
+/** «Зіпсований телефон»: a chain of three with a drawing, words typed on the phone's own keyboard, a drawing. */
+async function telephone() {
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'pm', 'clear', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+  await isVisible(L('.game-tile--telephone'), 8000);
+  await tap(L('.game-tile--telephone'));
+  check('telephone: no FLAG_SECURE on its home', secureFlag() === false);
+  await tap(btn('Нова гра'));
+  await isVisible(btn('Почати'), 8000);
+  for (let i = 0; i < 9 && (await ev(() => document.querySelector('.stepper__value')?.textContent?.trim())) !== '3'; i++) await tap(L('.stepper__btn'));
+  await tap(btn('Почати'));
+  await sleep(700);
+  check('telephone: FLAG_SECURE while the phone goes round', secureFlag() === true);
+  const stored = () => ev(() => JSON.parse(localStorage.getItem('shpyhun.v1.telephone:game') ?? 'null'));
+  const lines = () => count('.paper path.line[pathLength]');
+  const SHEET = '.paper--live > svg .paper__area';
+  const open = async () => {
+    await tap(L('.reveal-pad'));
+    await sleep(900);
+  };
+  await open();
+  await stroke(0.2, 0.2, 0.8, 0.5, SHEET);
+  await stroke(0.8, 0.2, 0.2, 0.5, SHEET);
+  check('telephone: a finger draws', (await lines()) === 2, String(await lines()));
+  // Towards the edge of the phone: the sheet keeps the line, nobody is thrown out.
+  await stroke(0.6, 0.7, 0.02, 0.7, SHEET);
+  check('telephone: a line to the edge stays on the sheet', (await lines()) === 3 && (await count('.sheet')) === 0);
+  await screenshot('telephone-draw');
+  await key('KEYCODE_HOME');
+  launcher();
+  await sleep(2000);
+  await connect();
+  check('telephone: put away, the work is under its cover', (await count('.role-card--cover')) === 1 && (await lines()) === 0);
+  await open();
+  check('telephone: and all of it is still there', (await lines()) === 3);
+  await tap(L('.pass.is-armed'));
+  await sleep(700);
+  await open();
+  await tap(L('.tel-field'));
+  await sleep(1500);
+  const seen = await ev(() => {
+    const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    return { field: box('.tel-field')?.bottom, pass: box('.pass')?.bottom, paper: box('.tel__stage')?.height, vh: window.visualViewport?.height ?? innerHeight };
+  });
+  await screenshot('telephone-keyboard');
+  check('telephone: the drawing, the field and the button all stand above the keyboard', /mInputShown=true|isInputViewShown=true/.test(adb('shell', 'dumpsys', 'input_method')) && seen.field <= seen.vh && seen.pass <= seen.vh + 1 && seen.paper > 60, JSON.stringify(seen));
+  adb('shell', 'input', 'text', 'Two%slines');
+  await sleep(700);
+  await tap(L('.pass.is-armed'));
+  await sleep(900);
+  check('telephone: the words went on', (await stored()).links[1]?.text === 'Two lines', JSON.stringify((await stored()).links[1]));
+  await open();
+  await stroke(0.3, 0.2, 0.7, 0.7, SHEET);
+  await tap(L('.pass.is-armed'));
+  check('telephone: the round is over', await isVisible(text('Усі походили'), 3000));
+  await sleep(700);
+  await tap(btn('Показати, що вийшло'));
+  await sleep(900);
+  check('telephone: the show may be photographed', secureFlag() === false);
+  for (let i = 0; i < 6 && (await findIn(null, btn('Далі'))); i++) {
+    await sleep(900);
+    await tap(btn('Далі'));
+  }
+  check('telephone: from the first to the last', await isVisible(text('Стало'), 4000));
+  await screenshot('telephone-end');
 }
 
 const OPEN = '.role-card:not(.role-card--cover)';
@@ -775,6 +844,7 @@ try {
   else if (process.argv[2] === 'keyboard') await keyboard();
   else if (process.argv[2] === 'tlumach') await tlumach();
   else if (process.argv[2] === 'artist') await artist();
+  else if (process.argv[2] === 'telephone') await telephone();
   else if (process.argv[2] === 'bars') {
     await launch(true);
     await key('KEYCODE_BACK');

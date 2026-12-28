@@ -8,8 +8,8 @@ import { shellFor, stepped } from '../../../core/net/shell';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { t } from '../../../core/i18n';
 import { autoLaps, autoOdd, clampOdd, createGame, type Game } from '../logic/engine';
-import type { Points } from '../logic/line';
-import { THEMES, themesOn } from '../logic/themes';
+import type { Points } from '../../../core/logic/line';
+import { allThemes, themesOn } from '../logic/themes';
 import { deckOf, played, setup } from '../state/store';
 import { themesSaid } from '../screens/Setup';
 import { artistRules, EMPTY_ROOM, nameOf, ONLINE_MAX, ONLINE_MIN, packLine, parseArtistRoom, phaseOf, roomKind, viewFor, withLine, type ArtistRoom, type ArtistSettings, type ArtistView } from './logic';
@@ -89,7 +89,7 @@ export async function build(opts: Partial<NetStoreOptions<ArtistRoom>>): Promise
     const g = net.room.value?.game.game;
     if (!g || g.phase === 'deal' || g.id === last) return;
     last = g.id;
-    if (THEMES.find((x) => x.id === g.themeId)?.words[g.at] === g.word) played(g);
+    if (allThemes.value.find((x) => x.id === g.themeId)?.words[g.at] === g.word) played(g);
   });
 
   const o: ArtistOnline = {

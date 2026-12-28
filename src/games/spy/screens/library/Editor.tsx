@@ -52,13 +52,13 @@ import {
 import { flush as flushStorage } from '../../../../core/state/storage';
 import { LIMITS, uniqueName, type Difficulty, type ModuleData } from '../../logic/modules';
 import { cleanLine, dedupeKey } from '../../../../core/logic/text';
-import { t, tn } from '../../../../core/i18n';
-import { sortUk } from '../../logic/pool';
+import { formatNumber, t, tn } from '../../../../core/i18n';
+import { sortWords } from '../../logic/pool';
 import { Button, Dialog, IconButton, Screen, Segmented, Sheet, TopBar, toast } from '../../../../core/ui/components';
 import { difficultyWord } from './DifficultyMark';
 import { Icon } from '../../../../core/ui/icons';
 import { goBack } from '../../../../core/ui/nav';
-import { cleanItem, fmtNum, noRoomText, PasteSheet, punctOnlyText, roomFor } from './PasteSheet';
+import { cleanItem, noRoomText, PasteSheet, punctOnlyText, roomFor } from './PasteSheet';
 import { ExportSheet } from './ExportSheet';
 
 /* ───────────────────────── Shared with Library / BuiltinView ───────────────────────── */
@@ -73,13 +73,13 @@ export function markFresh(id: string): void {
 /** Why createModule / duplicateModule returned null. */
 export function noNewModuleText(): string {
   if (userModules.value.length >= LIMITS.modules) {
-    return t('spy.library.editor.noNewModuleCount', { max: fmtNum(LIMITS.modules) });
+    return t('spy.library.editor.noNewModuleCount', { max: formatNumber(LIMITS.modules) });
   }
-  return t('spy.library.editor.noNewModuleTotal', { max: fmtNum(LIMITS.totalLocations) });
+  return t('spy.library.editor.noNewModuleTotal', { max: formatNumber(LIMITS.totalLocations) });
 }
 
 const cps = (s: string) => Array.from(s).length;
-const lower = (s: string) => s.toLocaleLowerCase('uk');
+const lower = (s: string) => s.toLowerCase();
 const stopMouseFocus = (e: MouseEvent) => e.preventDefault();
 
 /* ───────────────────────────── Autosave ───────────────────────────── */
@@ -635,7 +635,7 @@ export function Editor({ id }: { id: string }) {
   const sortAz = () => {
     const cur = getUserModule(id);
     if (!cur || cur.locations.length < 2) return;
-    const sorted = sortUk(cur.locations);
+    const sorted = sortWords(cur.locations);
     if (sorted.every((l, i) => l === cur.locations[i])) {
       toast(t('spy.library.editor.alreadySorted'));
       return;
@@ -696,12 +696,12 @@ export function Editor({ id }: { id: string }) {
         {totalRoom <= 0 ? (
           <p class="ed-note ed-note--warn">
             {t('spy.library.editor.totalFull', {
-              max: fmtNum(LIMITS.totalLocations),
+              max: formatNumber(LIMITS.totalLocations),
               unit: tn('core.units.location', LIMITS.totalLocations, { bare: true }),
             })}
           </p>
         ) : (
-          totalRoom < 200 && <p class="ed-note">{t('spy.library.editor.roomLeft', { count: fmtNum(totalRoom) })}</p>
+          totalRoom < 200 && <p class="ed-note">{t('spy.library.editor.roomLeft', { count: formatNumber(totalRoom) })}</p>
         )}
 
         {list}

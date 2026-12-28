@@ -6,11 +6,13 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { redirectRelays, startRelay, type FakeRelay } from './relay';
 import { openSpy } from './helpers';
+import { hangUp } from './rooms';
 
 let relay: FakeRelay;
 test.beforeAll(async () => {
   relay = await startRelay();
 });
+test.afterEach(hangUp);
 test.afterAll(async () => {
   await relay.close();
 });
@@ -52,9 +54,8 @@ async function look(page: Page): Promise<string> {
   return text;
 }
 
-test('online: the code during a game, a closed page back by one tap, the seat to another device', async ({ browser }, info) => {
-  test.setTimeout(240_000);
-  const use = (info.project as unknown as { use: Record<string, unknown> }).use;
+/** Three phones in the middle of a round; `card`: what Тарас has read on theirs. */
+async function table(browser: Browser, use: Record<string, unknown>) {
   const A = await device(browser, use);
   const B = await device(browser, use);
   const C = await device(browser, use);
@@ -64,7 +65,7 @@ test('online: the code during a game, a closed page back by one tap, the seat to
   await a.getByRole('button', { name: 'Створити кімнату' }).click();
   await expect(a.locator('.online-code-hero')).toHaveText(/^[0-9A-Z]{5}$/, SLOW);
   const code = ((await a.locator('.online-code-hero').textContent()) ?? '').trim();
-  let b = await entry(B);
+  const b = await entry(B);
   await join(b, 'Тарас', code);
   const c = await entry(C);
   await join(c, 'Іван', code);
@@ -74,6 +75,14 @@ test('online: the code during a game, a closed page back by one tap, the seat to
   const card = await look(b);
   await look(c);
   for (const p of [a, b, c]) await expect(p.getByRole('button', { name: 'Моя роль' })).toBeVisible(SLOW);
+  return { A, B, C, a, b, c, code, card };
+}
+
+test('online: the code during a game, a closed page back by one tap, the seat to another device', async ({ browser }, info) => {
+  test.setTimeout(240_000);
+  const use = (info.project as unknown as { use: Record<string, unknown> }).use;
+  const { A, B, C, a, c, code, card, ...rest } = await table(browser, use);
+  let { b } = rest;
 
   // 1. Everybody can read the code out during the game.
   for (const p of [a, c]) {
@@ -126,4 +135,25 @@ test('online: the code during a game, a closed page back by one tap, the seat to
   await e.locator('#online-name').fill('Тарас Г.');
   await expect(e.locator('#online-name')).toHaveValue('Тарас Г.');
   for (const x of [A, C, E]) await x.close();
+});
+
+test('online: a second device that came too early gets the card once the first one is gone', async ({ browser }, info) => {
+  test.setTimeout(240_000);
+  const use = (info.project as unknown as { use: Record<string, unknown> }).use;
+  const { A, B, C, a, code, card } = await table(browser, use);
+  // The page with the card is still open behind this one: the room takes the second Тарас for somebody else.
+  const D = await device(browser, use);
+  const d = await entry(D);
+  await join(d, 'Тарас', code);
+  await expect(d.getByText(/наступн/i).first()).toBeVisible(SLOW);
+  await B.close();
+  await d.goto('about:blank');
+  await d.goto('/');
+  await d.locator('.notice--back').getByRole('button', { name: 'Повернутися' }).click();
+  await expect(d.getByRole('button', { name: 'Моя роль' })).toBeVisible({ timeout: 75_000 });
+  await d.getByRole('button', { name: 'Моя роль' }).click();
+  expect(await look(d)).toBe(card);
+  // The table is told: nobody takes a seat in silence.
+  await expect(a.locator('.people__row')).toHaveCount(0);
+  for (const x of [A, C, D]) await x.close();
 });

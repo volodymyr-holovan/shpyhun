@@ -110,7 +110,7 @@ export function parseSettings(raw: unknown): AliasSettings | null {
 function readTeams(raw: unknown): string[] | null {
   if (!Array.isArray(raw) || raw.length < MIN_TEAMS || raw.length > MAX_TEAMS) return null;
   const teams = raw.map((x) => cleanLine(x, TEAM_NAME_MAX));
-  return teams.every(Boolean) && new Set(teams.map((x) => x.toLocaleLowerCase('uk'))).size === teams.length ? teams : null;
+  return teams.every(Boolean) && new Set(teams.map((x) => x.toLowerCase())).size === teams.length ? teams : null;
 }
 
 const isInt = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
@@ -269,6 +269,7 @@ const scene = (r: AliasRoom): string => (r.game ? [r.no, r.game.phase, r.game.ro
 const stepped = (prev: AliasRoom, next: AliasRoom): AliasRoom => (next === prev || scene(prev) === scene(next) ? next : { ...next, step: prev.step + 1 });
 
 export const aliasRules: GameRules<AliasRoom> = {
+  lastWins: ['tlumach:name', 'tlumach:settings', 'tlumach:teams', 'tlumach:mix', 'tlumach:turn'],
   apply(r, i, c) {
     const next = applyIntent(r, i, c);
     return next === r ? r : stepped(r, follow(next, c));
@@ -277,6 +278,7 @@ export const aliasRules: GameRules<AliasRoom> = {
   // The words of a running turn come one after another: the phones see them gathered.
   quiet: (r) => r.game?.phase === 'turn',
   nameOf,
+  plays: (r, pid, roster) => !!r.game?.squads?.some((s) => s.some((m) => Number(m.name) === roster.indexOf(pid))),
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */

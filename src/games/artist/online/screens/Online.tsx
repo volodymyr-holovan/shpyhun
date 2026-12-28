@@ -21,9 +21,10 @@ import { Band, CodeBlock, keepInRoom, NameSheet, PeopleList, PersonSheet } from 
 import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
-import { HenCut, PencilStrip } from '../../drawings';
+import { HenCut } from '../../drawings';
+import { PencilStrip } from '../../pencils';
 import { autoLaps, autoOdd, clampOdd, drawerOf, linesInAll, looksAgain, MIN_PLAYERS, type Game } from '../../logic/engine';
-import { lineAt } from '../../logic/line';
+import { lineAt } from '../../../../core/logic/line';
 import { setup } from '../../state/store';
 import { face, Slips, useDraft } from '../../screens/Game';
 import { Paper } from '../../screens/Paper';

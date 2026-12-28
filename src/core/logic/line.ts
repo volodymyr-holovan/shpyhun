@@ -1,6 +1,6 @@
 /**
- * A line of the drawing (docs/concepts/13-artist.md §3): whole numbers 0…SIDE across a square sheet,
- * kept flat ([x, y, x, y, …]). Pure functions, no DOM.
+ * A line drawn with a finger, in any game with a sheet of paper (docs/concepts/13-artist.md §3): whole
+ * numbers 0…SIDE across a square sheet, kept flat ([x, y, x, y, …]). Pure functions, no DOM.
  */
 export const SIDE = 1000;
 /** Width of a pencil's line on the sheet. */

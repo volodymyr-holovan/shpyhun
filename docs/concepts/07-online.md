@@ -328,6 +328,8 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 | Own chip «Немає зв’язку» | after 15 s with no event from any relay | Reconnects are silent before that. |
 | Watch mode | host silent 35 s | Players start room-topic heartbeats so candidates can see who is alive. Screen: «Чекаємо на хоста…». |
 | Host takeover | **90 s** silent + 10 s × rank | Silence counts from the last heartbeat a member heard, so the **safe outage bound is about 65 s** (90 s − one 15 s beat − the 5 s listen − slack); tested at 62 s. That covers an iPhone host reading Discord for a minute, a metro stop or a Wi-Fi switch. A real loss costs about 1.5–2 min. |
+| A burst | the first **16** snapshots of a host (actions of a player) as they come, then one per **2 s**; after **6** within **20 s** the next ones go to one relay in rotation; an action that is not answered is said again on all of them, and so is the last snapshot once it is calm | A finger that never stops tapping must not use up the budget of the whole party. What waits is gathered into the next snapshot, and an unsent choice (`GameRules.lastWins`: a name, the settings, a ballot) gives way to the newer one. The same thing said again before the host has answered (a card looked at once more) is not sent at all: it would cost a snapshot for everybody. Ordinary play never reaches it. |
+| Returns | one question and one report per **2 s** | A phone put away and called back again and again (`needMinGap`). |
 | Snapshot request | host silent 30 s (two missed beats), before watch mode, every 10 s | One lost heartbeat must not add up to a takeover: `need` goes to all relays. |
 | Claim window | 5 s | Time for vetoes and better claims. |
 | Early takeover by the admin | host silent ≥ 50 s | A non-host admin sees «Хост не на зв’язку · Призначити новий». Same claim rules, rank 0. |
@@ -347,7 +349,7 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 | intents (vote bursts, all relays) | ≈ 16 |
 | **Worst case** | **≈ 70–80** |
 
-That is below the probe's 100/min requirement. Relays with stricter limits (such as noteguard's example of 8/min) fail the probe and are not listed. All numbers live in one `NET_TIMING` constant; tests inject small values.
+That is below the probe's 100/min requirement. Relays with stricter limits (such as noteguard's example of 8/min) fail the probe and are not listed. All numbers live in one `NET_TIMING` constant; tests inject small values. `tests/unit/online-stress.test.ts` keeps a stormy party under it: ten taps a second for minutes, phones put away and called back, doors opened and shut at once; `scripts/monkey-online.mjs` does it with real pages, everybody tapping at once, and counts what they write.
 
 ### 7.2 Succession
 
@@ -829,13 +831,14 @@ The device's key for a room comes from its device secret and the room id (§3), 
 
 A device with an unknown key says its name in `hello` (as before). The host compares it with the names in the game:
 
-The names compared are the ones everybody sees, without capitals and punctuation; whom the room called «Тарас 2» because it had a Тарас already comes back as «Тарас» too, once the first one is found to be here.
+The names compared are the ones everybody sees, without capitals and punctuation; whom the room called «Тарас 2» because it had a Тарас already comes back as «Тарас» too, once the first one is found to be here. The first one always goes first: while it is not clear whether that player is away, the seat of a «Тарас 2» is not given either (it may be what an earlier try to come back has left behind).
 
 1. **No such member**: as before (in while the room is open, the admin's «Пустити» while a game runs).
 2. **A member of that name is away**: the new device takes the seat. The member list keeps its order, the new `pid` stands where the old one stood, so everything that counts by index (seats, votes, roles) goes on; games that keep `pid`s rewrite them (`GameRules.moveSeat`). Sealed parts are sealed again for the new key. Everyone sees «{name} повертається з іншого пристрою»: nobody can take a seat in silence, which is what §1.3 of the product rules asks of any second look at a role.
 3. **A member of that name is here**: not let into the seat. The device is a newcomer like any other (rule 1).
+4. **A guest who came too early**: the old phone or browser tab still answered, so the player was let in as a newcomer and has no card. When they come in once more (the code and the name, or «Повернутися»), the host looks again: once the member of that name is away, the guest and that member change places in the list, and everyone sees the same notice. When the old phone was the host, the guest says the name again to the one who hosts next. Only for a guest without a place in the running game (`GameRules.plays`): whoever plays keeps their own seat, whatever they type.
 
-**Away** means: unheard for 60 s; or said goodbye (`bye`) 10 s ago and not heard since; or does not answer: the host sends `ping`, and 8 s without a word from a member unheard for 30 s settles it. A live app answers a ping at once, so two people called «Олег» are told apart in a second. While the host is finding out, it answers `wait` with `why: 'seat'`, and the phone says «Повертаємо тебе в гру…».
+**Away** means: unheard for 60 s; or said goodbye (`bye`) 10 s ago and not heard since; or does not answer: the host sends `ping`, and 8 s without a word from a member unheard for 30 s settles it. A live app answers a ping at once, so two people called «Олег» are told apart in a second. Every newcomer is a question of its own: what the member answered for somebody else, a moment before their battery died, does not count. While the host is finding out, it answers `wait` with `why: 'seat'`, and the phone says «Повертаємо тебе в гру…».
 
 `RoomState.moved` remembers old key → new key. The old device, when it wakes up, sees that its seat is elsewhere, says so and forgets the room; the same name and code bring it back once the other device is gone. The admin's rights: the signed chain cannot name the new key, so the holder of the admin's seat acts as the admin (§5.3) and cannot hand the rights on.
 

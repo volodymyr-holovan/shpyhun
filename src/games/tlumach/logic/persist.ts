@@ -226,7 +226,7 @@ export function parseGame(raw: unknown, nested = false): Game | null {
   const list = own(raw, 'teams');
   if (!Array.isArray(list) || list.length < MIN_TEAMS || list.length > MAX_TEAMS) return null;
   const teams = list.map((x) => cleanLine(x, TEAM_NAME_MAX));
-  if (teams.some((x) => !x) || new Set(teams.map((x) => x!.toLocaleLowerCase('uk'))).size !== teams.length) return null;
+  if (teams.some((x) => !x) || new Set(teams.map((x) => x!.toLowerCase())).size !== teams.length) return null;
   const n = teams.length;
   const scores = own(raw, 'scores');
   if (!Array.isArray(scores) || scores.length !== n || !scores.every((s) => isInt(s, 0, MAX_SCORE))) return null;

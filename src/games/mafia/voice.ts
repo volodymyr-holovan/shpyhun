@@ -1,17 +1,17 @@
 /**
- * The narrator. Lines are recorded files (assets/voice/<id>.m4a, made with VoiceStudio; see
+ * The narrator. Lines are recorded files (assets/voice/<lang>/<id>.m4a, made with VoiceStudio; see
  * docs/research/mafia-voice.md). `say` resolves when the line has finished. When the voice is off,
- * a file is missing or playback fails, it waits for the line's estimated length instead, so the
+ * a file is missing (a language without recordings) or playback fails, it waits for the line's estimated length instead, so the
  * night's timing is the same either way and never blocks on audio.
  *
  * One audio element plays every line: iOS lets an element play only after a tap has started it,
  * so `unlockVoice()` (called from the taps that begin a night or a game) starts it with a short
  * silent clip, and later lines reuse it by swapping `src`.
  */
-import { t, type TextKey } from '../../core/i18n';
+import { locale, t, type TextKey } from '../../core/i18n';
 import silence from './assets/silence.m4a?url';
 
-const files = import.meta.glob<string>('./assets/voice/*.m4a', { eager: true, query: '?url', import: 'default' });
+const files = import.meta.glob<string>('./assets/voice/*/*.m4a', { eager: true, query: '?url', import: 'default' });
 
 export type VoiceId = keyof typeof import('./i18n/uk/voice').voice;
 
@@ -83,7 +83,7 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
 /** Speak one line; resolves when it ends (or after its estimated length without sound). */
 export async function say(id: VoiceId, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return;
-  const url = files[`./assets/voice/${id}.m4a`];
+  const url = files[`./assets/voice/${locale.peek()}/${id}.m4a`];
   const a = element();
   if (!enabled || !url || !a) return wait(estimateMs(id), signal);
   const mine = ++token;

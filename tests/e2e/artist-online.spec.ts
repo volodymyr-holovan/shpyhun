@@ -1,13 +1,14 @@
 /** «Зайвий художник» in an online room (docs/concepts/15-online-all.md §3): one sheet on every phone, a line each. */
 import { expect, test, type Page } from '@playwright/test';
 import { startRelay, type FakeRelay } from './relay';
-import { look, openTable, SLOW } from './rooms';
+import { look, openTable, SLOW, hangUp } from './rooms';
 import { breathe } from './helpers';
 
 let relay: FakeRelay;
 test.beforeAll(async () => {
   relay = await startRelay();
 });
+test.afterEach(hangUp);
 test.afterAll(async () => {
   await relay.close();
 });

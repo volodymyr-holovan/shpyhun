@@ -94,7 +94,7 @@ const stemPattern = (stem: string): string =>
     .join('\\p{L}{0,12}\\s{1,3}');
 
 /** One alternation of literals behind a Cyrillic-safe word start. Bounded quantifiers only, so matching is linear. */
-const WAR_RE = new RegExp('(?<!\\p{L})(?:' + WAR_STEMS.map(stemPattern).join('|') + ')', 'giu');
+let warRe: RegExp | null = null;
 const WORD_AT = /[\p{L}’'-]{0,40}/uy;
 
 /** Lint input is capped: content texts are at most a few hundred characters. */
@@ -105,12 +105,14 @@ export function warHits(text: string): string[] {
   if (typeof text !== 'string' || text === '') return [];
   const s = text.length > LINT_MAX ? text.slice(0, LINT_MAX) : text;
   const hits: string[] = [];
-  WAR_RE.lastIndex = 0;
-  for (let m = WAR_RE.exec(s); m !== null; m = WAR_RE.exec(s)) {
+  // Made at its first use: no start of the app needs it.
+  const re = (warRe ??= new RegExp('(?<!\\p{L})(?:' + WAR_STEMS.map(stemPattern).join('|') + ')', 'giu'));
+  re.lastIndex = 0;
+  for (let m = re.exec(s); m !== null; m = re.exec(s)) {
     WORD_AT.lastIndex = m.index;
-    const word = (WORD_AT.exec(s)?.[0] ?? m[0]).toLocaleLowerCase('uk');
+    const word = (WORD_AT.exec(s)?.[0] ?? m[0]).toLowerCase();
     if (!EXEMPT.some((p) => word.startsWith(p))) hits.push(m[0]);
-    if (m[0] === '') WAR_RE.lastIndex++;
+    if (m[0] === '') re.lastIndex++;
   }
   return hits;
 }

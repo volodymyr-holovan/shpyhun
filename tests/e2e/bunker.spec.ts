@@ -472,6 +472,29 @@ test('a tie: a word each on the clock, a second vote between them, the lot kept 
   expect(nb((await page.locator('.bk-outname').textContent())!)).toBe(lot);
 });
 
+test('«Back» in the very moment a sheet or a dossier opens closes that, not the game', async ({ page }) => {
+  await openBunker(page);
+  await startGame(page, 4);
+  await dealAll(page, 4);
+  await playUntil(page, '.bk-talk');
+  /** Tap, and press Escape as soon as it is drawn: before the browser has painted it. */
+  const tapAndBack = (name: string) =>
+    page.evaluate(async (label) => {
+      [...document.querySelectorAll('button')].find((b) => b.textContent === label)!.click();
+      for (let i = 0; i < 20 && !document.querySelector('[role=dialog]'); i++) await Promise.resolve();
+      const drawn = !!document.querySelector('[role=dialog]');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      return drawn;
+    }, name);
+  for (const name of ['Що відкрито', 'Моє досьє']) {
+    await expect(page.getByRole('button', { name })).toBeEnabled();
+    await page.waitForTimeout(500);
+    expect(await tapAndBack(name), name).toBe(true);
+    await expect(page.locator('.layer--sheet')).toHaveCount(0);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  }
+});
+
 test('the clock keeps its time while a dossier covers it, and after a vote opened too early', async ({ page }) => {
   test.setTimeout(150_000);
   await openBunker(page, { setup: { count: 4, plan: 'auto', speech: 0, discussion: 180, modules: [] } });
@@ -495,7 +518,9 @@ test('the clock keeps its time while a dossier covers it, and after a vote opene
   expect(await left()).toBeGreaterThanOrEqual(before - 2);
   // A sheet does not touch it: the table goes on arguing.
   await page.getByRole('button', { name: 'Що відкрито' }).click();
+  await expect(page.locator('.layer--sheet')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.locator('.layer--sheet')).toHaveCount(0);
   expect(await left()).toBeLessThanOrEqual(before);
   // The buttons under a closed sheet sleep for a moment (LAYER_GUARD_MS).
   await page.waitForTimeout(500);

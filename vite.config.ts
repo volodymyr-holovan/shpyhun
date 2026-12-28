@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cspConnectSrc } from './src/core/net/relays';
 import { cleanAddress } from './src/core/platform/link';
+import { uk } from './src/i18n/catalog';
 
 /** The moment of this build. It orders versions: a page takes over from the copy a browser keeps only when it is newer. */
 const BUILD = Date.now();
@@ -64,20 +65,26 @@ function csp(): Plugin {
   };
 }
 
+/** Every game with its name and its line from the menu, for those who read the page without running it. */
+const games = Object.entries(uk).flatMap(([id, words]) => ('title' in words ? [{ id, title: words.title, description: words.description }] : []));
+
 /**
- * The preview picture and the address for chats (Open Graph wants absolute URLs), when the build
- * knows its public address: VITE_PUBLIC_URL, see docs/RELEASING.md. A malformed one stops the build.
+ * What other sites read: the list of games in <noscript> and, when the build knows its public address
+ * (VITE_PUBLIC_URL, see docs/RELEASING.md; a malformed one stops the build), the preview picture for chats
+ * (Open Graph wants absolute URLs) and the same facts for search engines (schema.org). The last one is
+ * data, not a script, so the policy above has nothing to say about it.
  */
-function publicAddress(): Plugin {
+function publicPage(): Plugin {
   let address: string | null = null;
   return {
-    name: 'shpyhun-public-address',
+    name: 'shpyhun-public-page',
     configResolved(config) {
       const raw = loadEnv(config.mode, config.root, 'VITE_').VITE_PUBLIC_URL;
       address = cleanAddress(raw);
       if (raw && !address) throw new Error(`VITE_PUBLIC_URL is not a usable https address: ${raw}`);
     },
     transformIndexHtml(html) {
+      const content = (key: string) => new RegExp(`(?:name|property)="${key}" content="([^"]*)"`).exec(html)![1]!;
       const tags = address
         ? [
             `<link rel="canonical" href="${address}" />`,
@@ -86,9 +93,24 @@ function publicAddress(): Plugin {
             '<meta property="og:image:width" content="1200" />',
             '<meta property="og:image:height" content="630" />',
             '<meta name="twitter:card" content="summary_large_image" />',
+            `<script type="application/ld+json">${JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebApplication',
+              name: content('og:title'),
+              description: content('description'),
+              url: address,
+              image: `${address}preview.jpg`,
+              inLanguage: 'uk',
+              applicationCategory: 'GameApplication',
+              operatingSystem: 'Any',
+              isAccessibleForFree: true,
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'UAH' },
+              hasPart: games.map((g) => ({ '@type': 'Game', name: g.title, description: g.description })),
+            }).replace(/</g, '\\u003c')}</script>`,
           ]
         : [];
-      return html.replace('<!--PUBLIC-->', tags.join('\n    '));
+      const list = games.map((g) => `        <li><strong>${g.title}</strong>. ${g.description}</li>`);
+      return html.replace('<!--PUBLIC-->', () => tags.join('\n    ')).replace('<!--GAMES-->', () => `<ul>\n${list.join('\n')}\n      </ul>`);
     },
   };
 }
@@ -118,12 +140,13 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     reportCompressedSize: true,
   },
-  plugins: [serviceWorker(), csp(), publicAddress()],
+  plugins: [serviceWorker(), csp(), publicPage()],
   // The folders that tests and the native builds write to: watching them reloads the page mid-check and burns the CPU.
   server: { ...devServer, watch: { ignored: ['**/test-results*/**', '**/playwright-report/**', '**/dist/**', '**/android/**', '**/ios/**', '**/.device-shots/**'] } },
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    setupFiles: ['tests/unit/setup.ts'],
     environment: 'node',
     // The long simulations take a while on a busy machine; none of them hangs.
     testTimeout: 30_000,

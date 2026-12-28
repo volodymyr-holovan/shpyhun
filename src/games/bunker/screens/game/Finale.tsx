@@ -11,7 +11,7 @@ import { finaleNext, finaleScene, finaleSteps, hiddenCats, inCount, inSeats, NOB
 import { THREATS } from '../../logic/rules';
 import type { OfflineState } from '../../logic/offline';
 import { actGame } from '../../state/store';
-import { Burrow } from '../../drawings';
+import { Burrow } from '../../burrow';
 import { Band, called, Cards, catLabel, Fit, stop, told, useFitCards, who, type TableState } from './parts';
 import { SeatLabel } from './Table';
 

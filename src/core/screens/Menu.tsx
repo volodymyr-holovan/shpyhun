@@ -1,8 +1,9 @@
 /**
  * The game menu: the app's start screen. One field of colour per game, edge to edge, each with the
  * game's own picture (GameDefinition.tile); the app-wide notices (update, storage) stand above them.
+ * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
-import { GAMES } from '../../games/registry';
+import { gamesHere, wakeAll } from '../../games/registry';
 import { navigate } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
@@ -15,7 +16,13 @@ import { shareText } from '../platform/platform';
 import { PUBLIC_ADDRESS } from '../platform/address';
 import { t, tn } from '../i18n';
 import { flood } from '../ui/flood';
+import { FIELDS_MAX } from '../logic/shelf';
+import { lazyScreens } from '../ui/lazy-game';
 import { UpdateNotice } from './UpdateCard';
+
+export const gamesPage = lazyScreens('menu', () => import('./Games'));
+/** A backup and a reset are about every game, so they come with it. */
+export const settingsPage = lazyScreens('settings', async () => (await Promise.all([import('./Settings'), wakeAll()]))[0]);
 
 /** The plain address, for someone who has no app yet. */
 function share(): void {
@@ -45,7 +52,7 @@ function WayBack() {
 }
 
 /** App-wide notices: the way back to a room, an Android update, a room link that failed, storage trouble. */
-function Notices() {
+export function Notices() {
   const issue = storageIssue.value;
   const badLink = linkError.value;
   return (
@@ -72,16 +79,45 @@ function Notices() {
   );
 }
 
+/** The app's own buttons, beside the search. */
+export function MenuTools() {
+  return (
+    <>
+      {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} onClick={share} />}
+      <IconButton icon="sliders" label={t('core.menu.settings')} class="menu__settings" onClick={() => navigate({ name: 'settings' })} />
+    </>
+  );
+}
+
+/** Looks like the field that it leads to, and stands where that one will stand. */
+function FindField() {
+  return (
+    <button type="button" class="search menu__find" onClick={() => void gamesPage.load().then(() => navigate({ name: 'games' }))}>
+      <Icon name="search" class="search__icon" />
+      <span class="search__input">{t('core.menu.find')}</span>
+    </button>
+  );
+}
+
 export function MenuScreen() {
+  const games = gamesHere();
+  if (games.length > FIELDS_MAX) return gamesPage.render({ name: 'games' });
+
   return (
     <Screen name="menu">
       <div class="menu">
-        {/* Empty unless something is wrong or new; the fields then start right under the status bar. */}
+        <header class="games-top">
+          <div class="games-top__row">
+            <FindField />
+            <MenuTools />
+          </div>
+        </header>
+        {/* Empty unless something is wrong or new. */}
         <div class="menu__notices">
           <Notices />
         </div>
-        <nav class="menu__games" aria-label={t('core.menu.gamesLabel')}>
-          {GAMES.map((g) => {
+        <nav class="menu__games" aria-label={t('core.menu.gamesLabel')} style={{ '--rows': games.length, '--rows-2': Math.ceil(games.length / 2) }}>
+          {games.map((g) => {
             const [min, max] = g.players;
             return (
               <button
@@ -112,10 +148,6 @@ export function MenuScreen() {
               </button>
             );
           })}
-          <span class="menu__tools">
-            {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} onClick={share} />}
-            <IconButton icon="sliders" label={t('core.menu.settings')} class="menu__settings" onClick={() => navigate({ name: 'settings' })} />
-          </span>
         </nav>
       </div>
     </Screen>

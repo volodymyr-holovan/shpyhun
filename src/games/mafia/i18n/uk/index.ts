@@ -4,14 +4,14 @@ import { online } from './online';
 import { roles } from './roles';
 import { rules } from './rules';
 import { setup } from './setup';
+import { shell } from './shell';
 import { voice } from './voice';
 
 /** Ukrainian text of «Мафія» (namespace `mafia`). */
 export const mafia = {
-  title: 'Мафія',
-  description: 'Місто проти мафії. Уночі мафія полює, удень місто голосує.',
+  ...shell,
   home,
-  setup,
+  setup: { ...shell.setup, ...setup },
   roles,
   rules,
   game,

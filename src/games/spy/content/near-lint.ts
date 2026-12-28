@@ -8,7 +8,7 @@ export const NEAR_MAX = 16;
 const TOKEN_MAX = 13;
 const WORD_RE = /^[А-ЩЬЮЯҐЄІЇ][а-щьюяґєії’-]*(?: [а-щьюяґєії][а-щьюяґєії’-]*)?$/u;
 
-const low = (s: string) => s.toLocaleLowerCase('uk');
+const low = (s: string) => s.toLowerCase();
 
 /** What is wrong with a pair, in words for the console. */
 export function pairProblems(pair: readonly string[]): string[] {

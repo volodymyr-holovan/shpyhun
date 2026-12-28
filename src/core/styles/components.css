@@ -445,7 +445,7 @@ button.say:active {
   height: 22px;
   border-radius: 50%;
   background: var(--edge);
-  transition: transform 180ms var(--spring), background-color 140ms var(--ease);
+  transition: transform 180ms var(--ease), background-color 140ms var(--ease);
 }
 .toggle__input:checked + .toggle__track {
   background: var(--ink);

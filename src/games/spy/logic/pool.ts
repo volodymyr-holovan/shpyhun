@@ -1,5 +1,5 @@
 import { dedupeKey } from '../../../core/logic/text';
-import { t } from '../../../core/i18n';
+import { compareText, t } from '../../../core/i18n';
 
 export interface PoolItem {
   /** Display text, e.g. "Підводний човен". */
@@ -76,12 +76,8 @@ export function poolHealth(size: number): PoolHealth {
   return 'ok';
 }
 
-const collator = typeof Intl !== 'undefined' ? new Intl.Collator('uk', { sensitivity: 'base', numeric: true }) : null;
-
-/** Ukrainian alphabetical order (Є, І, Ї, Ґ in their proper places). */
-export function sortUk(items: readonly string[]): string[] {
-  return items.slice().sort((a, b) => (collator ? collator.compare(a, b) : a.localeCompare(b)));
-}
+/** The alphabet of the language in use (Є, І, Ї, Ґ in their proper places). */
+export const sortWords = (items: readonly string[]): string[] => items.slice().sort(compareText);
 
 /** Search-friendly key: like dedupeKey but also ignores apostrophes typed or not. */
 export function searchKey(s: string): string {

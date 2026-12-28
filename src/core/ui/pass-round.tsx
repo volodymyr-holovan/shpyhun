@@ -159,7 +159,8 @@ export function PassRound({ players, idx: i, seen, face, words, count, canName, 
   );
 }
 
-function NameSheet({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (name: string) => void }) {
+/** One field: who sits here. Opened from a cover before its secret. */
+export function NameSheet({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (name: string) => void }) {
   const [text, setText] = useState('');
   return (
     <Sheet

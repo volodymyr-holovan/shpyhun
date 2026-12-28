@@ -11,11 +11,13 @@
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { redirectRelays, startRelay, type FakeRelay } from './relay';
+import { hangUp } from './rooms';
 
 let relay: FakeRelay;
 test.beforeAll(async () => {
   relay = await startRelay();
 });
+test.afterEach(hangUp);
 test.afterAll(async () => {
   await relay.close();
 });

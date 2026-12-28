@@ -1,15 +1,15 @@
 import { useEffect } from 'preact/hooks';
-import { route, goBack, stack, type Route } from './core/ui/nav';
+import { navDir, route, goBack, stack, type Route } from './core/ui/nav';
 import { Toasts } from './core/ui/components';
-import { SettingsScreen } from './core/screens/Settings';
-import { MenuScreen } from './core/screens/Menu';
+import { gamesPage, MenuScreen, settingsPage } from './core/screens/Menu';
 import { gameOf } from './games/registry';
 import { JoinAsk } from './core/screens/JoinAsk';
 
 /** App-level screens first, then the game the route belongs to. */
 function renderRoute(r: Route) {
   if (r.name === 'menu') return <MenuScreen />;
-  if (r.name === 'settings') return <SettingsScreen />;
+  if (r.name === 'games') return gamesPage.render(r);
+  if (r.name === 'settings') return settingsPage.render(r);
   return gameOf(r)?.render(r) ?? null;
 }
 
@@ -31,7 +31,8 @@ export function App() {
 
   // New screen: start at the top and move focus to it (screen readers, keyboard).
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // «Back» to the games finds them where they were (core/screens/Games.tsx sees to it).
+    if (!((r.name === 'games' || r.name === 'menu') && navDir.peek() === 'back')) window.scrollTo(0, 0);
     const main = document.querySelector<HTMLElement>('main.screen');
     // Don't steal focus from a field the new screen has already focused.
     if (main && !main.contains(document.activeElement)) main.focus({ preventScroll: true });

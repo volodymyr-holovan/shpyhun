@@ -1,7 +1,8 @@
 /** Ukrainian UI text of «Зайвий художник» (namespace `artist`). Concept: docs/concepts/13-artist.md. */
+import { shell } from './shell';
+
 export const artist = {
-  title: 'Зайвий художник',
-  description: 'Усі малюють те саме, кожен по одній лінії. А один не знає, що саме.',
+  ...shell,
 
   home: {
     rules: 'Правила',

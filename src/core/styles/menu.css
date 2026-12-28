@@ -1,6 +1,7 @@
 /*
- * The game menu: fields of colour, one per game, edge to edge; no gaps, no frames. The first
- * runs up under the status bar. A tapped field grows into its game (view transitions, see base.css).
+ * The game menu: a line with the search, then fields of colour, one per game, edge to edge; no gaps, no
+ * frames. A tapped field grows into its game (core/ui/flood.ts). The page of games has the same line and
+ * fields of the same kind (games.css).
  */
 .menu {
   display: flex;
@@ -8,21 +9,67 @@
   height: 100vh;
   height: 100dvh;
 }
+/* The search and the app's own buttons: in the same place on both pages, under the status bar. */
+.games-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: calc(6px + var(--safe-t)) calc(var(--pad) + var(--safe-r)) 8px calc(var(--pad) + var(--safe-l));
+  background-color: var(--ground);
+}
+.games-top__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.games-top__row > .search {
+  flex: 1;
+  min-width: 0;
+  max-width: 520px;
+}
+.games-top__row > .search .search__input {
+  min-height: 48px;
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+.games-top__row > .icon-btn:last-child {
+  margin-right: -12px;
+}
+.games-top__row > .search + .icon-btn {
+  margin-left: auto;
+}
+.menu__find > .search__input {
+  display: flex;
+  align-items: center;
+  color: var(--ink-2);
+  text-align: left;
+}
+.menu__find:active > .search__input {
+  background: var(--pressed);
+}
 .menu__notices {
   display: grid;
   gap: 10px;
-  padding: calc(10px + var(--safe-t)) calc(var(--pad) + var(--safe-r)) 12px calc(var(--pad) + var(--safe-l));
+  padding: 4px calc(var(--pad) + var(--safe-r)) 12px calc(var(--pad) + var(--safe-l));
 }
 .menu__notices:empty {
   display: none;
 }
 .menu__games {
+  /* The height of one row, said by the screen and the number of games: the type and the ground of a picture follow it. */
+  --screen: 100vh;
+  --row: calc((var(--screen) - 62px - var(--safe-t) - var(--safe-b)) / var(--rows));
   position: relative;
   flex: 1;
   display: grid;
-  /* Alike, except that a field under the status bar or the home indicator may need more than its share. */
+  /* Alike, except that the field over the home indicator may need more than its share. */
   grid-auto-rows: 1fr;
   min-height: 0;
+}
+@supports (height: 100dvh) {
+  .menu__games {
+    --screen: 100dvh;
+  }
 }
 
 .game-tile {
@@ -31,8 +78,8 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: 96px;
-  padding: 12px var(--pad) 14px calc(var(--pad) + var(--safe-l));
+  min-height: max(64px, var(--row));
+  padding: 4px var(--pad) calc(var(--row) * 0.12) calc(var(--pad) + var(--safe-l));
   overflow: hidden;
   background: var(--ground);
   color: var(--ink);
@@ -40,14 +87,14 @@
 }
 .game-tile__name {
   position: relative;
-  font: 900 clamp(2.5rem, 12.5vw, 3.375rem)/0.95 var(--face-display);
+  font: 900 clamp(1.75rem, min(12.5vw, var(--row) * 0.48), 3.375rem)/0.95 var(--face-display);
   letter-spacing: -0.01em;
 }
 .game-tile__players,
 .game-tile__unfinished {
   position: relative;
-  margin-top: 5px;
-  font: 800 1.125rem/1.2 var(--face-text);
+  margin-top: 0.2em;
+  font: 800 clamp(0.9375rem, var(--row) * 0.19, 1.125rem)/1.2 var(--face-text);
 }
 .game-tile__unfinished {
   padding: 3px 10px 5px;
@@ -81,115 +128,76 @@
   outline-offset: -6px;
 }
 
-/* The one name of two words: they stand under one another, clear of the picture. */
-.game-tile--artist .game-tile__name {
-  max-width: 5.4em;
-  font-size: clamp(1.75rem, min(12.5vw, 5.3vh), 3.375rem);
+/* Names of two words: they stand under one another, clear of the picture. */
+.game-tile--artist .game-tile__name,
+.game-tile--telephone .game-tile__name {
+  max-width: 5.6em;
+  font-size: clamp(1.25rem, min(10vw, var(--row) * 0.3), 3.375rem);
 }
 
 /* The words stay in the sky, above the ground line. */
 .game-tile--bunker {
-  padding-bottom: 50px;
+  padding-top: 0;
+  padding-bottom: calc(var(--row) * 0.34);
+}
+.game-tile--bunker .game-tile__name {
+  font-size: clamp(1.5rem, min(12.5vw, var(--row) * 0.42), 3.375rem);
+}
+.game-tile--bunker .game-tile__art {
+  top: 8%;
 }
 
-/* Five fields on a short screen: every one gives up some air, and the picture of its ground with it. */
-@media (max-height: 640px) {
-  .game-tile {
-    min-height: 88px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  .game-tile__name {
-    font-size: clamp(2rem, 6.6vh, 3.375rem);
-  }
-  .game-tile__players,
-  .game-tile__unfinished {
-    margin-top: 2px;
-    font-size: 1rem;
-  }
-  .game-tile--bunker {
-    padding-bottom: 38px;
-  }
+/* The last one runs under the home indicator. */
+.menu__games > .game-tile:last-child {
+  min-height: calc(max(64px, var(--row)) + var(--safe-b));
+  padding-bottom: calc(6px + var(--safe-b));
 }
 
-/* The first field carries the status bar and the app's own two buttons. */
-.menu__tools {
-  position: absolute;
-  z-index: 2;
-  top: 4px;
-  right: calc(var(--pad) - 12px + var(--safe-r));
-  display: flex;
-  color: var(--paper);
-}
-.menu__notices:empty + .menu__games .menu__tools {
-  top: calc(4px + var(--safe-t));
-}
-.menu__notices:empty + .menu__games .game-tile:first-child {
-  padding-top: calc(12px + var(--safe-t));
-}
-/* The app's own buttons come after the fields, so the last field is not the last child. */
-.game-tile:last-of-type {
-  padding-bottom: calc(14px + var(--safe-b));
-}
-
-/* Two by two when there is width for it: a landscape phone, a tablet. The fifth takes a whole row. */
+/* Two by two when there is width for it: a landscape phone, a tablet. An odd one at the end takes a whole row. */
 @media (min-width: 560px) {
-  .game-tile:last-of-type:nth-of-type(odd) {
-    grid-column: 1 / -1;
-  }
-  .game-tile:nth-child(even) {
-    /* Clear of the app's own button, which reaches 24px into the field. */
-    padding-left: max(28px, var(--pad));
+  .screen--menu,
+  .screen--games {
+    --pad: clamp(20px, 3vw, 44px);
   }
   .menu__games {
+    --row: calc((var(--screen) - 62px - var(--safe-t) - var(--safe-b)) / var(--rows-2));
     /* The left column is wider by the camera cutout, so both have the same room for words. */
     grid-template-columns: calc((100% - var(--safe-l) - var(--safe-r)) / 2 + var(--safe-l)) minmax(0, 1fr);
   }
-  .menu__notices:empty + .menu__games .game-tile:nth-child(2) {
-    padding-top: calc(12px + var(--safe-t));
+  .menu__games > .game-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
-  .menu__games {
-    --pad: clamp(20px, 3vw, 44px);
+  .menu__games > .game-tile:nth-child(even) {
+    padding-left: max(28px, var(--pad));
   }
-  .game-tile__name,
-  .game-tile--artist .game-tile__name {
-    max-width: none;
-    font-size: clamp(2.25rem, 5.4vw, 3.375rem);
+  .menu__games .game-tile__name {
+    font-size: clamp(1.75rem, min(5.4vw, var(--row) * 0.48), 3.375rem);
   }
-  .game-tile__art {
+  .menu__games .game-tile--artist .game-tile__name,
+  .menu__games .game-tile--telephone .game-tile__name {
+    font-size: clamp(1.25rem, min(5.4vw, var(--row) * 0.32), 3.375rem);
+  }
+  .menu__games .game-tile__art {
     width: calc((100% - var(--safe-l)) * 0.56);
-  }
-  /* The app's own buttons belong to no game: they sit where the first four fields meet. */
-  .menu__notices:empty + .menu__games .menu__tools,
-  .menu__tools {
-    top: 33.333%;
-    right: auto;
-    left: calc((100% - var(--safe-l) - var(--safe-r)) / 2 + var(--safe-l));
-    border-radius: 28px;
-    background: var(--paper);
-    transform: translate(-50%, -50%);
-  }
-  .menu__tools .icon-btn {
-    color: #231203;
   }
 }
 @media (min-width: 700px) and (min-height: 700px) {
-  .game-tile {
+  .menu__games > .game-tile {
     justify-content: flex-start;
     padding-top: 36px;
   }
-  .menu__notices:empty + .menu__games .game-tile:nth-child(-n + 2) {
-    padding-top: calc(48px + var(--safe-t));
-  }
-  .game-tile__name,
-  .game-tile--artist .game-tile__name {
+  .menu__games .game-tile__name {
     font-size: clamp(3.5rem, 8vw, 5.5rem);
   }
-  .game-tile__players,
-  .game-tile__unfinished {
+  .menu__games .game-tile--artist .game-tile__name,
+  .menu__games .game-tile--telephone .game-tile__name {
+    font-size: clamp(2.75rem, 6.2vw, 4.5rem);
+  }
+  .menu__games .game-tile__players,
+  .menu__games .game-tile__unfinished {
     font-size: 1.5rem;
   }
-  .game-tile__art {
+  .menu__games .game-tile__art {
     top: 34%;
     width: 100%;
   }

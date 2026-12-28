@@ -14,7 +14,7 @@ import { exclusionsIn, featuresThrough, speakingOrder } from '../../logic/rules'
 import { circleStart, type OfflineState } from '../../logic/offline';
 import { TRAIT_CATS } from '../../content/lint';
 import { act, actGame, setup } from '../../state/store';
-import { Burrow } from '../../drawings';
+import { Burrow } from '../../burrow';
 import { TableClock } from './clock';
 import { Audit, Band, called, Cards, catLabel, Fit, LookPair, publicCats, seatNo, told, useFitCards, who, type TableState } from './parts';
 
@@ -154,11 +154,13 @@ function Pager({ s, start }: { s: TableState; start: number }) {
   const ins = inSeats(g);
   const [at, setAt] = useState(start);
   // Whoever was on the page may have left the game: the next one takes the place.
-  const i = Math.max(0, ins.indexOf(ins.find((x) => x >= at) ?? ins[0] ?? 0));
+  const place = (seat: number) => Math.max(0, ins.indexOf(ins.find((x) => x >= seat) ?? ins[0] ?? 0));
+  const i = place(at);
   const seat = ins[i] ?? 0;
   const move = (d: number) => {
     haptic(4);
-    setAt(ins[(i + d + ins.length) % ins.length] ?? 0);
+    // From where it is now, not from where it was when this was drawn: a key may come before the next drawing is settled.
+    setAt((now) => ins[(place(now) + d + ins.length) % ins.length] ?? 0);
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -168,7 +170,7 @@ function Pager({ s, start }: { s: TableState; start: number }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [i, ins.length]);
+  }, [ins.length]);
   const ref = useFitCards<HTMLElement>([seat, g], 34);
   const left = hiddenCats(g, seat).length;
   return (

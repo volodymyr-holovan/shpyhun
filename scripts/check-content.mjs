@@ -1,7 +1,9 @@
 // Validates the built-in content of every game: Spy (src/games/spy/content/uk/*.json), Bunker
 // (src/games/bunker/content/uk/*.json, docs/concepts/09-bunker.md §7) and Tlumach
-// (src/games/tlumach/content/uk/words-*.txt, docs/concepts/11-tlumach.md §4) and the subjects of «Зайвий
-// художник» (src/games/artist/content/uk/themes.json, docs/concepts/13-artist.md §6). Run: npm run check:content
+// (src/games/tlumach/content/uk/words-*.txt, docs/concepts/11-tlumach.md §4), the subjects of «Зайвий
+// художник» (src/games/artist/content/uk/themes.json, docs/concepts/13-artist.md §6) and the tasks of «Зіпсований
+// телефон» (src/games/telephone/content/uk/tasks.json, docs/concepts/16-broken-telephone.md §8).
+// Run: npm run check:content
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -63,7 +65,7 @@ for (const f of files) {
 
 /* ─────────────────────────── Bunker ─────────────────────────── */
 
-// The policy, the stop-lists and the bunker UI copy are TypeScript without imports; Node strips the types.
+// The policy, the stop-lists and the bunker UI copy are plain TypeScript; Node strips the types.
 const policy = await import('../src/games/bunker/content/policy.ts');
 const lint = await import('../src/games/bunker/content/lint.ts');
 const { bunker: bunkerCopy } = await import('../src/games/bunker/i18n/uk/index.ts');
@@ -294,12 +296,41 @@ const artist = await import('../src/games/artist/content/lint.ts');
   if (seen.size < artist.SUBJECTS_MIN) err(f, `${seen.size} subjects, the minimum is ${artist.SUBJECTS_MIN}`);
 }
 
+/* ─────────────────────────── Telephone ─────────────────────────── */
+
+// Tasks of «Зіпсований телефон»: somebody and what they do; every pair of the two halves is a task.
+const telephone = await import('../src/games/telephone/content/lint.ts');
+{
+  const f = 'tasks.json';
+  let tasks = {};
+  try {
+    tasks = JSON.parse(readFileSync(new URL('../src/games/telephone/content/uk/tasks.json', import.meta.url), 'utf8'));
+  } catch (e) {
+    err(f, 'unreadable: ' + e.message);
+  }
+  for (const [half, least, problems] of [
+    ['who', telephone.WHO_MIN, telephone.whoProblems],
+    ['what', telephone.WHAT_MIN, telephone.whatProblems],
+  ]) {
+    const list = tasks[half] ?? [];
+    if (list.length < least) err(f, `${half}: ${list.length} lines, the minimum is ${least}`);
+    const seen = new Set();
+    for (const w of list) {
+      for (const p of problems(w)) err(f, `«${w}»: ${p}`);
+      if (typeof w !== 'string') continue;
+      for (const h of policy.warHits(w)) err(f, `war-adjacent «${h}» in «${w}»`);
+      if (seen.has(key(w))) err(f, `«${w}» stands twice`);
+      seen.add(key(w));
+    }
+  }
+}
+
 /* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */
 
-const { NEAR_PAIRS } = await import('../src/games/spy/content/near-uk.ts');
+const { NEAR_PAIRS } = await import('../src/games/spy/content/uk/near.ts');
 const near = await import('../src/games/spy/content/near-lint.ts');
 {
-  const f = 'near-uk.ts';
+  const f = 'near.ts';
   if (NEAR_PAIRS.length < near.PAIRS_MIN) err(f, `${NEAR_PAIRS.length} pairs, the minimum is ${near.PAIRS_MIN}`);
   const seen = new Set();
   for (const pair of NEAR_PAIRS) {
@@ -310,6 +341,22 @@ const near = await import('../src/games/spy/content/near-lint.ts');
       seen.add(key(w));
     }
   }
+}
+
+/* ─────────────────────────── Other languages ─────────────────────────── */
+
+// The rules above are for Ukrainian. Content in another language comes with rules of its own
+// (docs/I18N.md, «Content»); until this script knows them, it must not pass unchecked.
+const CHECKED = new Set(['uk']);
+const games = new URL('../src/games/', import.meta.url);
+for (const game of readdirSync(games, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+  let langs = [];
+  try {
+    langs = readdirSync(new URL(`${game.name}/content/`, games), { withFileTypes: true }).filter((d) => d.isDirectory());
+  } catch {
+    continue; // a game without content
+  }
+  for (const l of langs) if (!CHECKED.has(l.name)) err(`${game.name}/content/${l.name}`, 'no rules for this language in scripts/check-content.mjs');
 }
 
 console.log(`${files.length + bfiles.length + tfiles + 2} modules checked, ${errors} error(s), ${warnings} warning(s).`);

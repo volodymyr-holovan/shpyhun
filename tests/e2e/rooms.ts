@@ -6,6 +6,9 @@ import { redirectRelays, type FakeRelay } from './relay';
 export const SLOW = { timeout: 40_000 };
 export const PLAY = 'Грати з різних пристроїв';
 
+/** After each test, one that failed as well: phones left open go on playing and slow the next test down. */
+export const hangUp = ({ browser }: { browser: Browser }): Promise<unknown> => Promise.all(browser.contexts().map((c) => c.close()));
+
 export async function device(browser: Browser, use: Record<string, unknown>, relay: FakeRelay): Promise<BrowserContext> {
   // The production CSP lists only the public relays; the test points the sockets at the local fake.
   const context = await browser.newContext({ ...use, bypassCSP: true, serviceWorkers: 'block' });

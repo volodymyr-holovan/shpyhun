@@ -33,7 +33,7 @@ import {
   type History,
   type Line,
 } from '../logic/engine';
-import { MAX_POINTS, SIDE, type Points } from '../logic/line';
+import { MAX_POINTS, SIDE, type Points } from '../../../core/logic/line';
 import { parseGameOf, parseHistory } from '../logic/persist';
 
 export const ONLINE_MIN = MIN_PLAYERS;
@@ -280,12 +280,14 @@ const scene = (r: ArtistRoom): string => [r.no, phaseOf(r), r.game?.lines.length
 const stepped = (prev: ArtistRoom, next: ArtistRoom): ArtistRoom => (next === prev || scene(prev) === scene(next) ? next : { ...next, step: prev.step + 1 });
 
 export const artistRules: GameRules<ArtistRoom> = {
+  lastWins: ['artist:name', 'artist:settings', 'artist:ready', 'artist:vote'],
   apply(r, i, c) {
     const next = applyIntent(r, i, c);
     return next === r ? r : stepped(r, follow(next, c));
   },
   tick: (r, c) => stepped(r, follow(r, c)),
   nameOf,
+  plays: (r, pid, roster) => seatOf(r, pid, roster) >= 0,
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */

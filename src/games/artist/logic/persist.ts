@@ -7,7 +7,7 @@ import { cleanLine } from '../../../core/logic/text';
 import { NAME_MAX } from '../../../core/state/roster';
 import type { PackedDeck } from '../../../core/logic/deck';
 import { LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS, type Game, type History, type Line, type Phase } from './engine';
-import { MAX_POINTS, SIDE, type Points } from './line';
+import { MAX_POINTS, SIDE, type Points } from '../../../core/logic/line';
 
 export const KEYS = { setup: 'artist:setup', game: 'artist:game', history: 'artist:history', seen: 'artist:seen' } as const;
 

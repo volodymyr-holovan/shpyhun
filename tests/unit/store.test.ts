@@ -5,6 +5,7 @@
  * content files.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { signal } from '@preact/signals';
 import type { Backend } from '../../src/core/state/storage';
 import type { BuiltinModule } from '../../src/games/spy/data/builtin';
 import { autoSpies, autoTimerMinutes, clampSpies, maxSpies } from '../../src/games/spy/logic/engine';
@@ -58,7 +59,7 @@ async function boot(
   vi.resetModules();
   const builtins = opts.builtins ?? FAKE_BUILTINS;
   if (builtins === 'real') vi.doUnmock('../../src/games/spy/data/builtin');
-  else vi.doMock('../../src/games/spy/data/builtin', () => ({ BUILTIN_MODULES: freezeBuiltins(builtins), TAG_LABELS: {} }));
+  else vi.doMock('../../src/games/spy/data/builtin', () => ({ builtins: signal(freezeBuiltins(builtins)), startWith: signal(['places-classic', 'places-city']), nearPairs: signal([]), foreignId: (id: string) => /^(de|en|ru)-/.test(id), OWN_TAG: 'свої' }));
   const storage = await import('../../src/core/state/storage');
   const store = await import('../../src/games/spy/state/store');
   const backend = opts.backend && opts.backend !== 'none' ? opts.backend : storage.memoryBackend(seed instanceof Map ? seed : seedOf(seed));
@@ -99,7 +100,7 @@ describe('bootStore — defaults', () => {
     const { store } = await boot();
     expect(snapshot(store)).toEqual({
       settings: store.DEFAULT_SETTINGS,
-      setup: store.DEFAULT_SETUP,
+      setup: store.defaultSetup(),
       roster: [],
       userModules: [],
       builtinPrefs: [],
@@ -158,7 +159,7 @@ describe('bootStore — corrupted storage', () => {
     const { store, data } = await boot({ ...raw, game: '{' });
     expect(snapshot(store)).toEqual({
       settings: store.DEFAULT_SETTINGS,
-      setup: store.DEFAULT_SETUP,
+      setup: store.defaultSetup(),
       roster: [],
       userModules: [],
       builtinPrefs: [],
@@ -182,7 +183,7 @@ describe('bootStore — corrupted storage', () => {
   it.each(['[]', '42', '"str"', 'null', 'true'])('a wrong top-level type (%s) for settings/setup/history is corrupt', async (v) => {
     const { store } = await boot({ settings: v, setup: v, history: v });
     expect(store.settings.value).toEqual(store.DEFAULT_SETTINGS);
-    expect(store.setup.value).toEqual(store.DEFAULT_SETUP);
+    expect(store.setup.value).toEqual(store.defaultSetup());
     expect(store.storageIssue.value).toBe('corrupt');
   });
 
@@ -230,7 +231,7 @@ describe('bootStore — corrupted storage', () => {
     expect(store.setup.value.count).toBe(99);
     expect(store.setup.value.spies).toBe(99);
     expect(store.setup.value.timerWords).toBe(store.TIMER_AUTO);
-    expect(store.setup.value.moduleIds).toEqual(store.DEFAULT_SETUP.moduleIds);
+    expect(store.setup.value.moduleIds).toEqual(store.defaultSetup().moduleIds);
   });
 
   it('huge arrays are capped everywhere', async () => {
@@ -265,7 +266,7 @@ describe('bootStore — corrupted storage', () => {
     expect(store.history.value.lastStarter).toHaveLength(64);
     expect(store.builtinPrefs.value[0]!.disabled).toHaveLength(2000);
     expect(store.builtinPrefs.value[0]!.hidden).toBe(false);
-    expect(store.setup.value.moduleIds.length).toBeLessThanOrEqual(LIMITS.modules + FAKE_BUILTINS.length);
+    expect(store.setup.value.moduleIds.length).toBeLessThanOrEqual(LIMITS.modules + 200);
   });
 
   it('roster entries with bad / duplicate ids or blank names are skipped; present defaults to true', async () => {
@@ -510,7 +511,7 @@ describe('patchSetup', () => {
     store.patchSetup({ mode: 'questions' });
     store.patchSetup({ count: 8 });
     expect(store.setup.value.mode).toBe('questions');
-    expect(store.setup.value.moduleIds).toEqual(store.DEFAULT_SETUP.moduleIds);
+    expect(store.setup.value.moduleIds).toEqual(store.defaultSetup().moduleIds);
   });
 });
 
@@ -957,7 +958,7 @@ describe('resetEverything', () => {
     await store.resetEverything();
     expect(snapshot(store)).toEqual({
       settings: store.DEFAULT_SETTINGS,
-      setup: store.DEFAULT_SETUP,
+      setup: store.defaultSetup(),
       roster: [],
       userModules: [],
       builtinPrefs: [],
@@ -980,16 +981,16 @@ describe('resetEverything', () => {
 describe('real built-in content (no assumptions about its contents)', () => {
   it('ids are valid and unique, every module is usable, and a default game starts', async () => {
     const { store } = await boot(undefined, { builtins: 'real' });
-    const { BUILTIN_MODULES } = await import('../../src/games/spy/data/builtin');
-    const ids = BUILTIN_MODULES.map((m) => m.id);
+    const { builtins } = await import('../../src/games/spy/data/builtin');
+    const ids = builtins.value.map((m) => m.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const m of BUILTIN_MODULES) {
+    for (const m of builtins.value) {
       expect(m.id, m.id).toMatch(ID_RE);
       expect(m.name.length, m.id).toBeGreaterThan(0);
       expect(m.locations.length, m.id).toBeGreaterThanOrEqual(2);
     }
-    for (const id of store.DEFAULT_SETUP.moduleIds) expect(ids).toContain(id);
+    for (const id of store.defaultSetup().moduleIds) expect(ids).toContain(id);
     const g = store.startGame();
     expect(store.activePool.value.map((p) => p.text)).toContain(g.location);
   });

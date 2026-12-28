@@ -3,7 +3,7 @@ import type { GameRoute } from '../../games/routes';
 import { parseRoomLink } from '../platform/link';
 
 /** App-level screens (shared by every game). */
-export type CoreRoute = { name: 'menu' } | { name: 'settings' };
+export type CoreRoute = { name: 'menu' } | { name: 'games' } | { name: 'settings' };
 
 /**
  * Every screen in the app. Game routes are namespaced `<gameId>/<screen>`
@@ -104,7 +104,11 @@ function syncTrap(): void {
   }
 }
 
+/** Where we already are: the second of two taps that came before the screen could change. */
+const sameRoute = (a: Route, b: Route): boolean => a.name === b.name && JSON.stringify(a) === JSON.stringify(b);
+
 export function navigate(r: Route): void {
+  if (sameRoute(route.value, r)) return;
   navDir.value = 'fwd';
   stack.value = [...stack.value, r];
   syncTrap();

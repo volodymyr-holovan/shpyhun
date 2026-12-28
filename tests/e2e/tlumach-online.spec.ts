@@ -1,13 +1,14 @@
 /** Alias in an online room (docs/concepts/15-online-all.md §4): the word on one phone, the turn on all of them. */
 import { expect, test, type Page } from '@playwright/test';
 import { startRelay, type FakeRelay } from './relay';
-import { openTable, SLOW } from './rooms';
+import { openTable, SLOW, hangUp } from './rooms';
 import { breathe } from './helpers';
 
 let relay: FakeRelay;
 test.beforeAll(async () => {
   relay = await startRelay();
 });
+test.afterEach(hangUp);
 test.afterAll(async () => {
   await relay.close();
 });

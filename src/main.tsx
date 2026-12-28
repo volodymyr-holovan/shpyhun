@@ -10,13 +10,15 @@ import './core/styles/home.css';
 import { render } from 'preact';
 import { App } from './app';
 import { initNav, layersOpen, route, setBackGuard, setRootRoute } from './core/ui/nav';
-import { backGuardFor, GAMES, START_ROUTE } from './games/registry';
+import { backGuardFor, GAMES, gamesHere, START_ROUTE } from './games/registry';
 import { bootApp } from './boot';
 import { newestVersion, registerServiceWorker } from './core/ui/sw-register';
 import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
-import { openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
+import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
+import { gamesPage, settingsPage } from './core/screens/Menu';
+import { FIELDS_MAX } from './core/logic/shelf';
 import { warmFonts } from './core/ui/slab';
 import { t } from './core/i18n';
 
@@ -31,6 +33,7 @@ async function start(): Promise<void> {
     await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
   }
   await bootApp();
+  if (link) fetchRoom(link);
   await newest.hold();
   if (newest.go()) return;
   // An unfinished game is offered on its home screen ("Продовжити"), never
@@ -41,20 +44,22 @@ async function start(): Promise<void> {
   watchRoomLinks();
   link ??= (await nativeApi()?.links((l) => void openRoomLink(l)).catch(() => null)) ?? null;
   if (link) await openRoomLink(link);
+  if (gamesHere().length > FIELDS_MAX) await gamesPage.load(); // it is the menu
   render(<App />, document.getElementById('app')!);
   void loadGames();
   if (import.meta.env.DEV) {
     await Promise.all(GAMES.map((g) => g.load()));
     // Test hook for scripts/layout-sweep.mjs (dev server only): the app's own module instances.
-    const [nav, store, engine, mstore, mengine] = await Promise.all([
+    const [i18n, nav, store, engine, mstore, mengine] = await Promise.all([
+      import('./core/i18n'),
       import('./core/ui/nav'),
       import('./games/spy/state/store'),
       import('./games/spy/logic/engine'),
       import('./games/mafia/state/store'),
       import('./games/mafia/logic/engine'),
     ]);
-    (window as unknown as { __shpyhun: unknown }).__shpyhun = { nav, store, engine, mstore, mengine };
-    Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook(), (await import('./games/tlumach/dev')).devHook(), (await import('./games/artist/dev')).devHook());
+    (window as unknown as { __shpyhun: unknown }).__shpyhun = { i18n, nav, store, engine, mstore, mengine };
+    Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook(), (await import('./games/tlumach/dev')).devHook(), (await import('./games/artist/dev')).devHook(), (await import('./games/telephone/dev')).devHook());
   }
   requestPersistence();
   registerServiceWorker(nothingGoesOn);
@@ -76,6 +81,9 @@ async function loadGames(): Promise<void> {
     await idle();
     await g.load();
   }
+  await idle();
+  await gamesPage.load();
+  await settingsPage.load();
 }
 
 /** Last resort: never leave a blank screen. Built with DOM APIs, no innerHTML. */

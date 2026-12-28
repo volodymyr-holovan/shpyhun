@@ -114,11 +114,13 @@ const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Compile a stem list into one linear, case-insensitive matcher. */
 export function stemMatcher(stems: readonly string[]): (text: string) => string[] {
-  const parts = stems.map((s) => (s.endsWith('$') ? escape(s.slice(0, -1)) + '(?!\\p{L})' : escape(s)).replace(/ /g, '\\s{1,3}'));
-  const re = new RegExp('(?<!\\p{L})(?:' + parts.join('|') + ')', 'giu');
+  // Made at its first use: no start of the app needs it.
+  let re: RegExp | null = null;
+  const parts = () => stems.map((s) => (s.endsWith('$') ? escape(s.slice(0, -1)) + '(?!\\p{L})' : escape(s)).replace(/ /g, '\\s{1,3}'));
   return (text: string): string[] => {
     if (typeof text !== 'string' || text === '') return [];
     const s = text.length > 4000 ? text.slice(0, 4000) : text;
+    re ??= new RegExp('(?<!\\p{L})(?:' + parts().join('|') + ')', 'giu');
     return Array.from(s.matchAll(re), (m) => m[0]);
   };
 }
@@ -134,7 +136,7 @@ export function genderedWords(text: string): string[] {
   const out: string[] = [];
   const words = Array.from(text.slice(0, 400).matchAll(WORD_RE), (m) => m[0]);
   words.forEach((word, i) => {
-    const w = word.toLocaleLowerCase('uk');
+    const w = word.toLowerCase();
     if (w.length < 4 || GENDERED_OK.has(w)) return;
     if (PAST_SUFFIXES.some((s) => w.endsWith(s)) || (i === words.length - 1 && ADJ_SUFFIXES.some((s) => w.endsWith(s)))) out.push(word);
   });
@@ -166,6 +168,6 @@ export function typographyProblems(text: string): string[] {
   if (INVISIBLE.test(text)) out.push('invisible character');
   if (TRAILING_PUNCT.test(text)) out.push('trailing punctuation');
   const first = text.charAt(0);
-  if (first !== first.toLocaleUpperCase('uk')) out.push('lowercase start');
+  if (first !== first.toUpperCase()) out.push('lowercase start');
   return out;
 }

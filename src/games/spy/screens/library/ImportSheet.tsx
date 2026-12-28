@@ -36,10 +36,9 @@ import {
 } from '../../state/store';
 import { LIMITS, parseImport, type ImportResult, type ModuleData } from '../../logic/modules';
 import { cleanLine, dedupeKey } from '../../../../core/logic/text';
-import { t, tn } from '../../../../core/i18n';
+import { formatNumber, t, tn } from '../../../../core/i18n';
 import { pickTextFile } from '../../../../core/platform/platform';
 import { Button, Segmented, Sheet, toast } from '../../../../core/ui/components';
-import { fmtNum } from './PasteSheet';
 
 type Choice = 'both' | 'replace';
 
@@ -64,7 +63,7 @@ const choices = () =>
     { value: 'replace', label: t('spy.library.import.choiceReplace') },
   ] as const;
 
-const lower = (s: string) => s.toLocaleLowerCase('uk');
+const lower = (s: string) => s.toLowerCase();
 
 function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((x, i) => dedupeKey(x) === dedupeKey(b[i]!));
@@ -165,9 +164,9 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   const modRoom = Math.max(0, LIMITS.modules - userModules.value.length);
   const locRoom = Math.max(0, LIMITS.totalLocations - totalUserLocations.value + freed);
   const limitProblems: string[] = [];
-  if (newOnes > modRoom) limitProblems.push(t('spy.library.import.limitModules', { max: fmtNum(LIMITS.modules), room: modRoom }));
+  if (newOnes > modRoom) limitProblems.push(t('spy.library.import.limitModules', { max: formatNumber(LIMITS.modules), room: modRoom }));
   if (need > locRoom) {
-    limitProblems.push(t('spy.library.import.limitLocations', { max: fmtNum(LIMITS.totalLocations), room: fmtNum(locRoom) }));
+    limitProblems.push(t('spy.library.import.limitLocations', { max: formatNumber(LIMITS.totalLocations), room: formatNumber(locRoom) }));
   }
   const canImport = selected > 0 && limitProblems.length === 0;
 

@@ -11,7 +11,7 @@ import { OnlineSession, type SavedSession } from '../../src/core/net/session';
 import { newDeviceSecret } from '../../src/core/net/identity';
 import { EMPTY_ROOM, createDeal, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings } from '../../src/games/spy/online/logic';
 import { buildPool } from '../../src/games/spy/logic/pool';
-import { BUILTIN_MODULES } from '../../src/games/spy/data/builtin';
+import { builtins } from '../../src/games/spy/data/builtin';
 import { DEFAULT_RULES } from '../../src/games/spy/logic/engine';
 import type { Timing } from '../../src/core/net/timing';
 
@@ -76,7 +76,7 @@ const timing: Partial<Timing> = {
 };
 
 const settings: SpySettings = { mode: 'words', spies: 1, timer: 0, modules: ['Класика'], rules: DEFAULT_RULES, allowGuess: true };
-const pool = buildPool(BUILTIN_MODULES.slice(0, 2).map((m) => ({ id: m.id, locations: m.locations })));
+const pool = buildPool(builtins.value.slice(0, 2).map((m) => ({ id: m.id, locations: m.locations })));
 
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => {

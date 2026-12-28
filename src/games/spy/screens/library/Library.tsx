@@ -28,7 +28,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createModule, hiddenBuiltins, library, unhideBuiltin, userModules, type LibModule } from '../../state/store';
-import { BUILTIN_MODULES, TAG_LABELS } from '../../data/builtin';
+import { tagLabel, tagOrder } from '../../data/builtin';
 import { SetMeta } from './SetMeta';
 import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
@@ -41,7 +41,6 @@ import { markFresh, noNewModuleText } from './Editor';
 
 const USER_TAG = 'свої';
 /** Your modules first, then built-in groups in the order the content is sorted in. */
-const TAG_ORDER: string[] = [USER_TAG, ...new Set(BUILTIN_MODULES.map((m) => m.tag))];
 const MAX_HITS = 3;
 
 // Search keys per location list; arrays are replaced (not mutated) on every edit,
@@ -106,7 +105,7 @@ export function LibraryScreen() {
       if (list) list.push(item);
       else groups.set(m.tag, [item]);
     }
-    const order = [...TAG_ORDER, ...[...groups.keys()].filter((t) => !TAG_ORDER.includes(t))];
+    const order = tagOrder();
     return order.filter((t) => groups.has(t)).map((tag) => ({ tag, items: groups.get(tag)! }));
   }, [lib, q]);
 
@@ -138,9 +137,9 @@ export function LibraryScreen() {
           </div>
         ) : (
           sections.map((s) => (
-            <section class="lib-home__section" key={s.tag} aria-label={TAG_LABELS[s.tag] ?? s.tag}>
+            <section class="lib-home__section" key={s.tag} aria-label={tagLabel(s.tag)}>
               <div class="lib-home__head">
-                <h2 class="lib-home__title">{TAG_LABELS[s.tag] ?? s.tag}</h2>
+                <h2 class="lib-home__title">{tagLabel(s.tag)}</h2>
                 {s.tag === USER_TAG && mine.length > 0 && (
                   <Button kind="ghost" icon="share" onClick={() => setExportOpen(true)}>
                     {t('spy.library.list.exportMine')}

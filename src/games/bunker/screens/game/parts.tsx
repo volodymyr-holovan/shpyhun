@@ -10,7 +10,7 @@ import { FitText, IconButton } from '../../../../core/ui/components';
 import { formatClock } from '../../../../core/ui/clock';
 import { NextButton } from '../../../../core/ui/deal';
 import { keepFitted, largestSize } from '../../../../core/ui/fit';
-import { t, type TextKey } from '../../../../core/i18n';
+import { inSentence, t, type TextKey } from '../../../../core/i18n';
 import { CAT, isPublic, type BunkerGame } from '../../logic/engine';
 import { auditCounts, type OfflineState } from '../../logic/offline';
 import { TRAIT_CATS } from '../../content/lint';
@@ -37,13 +37,10 @@ export type TableState = Pick<OfflineState, 'game' | 'names'>;
 /** What the table calls a player: the typed name, else the seat number. */
 export const called = (s: TableState, seat: number): string => s.names[seat] || seatNo(seat);
 
-/** Inside a sentence a profession starts small; an abbreviation («IT…») keeps its capitals. */
-const small = (x: string): string => (/^\p{Lu}\p{Lu}/u.test(x) ? x : x.charAt(0).toLocaleLowerCase('uk') + x.slice(1));
-
 /** «Оля, лікарка». */
 export function who(s: TableState, seat: number): string {
   const p = publicProfession(s.game, seat);
-  return p ? t('bunker.logic.withProfession', { who: called(s, seat), profession: small(p) }) : called(s, seat);
+  return p ? t('bunker.logic.withProfession', { who: called(s, seat), profession: inSentence(p) }) : called(s, seat);
 }
 
 /* ─────────────────────────── Fitted type ─────────────────────────── */

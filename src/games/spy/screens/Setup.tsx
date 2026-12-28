@@ -23,7 +23,7 @@ import {
 } from '../state/store';
 import { autoSpies, autoTimerMinutes, maxSpies, MAX_PLAYERS, MIN_PLAYERS, type Mode, type Rules } from '../logic/engine';
 import { poolHealth, searchKey } from '../logic/pool';
-import { TAG_LABELS } from '../data/builtin';
+import { tagLabel, tagOrder } from '../data/builtin';
 import { SetMeta } from './library/SetMeta';
 import { Button, BottomBar, Choice, Say, Screen, SearchField, Segmented, Sheet, Stepper, Toggle, TopBar, toast } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
@@ -185,7 +185,6 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
     g.push(m);
     groups.set(m.tag, g);
   }
-  const order = ['свої', ...Object.keys(TAG_LABELS).filter((tag) => tag !== 'свої')];
   const pool = activePool.value.length;
   return (
     <Sheet
@@ -207,7 +206,7 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
       }
     >
       <SearchField value={q} onInput={setQ} placeholder={t('spy.setup.searchPlaceholder')} />
-      {order
+      {tagOrder()
         .filter((tag) => groups.has(tag))
         .map((tag) => {
           const list = groups.get(tag)!;
@@ -215,7 +214,7 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
           return (
             <section class="pick-group" key={tag}>
               <div class="pick-group__head">
-                <h3>{TAG_LABELS[tag] ?? tag}</h3>
+                <h3>{tagLabel(tag)}</h3>
                 <button type="button" class="link" onClick={() => list.forEach((m) => toggleInGame(m.id, !allOn))}>
                   {allOn ? t('spy.setup.deselectAll') : t('spy.setup.selectAll')}
                 </button>

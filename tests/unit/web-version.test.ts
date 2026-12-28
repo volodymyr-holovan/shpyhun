@@ -1,6 +1,7 @@
 /** The web version's static parts: the manifest and its icons, the page's tags, the Pages workflow. */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { uk } from '../../src/i18n/catalog';
 
 const root = new URL('../../', import.meta.url);
 const text = (f: string) => readFileSync(new URL(f, root), 'utf8');
@@ -19,6 +20,13 @@ describe('web version', () => {
     expect(png.map((i) => `${i.sizes} ${i.purpose}`).sort()).toEqual(['192x192 any', '192x192 maskable', '512x512 any', '512x512 maskable']);
     for (const i of png) expect(pngSize(`public/${i.src}`)).toBe(i.sizes);
     expect(pngSize('public/icon-180.png')).toBe('180x180');
+  });
+
+  it('the page names every game to those who search for one', () => {
+    const description = /<meta name="description" content="([^"]*)"/.exec(text('index.html'))![1]!;
+    const titles = Object.values(uk).flatMap((words) => ('title' in words ? [words.title] : []));
+    expect(titles).toContain('Мафія');
+    for (const title of titles) expect(description).toContain(title);
   });
 
   it('the preview picture is small enough for messengers', () => {

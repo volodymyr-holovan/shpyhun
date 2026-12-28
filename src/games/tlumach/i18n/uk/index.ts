@@ -1,11 +1,12 @@
 /**
- * Ukrainian text of Alias (namespace `tlumach`, merged in src/i18n/catalog.ts).
+ * Ukrainian text of Alias (namespace `tlumach`).
  * Team names are free text, so no message makes a verb agree with one: «Хід команди» and the name
  * under it, never «{name} пояснюють». «Пояснює Оля» is fine: the present tense has no gender.
  */
+import { shell } from './shell';
+
 export const tlumach = {
-  title: 'Alias',
-  description: 'Поясніть слово команді, не називаючи його. На час.',
+  ...shell,
   home: {
     rules: 'Правила',
     /** Where an unfinished game stopped, after «Гру не завершено.». */

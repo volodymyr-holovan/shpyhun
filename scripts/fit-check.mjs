@@ -6,13 +6,13 @@
 // catastrophe on the briefing: nothing may scroll, every value of a dossier must fit its row.
 // «Схоже слово» (docs/concepts/14-near-word.md): every word on the card and every pair at the end, both
 // ways round, in one size of letters.
-// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist] [http://localhost:5173/]
+// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist|telephone] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { NEAR_PAIRS } from '../src/games/spy/content/near-uk.ts';
+import { NEAR_PAIRS } from '../src/games/spy/content/uk/near.ts';
 
 const dir = 'src/games/spy/content/uk';
-const mods = readdirSync(dir).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+const mods = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
 const locs = mods.flatMap((m) => m.locations.map((l) => [l, m.name]));
 const SIZES = [[320, 515], [320, 568], [360, 640]];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -453,6 +453,61 @@ await pool(ONLY && ONLY !== 'artist' ? [] : SIZES.flatMap((s) => [0, 1].map((k) 
   }, mine);
   failures += bad.length;
   console.log(`artist ${w}×${h}, half ${half + 1}: ${bad.length ? bad.length + ' problems' : `all ${mine.length} subjects fit`}`, bad.slice(0, 12));
+  await page.close();
+});
+
+/* ─────────────────────────── «Зіпсований телефон»: every task over the sheet, in the show and at the end ─────────────────────────── */
+
+const parts = JSON.parse(readFileSync('src/games/telephone/content/uk/tasks.json', 'utf8'));
+const longest = (xs) => [...xs].sort((a, b) => b.length - a.length)[0];
+const tasks = [...parts.who.map((w) => `${w} ${longest(parts.what)}`), ...parts.what.map((w) => `${longest(parts.who)} ${w}`)];
+await pool(ONLY && ONLY !== 'telephone' ? [] : SIZES, async ([w, h]) => {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  await page.addInitScript(fastClock);
+  await page.addInitScript(WAIT);
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__shpyhun?.pstore, null, { timeout: 15000 });
+  const bad = await page.evaluate(async (tasks) => {
+    const { pstore: st, pchain: e, nav: n } = window.__shpyhun;
+    const { wait } = window;
+    const out = [];
+    const fits = (name, task) => {
+      const slips = [...document.querySelectorAll('.tel-slip__text')];
+      if (!slips.some((x) => x.textContent.replace(/\s/g, ' ') === task)) out.push(`${name}: not shown: ${task}`);
+      for (const x of slips) if (x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1) out.push(`${name}: clipped: ${x.textContent}`);
+      if (document.documentElement.scrollHeight > innerHeight + 1) out.push(`${name}: scrolls: ${task}`);
+    };
+    const game = e.createGame({ players: ['Оля', 'Тарас', 'Олександра Вікторівна'], first: 0, sec: 90, task: { text: tasks[0], at: [0, 0] } }, Date.now(), 't1');
+    const pointer = { bubbles: true, isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' };
+    n.resetTo({ name: 'telephone/home' });
+    st.game.value = game;
+    n.navigate({ name: 'telephone/game' });
+    await wait(960); // hand-over guard
+    document.querySelector('.reveal-pad').dispatchEvent(new PointerEvent('pointerdown', pointer));
+    await wait(40);
+    document.dispatchEvent(new PointerEvent('pointerup', pointer));
+    await wait(280);
+    for (const task of tasks) {
+      st.game.value = { ...game, task };
+      await wait(40);
+      fits('to draw', task);
+    }
+    let done = game;
+    while (done.phase === 'turn') done = e.passOn(done, e.nextKind(done.links) === 'draw' ? 'AABAB.' : tasks[0]);
+    let end = done;
+    while (end.phase !== 'end') end = e.showNext(end);
+    const first = e.showNext(done);
+    for (const [name, g] of [['the show', first], ['the end', end]])
+      for (const task of tasks) {
+        st.game.value = { ...g, task };
+        await wait(40);
+        fits(name, task);
+      }
+    st.endGame();
+    return out;
+  }, tasks);
+  failures += bad.length;
+  console.log(`telephone ${w}×${h}: ${bad.length ? bad.length + ' problems' : `all ${tasks.length} tasks fit`}`, bad.slice(0, 12));
   await page.close();
 });
 

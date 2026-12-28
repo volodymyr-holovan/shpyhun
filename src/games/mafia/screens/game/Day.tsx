@@ -14,7 +14,7 @@ import { addMinute, clockWaits, comeBack, goAway, isRunning, pauseClock, runCloc
 import { goOn, openVote, takeAlong } from '../../logic/story';
 import { commit, game, setGame } from '../../state/store';
 import { artUrl } from '../../art';
-import { Town } from '../../drawings';
+import { Town } from '../../town';
 import { queue, say, setVoiceEnabled, unlockVoice, type VoiceId } from '../../voice';
 import { Rechecks } from './Card';
 import { PickGrid } from './Picks';

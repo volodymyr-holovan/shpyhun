@@ -172,6 +172,14 @@
   .round.is-away .wire {
     display: none;
   }
+  /* 375 × 667 with a status bar and a home bar. */
+  .finale .wire {
+    max-height: 58px;
+  }
+  .answers .answer {
+    min-height: 80px;
+    padding: 10px 18px 12px;
+  }
 }
 
 @media (orientation: portrait) and (max-height: 640px) {

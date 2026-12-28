@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ROOM, SPY_ONLINE_V, cannotNear, createDeal, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings } from '../../src/games/spy/online/logic';
 import { buildPool } from '../../src/games/spy/logic/pool';
-import { BUILTIN_MODULES } from '../../src/games/spy/data/builtin';
+import { builtins } from '../../src/games/spy/data/builtin';
 import { DEFAULT_RULES, spyTitle } from '../../src/games/spy/logic/engine';
 import type { GameCtx, Intent } from '../../src/core/net/types';
 
@@ -16,7 +16,7 @@ const C = P('c');
 const D = P('d');
 const E = P('e');
 const members = [A, B, C, D];
-const pool = buildPool(BUILTIN_MODULES.slice(0, 1).map((m) => ({ id: m.id, locations: m.locations })));
+const pool = buildPool(builtins.value.slice(0, 1).map((m) => ({ id: m.id, locations: m.locations })));
 const settings: SpySettings = { mode: 'words', spies: 1, timer: 120, modules: ['x'], rules: DEFAULT_RULES, allowGuess: true };
 
 let seq = 0;
@@ -347,6 +347,16 @@ describe('rounds, joins and drops', () => {
     expect(r.names[B]).toBe('олег 2');
     r = apply(r, B, 'spy:name', { name: '' });
     expect(r.names[B]).toBeUndefined();
+  });
+});
+
+describe('a look at the card', () => {
+  it('counts for the round it was said in: a phone that was cut off says it late', () => {
+    const r = dealt();
+    expect(apply(r, B, 'spy:ready', { round: r.round - 1 }).ready).toEqual([]);
+    expect(apply(r, B, 'spy:ready', { round: r.round }).ready).toEqual([B]);
+    // An older version of the app does not say which.
+    expect(apply(r, B, 'spy:ready').ready).toEqual([B]);
   });
 });
 

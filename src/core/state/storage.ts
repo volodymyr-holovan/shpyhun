@@ -133,8 +133,31 @@ export function flush(): void {
   }
 }
 
+/** What a part of the app that is starting right now has read. */
+let justRead: ReadonlyMap<string, string> | null = null;
+
+/**
+ * Start a part of the app from `raw`, what storage holds at this moment. From then on its state is saved
+ * as it changes, but the start itself writes only what it had to repair: not what it has just read, and
+ * not the defaults of what was never saved. Another window may be saving there already.
+ */
+export function starting(raw: ReadonlyMap<string, string>, boot: () => void): void {
+  justRead = raw;
+  try {
+    boot();
+  } finally {
+    justRead = null;
+  }
+}
+
+function nothingNew(raw: ReadonlyMap<string, string>, key: string, value: unknown): boolean {
+  const was = raw.get(key);
+  return was === undefined || (value !== undefined && JSON.stringify(value) === was);
+}
+
 /** Debounced write. `get` is evaluated at write time; returning undefined removes the key. */
 export function schedule(key: string, get: () => unknown, delay = 300): void {
+  if (justRead && nothingNew(justRead, key, get())) return;
   pending.set(key, get);
   if (delay <= 0) {
     flush();

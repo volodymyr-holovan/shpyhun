@@ -5,6 +5,8 @@
  * lengths and consistent duplicate detection.
  */
 
+import { once } from './once';
+
 // Character classes are built from numeric code points (String.fromCodePoint),
 // so the source holds no literal invisible characters and no escapes to mangle.
 const cls = (ranges: ReadonlyArray<readonly [number, number]>): string =>
@@ -56,11 +58,11 @@ const ALL_JOINERS = new RegExp(`[${JOINERS}]`, 'gu');
 const RIGHT_QUOTE = String.fromCodePoint(0x2019);
 const APOSTROPHE_BETWEEN_LETTERS = /(\p{L})['`´ʹʼ‘’′](?=\p{L})/gu;
 
-const graphemes =
-  typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+// The browser reads its dictionaries for this one (a third of the app's start on a slow phone), and only a text that is too long asks for it.
+const graphemes = once(() => (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null));
 
-function* graphemesOf(s: string): Generator<string> {
-  for (const g of graphemes!.segment(s)) yield g.segment;
+function* graphemesOf(by: Intl.Segmenter, s: string): Generator<string> {
+  for (const g of by.segment(s)) yield g.segment;
 }
 
 /**
@@ -71,8 +73,9 @@ export function truncate(s: string, max: number): string {
   if (s.length <= max) return s;
   let out = '';
   let n = 0;
-  for (const part of graphemes ? graphemesOf(s) : s) {
-    const len = graphemes ? Array.from(part).length : 1;
+  const by = graphemes();
+  for (const part of by ? graphemesOf(by, s) : s) {
+    const len = by ? Array.from(part).length : 1;
     if (n + len > max) return out.trimEnd();
     out += part;
     n += len;
@@ -99,7 +102,7 @@ export function cleanLine(input: unknown, max: number): string {
 export function dedupeKey(s: string): string {
   return cleanLine(s, 200)
     .replace(ALL_JOINERS, '')
-    .toLocaleLowerCase('uk')
+    .toLowerCase()
     .replace(/ё/g, 'е')
     .split(RIGHT_QUOTE).join('')
     // Apostrophes left at word edges are quotes, like the double quotes here.
@@ -107,32 +110,3 @@ export function dedupeKey(s: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
-/** Ukrainian plural form picker. forms: [one, few, many] e.g. ['локація','локації','локацій'] */
-const pr = typeof Intl !== 'undefined' && Intl.PluralRules ? new Intl.PluralRules('uk') : null;
-export function plural(n: number, forms: readonly [string, string, string]): string {
-  const [one, few, many] = forms;
-  if (!Number.isInteger(n)) return few; // fractional numbers use the "few"/other form in Ukrainian
-  let cat: string;
-  if (pr) cat = pr.select(n);
-  else {
-    const m10 = n % 10;
-    const m100 = n % 100;
-    cat = m10 === 1 && m100 !== 11 ? 'one' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'few' : 'many';
-  }
-  return cat === 'one' ? one : cat === 'few' ? few : many;
-}
-
-/** "5 локацій" */
-export function countLabel(n: number, forms: readonly [string, string, string]): string {
-  return `${n} ${plural(n, forms)}`;
-}
-
-export const FORMS = {
-  location: ['локація', 'локації', 'локацій'],
-  player: ['гравець', 'гравці', 'гравців'],
-  spy: ['шпигун', 'шпигуни', 'шпигунів'],
-  module: ['набір', 'набори', 'наборів'],
-  minute: ['хвилина', 'хвилини', 'хвилин'],
-  second: ['секунда', 'секунди', 'секунд'],
-} as const satisfies Record<string, readonly [string, string, string]>;

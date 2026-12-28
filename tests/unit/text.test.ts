@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanLine, countLabel, dedupeKey, FORMS, plural, truncate } from '../../src/core/logic/text';
+import { cleanLine, dedupeKey, truncate } from '../../src/core/logic/text';
 
 // Invisible / special characters are always built from code points so this
 // source file itself contains none of them.
@@ -324,62 +324,24 @@ describe('dedupeKey', () => {
   });
 });
 
-describe('plural', () => {
-  const F = FORMS.location;
-  it.each([
-    [0, 'локацій'],
-    [1, 'локація'],
-    [2, 'локації'],
-    [3, 'локації'],
-    [4, 'локації'],
-    [5, 'локацій'],
-    [11, 'локацій'],
-    [12, 'локацій'],
-    [14, 'локацій'],
-    [20, 'локацій'],
-    [21, 'локація'],
-    [22, 'локації'],
-    [25, 'локацій'],
-    [101, 'локація'],
-    [104, 'локації'],
-    [111, 'локацій'],
-    [112, 'локацій'],
-    [1000, 'локацій'],
-    [1.5, 'локації'],
-    [0.5, 'локації'],
-  ])('plural(%s) → %s', (n, form) => {
-    expect(plural(n, F)).toBe(form);
+describe('what a start does not need', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
   });
-
-  it('works with every predefined form set', () => {
-    expect(countLabel(1, FORMS.player)).toBe('1 гравець');
-    expect(countLabel(3, FORMS.player)).toBe('3 гравці');
-    expect(countLabel(5, FORMS.spy)).toBe('5 шпигунів');
-    expect(countLabel(2, FORMS.module)).toBe('2 набори');
-    expect(countLabel(21, FORMS.minute)).toBe('21 хвилина');
-    expect(countLabel(14, FORMS.second)).toBe('14 секунд');
-    expect(countLabel(5, FORMS.location)).toBe('5 локацій');
-  });
-
-  describe('fallback without Intl.PluralRules', () => {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      vi.resetModules();
-    });
-
-    it('agrees with Intl.PluralRules for 0..1000', async () => {
-      const reference = new Intl.PluralRules('uk');
-      const fakeIntl = Object.create(Intl) as typeof Intl;
-      Object.defineProperty(fakeIntl, 'PluralRules', { value: undefined });
-      vi.stubGlobal('Intl', fakeIntl);
-      vi.resetModules();
-      const mod = await import('../../src/core/logic/text');
-      vi.unstubAllGlobals();
-      const forms = ['one', 'few', 'many'] as const;
-      for (let n = 0; n <= 1000; n++) {
-        const expected = reference.select(n);
-        expect(mod.plural(n, forms), `n=${n}`).toBe(expected === 'other' ? 'few' : expected);
-      }
-    });
+  // A dictionary of the browser took a third of the app's start on a slow phone.
+  it('the splitter of letters is made only for a text that is too long', async () => {
+    const made = vi.fn();
+    const Real = Intl.Segmenter;
+    const counted = Object.create(Intl) as typeof Intl;
+    Object.defineProperty(counted, 'Segmenter', { value: function Segmenter(...a: ConstructorParameters<typeof Intl.Segmenter>) { made(); return new Real(...a); } });
+    vi.stubGlobal('Intl', counted);
+    vi.resetModules();
+    const mod = await import('../../src/core/logic/text');
+    expect(mod.cleanLine('  Кав’ярня  біля дому ', 40)).toBe('Кав’ярня біля дому');
+    expect(mod.dedupeKey('Щур')).toBe('щур');
+    expect(made).not.toHaveBeenCalled();
+    expect(mod.truncate(FAMILY + FAMILY, 6)).toBe(FAMILY);
+    expect(made).toHaveBeenCalledTimes(1);
   });
 });

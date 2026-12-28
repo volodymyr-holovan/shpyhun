@@ -3,13 +3,15 @@ import { settings, patchSettings } from '../state/settings';
 import { makeBackup, readBackup, applyBackup, type Backup } from '../../backup';
 import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
-import { Button, Dialog, Screen, Toggle, TopBar, toast } from '../ui/components';
+import { Button, Choice, Dialog, Screen, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, nativeApi, phoneBrowser, pickTextFile, saveFile, type LinkState } from '../platform/platform';
 import { resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
+import type { GameScreens } from '../ui/lazy-game';
 import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
-import { t, tn } from '../i18n';
+import { setLanguage, t, tn } from '../i18n';
+import { LANGUAGES, READY, type Language } from '../../i18n/languages';
 
 /** Opened from inside a game, the settings wear its colour. */
 function openedFrom(): string | undefined {
@@ -43,7 +45,27 @@ function LinkSettings() {
   );
 }
 
-export function SettingsScreen() {
+/** Nothing to choose while there is one language. The words are fetched first; without them the old language stays. */
+function LanguageSettings() {
+  if (READY.length < 2) return null;
+  const pick = (language: string) =>
+    void setLanguage(language).then((ok) => {
+      if (ok) patchSettings({ language });
+      else toast(t('core.settings.languageFailed'));
+    });
+  const now = settings.value.language;
+  return (
+    <section class="block">
+      <h2 class="block__title">{t('core.settings.languageTitle')}</h2>
+      <Choice on={now === 'system'} title={t('core.settings.languageSystem')} onPick={() => pick('system')} />
+      {READY.map((l: Language) => (
+        <Choice key={l} on={now === l} title={LANGUAGES[l]} onPick={() => pick(l)} />
+      ))}
+    </section>
+  );
+}
+
+function SettingsScreen() {
   const st = settings.value;
   const native = inNativeShell();
   const phone = phoneBrowser();
@@ -79,6 +101,7 @@ export function SettingsScreen() {
           <Toggle checked={st.keepAwake} onChange={(keepAwake) => patchSettings({ keepAwake })} label={t('core.settings.keepAwake')} />
         </section>
 
+        <LanguageSettings />
         <LinkSettings />
 
         <section class="block">
@@ -170,3 +193,5 @@ export function SettingsScreen() {
     </Screen>
   );
 }
+
+export const screens: GameScreens = { render: () => <SettingsScreen /> };
