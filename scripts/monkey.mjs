@@ -191,7 +191,8 @@ function monkey(seed) {
     for (let i = 1; i < st.length; i++) if (JSON.stringify(st[i]) === JSON.stringify(st[i - 1])) out.push(`twice in a row: ${st[i].name}`);
     if (st.length > 5) out.push(`${st.length} screens deep: ${st.map((r) => r.name).join(' > ')}`);
     if (document.querySelector('.flood')) out.push('the growing field is still there');
-    const card = document.querySelector('.role-card:not(.role-card--cover)');
+    // «Зіпсований телефон» has a sheet to work on where the others have a card.
+    const card = document.querySelector('.role-card:not(.role-card--cover), .tel--draw, .tel--say');
     if (root.classList.contains('role-open') && !card) out.push('role-open without a card');
     if (document.querySelectorAll('.toast').length > 3) out.push('too many toasts');
     const bad = Object.keys(localStorage).filter((k) => k.includes('corrupt:'));
