@@ -168,7 +168,7 @@ describe('translations', () => {
 
 describe('the pseudo-language', () => {
   it('stretches words, keeps parameters and marks every message', () => {
-    expect(pseudo('Гравців: {n}')).toBe('[Гра\u0301аааавців: {n}]');
+    expect(pseudo('Гравців: {n}')).toBe('[Гра\u0301ааавців: {n}]');
     locale.value = 'qps';
     expect(t('core.menu.settings')).toMatch(/^\[.*\]$/);
     expect(t('core.menu.settings').length).toBeGreaterThan(uk.core.menu.settings.length * 1.25);

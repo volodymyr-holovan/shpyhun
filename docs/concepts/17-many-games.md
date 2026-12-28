@@ -1,6 +1,6 @@
 # The menu when there are thirty games
 
-Status: v2, 28 December 2026. Six games fit one screen. This says what happens after that; the code is ready and takes over by itself (§6).
+Status: v3, 28 December 2026. Six games fit one screen. This says what happens after that; the code is ready and takes over by itself (§6). v3 adds the search that understands a description (§5) and gives it a place already today.
 
 ## 1. What people ask at that moment
 
@@ -15,11 +15,11 @@ A shop window (new, popular, recommended) answers none of them. There are no acc
 
 ## 2. Up to eight games: as now
 
-Fields of colour that fill the screen. No search, no stars: everything is in view, and each of those things would only take room from the pictures.
+Fields of colour that fill the screen, always in the same order: a hand learns where a game is. The one addition is a magnifier among the app's own buttons. It opens the page of §3, where people can say what they feel like, ask for games for seven, or mark a favourite. Whoever does not need it never sees more than an icon.
 
-## 3. More than eight: the long menu
+## 3. The page of games
 
-One page that scrolls, from the top:
+Behind the magnifier today; the menu itself from the ninth game on. One page that scrolls, from the top:
 
 - **A line for finding**: a field «Знайти гру» and the app's own two buttons.
 - **Chips**, two rows at most: «Нас 7» (only games for that many; a tap opens the number), «Улюблені» (once there is one), then the kinds of game. One kind at a time; «Нас» and «Улюблені» combine with it. Chips that would show nothing are not there.
@@ -42,23 +42,35 @@ Every game has **one kind**, the shelf it stands on:
 | `draw`: малюнки | «Зайвий художник», «Зіпсований телефон» |
 | `quiz`: знання · `moves`: рухи · `cards`: карти й кубики | later |
 
-A kind appears when a game has it. **Tags** are finer and only for search and the line under a name: `teams`, `quiet`, `loud`, `kids`, `short`, `long`, `adult`, `hidden` (somebody has a secret), `host` (somebody leads). Tags are ids in the code; their words are in the catalog with synonyms, so «командні», «в командах» and «команда» all find Alias.
+A kind appears when a game has it. **Tags** are finer and only for search and the line under a name: `teams`, `quiet`, `loud`, `kids`, `short`, `long`, `adult`, `hidden` (somebody has a secret), `host` (somebody leads). Tags are ids in the code; their words come with the search, so «командні», «в командах» and «команда» all find Alias.
 
-`GameDefinition` says it: `kind`, `tags`, and `searchKey`, a message with other names people use («еліас, аліас, скажи інакше»). They are translated like everything else.
+`GameDefinition` says `kind` and `tags`; the words by which a game is found are in its `find.ts` (§5).
 
 ## 5. Search
 
-- Over the name, the other names, the kind and the tags; a word's beginning is enough, several words must all match.
-- Letters are folded: case, apostrophes, ґ/г, й/и, ї/і, ё/е. One wrong letter is forgiven in words of four and more. A word typed on the other keyboard layout («ifgbh») is not worth its code.
-- Order: name, other names, kind, tags; inside, the order of the shelves.
-- Numbers mean people: «7» finds games for seven.
-- Nothing found: «Такої гри ще немає» and the chips stay where they were.
+One field for everything: a name, a name with mistakes, «гра де треба малювати», «та де біла ворона», «нас восьмеро, хочемо щось спокійне без малювання». `core/logic/find.ts` is pure code without a network or a model: everything it knows is a small index made of the games' own texts, so it works offline and answers between two letters.
 
-It is all in memory, so the list changes with every letter.
+**What it reads.** Every game has fields, each with a weight: its name (10), other names people use (8), its kind and tags with their synonyms (5), what it is about (3), how it looks: the colour, the animal, what is in the picture (3), and what one does in it (2). They are written by hand in `src/games/<id>/i18n/<lang>/find.ts`, the way people would say it, and come as one chunk when the page of games opens.
+
+**What it does with the words typed.**
+
+1. Folds letters: case, apostrophes, ґ/г, й/и, ї/і, ё/е.
+2. Takes out what is about people and time: «нас 7», «вдвох», «на п’ятьох», «для великої компанії», «хвилин на десять». A game that cannot seat that many is not an answer.
+3. Notes what is not wanted: «без малювання», «не карти».
+4. Drops the words that say nothing («гра», «хочу», «щось», «та де»), and cuts endings: «малювати», «малюнок», «малюємо» are one stem.
+5. Looks up each stem in the index: exact, the beginning of a word, one or two wrong, missing or swapped letters (more in a longer word), and, when nothing is near, the same word typed on the other keyboard layout («ifgbh») or in Latin letters («shpyhun»).
+6. Adds up: how rare the word is × how near it is × the weight of the field. A word that fits every game says little, a word of one game says nearly all.
+7. Turns the sums into **probabilities**. «None of them» is one of the candidates and has a share of its own, so a text about something else ends with nothing found instead of a wrong guess.
+
+**What one sees.** The games in the order of probability, the unlikely ones not at all, and under a name the words that led there. No percentages: they would be a decoration. Nothing found: «Такої гри ще немає» and the chips stay where they were.
+
+**Speed.** The index is built once, in the first idle moment after the page opens; what a word matches is remembered between letters. Target: under 5 ms per letter with 36 games on this computer, about 30 ms on an old phone, and text over 400 characters is cut. `tests/unit/find.test.ts` holds the examples and the time.
+
+**Languages.** Folding, stems, number words and words that say nothing are a small table per language next to the texts; the arithmetic is the same for all.
 
 ## 6. When it takes over
 
-`FIELDS_MAX = 8` in `core/logic/shelf.ts`. Up to eight games the menu is the picture we have; from the ninth on, the long one. Its screen is a chunk of its own that nobody downloads until then. The dev server shows it today with thirty-six games (`menu-many` in the layout sweep), so it is checked on every screen size with everything else.
+`FIELDS_MAX = 8` in `core/logic/shelf.ts`. Up to eight games the menu is the picture we have and the page of games is behind the magnifier; from the ninth on it is the menu. It is a chunk of its own that comes with the first tap, or in an idle moment. The dev server shows it today with thirty-six games (`menu-many` in the layout sweep), so it is checked on every screen size with everything else.
 
 ## 7. What else thirty games need
 
@@ -76,7 +88,8 @@ It is all in memory, so the list changes with every letter.
 | Problem | Answer |
 |---|---|
 | v1 turned the menu into categories to open one by one | two taps and a blind choice; shelves on one page show everything |
-| v1 put stars and search on today's menu | six games are all in view; they would only be clutter |
+| v1 put stars and search on today's menu | six games are all in view; one icon leads there, the pictures keep the room |
+| v2 searched by names only, one wrong letter at most | people remember a picture or what they did, not a name; §5 reads descriptions and long texts |
 | v1 had chips in a line that scrolls sideways | the app has no sideways scrolling anywhere; two rows hold what is needed |
 | v1 sorted by «popular» | nobody counts anything here; the phone's own last games say more |
 | v1 allowed several kinds per game | then a shelf repeats games and «one of thirty» becomes «one of fifty»; tags carry the rest |
