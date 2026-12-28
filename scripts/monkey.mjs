@@ -202,7 +202,9 @@ function monkey(seed) {
   const H = () => window.__shpyhun;
   /** Mafia keeps the clock of a day only while there is a day. */
   const table = (g) => (g && !['day', 'vote'].includes(g.phase) ? { ...g, clock: undefined } : g);
-  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: H().astore?.game?.value, telephone: H().pstore?.game?.value });
+  /** A drawing everybody has seen is not kept over a restart. */
+  const drawn = (g) => (g?.phase === 'end' ? null : (g ?? null));
+  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: drawn(H().astore?.game?.value), telephone: H().pstore?.game?.value });
   window.__monkey = { acts, check, log, games, seed: (v) => (s = v >>> 0 || 1), rnd };
 }
 
