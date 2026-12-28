@@ -84,14 +84,16 @@ const KEYS = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`";
 /** The same keys with Shift. */
 const SHIFTED: Readonly<Record<string, string>> = { '{': '[', '}': ']', ':': ';', '"': "'", '<': ',', '>': '.', '~': '`' };
 
-/** How much a word says in each place. */
-const WEIGHT = { name: 10, other: 8, kind: 5, about: 3, look: 3, does: 3 } as const;
+/** How much a word says in each place. `part`: one word of another name of several, «схоже слово». */
+const WEIGHT = { name: 10, other: 8, part: 4.5, kind: 5, about: 3, look: 3, does: 3 } as const;
 /** From this weight on a word names what the game is, so «без…» can rule the game out. */
 const NAMES = WEIGHT.kind;
 /** «None of them», in the units of the sums; every word that led nowhere speaks for it. */
 const NONE = 1.15;
 const NONE_WORD = 0.14;
 const NONE_MAX = 2.4;
+/** From this nearness on it is the same word in another form. */
+const SURE = 0.72;
 /** A game this many times less likely than the best one is not shown. */
 const FAR = 0.05;
 /** Another reading of the same keys is a guess, so it has to be better. */
@@ -134,7 +136,7 @@ export function mistakes(a: string, b: string, most: number, open = false): numb
 
 const allowed = (length: number): number => (length < 4 ? 0 : length < 7 ? 1 : length < 11 ? 2 : 3);
 
-/** 1: the same root; 0: nothing in common. Both are roots; `typing`: the last word may be unfinished. */
+/** 1: the same; 0: nothing in common. Two roots or two whole words; `typing`: `a` may be unfinished. */
 export function nearness(a: string, b: string, typing = false): number {
   if (a === b) return 1;
   const long = Math.max(a.length, b.length);
@@ -142,10 +144,9 @@ export function nearness(a: string, b: string, typing = false): number {
   let p = 0;
   while (p < short && a[p] === b[p]) p++;
   if (p === short) {
-    if (p < 3) return typing && p === a.length ? 0.6 : 0;
-    // «вік» is not the beginning of «вікторина», but «малю…» is of «малюнок».
-    if (p === b.length && p < 4 && long > 4) return 0;
-    return 0.7 + (0.25 * p) / long;
+    // Three letters are the beginning of too much: «вік» of «вікторина», «лиш…ться» of «лишн…ій».
+    if (p < 4 && !(typing && p === a.length)) return 0;
+    return p < 3 ? 0.6 : 0.7 + (0.25 * p) / long;
   }
   // The same root with other letters at its end: «пояснюва…» and «пояснен…».
   const kin = p >= 4 && p / long >= 0.6 ? 0.55 + (0.3 * p) / long : 0;
@@ -166,6 +167,9 @@ interface Root {
   word: string;
   /** Which letters it has, one bit each. */
   mask: number;
+  /** All the words of the texts with this root, folded, and their letters. */
+  forms: string[];
+  masks: number[];
   games: number[];
   weights: number[];
 }
@@ -182,9 +186,10 @@ interface Query {
   /** All of it in one piece. */
   whole: string;
   count: number;
+  /** Folded, no two of one root. */
   words: string[];
-  /** Roots that are not wanted: with «без» for sure, with «не» only if they name a kind of game. */
-  not: { root: string; sure: boolean }[];
+  /** What is not wanted: with «без» for sure, with «не» only if it names a kind of game. */
+  not: { word: string; sure: boolean }[];
   people: Answer['people'];
   /** The last word may be unfinished. */
   typing: boolean;
@@ -200,6 +205,13 @@ const bits = (x: number): number => {
   for (let v = x >>> 0; v; v &= v - 1) n++;
   return n;
 };
+
+/** `nearness` with a glance at the letters first, for most pairs have nothing in common. */
+function like(a: string, mask: number, b: string, letters: number, typing: boolean): number {
+  // Letters `b` has not got at all are mistakes already; two of ours may share a bit, so this never says no by error.
+  if (bits(mask & ~letters) > allowed(a.length) && (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2] || a[3] !== b[3])) return 0;
+  return nearness(a, b, typing);
+}
 
 export class Finder {
   private readonly roots: Root[];
@@ -249,7 +261,11 @@ export class Finder {
           if (this.silent.has(f) && weight < WEIGHT.other) continue;
           const root = this.root(f);
           let r = at.get(root);
-          if (!r) at.set(root, (r = { root, word: word.toLowerCase(), mask: maskOf(root), games: [], weights: [] }));
+          if (!r) at.set(root, (r = { root, word: word.toLowerCase(), mask: maskOf(root), forms: [], masks: [], games: [], weights: [] }));
+          if (!r.forms.includes(f)) {
+            r.forms.push(f);
+            r.masks.push(maskOf(f));
+          }
           const k = r.games.indexOf(i);
           if (k < 0) {
             r.games.push(i);
@@ -258,7 +274,7 @@ export class Finder {
         }
       };
       add(g.name, WEIGHT.name);
-      add(g.texts.other, WEIGHT.other);
+      for (const name of g.texts.other.split(',')) add(name, this.tokens(name).length > 1 ? WEIGHT.part : WEIGHT.other);
       add(lang.kinds[g.kind], WEIGHT.kind);
       for (const tag of g.tags) add(lang.tags[tag], WEIGHT.kind);
       add(`${g.description} ${g.texts.about}`, WEIGHT.about);
@@ -351,6 +367,7 @@ export class Finder {
     }
     let not: 'no' | 'sure' | null = null;
     let fresh = true;
+    const roots = new Set<string>();
     tokens.forEach((t, i) => {
       if (this.no.has(t) && !this.kept.has(tokens[i + 1] ?? '')) {
         not = t === this.fold(list(this.lang.no)[0]!) ? 'sure' : 'no';
@@ -360,13 +377,14 @@ export class Finder {
       const goesOn = not && this.and.has(t);
       if (goesOn) fresh = true;
       if (used.has(i) || this.silent.has(t) || this.people.has(t) || this.minutes.has(t) || this.hours.has(t) || goesOn) return;
-      const root = this.root(t);
       if (not && fresh) {
-        q.not.push({ root, sure: not === 'sure' });
+        q.not.push({ word: t, sure: not === 'sure' });
         fresh = false;
       } else {
         not = null;
-        if (!q.words.includes(root)) q.words.push(root);
+        const root = this.root(t);
+        if (!roots.has(root)) q.words.push(t);
+        roots.add(root);
       }
     });
     // «зі» says nothing in a sentence; alone it is the beginning of a name.
@@ -378,37 +396,29 @@ export class Finder {
   /** A time is a tag like any other. */
   private time(q: Query, minutes: number): void {
     const tag: Tag | null = minutes <= 15 ? 'short' : minutes >= 40 ? 'long' : null;
-    if (tag) q.words.push(this.root(this.fold(list(this.lang.tags[tag])[0]!)));
+    if (tag) q.words.push(this.fold(list(this.lang.tags[tag])[0]!));
   }
 
-  /** What one root says for every game. */
-  private look(root: string, typing: boolean): Hits {
-    const key = typing ? `${root}…` : root;
+  /** What one word says for every game. */
+  private look(word: string, typing: boolean): Hits {
+    const key = typing ? `${word}…` : word;
     let h = this.seen.get(key);
     if (h) return h;
     const n = this.games.length;
     h = { sums: new Float64Array(n), words: new Array<string>(n).fill(''), named: new Array<boolean>(n).fill(false), best: 0 };
-    const mask = maskOf(root);
-    const most = allowed(root.length);
-    const near: [Root, number][] = [];
-    let nearest = 0;
-    for (const r of this.roots) {
-      // Letters it has not got at all are mistakes already; two of ours may share a bit, so this never says no by error.
-      if (r.root[0] !== root[0] && bits(mask & ~r.mask) > most) continue;
-      const x = nearness(root, r.root, typing);
-      if (x < 0.5) continue;
-      near.push([r, x]);
-      nearest = Math.max(nearest, x);
-    }
+    let near = this.near(word, typing, typing);
+    // Without its ending a short word is too short to be read with a mistake: «моф…» is nothing, «мофія» is «мафія».
+    if (!typing && !near.some(([, x]) => x >= SURE)) near = near.concat(this.near(word, false, true));
+    const nearest = near.reduce((m, [, x]) => Math.max(m, x), 0);
     for (const [r, x] of near) {
       // A word that is known as it stands is no mistake for another one.
-      if (nearest === 1 && x < 0.72) continue;
+      if (nearest === 1 && x < SURE) continue;
       const rare = Math.log(1 + n / r.games.length) / Math.log(1 + n);
       for (let k = 0; k < r.games.length; k++) {
         const g = r.games[k]!;
         const w = r.weights[k]!;
         // Two letters are the beginning of a name, or nothing yet.
-        if (root.length < 3 && x < 1 && w < WEIGHT.other) continue;
+        if (word.length < 3 && x < 1 && w < WEIGHT.other) continue;
         const v = w * rare * x * x;
         if (w >= NAMES && x >= 0.8) h.named[g] = true;
         if (v <= h.sums[g]!) continue;
@@ -422,6 +432,22 @@ export class Finder {
     return h;
   }
 
+  /**
+   * The roots like this word. `whole`: the words are compared with their endings on; an unfinished one has
+   * none yet, so for it both are looked at.
+   */
+  private near(word: string, typing: boolean, whole: boolean): [Root, number][] {
+    const root = this.root(word);
+    const out: [Root, number][] = [];
+    const [mine, all] = [maskOf(root), maskOf(word)];
+    for (const r of this.roots) {
+      let x = whole && !typing ? 0 : like(root, mine, r.root, r.mask, false);
+      if (whole && x < 1) for (let i = 0; i < r.forms.length; i++) x = Math.max(x, like(word, all, r.forms[i]!, r.masks[i]!, typing));
+      if (x >= 0.5) out.push([r, x]);
+    }
+    return out;
+  }
+
   private weigh(q: Query): { answer: Answer; best: number } {
     const n = this.games.length;
     const sums = new Float64Array(n);
@@ -430,12 +456,12 @@ export class Finder {
     let lost = 0;
     const words = q.words.slice();
     for (const x of q.not) {
-      const h = this.look(x.root, false);
+      const h = this.look(x.word, false);
       if (h.named.includes(true)) h.named.forEach((y, g) => (out[g] ||= y));
-      else if (!x.sure && !this.vocabulary.has(x.root)) words.push(x.root); // «хтось не знає слова» tells of the game
+      else if (!x.sure && !this.vocabulary.has(this.root(x.word))) words.push(x.word); // «хтось не знає слова» tells of the game
     }
-    words.forEach((root, i) => {
-      const h = this.look(root, q.typing && i === q.words.length - 1);
+    words.forEach((word, i) => {
+      const h = this.look(word, q.typing && i === q.words.length - 1);
       if (!h.best) lost++;
       for (let g = 0; g < n; g++) {
         const v = h.sums[g]!;

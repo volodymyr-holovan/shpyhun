@@ -52,7 +52,7 @@ A kind appears when a game has it. **Tags** are finer and only for search and th
 
 One field for everything: a name, a name with mistakes, «гра де треба малювати», «та де біла ворона», «нас восьмеро, хочемо щось спокійне без малювання». `core/logic/find.ts` is pure code without a network or a model: everything it knows is a small index made of the games' own texts, so it works offline and answers between two letters.
 
-**What it reads.** Every game has fields, each with a weight: its name (10), other names people use (8), its kind and tags with their synonyms (5), what it is about (3), how it looks: the colour, the animal, what is in the picture (3), and what one does in it (3). They are written by hand in `src/games/<id>/i18n/<lang>/find.ts`, the way people would say it; `src/i18n/find/<lang>.ts` puts them together into one chunk, which comes with the page of games.
+**What it reads.** Every game has fields, each with a weight: its name (10), other names people use (8; the words of a longer one 4.5 each), its kind and tags with their synonyms (5), what it is about (3), how it looks: the colour, the animal, what is in the picture (3), and what one does in it (3). They are written by hand in `src/games/<id>/i18n/<lang>/find.ts`, the way people would say it; `src/i18n/find/<lang>.ts` puts them together into one chunk, which comes with the page of games.
 
 **What it does with the words typed.**
 
@@ -60,13 +60,13 @@ One field for everything: a name, a name with mistakes, «гра де треба
 2. Takes out what is about people and time: «нас 7», «вдвох», «на п’ятьох», «для великої компанії», «хвилин на десять». A game that cannot seat that many is not an answer.
 3. Notes what is not wanted: «без малювання», «не карти». «Не» alone rules a game out only when it names a kind of game: «один не знає слова» describes one.
 4. Drops the words that say nothing («гра», «хочу», «щось», «та де»), and cuts endings: «малювати», «малюнок», «малюємо» are one stem.
-5. Looks up each stem in the index: exact, the beginning of a word, one or two wrong, missing or swapped letters (more in a longer word), and, when nothing is near, the same word typed on the other keyboard layout («igbuey») or in Latin letters («shpyhun»).
+5. Looks up each stem in the index: exact, the beginning of a word (from four letters on: three begin too many), one or two wrong, missing or swapped letters (more in a longer word). A stem of three letters is too short for a mistake, so when nothing is near, the whole words are compared: «мофія» is «мафія». And when still little came of it, the same text typed on the other keyboard layout («igbuey») or in Latin letters («shpyhun»).
 6. Adds up: how rare the word is × how near it is × the weight of the field. A word that fits every game says little, a word of one game says nearly all.
 7. Turns the sums into **probabilities**. «None of them» is one of the candidates and has a share of its own, so a text about something else ends with nothing found instead of a wrong guess.
 
 **What one sees.** The games in the order of probability, the unlikely ones (twenty times less likely than the first) not at all, and under a name the words that led there. A number in the text fills the chip «Нас 8». No percentages: they would be a decoration. Nothing found: «Такої гри ще немає», and if the text named a number or something unwanted, under it the games that at least suit that.
 
-**Speed.** The index is built once, a moment after the page opens; what a word matches is remembered between letters. With 36 games a letter takes about half a millisecond on this computer (6 ms at worst), so a few milliseconds on an old phone; text over 400 characters is cut. `tests/unit/find.test.ts` holds the examples and the time.
+**Speed.** The index is built once, a moment after the page opens; what a word matches is remembered between letters. With 36 games a letter takes about a millisecond on this computer, so some ten on an old phone; text over 400 characters is cut. `tests/unit/find.test.ts` holds the examples, every single slip of the finger in every name (3,300 of them) and the time.
 
 **Languages.** Folding, stems, number words and words that say nothing are a small table per language next to the texts; the arithmetic is the same for all.
 

@@ -42,8 +42,25 @@ describe('a name', () => {
   ])('%s', (q, id) => expect(first(q)).toBe(id));
 });
 
+describe('a slip of the finger', () => {
+  // Every letter of every name left out, doubled with another, swapped with the next or replaced by any other.
+  it.each(games.map((g) => [g.name, g.id]))('anywhere in «%s» still finds it', (title, id) => {
+    const name = title.toLowerCase();
+    const letters = /[a-z]/.test(name) ? 'abcdefghijklmnopqrstuvwxyz' : 'абвгдежзиклмнопрстуфхцчшщьюяіїє';
+    const slips = new Set<string>();
+    for (let i = 0; i < name.length; i++) {
+      if (name[i] === ' ') continue;
+      slips.add(name.slice(0, i) + name.slice(i + 1));
+      if (i + 1 < name.length && name[i + 1] !== ' ') slips.add(name.slice(0, i) + name[i + 1] + name[i] + name.slice(i + 2));
+      for (const c of letters) slips.add(name.slice(0, i) + c + name.slice(i + 1)).add(name.slice(0, i) + c + name.slice(i));
+    }
+    expect([...slips].filter((q) => first(q) !== id)).toEqual([]);
+  });
+});
+
 describe('a description', () => {
   it.each([
+    ['хтось один не знає місця', 'spy'], ['гра про бомбосховище і хто лишиться', 'bunker'], ['вночі всі сплять, а мафіозі прокидаються', 'mafia'], ['намалюй слона', 'telephone'], ['слово', 'tlumach'],
     ['та де біла ворона', 'spy'], ['та з папугою', 'tlumach'], ['рожева', 'telephone'], ['де слон', 'telephone'], ['вовк', 'mafia'], ['хомяк', 'bunker'], ['хом’як', 'bunker'],
     ['щось про кінець світу', 'bunker'], ['вбивства вночі', 'mafia'], ['хто вбивця', 'mafia'], ['хтось не знає слова', 'spy'], ['один не знає, що всі малюють', 'artist'],
     ['поясніть слово, не називаючи', 'tlumach'], ['пояснювати слова', 'tlumach'], ['командна гра', 'tlumach'], ['в командах', 'tlumach'], ['з ведучим', 'mafia'],
@@ -53,6 +70,7 @@ describe('a description', () => {
   ])('%s', (q, id) => expect(first(q)).toBe(id));
   it('offers all that fit alike', () => {
     expect(all('гра, де треба малювати')).toEqual(['artist', 'telephone']);
+    expect(finder.find('нас восьмеро, один малює, інші вгадують')!.games.slice(0, 2).map((g) => g.id).sort()).toEqual(['artist', 'telephone']);
     expect(all('щось тихе')).toEqual(['artist', 'telephone']);
     expect(all('блеф')).toEqual(['mafia', 'spy']);
     expect(all('на вечір')).toEqual(['bunker', 'mafia']);
@@ -125,6 +143,7 @@ describe('the parts', () => {
   it('know roots from chance', () => {
     expect(nearness('малюв', 'малюн')).toBeGreaterThan(0.7);
     expect(nearness('вікторин', 'вік')).toBe(0);
+    expect(nearness('лиш', 'лишн')).toBe(0);
     expect(nearness('слон', 'слов')).toBeLessThan(0.72);
   });
   it('every game has its words, every kind and tag has its own', () => {
