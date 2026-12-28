@@ -261,11 +261,27 @@
   position: relative;
   min-height: 0;
 }
+/* The whole drawing with its signature between the title of the sheet and its button. */
 .tel-large {
+  --rest: 228px;
   position: relative;
-  width: min(100%, 62vh);
+  width: min(100%, max(38vh, calc((100vh - var(--rest) - var(--safe-t) - var(--safe-b)) * 0.912)));
   margin: 0 auto;
   aspect-ratio: 1000 / 1096;
+}
+@media (min-width: 700px) {
+  .tel-large {
+    --rest: 252px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .tel-large {
+    --rest: 138px;
+  }
+  /* The room goes to the drawing; the cross and a tap beside the sheet close it. */
+  .tel-large__done {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

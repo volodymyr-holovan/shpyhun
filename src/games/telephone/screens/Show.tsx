@@ -102,7 +102,7 @@ export function ShowEnd({ chain, band, children }: { chain: Shown; band: Compone
         )}
       </div>
       <div class="dock">{children}</div>
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? wordsFor(open) : ''} footer={<Button kind="primary" block onClick={() => setOpen(null)}>{t('telephone.setup.done')}</Button>}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? wordsFor(open) : ''} footer={<Button kind="primary" block class="tel-large__done" onClick={() => setOpen(null)}>{t('telephone.setup.done')}</Button>}>
         {open && (
           <div class="tel-large">
             <Sketch code={chain.codeOf(open)} by={chain.nameOf(open.by)} />
