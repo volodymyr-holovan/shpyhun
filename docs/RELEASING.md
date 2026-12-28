@@ -27,6 +27,7 @@ Release notes are written in **English** (the repository language). Keep them sh
 
 - [ ] Unit, content and web e2e tests pass.
 - [ ] `node scripts/layout-sweep.mjs` shows no new issues.
+- [ ] `node scripts/monkey.mjs` and `node scripts/monkey-online.mjs <game>` find nothing wrong (thousands of taps, on one phone and in a room).
 - [ ] Device suite on the emulator passes (`node scripts/android-e2e.mjs`), plus `android-smoke-release.mjs` on the release APK.
 - [ ] If the updater changed: `scripts/android-update-test.mjs` with an older build signed with the same key.
 - [ ] CI is green on `main`.

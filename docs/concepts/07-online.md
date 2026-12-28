@@ -831,7 +831,7 @@ The device's key for a room comes from its device secret and the room id (§3), 
 
 A device with an unknown key says its name in `hello` (as before). The host compares it with the names in the game:
 
-The names compared are the ones everybody sees, without capitals and punctuation; whom the room called «Тарас 2» because it had a Тарас already comes back as «Тарас» too, once the first one is found to be here.
+The names compared are the ones everybody sees, without capitals and punctuation; whom the room called «Тарас 2» because it had a Тарас already comes back as «Тарас» too, once the first one is found to be here. The first one always goes first: while it is not clear whether that player is away, the seat of a «Тарас 2» is not given either (it may be what an earlier try to come back has left behind).
 
 1. **No such member**: as before (in while the room is open, the admin's «Пустити» while a game runs).
 2. **A member of that name is away**: the new device takes the seat. The member list keeps its order, the new `pid` stands where the old one stood, so everything that counts by index (seats, votes, roles) goes on; games that keep `pid`s rewrite them (`GameRules.moveSeat`). Sealed parts are sealed again for the new key. Everyone sees «{name} повертається з іншого пристрою»: nobody can take a seat in silence, which is what §1.3 of the product rules asks of any second look at a role.

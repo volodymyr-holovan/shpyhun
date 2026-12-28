@@ -830,7 +830,7 @@ export class RoomNode<G> {
 
   /* ───────────── A player who comes back with another device (§18.2) ───────────── */
 
-  /** The member everybody sees under this name, or null. */
+  /** The members this name may mean, the likeliest first: whom everybody sees under it, then «… 2», «… 3». */
   private membersNamed(room: RoomState<G>, name: string): Pid[] {
     const key = dedupeKey(cleanLine(name, ASK_NAME_MAX));
     if (!key || !this.rules.nameOf) return [];
@@ -928,9 +928,11 @@ export class RoomNode<G> {
     if (!room.members.includes(msg.from)) {
       // The nickname of somebody who is away: their seat goes on with this device (§18.2).
       const seats = (msg.n ? this.membersNamed(room, msg.n) : []).map((p) => [p, this.isAway(p, now, out)] as const);
-      const away = seats.find(([, state]) => state === 'away');
-      if (away) return this.takeSeat(away[0], msg.from, now);
-      if (seats.some(([, state]) => state === 'wait')) {
+      // In this order: a «Тарас 2» whom an earlier try has left behind is no seat for somebody whose own may
+      // be free in a moment.
+      const [seat, state] = seats.find(([, x]) => x !== 'here') ?? [];
+      if (seat && state === 'away') return this.takeSeat(seat, msg.from, now);
+      if (seat) {
         this.seeking = Object.fromEntries(Object.entries(this.seeking).filter(([, until]) => until > now));
         if (Object.keys(this.seeking).length < MAX_ASKS || this.seeking[msg.from]) this.seeking[msg.from] = now + 2 * this.t.helloEvery;
         return;

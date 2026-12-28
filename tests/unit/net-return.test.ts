@@ -102,6 +102,25 @@ describe('coming back with another device', () => {
     expect(sim.node('h').room!.members).toEqual(['h', 'p01', 'p02', 'q']);
   });
 
+  it('waits for the player\'s own seat, not for the one that an earlier try has left behind', T, () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { sim } = room(3, { seed, loss: 0.1, latency: [50, 800] }, true);
+      // The first try, while the old phone still counted as here: a newcomer without a card, who has gone again.
+      sim.join('q', 0, 'Олег');
+      sim.run(12 * S);
+      sim.act('q', 'g:name', 'Олег 2');
+      sim.run(12 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'q']);
+      sim.setOnline('q', false);
+      sim.run(70 * S);
+      sim.setOnline('p01', false);
+      sim.run(3 * S);
+      sim.join('r', 0, 'Олег');
+      sim.run(60 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'r', 'p02', 'q']);
+    }
+  });
+
   it('the name everybody sees counts, also «Гравець 3» that nobody typed', () => {
     const { sim } = room(4, { seed: 6 });
     sim.act('p02', 'g:name', undefined);
