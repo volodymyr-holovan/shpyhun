@@ -167,6 +167,18 @@
     padding-top: 12px;
   }
 }
+/* …and with a browser's bar as well: lower buttons, a smaller name where it takes two lines. */
+@media (orientation: portrait) and (max-height: 540px) {
+  .home .home__foot {
+    --bar-tall: 54px;
+  }
+  .home--artist .home__name {
+    font-size: clamp(2.75rem, 15vw, 5.25rem);
+  }
+  .home--artist .home__art {
+    min-height: 64px;
+  }
+}
 
 /*
  * Wide and low: the picture keeps the left, the ways in stand on a plain panel at the right. The panel

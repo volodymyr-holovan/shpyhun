@@ -151,6 +151,25 @@ Pick **one concept and commit to it**. A suggested direction is *"a case file on
 
 ---
 
+## Checked again, 2026-12-28
+
+Read after the redesign (concept 12): supercharge.design «60+ signs of AI slop in UI design», Kosta Canatselis «Spot the slop», the pixelslop pattern catalogue 0.3.8. Again opinions of practitioners. What they add to §1, and how the app of 1.8 stands:
+
+| Sign | The app |
+|---|---|
+| Cream or beige ground under everything, now as common as the indigo gradient | no: a colour of its own fills each game |
+| A thick coloured stripe on one side of a card («the most recognizable») | none |
+| Decorative pills, dots and badges that say nothing | none: who is away is said in words; the one small dot marks a warning under a field |
+| Bouncy easing on buttons and switches | the switch in the settings did it: it now slides plainly. The slight overshoot stays where a card or a bird lands |
+| The same fade on everything, things that move while nothing happens | no idle animation; motion follows a tap or a change of the game |
+| An arrow on every button, a row of equal buttons without a main one | no arrows; one yolk-yellow button a screen |
+| A heading and a line under it that says the same | none left after 1.6 |
+| «Not X, but Y», a dash in every sentence, words that fit any product | no slogans at all; dashes only where Ukrainian grammar wants one («Дон — один із мафії») |
+| Only the happy path is designed | no network, a lost room, a wrong code, damaged data, no space, an empty library: each has its screen, and the layout sweep draws them |
+| One screen that shows every control at once | the setup is said in clauses, each opens its own sheet |
+
+Rule for later work: a new screen is read against this table and §1 before it is shown.
+
 ## 5. Sources (read)
 
 - Fountain Institute, 7 signs of vibe-coded UI: https://www.thefountaininstitute.com/blog/signs-vibe-coded-ui
