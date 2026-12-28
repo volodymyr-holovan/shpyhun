@@ -640,7 +640,7 @@ async function telephone() {
   await sleep(700);
   check('telephone: FLAG_SECURE while the phone goes round', secureFlag() === true);
   const stored = () => ev(() => JSON.parse(localStorage.getItem('shpyhun.v1.telephone:game') ?? 'null'));
-  const lines = () => count('.paper path.line');
+  const lines = () => count('.paper path.line[pathLength]');
   const SHEET = '.paper--live > svg .paper__area';
   const open = async () => {
     await tap(L('.reveal-pad'));

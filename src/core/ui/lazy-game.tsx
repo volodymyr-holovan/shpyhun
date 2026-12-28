@@ -11,6 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { route, type Route } from './nav';
 import { onlineBack, onlineSecret } from './online-flag';
 import { makeReader, type Reader } from '../state/data';
+import { readStored, starting } from '../state/storage';
 import { Button, Screen, TopBar } from './components';
 import { partsHere, t } from '../i18n';
 
@@ -104,13 +105,16 @@ export interface LazyGame {
 /** `saved`: the storage key of a game in progress. */
 export function lazyGame(id: string, from: { saved: string; state: () => Promise<{ state: GameState }>; screens: () => Promise<{ screens: GameScreens }> }): LazyGame {
   const awake = signal<GameState | null>(null);
-  let data: { raw: ReadonlyMap<string, string>; read: Reader } | null = null;
+  let booted = false;
   let waking: Promise<void> | null = null;
   const wake = () =>
     (waking ??= from.state().then(
-      ({ state }) => {
-        if (data) state.boot(data.raw, data.read);
-        data = null;
+      async ({ state }) => {
+        if (booted) {
+          // What is saved now, not what was there when the app started: it may have slept for hours.
+          const raw = await readStored('');
+          starting(raw, () => state.boot(raw, makeReader(raw)));
+        }
         awake.value = state;
       },
       (e: unknown) => {
@@ -128,7 +132,7 @@ export function lazyGame(id: string, from: { saved: string; state: () => Promise
     boot(raw, read) {
       const state = awake.peek();
       if (state) state.boot(raw, read);
-      else data = { raw, read };
+      booted = true;
     },
     mayContinue: (raw) => raw.has(from.saved),
     wake,
@@ -137,11 +141,8 @@ export function lazyGame(id: string, from: { saved: string; state: () => Promise
     isSecret: (r) => (r.name === online ? onlineSecret.value : (awake.value?.isSecret(r) ?? false)),
     backup: () => here().backup?.(),
     restore: (raw) => here().restore?.(raw),
-    reset() {
-      const state = awake.peek();
-      if (state) state.reset();
-      else data = { raw: new Map(), read: makeReader(new Map()) };
-    },
+    // Asleep, it will find an empty storage when it wakes.
+    reset: () => awake.peek()?.reset(),
     load: lazy.load,
     render: lazy.render,
     backGuard: () => (route.value.name === online ? (onlineBack.handle?.() ?? true) : lazy.backGuard()),

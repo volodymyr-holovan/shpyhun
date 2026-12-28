@@ -37,6 +37,37 @@ describe('a game that is asleep', () => {
     const { setup: now } = await import('../../src/games/mafia/state/store');
     expect(now.value.count).toBe(9);
   });
+  it('finds what another window has saved in the meantime, and leaves it there', async () => {
+    const { data, wakeAll, flush, game } = await start({ 'mafia:setup': { count: 9 } });
+    const other = await start();
+    await other.wakeAll();
+    const theirs = await import('../../src/games/mafia/state/store');
+    theirs.startGame();
+    theirs.setup.value = { ...theirs.setup.value, count: 12 };
+    other.flush();
+    for (const [k, v] of other.data) data.set(k, v);
+    await wakeAll();
+    flush();
+    expect(game('mafia').hasUnfinished()).toBe(true);
+    expect(JSON.parse(data.get('mafia:setup')!)).toMatchObject({ count: 12 });
+    expect(data.has('mafia:game')).toBe(true);
+  });
+  it('writes nothing by waking: no defaults, and nothing over what comes a moment later', async () => {
+    const { data, wakeAll, flush } = await start();
+    await wakeAll();
+    data.set('mafia:setup', JSON.stringify({ count: 12 }));
+    flush();
+    expect([...data.keys()]).toEqual(['mafia:setup']);
+    expect(JSON.parse(data.get('mafia:setup')!)).toEqual({ count: 12 });
+  });
+  it('is saved from its first change on', async () => {
+    const { data, wakeAll, flush } = await start();
+    await wakeAll();
+    const { setup } = await import('../../src/games/mafia/state/store');
+    setup.value = { ...setup.value, count: 11 };
+    flush();
+    expect(JSON.parse(data.get('mafia:setup')!)).toMatchObject({ count: 11 });
+  });
   it('is awake at the start when a game was left unfinished', async () => {
     const first = await start();
     await first.wakeAll();
