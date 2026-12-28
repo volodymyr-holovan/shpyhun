@@ -5,7 +5,7 @@ import { Sim } from '../../src/core/net/sim';
 import type { GameCtx, Pid, RoomState, View } from '../../src/core/net/types';
 import { NAME_MAX } from '../../src/core/state/roster';
 import { createGame, drawerNow, linesInAll } from '../../src/games/artist/logic/engine';
-import { finish, SIDE } from '../../src/games/artist/logic/line';
+import { finish, SIDE } from '../../src/core/logic/line';
 import { allThemes } from '../../src/games/artist/logic/themes';
 import {
   artistRules,

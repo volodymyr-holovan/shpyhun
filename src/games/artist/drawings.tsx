@@ -4,6 +4,7 @@
  * units with the outstretched foot.
  */
 import { at, slit, type Place } from '../../core/ui/papercut';
+import { Pencil } from '../../core/ui/pen';
 import { MIN_PLAYERS } from './logic/engine';
 import { PENCILS } from './logic/pencils';
 
@@ -93,20 +94,6 @@ export const HenCut = () => (
 
 /** Height of the strip of pencils, in the units of a sheet 1000 wide. */
 export const TRAY = 128;
-
-/** One pencil standing on its end, the tip at (0, 0). */
-function Pencil({ colour, w }: { colour: string; w: number }) {
-  const h = w / 2;
-  const cone = w * 1.05;
-  const tip = cone * 0.36;
-  const lead = h * 0.36;
-  return (
-    <>
-      <path class="pencil__wood" d={`M${-h} ${cone + 9}L${-lead} ${tip}H${lead}L${h} ${cone + 9}Z`} />
-      <path fill={colour} d={`M${-lead} ${tip}L0 0L${lead} ${tip}ZM${-h} 200V${cone}Q${-h * 0.66} ${cone + 14} ${-h / 3} ${cone}Q0 ${cone + 14} ${h / 3} ${cone}Q${h * 0.66} ${cone + 14} ${h} ${cone}V200Z`} />
-    </>
-  );
-}
 
 /**
  * The pencils that count the players, in the order given. `up`: the one whose turn it is, or everybody

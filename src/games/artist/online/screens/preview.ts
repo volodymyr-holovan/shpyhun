@@ -8,7 +8,7 @@ import { stillNet, stillPid, stillShell } from '../../../../core/net/still';
 import type { GameCtx, Pid } from '../../../../core/net/types';
 import { navigate, resetTo } from '../../../../core/ui/nav';
 import { createGame, EMPTY_HISTORY, linesInAll } from '../../logic/engine';
-import { finish } from '../../logic/line';
+import { finish } from '../../../../core/logic/line';
 import { allThemes } from '../../logic/themes';
 import { onlinePreview } from '../../screens/OnlineLazy';
 import { artistRules, EMPTY_ROOM, nameOf, packLine, viewFor, type ArtistRoom } from '../logic';

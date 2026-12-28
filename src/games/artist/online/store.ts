@@ -8,7 +8,7 @@ import { shellFor, stepped } from '../../../core/net/shell';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { t } from '../../../core/i18n';
 import { autoLaps, autoOdd, clampOdd, createGame, type Game } from '../logic/engine';
-import type { Points } from '../logic/line';
+import type { Points } from '../../../core/logic/line';
 import { allThemes, themesOn } from '../logic/themes';
 import { deckOf, played, setup } from '../state/store';
 import { themesSaid } from '../screens/Setup';

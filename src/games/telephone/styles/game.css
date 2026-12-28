@@ -1,0 +1,414 @@
+/* ───────────── «Зіпсований телефон»: the chain, the work, the show ─────────────
+ * A page of the game is .play.tel: the band, then slips of words and .tel__stage with a sheet (as large
+ * as the room lets it be), and the dock. On its side the sheet takes the left and the rest stands in a
+ * column at the right.
+ */
+
+/* The page is exactly as high as the screen: what does not fit is taken from the sheet. */
+.screen--telephone-page[data-stage] {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+/* ───────────── The cover ───────────── */
+
+.tel-chain {
+  flex: none;
+  display: block;
+  width: calc(100% - 2 * var(--pad));
+  max-height: 60px;
+  margin: 0 auto;
+}
+/* A hole in the back of the card, and the ground shows through it. */
+.tel-cut {
+  position: absolute;
+  right: 3%;
+  bottom: 0;
+  width: 80%;
+  height: 58%;
+}
+
+/* ───────────── The sheet and the slips ───────────── */
+
+.tel {
+  --sheet: calc(100vw - 24px);
+}
+.tel__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(var(--sheet) * 1.168);
+  margin: 0 12px;
+}
+.tel__stage .paper {
+  /* The room that is left over lies above the sheet, not under the thumb. */
+  inset: 0;
+}
+.tel__hint {
+  position: absolute;
+  inset: 0 18% 16%;
+  display: grid;
+  place-items: center;
+  color: #6a4a58;
+  font: 500 1.25rem/1.25 var(--face-text);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.paper--live:active + .tel__hint {
+  opacity: 0;
+}
+.tel-tool {
+  cursor: pointer;
+  outline: none;
+}
+.tel-tool:focus-visible .paper__area {
+  stroke: #1a5fd8;
+  stroke-width: 10;
+}
+.tel-sign {
+  fill: #6a4a58;
+  font: 800 58px var(--face-text);
+}
+
+.tel-slip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+  padding: 7px 15px 9px;
+  border-radius: 6px 4px 7px 5px;
+  background: var(--paper);
+  color: #231203;
+}
+.tel-slip__text {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font: 800 1.5rem/1.08 var(--face-text);
+  overflow-wrap: anywhere;
+}
+.tel-slip--signed {
+  padding-bottom: 25px;
+}
+.tel-slip__by {
+  position: absolute;
+  right: 15px;
+  bottom: 5px;
+  max-width: calc(100% - 30px);
+  overflow: hidden;
+  color: #6a4a58;
+  font: 800 1rem/1.2 var(--face-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tel-slip--tool {
+  padding-right: 4px;
+}
+
+/* ───────────── The work ───────────── */
+
+.tel--draw > .tel-slip {
+  flex: none;
+  height: 74px;
+  margin: 2px 12px 8px;
+}
+.tel-swap {
+  color: #231203;
+}
+/* Gone with the first line, and nothing moves. */
+.tel-swap.is-gone {
+  visibility: hidden;
+}
+.tel-clock {
+  font: 900 1.375rem/1 var(--face-text);
+  font-variant-numeric: tabular-nums;
+}
+.tel__dock {
+  display: grid;
+  grid-template-columns: 60px 60px minmax(0, 1fr);
+}
+.tel__dock .tel-undo,
+.tel__dock .tel-width {
+  min-height: var(--bar-tall);
+  padding: 0;
+  border-radius: var(--cut-lg);
+}
+.tel__dock .tel-undo:disabled {
+  background: var(--tone);
+  box-shadow: none;
+}
+.tel__dock .tel-width,
+.tel__dock .tel-width:hover {
+  background: var(--paper);
+  box-shadow: none;
+}
+.tel-width svg {
+  width: 48px;
+  height: 48px;
+}
+.tel__say {
+  flex: none;
+  margin: 10px 12px 0;
+}
+.tel-field {
+  display: block;
+  min-height: 74px;
+  resize: none;
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+/* The keyboard is open: the page is the room above it. */
+.tel--say.has-keys {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--keys-h);
+  background: var(--ground);
+  transform: translateY(var(--keys-top));
+}
+.tel--say.has-keys > .dock {
+  padding-block: 8px;
+}
+
+/* ───────────── The show ───────────── */
+
+.tel-show__slip {
+  flex: none;
+  height: 92px;
+  margin: 2px 12px 10px;
+}
+.tel-show__slip + .dock {
+  padding-top: 4px;
+}
+.tel--show .tel__stage {
+  max-height: calc(var(--sheet) * 1.096);
+}
+.tel--show .tel__stage + .tel-show__slip {
+  margin: 10px 12px 2px;
+}
+.tel-slip.is-new {
+  animation: tel-new 220ms var(--ease);
+}
+@keyframes tel-new {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.tel-table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.tel-table .tel-chain {
+  max-height: 84px;
+  margin-bottom: 10px;
+}
+.tel-table .lead {
+  padding: 0 var(--pad);
+}
+
+.tel-end {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 12px;
+}
+.tel-end__side {
+  flex: none;
+  display: grid;
+  grid-template-rows: auto 88px;
+  gap: 4px;
+}
+.tel-end__side h2 {
+  padding: 0 4px;
+  font: 900 1.75rem/1 var(--face-display);
+}
+.tel-end__row {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+.tel-end__row--many {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.tel-thumb {
+  position: relative;
+  min-height: 0;
+}
+.tel-large {
+  position: relative;
+  width: min(100%, 62vh);
+  margin: 0 auto;
+  aspect-ratio: 1000 / 1096;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tel-slip.is-new {
+    animation: none;
+  }
+}
+
+/* ───────────── Short phones ───────────── */
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .tel-chain {
+    max-height: 44px;
+  }
+  .tel--draw > .tel-slip {
+    height: 60px;
+    margin-bottom: 6px;
+  }
+  .tel-show__slip {
+    height: 78px;
+  }
+  .tel-end {
+    gap: 8px;
+  }
+  .tel-end__side {
+    grid-template-rows: auto 70px;
+  }
+  .tel-end__side h2 {
+    font-size: 1.375rem;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .tel-show__slip {
+    height: 66px;
+  }
+  .tel-field {
+    min-height: 64px;
+    font-size: 1.1875rem;
+  }
+  .tel-end__side {
+    grid-template-rows: auto 56px;
+  }
+}
+@media (orientation: portrait) and (max-height: 540px) {
+  .tel-cut {
+    display: none;
+  }
+}
+
+/* ───────────── Tablets: the sheet is worth the room ───────────── */
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .screen--telephone-page[data-stage] {
+    max-width: min(100%, 860px);
+  }
+  .tel {
+    --sheet: min(100vw - 24px, 836px);
+  }
+}
+
+/* ───────────── On its side ───────────── */
+
+@media (orientation: landscape) {
+  .screen--telephone-page[data-stage] {
+    max-width: 1280px;
+    overflow: hidden;
+  }
+  .play.tel--draw,
+  .play.tel--say,
+  .play.tel--show {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 42%);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    height: 100%;
+  }
+  .play.tel--draw > *,
+  .play.tel--say > *,
+  .play.tel--show > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .play.tel--draw > .band,
+  .play.tel--say > .band,
+  .play.tel--show > .band {
+    grid-column: 2;
+    padding-left: 8px;
+  }
+  .play.tel--draw > .tel__stage,
+  .play.tel--say > .tel__stage,
+  .play.tel--show > .tel__stage {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    max-height: none;
+    margin: calc(10px + var(--safe-t)) 12px max(10px, var(--safe-b));
+  }
+  .play.tel--draw > .dock,
+  .play.tel--say > .dock,
+  .play.tel--show > .dock {
+    grid-column: 2;
+    grid-row: 4;
+    padding-left: 8px;
+    padding-bottom: max(14px, var(--safe-b));
+  }
+  .play.tel--draw > .tel-slip {
+    height: 96px;
+    margin: 0 var(--pad) 0 8px;
+  }
+  .play.tel--say > .tel__say,
+  .play.tel--show > .tel-show__slip {
+    margin: 0 var(--pad) 0 8px;
+  }
+  .play.tel--show > .tel__stage + .tel-show__slip {
+    grid-row: 3;
+    align-self: start;
+    margin-top: 12px;
+  }
+  .tel-end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 0 var(--pad);
+  }
+  .tel-end__row {
+    grid-column: 1 / -1;
+  }
+  .tel-end__row--many {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .play > .tel-chain,
+  .tel-table .lead {
+    display: none;
+  }
+  .play > .tel-end {
+    padding: 0 8px max(12px, var(--safe-b)) var(--pad);
+  }
+  .tel-end__side {
+    grid-template-rows: auto 58px;
+  }
+  .tel-end__side h2 {
+    font-size: 1.25rem;
+  }
+  .play.tel--draw > .tel-slip {
+    height: 76px;
+  }
+  .tel__dock {
+    grid-template-columns: 52px 52px minmax(0, 1fr);
+  }
+  .play.tel--show > .tel-show__slip {
+    height: 82px;
+  }
+}

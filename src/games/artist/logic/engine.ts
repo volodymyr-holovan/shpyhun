@@ -4,7 +4,7 @@
  */
 import { drawIndex, freshLeft, newDeck, type Deck } from '../../../core/logic/deck';
 import { cryptoU32, randomId, weightedIndex, weightedSample, type U32Source } from '../../../core/logic/random';
-import type { Points } from './line';
+import type { Points } from '../../../core/logic/line';
 
 export const MIN_PLAYERS = 3;
 /** As many pencils as people can tell apart on paper. */

@@ -10,8 +10,9 @@ import { mafiaGame } from './mafia';
 import { bunkerGame } from './bunker';
 import { tlumachGame } from './tlumach';
 import { artistGame } from './artist';
+import { telephoneGame } from './telephone';
 
-export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame];
+export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame, telephoneGame];
 
 /** The games of the language in use. The others are not in the menu; a room link still opens them, for the host's phone brings the words. */
 export const gamesHere = (): readonly GameDefinition[] => {

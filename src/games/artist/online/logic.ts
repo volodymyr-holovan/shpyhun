@@ -33,7 +33,7 @@ import {
   type History,
   type Line,
 } from '../logic/engine';
-import { MAX_POINTS, SIDE, type Points } from '../logic/line';
+import { MAX_POINTS, SIDE, type Points } from '../../../core/logic/line';
 import { parseGameOf, parseHistory } from '../logic/persist';
 
 export const ONLINE_MIN = MIN_PLAYERS;

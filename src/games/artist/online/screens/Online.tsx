@@ -23,7 +23,7 @@ import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import { HenCut, PencilStrip } from '../../drawings';
 import { autoLaps, autoOdd, clampOdd, drawerOf, linesInAll, looksAgain, MIN_PLAYERS, type Game } from '../../logic/engine';
-import { lineAt } from '../../logic/line';
+import { lineAt } from '../../../../core/logic/line';
 import { setup } from '../../state/store';
 import { face, Slips, useDraft } from '../../screens/Game';
 import { Paper } from '../../screens/Paper';

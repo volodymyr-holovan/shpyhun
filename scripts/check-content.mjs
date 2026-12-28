@@ -1,7 +1,9 @@
 // Validates the built-in content of every game: Spy (src/games/spy/content/uk/*.json), Bunker
 // (src/games/bunker/content/uk/*.json, docs/concepts/09-bunker.md §7) and Tlumach
-// (src/games/tlumach/content/uk/words-*.txt, docs/concepts/11-tlumach.md §4) and the subjects of «Зайвий
-// художник» (src/games/artist/content/uk/themes.json, docs/concepts/13-artist.md §6). Run: npm run check:content
+// (src/games/tlumach/content/uk/words-*.txt, docs/concepts/11-tlumach.md §4), the subjects of «Зайвий
+// художник» (src/games/artist/content/uk/themes.json, docs/concepts/13-artist.md §6) and the tasks of «Зіпсований
+// телефон» (src/games/telephone/content/uk/tasks.json, docs/concepts/16-broken-telephone.md §8).
+// Run: npm run check:content
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -292,6 +294,35 @@ const artist = await import('../src/games/artist/content/lint.ts');
     }
   }
   if (seen.size < artist.SUBJECTS_MIN) err(f, `${seen.size} subjects, the minimum is ${artist.SUBJECTS_MIN}`);
+}
+
+/* ─────────────────────────── Telephone ─────────────────────────── */
+
+// Tasks of «Зіпсований телефон»: somebody and what they do; every pair of the two halves is a task.
+const telephone = await import('../src/games/telephone/content/lint.ts');
+{
+  const f = 'tasks.json';
+  let tasks = {};
+  try {
+    tasks = JSON.parse(readFileSync(new URL('../src/games/telephone/content/uk/tasks.json', import.meta.url), 'utf8'));
+  } catch (e) {
+    err(f, 'unreadable: ' + e.message);
+  }
+  for (const [half, least, problems] of [
+    ['who', telephone.WHO_MIN, telephone.whoProblems],
+    ['what', telephone.WHAT_MIN, telephone.whatProblems],
+  ]) {
+    const list = tasks[half] ?? [];
+    if (list.length < least) err(f, `${half}: ${list.length} lines, the minimum is ${least}`);
+    const seen = new Set();
+    for (const w of list) {
+      for (const p of problems(w)) err(f, `«${w}»: ${p}`);
+      if (typeof w !== 'string') continue;
+      for (const h of policy.warHits(w)) err(f, `war-adjacent «${h}» in «${w}»`);
+      if (seen.has(key(w))) err(f, `«${w}» stands twice`);
+      seen.add(key(w));
+    }
+  }
 }
 
 /* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */

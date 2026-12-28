@@ -4,3 +4,4 @@ import '../../src/games/mafia/i18n';
 import '../../src/games/bunker/i18n';
 import '../../src/games/tlumach/i18n';
 import '../../src/games/artist/i18n';
+import '../../src/games/telephone/i18n';

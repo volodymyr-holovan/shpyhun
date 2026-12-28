@@ -27,7 +27,7 @@ import {
   type Game,
   type History,
 } from '../../src/games/artist/logic/engine';
-import { finish, lengthOf, lineAt, MAX_POINTS, pathOf, place, SIDE, simplify } from '../../src/games/artist/logic/line';
+import { finish, lengthOf, lineAt, MAX_POINTS, pathOf, place, SIDE, simplify } from '../../src/core/logic/line';
 import { DEFAULT_SETUP, parseGame, parseHistory, parseSeen, parseSetup } from '../../src/games/artist/logic/persist';
 import { PAPER, PENCILS } from '../../src/games/artist/logic/pencils';
 import { allThemes, themesOn } from '../../src/games/artist/logic/themes';

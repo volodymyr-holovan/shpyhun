@@ -31,8 +31,8 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: 96px;
-  padding: 12px var(--pad) 14px calc(var(--pad) + var(--safe-l));
+  min-height: 88px;
+  padding: 10px var(--pad) 12px calc(var(--pad) + var(--safe-l));
   overflow: hidden;
   background: var(--ground);
   color: var(--ink);
@@ -81,10 +81,11 @@
   outline-offset: -6px;
 }
 
-/* The one name of two words: they stand under one another, clear of the picture. */
-.game-tile--artist .game-tile__name {
-  max-width: 5.4em;
-  font-size: clamp(1.75rem, min(12.5vw, 5.3vh), 3.375rem);
+/* Names of two words: they stand under one another, clear of the picture. */
+.game-tile--artist .game-tile__name,
+.game-tile--telephone .game-tile__name {
+  max-width: 5.6em;
+  font-size: clamp(1.5rem, min(10vw, 4.5vh), 3.375rem);
 }
 
 /* The words stay in the sky, above the ground line. */
@@ -92,15 +93,15 @@
   padding-bottom: 50px;
 }
 
-/* Five fields on a short screen: every one gives up some air, and the picture of its ground with it. */
+/* Six fields on a short screen: every one gives up some air, and the picture of its ground with it. */
 @media (max-height: 640px) {
   .game-tile {
-    min-height: 88px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    min-height: 74px;
+    padding-top: 5px;
+    padding-bottom: 6px;
   }
   .game-tile__name {
-    font-size: clamp(2rem, 6.6vh, 3.375rem);
+    font-size: clamp(1.75rem, 6.2vh, 3.375rem);
   }
   .game-tile__players,
   .game-tile__unfinished {
@@ -132,7 +133,7 @@
   padding-bottom: calc(14px + var(--safe-b));
 }
 
-/* Two by two when there is width for it: a landscape phone, a tablet. The fifth takes a whole row. */
+/* Two by two when there is width for it: a landscape phone, a tablet. An odd one at the end takes a whole row. */
 @media (min-width: 560px) {
   .game-tile:last-of-type:nth-of-type(odd) {
     grid-column: 1 / -1;
@@ -151,10 +152,12 @@
   .menu__games {
     --pad: clamp(20px, 3vw, 44px);
   }
-  .game-tile__name,
-  .game-tile--artist .game-tile__name {
-    max-width: none;
+  .game-tile__name {
     font-size: clamp(2.25rem, 5.4vw, 3.375rem);
+  }
+  .game-tile--artist .game-tile__name,
+  .game-tile--telephone .game-tile__name {
+    font-size: clamp(1.75rem, min(5.4vw, 9vh), 3.375rem);
   }
   .game-tile__art {
     width: calc((100% - var(--safe-l)) * 0.56);
@@ -182,7 +185,8 @@
     padding-top: calc(48px + var(--safe-t));
   }
   .game-tile__name,
-  .game-tile--artist .game-tile__name {
+  .game-tile--artist .game-tile__name,
+  .game-tile--telephone .game-tile__name {
     font-size: clamp(3.5rem, 8vw, 5.5rem);
   }
   .game-tile__players,

@@ -1,0 +1,41 @@
+/*
+ * «Зіпсований телефон»: the pink of an elephant somebody has only been told about; plum while the phone
+ * goes round. As on Bunker's sand, the action on the light ground is the dark ink with yolk text.
+ */
+
+:root.game-telephone,
+:root.game-telephone .layer,
+.game-tile--telephone {
+  --ground: #5b2a47;
+  --raised: #713e5c;
+  --tone: rgba(251, 245, 230, 0.17);
+  --pressed: rgba(251, 245, 230, 0.24);
+  --ink: #fbf5e6;
+  --ink-2: #f2e0e6;
+  --edge: #bb8ea4;
+  --shade: #3c162c;
+  --deep: #5b2a47;       /* the same on both grounds */
+  --card: #451a34;         /* the face of a card */
+  --card-back: #96506f;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(30, 8, 20, 0.7);
+  --bg: #5b2a47;
+}
+:root.game-telephone.is-bright,
+:root.game-telephone .screen--bright,
+.game-tile--telephone {
+  --ground: #f0a2b4;
+  --tone: rgba(74, 20, 48, 0.14);
+  --pressed: rgba(74, 20, 48, 0.24);
+  --ink: #3a1128;
+  --ink-2: #4a1a35;
+  --edge: #924d69;
+  --act: #3c162c;
+  --act-press: #552741;
+  --on-act: #f6b92c;
+  --focus: #3a1128;
+  --bg: #f0a2b4;
+}
