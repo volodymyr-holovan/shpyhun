@@ -2,7 +2,7 @@
  * «Бункер» on one phone (route bunker/game, secret as a whole): the shell around the phases, the ⋯
  * menu, the back guard, the board and the public re-check (docs/concepts/09-bunker.md §2).
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Button, Dialog, Screen, Sheet, toast } from '../../../../core/ui/components';
 import { NextButton } from '../../../../core/ui/deal';
@@ -63,7 +63,7 @@ export function GameScreen() {
   }, [stepKey]);
   // The re-check is a layer: back closes it first.
   const seat = checking.value;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (seat === null) return;
     return pushLayer(() => {
       if (checking.value === null) return false;

@@ -1,6 +1,6 @@
 /** The secret deal, and later looks at one's own role: a full cover, a tap, the card, and one way out. */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button, IconButton } from '../../../../core/ui/components';
 import { keyboardUser } from '../../../../core/ui/taps';
 import { haptic } from '../../../../core/ui/device';
@@ -111,10 +111,8 @@ export function Over({ label, onClose, children }: { label: string; onClose: () 
   const close = useRef(onClose);
   close.current = onClose;
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
-    return pushLayer(() => (close.current(), true));
-  }, []);
+  useLayoutEffect(() => pushLayer(() => (close.current(), true)), []);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   return (
     <div class="mg-over" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
       {children}

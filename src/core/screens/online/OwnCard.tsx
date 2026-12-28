@@ -2,7 +2,7 @@
  * This phone's own card in a room: a cover, then the card with «Сховати». There is nobody to pass the
  * phone to; the card still hides when the app loses focus or after a minute untouched.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { FitText } from '../../ui/components';
 import { GuardedButton, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, RevealPad, useReveal } from '../../ui/deal';
@@ -21,7 +21,7 @@ export function useOwnLayer(): { open: boolean; show: () => void; close: () => v
     up.current = false;
     setOpen(false);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     up.current = true;
     return pushLayer(() => {

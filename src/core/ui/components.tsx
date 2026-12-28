@@ -383,7 +383,8 @@ function useEscape(open: boolean, onClose: () => void) {
   // Updated during render, so a back press between "closed" and the effect cleanup is not swallowed.
   const openRef = useRef(open);
   openRef.current = open;
-  useEffect(() => {
+  // Before the first paint: a back press that comes as soon as the sheet is seen must close the sheet, not the game.
+  useLayoutEffect(() => {
     if (!open) return;
     const release = pushLayer(() => {
       if (!openRef.current) return false;
