@@ -42,6 +42,12 @@ export function Sketch({ code, by, play }: { code: string; by?: string; play?: b
     <svg class={play ? 'paper is-replay' : 'paper'} viewBox={`0 0 ${SIDE} ${SIDE + (by ? FOOT : 0)}`} role="img" aria-label={sketchLabel(code)}>
       <path class="paper__sheet" d={by ? SIGNED : PLAIN} />
       <Strokes code={code} />
+      {!code && (
+        // In a room: the drawing is on its way (core/net/shelf.ts).
+        <text class="tel-coming" x={SIDE / 2} y={SIDE / 2} text-anchor="middle" aria-hidden="true">
+          {t('telephone.turn.coming')}
+        </text>
+      )}
       {by && (
         <text class="tel-sign" x={SIDE - 34} y={SIDE + 58} text-anchor="end" aria-hidden="true">
           {by}

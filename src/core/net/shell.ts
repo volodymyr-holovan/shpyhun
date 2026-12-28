@@ -47,7 +47,7 @@ export function shellFor<G>(net: NetStore<G>, o: ShellOptions<G>): OnlineShell<G
 /** Game actions carry the step they were made at: a late one never acts on the next scene. */
 export const stepped =
   <G extends { step: number }>(net: NetStore<G>, game: string) =>
-  (kind: string, data: Record<string, unknown> = {}): void => {
+  (kind: string, data: Record<string, unknown> = {}, file?: string): void => {
     const room = net.room.value;
-    if (room) net.act(`${game}:${kind}`, { step: room.game.step, ...data });
+    if (room) net.act(`${game}:${kind}`, { step: room.game.step, ...data }, file);
   };

@@ -19,6 +19,8 @@ import type { TaskLists } from '../logic/tasks';
 export const setup = signal<TelephoneSetup>(DEFAULT_SETUP);
 export const game = signal<Game | null>(null);
 export const draft = signal<Draft>(EMPTY_DRAFT);
+/** The same in a room: a phone that reloads goes on with its drawing. */
+export const roomDraft = signal<Draft>(EMPTY_DRAFT);
 
 /** Tasks played, per language, as they were stored; the decks open with the lists. */
 let stored: Record<string, Seen> = {};
@@ -50,6 +52,7 @@ export function bootTelephone(raw: ReadonlyMap<string, string>, read: Reader): v
     game.value = g?.phase === 'end' ? null : g;
     const d = game.value && quietly(KEYS.draft, parseDraft);
     draft.value = d?.id === g?.id && d ? d : EMPTY_DRAFT;
+    roomDraft.value = quietly(KEYS.room, parseDraft) ?? EMPTY_DRAFT;
   });
   if (persisting) return;
   persisting = true;
@@ -65,6 +68,10 @@ export function bootTelephone(raw: ReadonlyMap<string, string>, read: Reader): v
     const v = draft.value;
     schedule(KEYS.draft, () => (v.id ? v : undefined));
   });
+  effect(() => {
+    const v = roomDraft.value;
+    schedule(KEYS.room, () => (v.id ? v : undefined));
+  });
 }
 
 export function resetTelephone(): void {
@@ -74,6 +81,7 @@ export function resetTelephone(): void {
     setup.value = DEFAULT_SETUP;
     game.value = null;
     draft.value = EMPTY_DRAFT;
+    roomDraft.value = EMPTY_DRAFT;
   });
 }
 
@@ -163,6 +171,15 @@ export function draftOf(g: Game): Draft {
 }
 export const patchDraft = (g: Game, patch: Partial<Pick<Draft, 'text' | 'used' | 'opened'>>): void => {
   draft.value = { ...draftOf(g), ...patch };
+};
+
+/** …and in a room, by the round and its step. */
+export function roomDraftOf(v: { id: string; k: number }): Draft {
+  const d = roomDraft.value;
+  return d.id === v.id && d.step === v.k ? d : { ...EMPTY_DRAFT, id: v.id, step: v.k };
+}
+export const patchRoomDraft = (v: { id: string; k: number }, patch: Partial<Pick<Draft, 'text' | 'opened'>>): void => {
+  roomDraft.value = { ...roomDraftOf(v), ...patch };
 };
 
 /** A name written on the cover: for this round and the next ones. */

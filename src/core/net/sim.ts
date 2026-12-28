@@ -150,6 +150,8 @@ interface Device<G> {
   cfg: NodeConfig<G>;
   /** The last write-ahead copy (NodeConfig.onPersist): what a restart starts from. */
   saved: Persisted<G> | null;
+  /** The shelf as it was last stored (NodeConfig.onFiles). */
+  files: string[];
   /** Added to the virtual time to give the device's own clock. */
   skew: number;
   online: boolean;
@@ -264,6 +266,10 @@ export class Sim<G> {
         const d = this.devices.get(pid);
         if (d) d.saved = structuredClone(p);
       },
+      onFiles: (texts) => {
+        const d = this.devices.get(pid);
+        if (d) d.files = texts;
+      },
     };
   }
 
@@ -271,7 +277,7 @@ export class Sim<G> {
   create(pid: Pid, game: G, skew = 0): RoomNode<G> {
     const cfg = this.config(pid);
     const node = RoomNode.create(cfg, 'room-1', game, this.time + skew);
-    this.devices.set(pid, { node, cfg, saved: null, skew, online: true, suspended: false, group: 0 });
+    this.devices.set(pid, { node, cfg, saved: null, files: [], skew, online: true, suspended: false, group: 0 });
     return node;
   }
 
@@ -283,7 +289,7 @@ export class Sim<G> {
     if (name) this.names.set(pid, name);
     const cfg = this.config(pid);
     const node = new RoomNode(cfg, this.time + skew);
-    this.devices.set(pid, { node, cfg, saved: null, skew, online: true, suspended: false, group: 0 });
+    this.devices.set(pid, { node, cfg, saved: null, files: [], skew, online: true, suspended: false, group: 0 });
     return node;
   }
 
@@ -303,7 +309,7 @@ export class Sim<G> {
   restart(pid: Pid, from?: Persisted<G>): RoomNode<G> {
     const d = this.devices.get(pid)!;
     const saved = structuredClone(from ?? d.saved ?? d.node.persist());
-    d.cfg = { ...d.cfg, vault: this.newVault(pid) };
+    d.cfg = { ...d.cfg, vault: this.newVault(pid), files: d.files };
     d.node = new RoomNode(d.cfg, this.clock(pid), saved);
     d.suspended = false;
     return d.node;
@@ -356,8 +362,8 @@ export class Sim<G> {
     for (const d of this.devices.values()) d.group = 0;
   }
 
-  act(pid: Pid, kind: string, data: unknown): void {
-    this.publish(pid, this.node(pid).act(kind, data, this.clock(pid)));
+  act(pid: Pid, kind: string, data: unknown, file?: string): void {
+    this.publish(pid, this.node(pid).act(kind, data, this.clock(pid), file));
   }
 
   /** Run any node method that returns messages and publish them. */

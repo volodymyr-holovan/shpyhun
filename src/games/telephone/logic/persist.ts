@@ -9,7 +9,7 @@ import type { PackedDeck } from '../../../core/logic/deck';
 import { inTurn, MAX_PLAYERS, MIN_PLAYERS, SAY_MAX, TIMES, type Game, type Link, type Phase } from './chain';
 import { readSketch } from './sketch';
 
-export const KEYS = { setup: 'telephone:setup', game: 'telephone:game', draft: 'telephone:draft', seen: 'telephone:seen' } as const;
+export const KEYS = { setup: 'telephone:setup', game: 'telephone:game', draft: 'telephone:draft', room: 'telephone:room', seen: 'telephone:seen' } as const;
 
 /** A chain from this morning is not offered in the evening. */
 const GAME_MAX_AGE_MS = 12 * 60 * 60 * 1000;

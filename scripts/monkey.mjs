@@ -156,6 +156,7 @@ function monkey(seed) {
         await null;
         const open = document.querySelector('.role-card:not(.role-card--cover)');
         if (open && document.documentElement.classList.contains('role-open')) bad = 'a card stays open when the app is put away';
+        if (document.querySelector('.tel--draw, .tel--say')) bad = 'the work stays open when the app is put away';
         for (let k = 0; k < 3; k++) {
           tap(...point());
           await null; // the screen is drawn before the next finger can land
@@ -200,7 +201,7 @@ function monkey(seed) {
   const H = () => window.__shpyhun;
   /** Mafia keeps the clock of a day only while there is a day. */
   const table = (g) => (g && !['day', 'vote'].includes(g.phase) ? { ...g, clock: undefined } : g);
-  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: H().astore?.game?.value });
+  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: H().astore?.game?.value, telephone: H().pstore?.game?.value });
   window.__monkey = { acts, check, log, games, seed: (v) => (s = v >>> 0 || 1), rnd };
 }
 

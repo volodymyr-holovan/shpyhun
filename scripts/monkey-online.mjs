@@ -9,7 +9,7 @@
  *   - although every relay refuses what is over 100 messages a minute from one address, as public ones do.
  *
  *   npm run dev            (another terminal)
- *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
+ *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
  *
  * Real clocks and a real network path decide the order here, so the same seed gives a similar storm, not
  * the same one. The exact replays are in tests/unit/online-stress.test.ts.
@@ -23,7 +23,7 @@ const PHONES = Number(opt('phones', 4));
 const ROUNDS = Number(opt('rounds', 3));
 const SEC = Number(opt('sec', 6));
 const BASE = opt('base', 'http://localhost:5173/');
-const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline' };
+const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline' };
 const GAMES = args.filter((a) => a in OPEN);
 const NAMES = ['Олена', 'Тарас', 'Іван', 'Софія', 'Марко', 'Ніна', 'Юрій', 'Леся'];
 /** What a relay takes from one address in a minute (docs/concepts/07-online.md §7.1: play itself stays below 80). */
@@ -96,8 +96,24 @@ async function storm([ms, seed]) {
     if (at.isConnected) at.dispatchEvent(new PointerEvent('click', more));
     log.push(`${said(hit ?? at).slice(0, 24)}`);
   };
+  /** A finger over the sheet, words into the empty field: without them a drawing game stands still. */
+  const work = () => {
+    const pen = document.querySelector('.paper--live > svg .paper__area, .paper--live > .paper__area');
+    const field = document.querySelector('.tel-field:not(:disabled)');
+    if (field && !field.value) {
+      field.value = any(['Кіт', 'Дядько несе щось велике', 'Не знаю, що це, але воно дуже сумне']);
+      field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    }
+    if (!pen) return;
+    const b = pen.getBoundingClientRect();
+    const send = (type, x, y) => pen.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: b.left + b.width * x, clientY: b.top + b.height * y, isPrimary: true, pointerType: 'touch', button: type === 'pointermove' ? -1 : 0, pointerId: 90 }));
+    send('pointerdown', rand(), rand());
+    for (let i = 0; i < 12; i++) send('pointermove', rand(), rand());
+    send('pointerup', rand(), rand());
+  };
   const end = performance.now() + ms;
   while (performance.now() < end) {
+    if (rand() < 0.3) work();
     const all = [...document.querySelectorAll('button, [role="radio"], input[type="checkbox"]')].filter((b) => !b.disabled && b.offsetParent && !NO.test(said(b)));
     const main = all.filter((b) => b.classList.contains('btn--primary'));
     const el = main.length && rand() < 0.4 ? any(main) : any(all);

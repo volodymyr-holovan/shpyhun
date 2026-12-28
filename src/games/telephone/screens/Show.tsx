@@ -23,7 +23,7 @@ export interface Shown {
 
 const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function ShowPage({ chain, shown, band, onNext, waiting }: { chain: Shown; shown: number; band: ComponentChildren; /** Without it somebody else leads: `waiting` stands in place of the button. */ onNext?: () => void; waiting?: ComponentChildren }) {
+export function ShowPage({ chain, shown, band, onNext, dock }: { chain: Shown; shown: number; band: ComponentChildren; onNext?: () => void; /** In a room: the admin's button, or who leads. */ dock?: ComponentChildren }) {
   const { asked, drawing, said } = pageAt(chain.task, chain.links, shown);
   const page = (shown - 1) >> 1;
   const top = useRef<HTMLDivElement>(null);
@@ -55,13 +55,12 @@ export function ShowPage({ chain, shown, band, onNext, waiting }: { chain: Shown
         {said && <Slip key={page} class="is-new" text={said.text} by={chain.nameOf(said.by)} />}
       </div>
       <div class="dock">
-        {onNext ? (
+        {onNext && (
           <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={onNext}>
             {t('telephone.show.next')}
           </GuardedButton>
-        ) : (
-          waiting
         )}
+        {dock}
       </div>
     </div>
   );
@@ -91,7 +90,7 @@ export function ShowEnd({ chain, band, children }: { chain: Shown; band: Compone
           </section>
         )}
         {drawings.length ? (
-          <div class={drawings.length > 3 ? 'tel-end__row tel-end__row--many' : 'tel-end__row'}>
+          <div class={['tel-end__row', drawings.length > 3 && 'tel-end__row--many', drawings.length === 4 && 'tel-end__row--four'].filter(Boolean).join(' ')}>
             {drawings.map((l) => (
               <button type="button" key={l.by} class="tel-thumb" aria-label={t('telephone.show.enlarge', { name: chain.nameOf(l.by), words: wordsFor(l) })} onClick={() => setOpen(l)}>
                 <Sketch code={chain.codeOf(l)} by={drawings.length > 2 ? undefined : chain.nameOf(l.by)} />

@@ -314,13 +314,15 @@ export function NextButton({ kind = 'primary', class: cls, disabled, quick, onTa
 }
 
 /** «ПЕРЕДАТИ»: hides the card and hands over; disarmed (outline, aria-disabled) until `armAt`. */
-export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub: string; aria: string; onPass: () => void }) {
+export function PassButton({ armAt, word, sub, aria, onPass }: { armAt: number | null; word: string; sub?: string; aria: string; onPass: () => void }) {
   return (
     <GuardedButton armAt={armAt} class="pass" aria={aria} onTap={onPass}>
       <span class="pass__word">{word}</span>
-      <span class="pass__sub" dir="auto">
-        {sub}
-      </span>
+      {sub && (
+        <span class="pass__sub" dir="auto">
+          {sub}
+        </span>
+      )}
     </GuardedButton>
   );
 }

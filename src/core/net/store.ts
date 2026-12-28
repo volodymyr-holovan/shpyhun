@@ -13,7 +13,7 @@ import { adminSeat, chainHead } from './admin';
 import { formatCode, readCode } from '../logic/room-code';
 import { fromB64, toB64 } from './crypto';
 import { newDeviceSecret } from './identity';
-import { isRoomState } from './protocol';
+import { isFile, isRoomState } from './protocol';
 import { OnlineSession, type SavedSession, type SessionOptions } from './session';
 import { NET_TIMING } from './timing';
 import { parseVaultSaved } from './vault';
@@ -93,6 +93,10 @@ export interface Resumable {
 
 const K_DEVICE = 'net:device';
 const K_PROFILE = 'net:profile';
+/** The files of the room in `net:session` (./shelf.ts): apart, so that a step of the game does not write them all again. */
+const K_FILES = 'net:files';
+/** A shelf is written when it has rested for this long. */
+const FILES_REST_MS = 500;
 const NAME_MAX = 24;
 
 interface StoredSession<G> {
@@ -170,7 +174,7 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
         room: parsedRoom,
         nextSeq: Math.max(1, Math.floor(num(own(node, 'nextSeq')) ?? 1)),
         pending: Array.isArray(pending)
-          ? pending.filter((i): i is { pid: Pid; seq: number; kind: string; data: unknown } => isObj(i) && typeof i.pid === 'string' && Number.isSafeInteger(i.seq) && typeof i.kind === 'string').slice(-500)
+          ? pending.filter((i): i is { pid: Pid; seq: number; kind: string; data: unknown } => isObj(i) && typeof i.pid === 'string' && Number.isSafeInteger(i.seq) && typeof i.kind === 'string' && (i.file === undefined || isFile(i.file))).slice(-500)
           : [],
         view: isView(view) ? view : null,
         viewAt: num(own(node, 'viewAt')) ?? 0,
@@ -186,7 +190,19 @@ export function parseStoredSession<G>(raw: unknown, parseGame: (g: unknown) => G
   };
 }
 
+/** Whatever is no file is refused by the shelf itself; here only the shape and the size. */
+export function parseFiles(raw: unknown): { code: string; f: string[] } | null {
+  if (!isObj(raw)) return null;
+  const code = readCode(String(own(raw, 'code') ?? ''));
+  const f = own(raw, 'f');
+  return code && Array.isArray(f) && f.length <= FILES_MAX && f.every(isFile) ? { code, f } : null;
+}
+
 /* ───────────── The store ───────────── */
+
+const NO_FILES: ReadonlyMap<string, string> = new Map();
+/** Files of one room at the most: a dozen chains and what waits for its state. */
+const FILES_MAX = 200;
 
 export interface NetStore<G> {
   phase: Signal<NetPhase>;
@@ -220,6 +236,8 @@ export interface NetStore<G> {
    * trusted (signed along the pinned key chain) and its key holders. Null without one.
    */
   vault: Signal<{ trusted: boolean; holders: Pid[] } | null>;
+  /** The files the game's state names, by fingerprint, as far as they are here (./shelf.ts). */
+  files: Signal<ReadonlyMap<string, string>>;
   resumable: Signal<Resumable | null>;
   /** The code typed here belongs to a room of this other game: the entry goes there and clears it. */
   strayed: Signal<{ game: string; code: string } | null>;
@@ -229,7 +247,8 @@ export interface NetStore<G> {
   join(input: string): Promise<boolean>;
   resume(): Promise<void>;
   leave(): Promise<void>;
-  act(kind: string, data: unknown): void;
+  /** `file`: something too big for the state that comes with the action. */
+  act(kind: string, data: unknown, file?: string): void;
   /** An action of this kind is still waiting for the host's ack (state-based resends). */
   unacked(kind: string): boolean;
   kick(pid: Pid): void;
@@ -348,6 +367,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     returning: signal(false),
     slice: signal(null),
     vault: signal(null),
+    files: signal(NO_FILES),
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
     strayed: signal(null),
     roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
@@ -363,7 +383,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       await start(storedSession.code, { restore: storedSession.saved });
     },
     leave: () => (leaving ??= depart().finally(() => (leaving = null))),
-    act: (kind, data) => session?.act(kind, data),
+    act: (kind, data, file) => session?.act(kind, data, file),
     unacked: (kind) => !!session?.unacked(kind),
     kick: (pid) => session?.act('room:kick', { pid }),
     transferAdmin: (pid) => session?.transferAdmin(pid),
@@ -400,6 +420,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
   let checkedGame: unknown = undefined;
   let kind: 'ours' | 'other-game' | 'other-version' = 'ours';
   let tooBigAt = -Infinity;
+  /** The stored shelf, for the way back into its room. */
+  let shelf = read(K_FILES, parseFiles);
 
   function stopTimers(): void {
     if (refreshTimer) clearInterval(refreshTimer);
@@ -431,6 +453,8 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     s.resumable.value = null;
     dropped.value = null;
     save(K_SESSION, () => undefined);
+    if (shelf) save(K_FILES, () => undefined);
+    shelf = null;
   }
 
   function keepLeft(): void {
@@ -455,6 +479,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       s.returning.value = false;
       s.slice.value = null;
       s.vault.value = null;
+      s.files.value = NO_FILES;
       s.notices.value = [];
     });
     checkedGame = undefined;
@@ -511,6 +536,13 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
       maxMembers: o.maxMembers,
       ...o.session,
       ...extra,
+      files: extra.restore && shelf?.code === c ? shelf.f : [],
+      onFiles: (f) => {
+        if (code !== c || current !== attempt) return;
+        const mine = { code: c, f };
+        shelf = mine;
+        save(K_FILES, () => (shelf === mine ? mine : undefined), FILES_REST_MS);
+      },
       onChange: () => refresh(),
       joinName: () => s.profileName.value,
       onTooBig: () => {
@@ -638,6 +670,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         if (noRelayTimer) clearTimeout(noRelayTimer);
       }
       s.room.value = room;
+      s.files.value = node.files();
       s.slice.value = node.vaultSlice();
       const vv = node.vaultView();
       const was = s.vault.value;

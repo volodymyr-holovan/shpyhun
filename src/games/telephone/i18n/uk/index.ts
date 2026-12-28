@@ -59,6 +59,8 @@ export const telephone = {
     thick: 'Товста лінія',
     tools: 'Олівці',
     pens: { black: 'Чорний', red: 'Червоний', orange: 'Помаранчевий', green: 'Зелений', blue: 'Синій', brown: 'Коричневий', rubber: 'Гумка' },
+    /** On the empty sheet of a room, when a drawing has not come yet. */
+    coming: 'Малюнок у дорозі…',
     full: 'Аркуш уже повний',
     timeUp: 'Час вийшов',
     pass: 'Передати',
@@ -106,6 +108,34 @@ export const telephone = {
     cancel: 'Скасувати',
     people: 'Змінити гравців',
     exit: 'Вийти з гри',
+  },
+
+  online: {
+    /** A member without a typed name, by join order. */
+    player: 'Гравець {n}',
+    shareText: 'Код кімнати «Зіпсованого телефона»: {code}',
+    needPlayers: 'Потрібно від {min} до {max} гравців на зв’язку.',
+    /** In the band while everybody works: which step of how many. */
+    count: 'Хід {n} із {total}',
+    /** On the cover: what waits under it. */
+    draw: 'Малюй',
+    say: 'Пиши, що бачиш',
+    /** Who has given their work: «Готово 3 із 5». */
+    ready: 'Готово {n} із {total}',
+    go: 'Не чекати решти',
+    everybody: 'Усе готово',
+    together: 'Дивимося разом, на що перетворилося кожне завдання.',
+    chain: 'Ланцюжок {n} із {total}',
+    nextChain: 'Наступний ланцюжок',
+    toLeaf: 'Закінчити показ',
+    leafBack: 'Попередній ланцюжок',
+    leafOn: 'Наступний ланцюжок',
+    all: 'Далі кожен гортає сам',
+    stopTitle: 'Закінчити раунд?',
+    stopBody: 'Подивимося те, що вже є. Дограти ці ланцюжки не вийде.',
+    toLobby: 'До кімнати',
+    toLobbyTitle: 'Закінчити раунд?',
+    toLobbyBody: 'Малюнки зникнуть, а всі залишаться в кімнаті.',
   },
 
   rules: {

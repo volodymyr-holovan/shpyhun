@@ -15,6 +15,9 @@ export const MAX_BOX_CHARS = 12_000;
 export const MAX_SLICE_CHARS = 2_000;
 const MAX_SEATS = 32;
 const MAX_WRAP_CHARS = 400;
+/** One file of the shelf (./shelf.ts), and how many one message may carry or ask for. */
+export const MAX_FILE_CHARS = 6_500;
+const MAX_FILES = 64;
 
 /** The room key, wrapped for one player (join topic). */
 export interface Welcome {
@@ -105,8 +108,11 @@ export function isRoomState(x: unknown): x is RoomState<unknown> {
   return acks.length <= MAX_MEMBERS && acks.every(([k, v]) => isPid(k) && isInt(v) && v >= 0) && 'game' in x;
 }
 
+/** Printable ASCII: a character is a byte, so the sizes above are what they say. */
+export const isFile = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= MAX_FILE_CHARS && /^[!-~]*$/.test(x);
+
 function isIntent(x: unknown): x is Intent {
-  return isObj(x) && isPid(x.pid) && isInt(x.seq) && x.seq >= 1 && typeof x.kind === 'string' && x.kind.length <= MAX_KIND && 'data' in x;
+  return isObj(x) && isPid(x.pid) && isInt(x.seq) && x.seq >= 1 && typeof x.kind === 'string' && x.kind.length <= MAX_KIND && 'data' in x && (x.file === undefined || isFile(x.file));
 }
 
 /** A validated message, or null. `p` (the protocol version) must match. */
@@ -146,6 +152,12 @@ export function parseMsg(raw: unknown): WireMsg | null {
       break;
     case 'slices':
       ok = isGid(m.gid) && isCount(m.gk) && isPid(m.gpk) && isCount(m.srev) && Array.isArray(m.s) && m.s.length <= MAX_SEATS && m.s.every((x) => isB64(x, MAX_SLICE_CHARS));
+      break;
+    case 'files':
+      ok = Array.isArray(m.f) && m.f.length <= MAX_FILES && m.f.every(isFile);
+      break;
+    case 'want':
+      ok = Array.isArray(m.w) && m.w.length <= MAX_FILES && m.w.every((x) => typeof x === 'string' && x.length <= 32) && (m.any === undefined || typeof m.any === 'boolean');
       break;
     case 'veto':
       ok = ep;

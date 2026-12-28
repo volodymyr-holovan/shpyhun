@@ -58,6 +58,13 @@ const open = async (p) => {
 /** The work begun: the drawing so far is put under the cover. */
 const DRAWN = "st.draft.value={id:'t1',step:g.step,text:pics[0],used:0,opened:true};";
 
+/** An online room from a still preview (src/games/telephone/online/screens/preview.ts), built with the real rules. */
+const online = (state, ...after) => async (p) => {
+  await p.evaluate(`(async()=>{const m=await import('/src/games/telephone/online/screens/preview.ts');m.showTelephoneOnline(${JSON.stringify(state)},${JSON.stringify(Object.values(DRAWINGS))})})()`);
+  await p.waitForTimeout(500);
+  for (const f of after) await f(p);
+};
+
 export const TELEPHONE_STATES = [
   { id: 'tel-home', go: nav('') },
   { id: 'tel-home-resume', go: then(at('go(2)'), async (p) => p.evaluate("window.__shpyhun.nav.resetTo({name:'telephone/home'})")) },
@@ -83,8 +90,29 @@ export const TELEPHONE_STATES = [
   { id: 'tel-end-many', go: at('go(12);g=e.showNext(g);while(g.phase!=="end")g=e.showNext(g)', { players: TWELVE, task: 'Водій автобуса штовхає візок у супермаркеті' }) },
   { id: 'tel-end-large', go: then(at('go(5);g=e.showNext(g);while(g.phase!=="end")g=e.showNext(g)'), click(/^Збільшити/)) },
   { id: 'tel-end-nothing', go: at('while(g.phase==="turn")g=e.passOn(g,null)') },
+  { id: 'tel-on-lobby', go: online({ admin: true, sec: 90 }) },
+  { id: 'tel-on-lobby-many', go: online({ players: 12 }) },
+  { id: 'tel-on-cover', go: online({ at: 'work', sec: 90, left: 71 }) },
+  { id: 'tel-on-cover-say', go: online({ at: 'work', steps: 1, players: 12 }) },
+  { id: 'tel-on-draw', go: online({ at: 'work', sec: 90, left: 71 }, open) },
+  { id: 'tel-on-draw-on', go: online({ at: 'work', steps: 2, players: 12, admin: true }, open) },
+  { id: 'tel-on-say', go: online({ at: 'work', steps: 1, sec: 60, left: 9 }, open) },
+  { id: 'tel-on-say-missing', go: online({ at: 'work', steps: 1, missing: true }, open) },
+  { id: 'tel-on-wait', go: online({ at: 'work', given: 2 }) },
+  { id: 'tel-on-wait-most', go: online({ at: 'work', given: 8, players: 12, admin: true }) },
+  { id: 'tel-on-guest', go: online({ at: 'work', given: 1, guest: true }) },
+  { id: 'tel-on-menu', go: online({ at: 'work', steps: 1, given: 3, admin: true }, click(/^Меню гри/)) },
+  { id: 'tel-on-ready', go: online({ at: 'show', shown: 0, admin: true }) },
+  { id: 'tel-on-show-task', go: online({ at: 'show', shown: 1, admin: true }) },
+  { id: 'tel-on-show-said', go: online({ at: 'show', chain: 1, shown: 3 }) },
+  { id: 'tel-on-show-missing', go: online({ at: 'show', chain: 1, shown: 2, missing: true }) },
+  { id: 'tel-on-show-lost', go: online({ at: 'show', chain: 1, shown: 4, line: 'lost' }) },
+  { id: 'tel-on-chain', go: online({ at: 'show', chain: 1, shown: 99, admin: true, players: 12 }) },
+  { id: 'tel-on-free', go: online({ at: 'free', admin: true, players: 12 }) },
+  { id: 'tel-on-free-guest', go: online({ at: 'free', guest: true }) },
+  { id: 'tel-on-nothing', go: online({ at: 'free', empty: true, admin: true }) },
 ];
-const MUST = TELEPHONE_STATES.map((s) => s.id).filter((id) => /home|setup$|cover|draw|say|table|show|end/.test(id) && !/menu|large/.test(id));
+const MUST = TELEPHONE_STATES.map((s) => s.id).filter((id) => /home|setup$|cover|draw|say|table|show|end|wait|guest|ready|chain|free|nothing/.test(id) && !/menu|large|lobby/.test(id));
 
 export function addTelephone(states, mustFit) {
   states.push(...TELEPHONE_STATES);

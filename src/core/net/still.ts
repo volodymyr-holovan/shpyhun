@@ -44,6 +44,7 @@ export function stillNet<G>(o: StillRoom<G>): NetStore<G> {
     returning: signal(false),
     resumable: signal(null),
     strayed: signal(null),
+    files: signal(new Map()),
     // A clock that runs would never come to rest for the screenshot.
     roomNow: () => STILL_NOW,
     unacked: () => false,

@@ -1,0 +1,29 @@
+/* «Зіпсований телефон» in a room: the pages of the offline game (styles/game.css) with the room around them. */
+
+/* The chains, one after another: the count between two arrows, above the buttons. */
+.tel-leaf {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  margin-top: -6px;
+  font: 800 1.125rem/1.2 var(--face-text);
+  text-align: center;
+}
+.tel-leaf__on .icon {
+  transform: scaleX(-1);
+}
+/* On the cover it stands where a name does. */
+.tel-what {
+  padding: 0;
+}
+/* Who is still at work: on every screen, however low it is. */
+.tel-table .tel-who {
+  display: block;
+  padding: 0 var(--pad);
+}
+/* Every page of the show has a row of the same height at the bottom, so the sheet keeps its size. */
+.screen--online .tel .dock > .note {
+  display: grid;
+  place-items: center;
+  min-height: var(--bar-tall);
+}

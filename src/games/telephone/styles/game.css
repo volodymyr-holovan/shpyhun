@@ -67,6 +67,10 @@
   stroke: #1a5fd8;
   stroke-width: 10;
 }
+.tel-coming {
+  fill: #6a4a58;
+  font: 500 60px var(--face-text);
+}
 .tel-sign {
   fill: #6a4a58;
   font: 800 58px var(--face-text);
@@ -244,10 +248,14 @@
   gap: 8px;
   min-height: 0;
 }
+/* Four stand two by two, or in a row where the screen is short; five and six in two rows. */
 .tel-end__row--many {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-flow: row;
   grid-auto-rows: minmax(0, 1fr);
+}
+.tel-end__row--four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .tel-thumb {
   position: relative;
@@ -281,6 +289,9 @@
   }
   .tel-end {
     gap: 8px;
+  }
+  .tel-end__row--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .tel-end__side {
     grid-template-rows: auto 70px;
@@ -397,7 +408,7 @@
     padding: 0 8px max(12px, var(--safe-b)) var(--pad);
   }
   .tel-end__side {
-    grid-template-rows: auto 58px;
+    grid-template-rows: auto 78px;
   }
   .tel-end__side h2 {
     font-size: 1.25rem;

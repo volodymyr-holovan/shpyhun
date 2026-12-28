@@ -97,7 +97,7 @@ const SQUIGGLE = 'M-11 7C-9 -9 -2 -10 -2 -1S6 9 11 -8';
  * The chain so far, a slip for every turn: drawings and words that are there, the one that is being
  * made, the ones to come. Nothing of what is on them.
  */
-export function ChainRow({ n, step, kindAt, label }: { n: number; step: number; kindAt: (k: number) => Kind | undefined; label: string }) {
+export function ChainRow({ n, step, kindAt, label, open }: { n: number; step: number; kindAt: (k: number) => Kind | undefined; label: string; /** What is not there may still come: nobody was skipped. */ open?: boolean }) {
   return (
     <svg class="tel-chain" viewBox={`0 0 ${Math.max(n, 6) * SLOT} 60`} role="img" aria-label={label}>
       <g transform={`translate(${((Math.max(n, 6) - n) * SLOT) / 2} 32)`}>
@@ -107,7 +107,7 @@ export function ChainRow({ n, step, kindAt, label }: { n: number; step: number; 
             <g key={k} transform={`translate(${SLOT * (k + 0.5)} ${k === step ? -4 : 0})`}>
               {k === step ? (
                 <path d={slipPath(44, 44, k)} fill="var(--ink-2)" />
-              ) : k > step ? (
+              ) : k > step || (open && !kind) ? (
                 <path d={slipPath(36, 36, k)} fill="var(--tone)" />
               ) : kind === 'draw' ? (
                 <>

@@ -6,12 +6,9 @@ import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/peo
 import { navigate } from '../../../core/ui/nav';
 import { roster } from '../../../core/state/roster';
 import { t, tn } from '../../../core/i18n';
-import { MAX_PLAYERS, MIN_PLAYERS, TIMES, type Task } from '../logic/chain';
-import { drawTask, lists } from '../logic/tasks';
-import { decksOf, patchSetup, players, setCount, setup, startGame } from '../state/store';
-
-/** A task for this table; `not`: the ones that are on it already. */
-export const newTask = (not: readonly Task[] = []): Task => drawTask(lists.value, decksOf(lists.value), not);
+import { MAX_PLAYERS, MIN_PLAYERS, TIMES } from '../logic/chain';
+import { newTask } from '../logic/new-task';
+import { patchSetup, players, setCount, setup, startGame } from '../state/store';
 
 /** A new chain, on the same screen or from another one. */
 export const begin = (): boolean => startGame(newTask());

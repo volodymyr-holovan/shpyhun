@@ -20,6 +20,8 @@ export interface Intent {
   seq: number;
   kind: string;
   data: unknown;
+  /** A file that comes with it (./shelf.ts): the game gets its fingerprint (`GameCtx.file`). */
+  file?: string;
 }
 
 /** The authoritative state: the host owns it, every member holds a full copy (owner's rule 4). */
@@ -124,7 +126,10 @@ export type Msg<G> =
   /** The vault (concept 10 §2.4): the game key wrapped for one holder, its confirmation, and the per-seat slices. */
   | { t: 'vkey'; from: Pid; to: Pid; gid: string; gk: number; gpk: string; w: string }
   | { t: 'vack'; from: Pid; gid: string; gk: number; vrev: number }
-  | { t: 'slices'; from: Pid; gid: string; gk: number; gpk: string; srev: number; s: string[] };
+  | { t: 'slices'; from: Pid; gid: string; gk: number; gpk: string; srev: number; s: string[] }
+  /** The shelf (./shelf.ts): files the state names, and a question for those that are missing (`any`: to everybody, not only to the host). */
+  | { t: 'files'; from: Pid; f: string[] }
+  | { t: 'want'; from: Pid; w: string[]; any?: boolean };
 
 /** Where a message goes: the room topic (everyone) or the inbox (the host); all room relays or one in rotation. */
 export interface Out<G> {
@@ -179,6 +184,18 @@ export interface GameCtx {
    * every online member reported a revision with the deal. Absent without a vault (always durable).
    */
   vault?: { durable: boolean };
+  /** The fingerprint of the file that came with the action, when it is one of the game's (`GameRules.files`). */
+  file?: string;
+}
+
+/** What a game with files tells the shelf (./shelf.ts). The state names a file by its fingerprint. */
+export interface GameFiles<G> {
+  /** Is this text one of the game's files at all? It comes from another device. */
+  accept(text: string): boolean;
+  /** Every file the state names; the others are forgotten. */
+  named(g: G): readonly string[];
+  /** Those that some screen shows now: they do not wait for others. */
+  due(g: G): readonly string[];
 }
 
 /** What a game with private state tells the vault (concept 10 §2.4, §11.4). */
@@ -236,6 +253,8 @@ export interface GameRules<G> {
   quiet?(game: G): boolean;
   /** The game has a private part that only key holders may read (concept 10 §2.4: the vault). */
   secret?: GameSecret<G>;
+  /** The game has files that are too big for its state. */
+  files?: GameFiles<G>;
   /** The name everybody sees for a member (a typed one or «Гравець 3»): a returning player is found by it (§18.2). */
   nameOf?(game: G, pid: Pid, roster: readonly Pid[], members: readonly Pid[]): string;
   /**

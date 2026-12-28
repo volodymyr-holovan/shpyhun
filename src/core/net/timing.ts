@@ -81,6 +81,21 @@ export const NET_TIMING = {
   hostAway: 20_000,
   /** A planned handover falls back to the next member after this long. */
   handoverTimeout: 10_000,
+  /** The shelf (./shelf.ts): new files wait this long for one another, unless a screen needs one of them. */
+  fileGather: 5_000,
+  /** A file that a screen needs now has not come with its state: ask after this long… */
+  fileGrace: 1_500,
+  /** …and for one that nobody looks at yet after this long. */
+  fileLazy: 10_000,
+  /** Between two questions (the last repeats), and after an answer that brought something. */
+  fileRetry: [3_000, 3_000, 5_000, 10_000, 20_000] as readonly number[],
+  fileNext: 300,
+  /** A file that went through the room this recently is still on its way to whoever asks for it. */
+  fileAgain: 2_500,
+  /** When everybody is asked, each leaves this long to the one before them in the list of members. */
+  fileRank: 700,
+  /** A file that the state does not name is kept this long. */
+  fileLoose: 60_000,
   /** A vault game's host that heard nothing for this long resubscribes (the session asks the transport)… */
   deafResubscribe: 30_000,
   /** …and stops publishing after this long, so a key holder can take over (online Spy: never). */

@@ -18,6 +18,7 @@
 import { actingAdmin, chainExtends, chainHead, genesis, isAdmin, transferEntry, verifyChain } from './admin';
 import { cryptoU32 } from '../logic/random';
 import { cleanLine, dedupeKey } from '../logic/text';
+import { Shelf } from './shelf';
 import { NET_TIMING, type Timing } from './timing';
 import type { GameRules, Intent, Msg, Notice, Out, Pid, RoomState, Signer, Verifier, View } from './types';
 import type { HostEnv, Vault } from './vault';
@@ -45,6 +46,9 @@ export interface NodeConfig<G> {
    * cannot read it. Without one, everything is as in online Spy.
    */
   vault?: Vault<G>;
+  /** The shelf of a game with files (./shelf.ts): what was stored of it, and where a changed one goes. */
+  files?: readonly string[];
+  onFiles?: (texts: string[]) => void;
 }
 
 /** What survives an app restart (`net:session`). */
@@ -84,6 +88,7 @@ const MAX_ASKS = 8;
 const ASK_NAME_MAX = 24;
 /** Seats remembered as moved to another device (§18.2); the oldest are forgotten beyond this. */
 const MAX_MOVED = 40;
+const NO_FILES: ReadonlyMap<string, string> = new Map();
 
 /** Is claim a better than claim b (same epoch)? A holder, then higher rev, then lower rank, then lower pid. */
 function better(a: Claim, b: Claim): boolean {
@@ -130,6 +135,12 @@ export class RoomNode<G> {
   private readonly maxMembers: number;
   private readonly random: () => number;
   private readonly vault: Vault<G> | undefined;
+  private readonly shelf: Shelf | undefined;
+  private readonly onFiles: ((texts: string[]) => void) | undefined;
+  /** The shelf as it was last stored. */
+  private shelfSaved = 0;
+  /** What the state names, and what its screens need, worked out once for every state. */
+  private naming: { game: G; named: ReadonlySet<string>; due: ReadonlySet<string> } | null = null;
 
   room: RoomState<G> | null = null;
   /** The freshest view (snapshots and heartbeats): presence and succession. */
@@ -233,6 +244,9 @@ export class RoomNode<G> {
     this.random = cfg.random ?? cryptoU32;
     this.vault = cfg.vault;
     this.t = { ...NET_TIMING, ...cfg.timing };
+    this.shelf = cfg.rules.files && new Shelf(this.t, cfg.rules.files.accept, cfg.files);
+    this.shelfSaved = this.shelf?.version ?? 0;
+    this.onFiles = cfg.onFiles;
     this.snapPace = new Pace(this.t);
     this.actPace = new Pace(this.t);
     this.hostHeardAt = now;
@@ -390,17 +404,20 @@ export class RoomNode<G> {
 
   /* ───────────── Inputs ───────────── */
 
-  /** A local player action. */
-  act(kind: string, data: unknown, now: number): Out<G>[] {
+  /** A local player action. `file`: something too big for the state that comes with it (./shelf.ts). */
+  act(kind: string, data: unknown, now: number, file?: string): Out<G>[] {
     this.lastNow = now;
+    // Its own device has it from the start: it shows it without the room, and can answer for it.
+    if (file !== undefined) this.shelf?.put(file, now);
+    const said = { kind, data, ...(file === undefined ? {} : { file }) };
     const last = this.pending[this.pending.length - 1];
     // Only the last one in the queue: what was done in between keeps its place.
     const again = last && this.sameMatter(last.kind, kind) && last.seq > (this.room?.acks[this.me] ?? 0);
     // On its way already, word for word (a card looked at once more before the host has answered): one more
     // message, and one more snapshot for everybody, would say nothing new.
-    if (again && last.kind === kind && JSON.stringify(last.data) === JSON.stringify(data)) return this.tick(now);
-    if (again && !this.isHost && last.seq > this.goneSeq) this.pending[this.pending.length - 1] = { ...last, kind, data };
-    else this.pending.push({ pid: this.me, seq: this.nextSeq++, kind, data });
+    if (again && last.kind === kind && last.file === file && JSON.stringify(last.data) === JSON.stringify(data)) return this.tick(now);
+    if (again && !this.isHost && last.seq > this.goneSeq) this.pending[this.pending.length - 1] = { pid: this.me, seq: last.seq, ...said };
+    else this.pending.push({ pid: this.me, seq: this.nextSeq++, ...said });
     this.save();
     return this.tick(now);
   }
@@ -523,6 +540,12 @@ export class RoomNode<G> {
       case 'slices':
         if (this.vault && this.room && msg.from !== this.me && this.room.members.includes(msg.from) && !this.room.kicked.includes(msg.from)) this.vault.receive(msg, this.room, this.isHost, now);
         break;
+      case 'files':
+        this.shelf?.receive(msg.f, now);
+        break;
+      case 'want':
+        this.onWant(msg, now);
+        break;
       case 'intent':
         if (this.isHost && !this.listening(now) && msg.intent.pid === msg.from) this.apply(msg.intent, now);
         break;
@@ -599,6 +622,7 @@ export class RoomNode<G> {
       if (this.needLater) this.needOut(now, out);
       this.playerTick(now, out);
       if (this.vault && this.room && !this.isHost) this.vault.memberTick(this.room, now, this.hostHeardAt);
+      this.shelfTick(now, out);
     }
     out.push(...this.flush(now));
     return this.withVault(out);
@@ -700,6 +724,8 @@ export class RoomNode<G> {
     this.vaultSync(now);
     if (this.vault && this.room) this.vault.hostTick(this.room, this.hostEnv(now));
     this.guestTick(now, out);
+    // Before the state that names them.
+    this.shelfTick(now, out);
     // One after another without a pause: a relay in rotation carries each, and the last one goes to all.
     if (this.dirtyAt !== null && now >= this.snapDueAt()) out.push(this.snapOut(now, this.snapPace.busy(now) ? 'one' : 'all'));
     else if (now - this.lastSnapAt >= (this.owed ? this.t.pace : this.t.snapEvery)) out.push(this.snapOut(now));
@@ -744,7 +770,8 @@ export class RoomNode<G> {
       if (locked && !this.rules.secret?.pass.includes(i.kind)) intent = null;
       // A private choice arrives sealed to its seat's key: opened here, so `apply` stays pure.
       else if (this.vault && i.pid !== this.me && this.rules.privateKinds?.includes(i.kind)) intent = this.vault.openIntent(i, room);
-      if (intent) next = { ...room, game: this.rules.apply(room.game, intent, { admin: isAdmin(room, view, i.pid, this.t), ...this.gameCtx(now) }) };
+      const file = i.file !== undefined ? this.shelf?.put(i.file, now) : null;
+      if (intent) next = { ...room, game: this.rules.apply(room.game, intent, { admin: isAdmin(room, view, i.pid, this.t), ...this.gameCtx(now), ...(file ? { file } : {}) }) };
     }
     this.room = { ...next, acks: { ...next.acks, [i.pid]: i.seq }, rev: room.rev + 1 };
     // An admitted joiner counts as heard now (its hello was), not as offline until its first beat.
@@ -1339,6 +1366,36 @@ export class RoomNode<G> {
     this.offsetSamples = [...this.offsetSamples.slice(-4), hostNow - now];
     // The least-delayed sample is the largest one.
     this.offset = Math.max(...this.offsetSamples);
+  }
+
+  /* ───────────── The shelf (./shelf.ts) ───────────── */
+
+  /** What is on this device's shelf, by fingerprint; the same map until it changes. */
+  files(): ReadonlyMap<string, string> {
+    return this.shelf?.list() ?? NO_FILES;
+  }
+
+  private onWant(msg: Extract<Msg<G>, { t: 'want' }>, now: number): void {
+    const room = this.room;
+    if (!this.shelf || !room || msg.from === this.me || !this.joined || !room.members.includes(msg.from) || room.kicked.includes(msg.from)) return;
+    if (this.isHost) this.shelf.wanted(msg.w, now, 0);
+    else if (msg.any) this.shelf.wanted(msg.w, now, (1 + this.activeMembers().indexOf(this.me)) * this.t.fileRank);
+  }
+
+  private shelfTick(now: number, out: Out<G>[]): void {
+    const { shelf } = this;
+    const files = this.rules.files;
+    if (!shelf || !files || !this.room) return;
+    const { game } = this.room;
+    if (this.naming?.game !== game) this.naming = { game, named: new Set(files.named(game)), due: new Set(files.due(game)) };
+    const { named, due } = this.naming;
+    shelf.tidy(named, now);
+    for (const f of shelf.outgoing(named, due, this.isHost, now)) out.push({ topic: 'room', fanout: 'all', msg: { t: 'files', from: this.me, f } });
+    const q = shelf.question(named, due, this.isHost, now);
+    if (q) out.push({ topic: q.any ? 'room' : 'inbox', fanout: 'all', msg: { t: 'want', from: this.me, w: q.w, ...(q.any ? { any: true } : {}) } });
+    if (shelf.version === this.shelfSaved) return;
+    this.shelfSaved = shelf.version;
+    this.onFiles?.([...shelf.list().values()]);
   }
 
   /* ───────────── Outbox and durability ───────────── */

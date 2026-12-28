@@ -20,10 +20,11 @@ import { t } from '../../../core/i18n';
 import { ChainRow, ElephantCut } from '../drawings';
 import { isLastTurn, lastLink, MIN_PLAYERS, nextKind, passOn, SAY_MAX, seatAt, seatNow, showAgain, showNext, swapTask, type Game } from '../logic/chain';
 import { lists } from '../logic/tasks';
+import { newTask } from '../logic/new-task';
 import { draftOf, endGame, game, nameSeat, patchDraft, played, setup, step } from '../state/store';
 import { DrawWork, SayWork } from './Work';
 import { ShowEnd, ShowPage, type Shown } from './Show';
-import { begin, newTask, usePeople } from './Setup';
+import { begin, usePeople } from './Setup';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
