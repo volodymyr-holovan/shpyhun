@@ -18,6 +18,8 @@ export const artistGame: GameDefinition = {
   languages: ['uk'],
   titleKey: 'artist.title',
   descriptionKey: 'artist.description',
+  kind: 'draw',
+  tags: ['hidden', 'quiet', 'short'],
   home: { name: 'artist/home' },
   online: { name: 'artist/online' },
   players: [MIN_PLAYERS, MAX_PLAYERS],

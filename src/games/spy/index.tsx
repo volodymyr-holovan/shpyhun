@@ -16,6 +16,8 @@ export const spyGame: GameDefinition = {
   languages: ['uk'],
   titleKey: 'spy.title',
   descriptionKey: 'spy.description',
+  kind: 'roles',
+  tags: ['hidden', 'short'],
   home: { name: 'spy/home' },
   online: { name: 'spy/online' },
   players: [3, 99],

@@ -110,7 +110,7 @@ function audit([mustFit, ins]) {
   }
   // A menu tile is a band of colour from edge to edge, meant to run under the status bar and the settings
   // button; what must stay clear is its text.
-  const TILE = '.game-tile';
+  const TILE = '.game-tile, .game-tile__open';
   // Decoration is skipped, but the tile's own words are drawn text (its label is on the button).
   const decor = (e) => !!e.closest('[aria-hidden="true"]') && !e.matches('.game-tile__name, .game-tile__players, .game-tile__unfinished');
   // Overlap: interactive controls and text blocks that intersect without one containing the other.
@@ -145,9 +145,11 @@ function audit([mustFit, ins]) {
         // Ignore elements stacked under an open layer.
         if (layer && (!layer.contains(a) || !layer.contains(b))) continue;
         // Ignore content scrolled under a sticky/fixed bar.
-        const fixedA = a.closest('.topbar, .bottombar, .dock, [class*="__bar"], .ed-summary, .sheet__head, .sheet__foot');
-        const fixedB = b.closest('.topbar, .bottombar, .dock, [class*="__bar"], .ed-summary, .sheet__head, .sheet__foot');
+        const fixedA = a.closest('.topbar, .games-top, .bottombar, .dock, [class*="__bar"], .ed-summary, .sheet__head, .sheet__foot');
+        const fixedB = b.closest('.topbar, .games-top, .bottombar, .dock, [class*="__bar"], .ed-summary, .sheet__head, .sheet__foot');
         if (!!fixedA !== !!fixedB) continue;
+        // The cross that clears a search stands in its field, which keeps the room for it.
+        if (a.matches('.search__clear') || b.matches('.search__clear')) continue;
         out.push(`overlap ${w.toFixed(0)}×${h.toFixed(0)}: "${(a.textContent || a.getAttribute('aria-label') || a.tagName).trim().slice(0, 25)}" ⟂ "${(b.textContent || b.getAttribute('aria-label') || b.tagName).trim().slice(0, 25)}"`);
       }
     }
@@ -178,7 +180,7 @@ function audit([mustFit, ins]) {
       return bottom > top && right > left ? { top, bottom, left, right } : null;
     };
     const things = [...root.querySelectorAll('button, a, input, textarea, select, h1, h2, h3, p, label, li, span')].filter((e) => {
-      if (!visible(e) || e.matches(TILE) || decor(e) || !shownRect(e)) return false;
+      if (!visible(e) || e.matches(TILE) || decor(e) || e.closest('.visually-hidden') || !shownRect(e)) return false;
       return [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
     });
     for (const e of things) {

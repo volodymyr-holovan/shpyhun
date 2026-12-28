@@ -580,7 +580,7 @@ export function Empty({ title, children }: { title: string; children?: Component
   );
 }
 
-export function SearchField({ value, onInput, placeholder }: { value: string; onInput: (v: string) => void; placeholder: string }) {
+export function SearchField({ value, onInput, placeholder, max }: { value: string; onInput: (v: string) => void; placeholder: string; max?: number }) {
   return (
     <label class="search">
       <Icon name="search" class="search__icon" />
@@ -589,6 +589,7 @@ export function SearchField({ value, onInput, placeholder }: { value: string; on
         type="search"
         value={value}
         placeholder={placeholder}
+        maxLength={max}
         autocomplete="off"
         autocapitalize="off"
         spellcheck={false}

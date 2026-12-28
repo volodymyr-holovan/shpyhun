@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import type { Route } from '../core/ui/nav';
 import type { Reader } from '../core/state/data';
 import type { TextKey } from '../core/i18n';
+import type { Kind, Tag } from './kinds';
 import type { Language } from '../i18n/languages';
 
 /**
@@ -17,6 +18,9 @@ export interface GameDefinition {
   titleKey: TextKey;
   /** i18n key of a one-line description (screen readers on the game menu). */
   descriptionKey: TextKey;
+  /** The shelf it stands on, and what else it is (docs/concepts/17-many-games.md §4); its words for the search are in i18n/<lang>/find.ts. */
+  kind: Kind;
+  tags: readonly Tag[];
   /** In which languages it can be played: where it has words, cards and sets of its own (docs/I18N.md, «Content»). */
   languages: readonly Language[];
   /** Smallest and largest group the game supports (shown on the game menu). */

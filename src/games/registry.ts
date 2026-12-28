@@ -1,6 +1,7 @@
 /**
  * Every game in the app, in menu order. The app opens on the game menu (core/screens/Menu.tsx).
  */
+import { signal } from '@preact/signals';
 import { locale } from '../core/i18n';
 import { PSEUDO } from '../i18n/languages';
 import type { Route } from '../core/ui/nav';
@@ -14,10 +15,14 @@ import { telephoneGame } from './telephone';
 
 export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame, telephoneGame];
 
+/** Stand-ins, to see the menu with thirty games (scripts/sweep/menu-states.mjs). Only the dev server knows them. */
+export const standIns = signal<readonly GameDefinition[]>([]);
+
 /** The games of the language in use. The others are not in the menu; a room link still opens them, for the host's phone brings the words. */
 export const gamesHere = (): readonly GameDefinition[] => {
   const lang = locale.value;
-  return lang === PSEUDO ? GAMES : GAMES.filter((g) => (g.languages as readonly string[]).includes(lang));
+  const here = lang === PSEUDO ? GAMES : GAMES.filter((g) => (g.languages as readonly string[]).includes(lang));
+  return import.meta.env.DEV && standIns.value.length ? [...here, ...standIns.value] : here;
 };
 
 /** Where the app starts and where "home" leads. */

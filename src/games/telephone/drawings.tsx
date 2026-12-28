@@ -65,7 +65,7 @@ export function ElephantTile() {
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
       <Elephant x={150} y={151} s={0.43} />
-      <path d="M-2400 160V151C-1200 146 -300 152 230 147V160Z" fill="var(--shade)" />
+      <path d="M-2400 160V151C-1200 146 -300 152 400 145V160Z" fill="var(--shade)" />
     </svg>
   );
 }

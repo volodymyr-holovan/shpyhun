@@ -10,13 +10,15 @@ import './core/styles/home.css';
 import { render } from 'preact';
 import { App } from './app';
 import { initNav, layersOpen, route, setBackGuard, setRootRoute } from './core/ui/nav';
-import { backGuardFor, GAMES, START_ROUTE } from './games/registry';
+import { backGuardFor, GAMES, gamesHere, START_ROUTE } from './games/registry';
 import { bootApp } from './boot';
 import { newestVersion, registerServiceWorker } from './core/ui/sw-register';
 import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
+import { gamesPage } from './core/screens/Menu';
+import { FIELDS_MAX } from './core/logic/shelf';
 import { warmFonts } from './core/ui/slab';
 import { t } from './core/i18n';
 
@@ -42,6 +44,7 @@ async function start(): Promise<void> {
   watchRoomLinks();
   link ??= (await nativeApi()?.links((l) => void openRoomLink(l)).catch(() => null)) ?? null;
   if (link) await openRoomLink(link);
+  if (gamesHere().length > FIELDS_MAX) await gamesPage.load(); // it is the menu
   render(<App />, document.getElementById('app')!);
   void loadGames();
   if (import.meta.env.DEV) {
@@ -78,6 +81,8 @@ async function loadGames(): Promise<void> {
     await idle();
     await g.load();
   }
+  await idle();
+  await gamesPage.load();
 }
 
 /** Last resort: never leave a blank screen. Built with DOM APIs, no innerHTML. */

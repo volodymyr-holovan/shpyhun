@@ -3,7 +3,7 @@ import type { GameRoute } from '../../games/routes';
 import { parseRoomLink } from '../platform/link';
 
 /** App-level screens (shared by every game). */
-export type CoreRoute = { name: 'menu' } | { name: 'settings' };
+export type CoreRoute = { name: 'menu' } | { name: 'games' } | { name: 'settings' };
 
 /**
  * Every screen in the app. Game routes are namespaced `<gameId>/<screen>`

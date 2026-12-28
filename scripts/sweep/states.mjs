@@ -127,6 +127,7 @@ export async function allStates() {
   (await import('./artist-states.mjs')).addArtist(STATES, MUST_FIT);
   (await import('./telephone-states.mjs')).addTelephone(STATES, MUST_FIT);
   (await import('./web-states.mjs')).addWeb(STATES);
+  (await import('./menu-states.mjs')).addMenu(STATES);
   return { STATES, MUST_FIT };
 }
 

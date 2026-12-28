@@ -18,6 +18,8 @@ export const mafiaGame: GameDefinition = {
   languages: ['uk'],
   titleKey: 'mafia.title',
   descriptionKey: 'mafia.description',
+  kind: 'roles',
+  tags: ['hidden', 'host', 'long'],
   home: { name: 'mafia/home' },
   online: MAFIA_ONLINE ? { name: 'mafia/online' } : undefined,
   players: [5, 30],

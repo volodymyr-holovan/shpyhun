@@ -18,6 +18,8 @@ export const bunkerGame: GameDefinition = {
   languages: ['uk'],
   titleKey: 'bunker.title',
   descriptionKey: 'bunker.description',
+  kind: 'talk',
+  tags: ['hidden', 'long'],
   home: { name: 'bunker/home' },
   online: { name: 'bunker/online' },
   players: [4, 16],

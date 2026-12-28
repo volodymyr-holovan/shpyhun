@@ -18,6 +18,8 @@ export const telephoneGame: GameDefinition = {
   languages: ['uk'],
   titleKey: 'telephone.title',
   descriptionKey: 'telephone.description',
+  kind: 'draw',
+  tags: ['quiet', 'kids', 'short'],
   home: { name: 'telephone/home' },
   online: { name: 'telephone/online' },
   players: [MIN_PLAYERS, MAX_PLAYERS],

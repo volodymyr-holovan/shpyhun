@@ -17,6 +17,8 @@ export const tlumachGame: GameDefinition = {
   languages: ['uk'],
   titleKey: 'tlumach.title',
   descriptionKey: 'tlumach.description',
+  kind: 'words',
+  tags: ['teams', 'loud', 'short'],
   home: { name: 'tlumach/home' },
   online: { name: 'tlumach/online' },
   players: [4, 30],
