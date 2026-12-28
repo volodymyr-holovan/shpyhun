@@ -406,6 +406,8 @@ function useFocusOnOpen(open: boolean) {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
+    // This runs after the first paint: somebody quick is typing in a field of the sheet already.
+    if (el?.contains(prev)) return;
     const first = el?.querySelector<HTMLElement>('[data-autofocus]') ?? el;
     first?.focus({ preventScroll: true });
     return () => prev?.focus?.({ preventScroll: true });
