@@ -145,7 +145,8 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   // That second look is public on every other phone.
   await expect(phones[(spyIdx + 1) % 3]!.getByText(`Перевіряли роль: ${names[spyIdx]}`)).toBeVisible(SLOW);
   await spy.getByRole('button', { name: 'Я знаю локацію' }).click();
-  await spy.locator('.sheet .pick', { hasText: civ[0]! }).first().click();
+  // The whole word: «Театр» is also a part of «Кінотеатр».
+  await spy.locator('.sheet .pick', { hasText: new RegExp(`^\\s*${civ[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).click();
   await spy.locator('.sheet__foot').getByRole('button', { name: /Назвати/ }).click();
   await spy.getByRole('alertdialog').getByRole('button', { name: 'Назвати' }).click();
 
