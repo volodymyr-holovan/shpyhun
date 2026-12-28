@@ -1,22 +1,24 @@
 /**
- * Internationalisation core. UI text lives in per-area catalogs
- * (src/core/i18n/uk/*, src/games/<id>/i18n/uk/*). src/i18n/catalog.ts holds what the start needs, a game's
- * screens bring the rest.
+ * Internationalisation core. UI text lives in per-area catalogs (src/core/i18n/<lang>/*,
+ * src/games/<id>/i18n/<lang>/*). src/i18n/catalog.ts holds what the start needs, a game's screens bring
+ * the rest.
  *
  *   t('core.settings.title')                      → "Налаштування"
  *   t('core.settings.aboutVersion', { version })  → interpolates {version}
  *   tn('core.units.player', 5)                    → "5 гравців"   (plural message)
  *   tn('core.units.player', 5, { bare: true })    → "гравців"     (form only)
  *
- * Ukrainian is bundled and is the fallback for any missing key. Other languages are
- * loaded on demand (LOADERS in src/i18n/catalog.ts). Reading `locale` inside t() makes
- * every rendered string re-render when the language changes.
- * See docs/I18N.md.
+ * A language is made of parts, each fetched with what needs it (`perLanguage`). Ukrainian is bundled and
+ * is the fallback for any missing message; content (words, cards) never falls back. Reading `locale`
+ * inside t() makes every rendered string re-render when the language changes.
+ * See docs/I18N.md and docs/concepts/18-languages.md.
  */
-import { signal } from '@preact/signals';
-import { FALLBACK_LANGUAGE, LOADERS, uk, type Catalog } from '../../i18n/catalog';
+import { batch, signal } from '@preact/signals';
+import { SHELLS, uk, type Catalog } from '../../i18n/catalog';
+import { FALLBACK_LANGUAGE, PSEUDO, READY } from '../../i18n/languages';
+import { pseudoOf } from './pseudo';
 
-/** A plural message: CLDR categories. Ukrainian uses one / few / many (+ other for fractions). */
+/** A plural message: CLDR categories. Ukrainian uses one / few / many (+ other for fractions), German one / other. */
 export interface Plural {
   one: string;
   two?: string;
@@ -42,21 +44,111 @@ export type TextKey = TextPaths<Catalog>;
 export type PluralKey = PluralPaths<Catalog>;
 export type Params = Record<string, string | number>;
 
-/** Same shape as the Ukrainian catalog with every message a string (for translators). */
-export type Translation<T = Catalog> = { [K in keyof T]: T[K] extends string ? string : Translation<T[K]> };
-
-const catalogs = new Map<string, unknown>([[FALLBACK_LANGUAGE, uk]]);
-
-/** A game's screens bring the rest of its Ukrainian words (src/games/<id>/i18n/index.ts). */
-export function addTexts(texts: Partial<Catalog>): void {
-  catalogs.set(FALLBACK_LANGUAGE, { ...(catalogs.get(FALLBACK_LANGUAGE) as object), ...texts });
-}
+/** The shape of the Ukrainian texts for another language: any wording, and the plural forms that language has. */
+export type Translation<T = Catalog> = { readonly [K in keyof T]: T[K] extends string ? string : IsPlural<T[K]> extends true ? Plural : Translation<T[K]> };
 
 /** The language in use (BCP 47). */
 export const locale = signal<string>(FALLBACK_LANGUAGE);
 
+const DEV = !!import.meta.env?.DEV;
+
 export function supportedLanguages(): string[] {
-  return [...new Set([FALLBACK_LANGUAGE, ...Object.keys(LOADERS)])];
+  return DEV ? [...READY, PSEUDO] : [...READY];
+}
+
+/* ─────────────────────────── The parts of a language ─────────────────────────── */
+
+/** One part of the app in each language it has: the thing itself (it is in the bundle) or how to fetch it. */
+export type Sources<T> = { readonly [lang: string]: T | (() => Promise<T>) };
+
+export interface Part {
+  /** Fetch and take what the language in use has; nothing to do when it is here already. Rejects when there is none. */
+  load(): Promise<void>;
+}
+
+interface Kept {
+  /** Fetch for a language about to be switched to; resolves to what applies it. Null when this part has nothing to change. */
+  fetch(lang: string): Promise<() => void> | null;
+}
+const parts = new Set<Kept>();
+const coming = new Set<Promise<void>>();
+
+/**
+ * Texts, word lists, cards: whatever differs by language. `take` gets the value at the first `load()` and
+ * again each time the language changes, together with everything else (setLanguage).
+ */
+export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: string) => void): Part {
+  let taken: string | null = null;
+  let wanted = false;
+  let running: Promise<void> | null = null;
+  const source = (lang: string) => (Object.hasOwn(sources, lang) ? sources[lang] : DEV && lang === PSEUDO ? sources[FALLBACK_LANGUAGE] : undefined);
+  const read = async (s: T | (() => Promise<T>)): Promise<T> => (typeof s === 'function' ? (s as () => Promise<T>)() : s);
+  const accept = (value: T, lang: string) => {
+    taken = lang;
+    take(value, lang);
+  };
+
+  parts.add({
+    fetch(lang) {
+      const s = source(lang);
+      if (!wanted || taken === lang || s === undefined) return null;
+      return read(s).then((v) => () => accept(v, lang));
+    },
+  });
+
+  const part: Part = {
+    load() {
+      wanted = true;
+      const lang = locale.peek();
+      if (taken === lang) return Promise.resolve();
+      const s = source(lang);
+      if (s === undefined) return Promise.reject(new Error(`nothing in ${lang}`));
+      if (typeof s !== 'function') {
+        accept(s, lang);
+        return Promise.resolve();
+      }
+      if (running) return running;
+      const now = read(s)
+        .then((v) => {
+          running = null;
+          // Switched meanwhile: the switch has brought its own, or this part starts again.
+          return locale.peek() === lang ? accept(v, lang) : part.load();
+        })
+        .finally(() => {
+          running = null;
+          coming.delete(now);
+        });
+      running = now;
+      coming.add(now);
+      return now;
+    },
+  };
+  return part;
+}
+
+/** Where something of one language is stored: Ukrainian under the plain key, as before there were others. */
+export const perLangKey = (key: string, lang: string): string => (lang === FALLBACK_LANGUAGE || lang === PSEUDO ? key : `${key}:${lang}`);
+
+/** Everything asked for so far has come, or has failed and said so to whoever asked. */
+export async function partsHere(): Promise<void> {
+  while (coming.size) await Promise.allSettled([...coming]);
+}
+
+const catalogs = new Map<string, Record<string, unknown>>();
+const put = (lang: string, texts: object): void => void catalogs.set(lang, { ...catalogs.get(lang), ...texts });
+
+put(FALLBACK_LANGUAGE, uk);
+void perLanguage(SHELLS, (texts, lang) => put(lang, texts)).load();
+
+/**
+ * All the words of a game (src/games/<id>/i18n/index.ts), for the menu had only its name. Ukrainian comes
+ * with the game's screens; another language is fetched next to them (core/ui/lazy-game.tsx waits for it).
+ */
+export function addTexts<K extends keyof Catalog>(game: K, sources: { readonly uk: Catalog[K] } & Sources<Translation<Catalog[K]>>): void {
+  put(FALLBACK_LANGUAGE, { [game]: sources.uk });
+  perLanguage<Translation<Catalog[K]>>(sources, (texts, lang) => put(lang, { [game]: texts }))
+    .load()
+    .catch(() => {}); // not translated yet, or no network: the Ukrainian words are there
 }
 
 /**
@@ -74,21 +166,32 @@ export function resolveLanguage(setting: string, preferred: readonly string[], s
   return FALLBACK_LANGUAGE;
 }
 
-/** Switch the language (loading its catalog if needed). Unknown or failed languages fall back silently. */
-export async function setLanguage(setting: string): Promise<void> {
+/** Bumped by every switch, so that of two quick ones the later wins. */
+let switches = 0;
+
+/**
+ * Switch the language: everything the app has asked for so far is fetched first and then changes in one
+ * step. False when it could not be fetched; the old language stays.
+ */
+export async function setLanguage(setting: string): Promise<boolean> {
   const nav = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : [];
   const lang = resolveLanguage(setting, nav, supportedLanguages());
-  if (!catalogs.has(lang)) {
+  const mine = ++switches;
+  if (lang !== locale.peek()) {
+    let apply: (() => void)[];
     try {
-      const load = LOADERS[lang];
-      if (load) catalogs.set(lang, await load());
+      apply = await Promise.all([...parts].map((p) => p.fetch(lang)).filter((x) => x !== null));
     } catch {
-      /* stay on the current language */
+      return false;
     }
+    if (mine !== switches) return true;
+    batch(() => {
+      for (const a of apply) a();
+      locale.value = lang;
+    });
   }
-  if (!catalogs.has(lang)) return;
-  locale.value = lang;
-  if (typeof document !== 'undefined') document.documentElement.lang = lang;
+  if (typeof document !== 'undefined') document.documentElement.lang = lang === PSEUDO ? FALLBACK_LANGUAGE : lang;
+  return true;
 }
 
 function lookup(lang: string, key: string): unknown {
@@ -107,6 +210,7 @@ function find(key: string): unknown {
 /** The message and the language it was found in (a missing key falls back to Ukrainian). */
 function findWithLang(key: string): { value: unknown; lang: string } {
   const lang = locale.value; // tracked: re-render on language change
+  if (DEV && lang === PSEUDO) return { value: pseudoOf(lookup(FALLBACK_LANGUAGE, key)), lang: FALLBACK_LANGUAGE };
   const v = lookup(lang, key);
   return v !== undefined ? { value: v, lang } : { value: lookup(FALLBACK_LANGUAGE, key), lang: FALLBACK_LANGUAGE };
 }
@@ -120,7 +224,7 @@ function interpolate(s: string, params?: Params): string {
 
 /** The stress test and the layout sweep listen for it: a word asked for before its game has brought it. */
 function missing(key: string): void {
-  if (import.meta.env?.DEV && typeof window !== 'undefined') console.error(`no text for ${key}`);
+  if (DEV && typeof window !== 'undefined') console.error(`no text for ${key}`);
 }
 
 /** A plain message. Missing keys return the key itself (visible in development, never a crash). */
@@ -172,3 +276,26 @@ export function tn(key: PluralKey, n: number, params?: { [name: string]: string 
   if (bare || form.includes('{n}')) return text;
   return `${n} ${text}`;
 }
+
+/* ─────────────────────────── What else a language decides ─────────────────────────── */
+
+const spoken = (): string => (locale.value === PSEUDO ? FALLBACK_LANGUAGE : locale.value);
+
+/** A word or a title in the middle of a sentence. German nouns keep their capital, and abbreviations do everywhere. */
+export function inSentence(word: string): string {
+  const lang = spoken();
+  if (lang === 'de' || /^\p{Lu}\p{Lu}/u.test(word)) return word;
+  return word.charAt(0).toLocaleLowerCase(lang) + word.slice(1);
+}
+
+const collators = new Map<string, Intl.Collator | null>();
+/** Order of the alphabet, for lists that people read. Never for what several phones must agree on. */
+export function compareText(a: string, b: string): number {
+  const lang = spoken();
+  let by = collators.get(lang);
+  if (by === undefined) collators.set(lang, (by = typeof Intl !== 'undefined' ? new Intl.Collator(lang, { sensitivity: 'base', numeric: true }) : null));
+  return by ? by.compare(a, b) : a.localeCompare(b);
+}
+
+/** 20000 → «20 000», "20.000", "20,000". */
+export const formatNumber = (n: number): string => n.toLocaleString(spoken());

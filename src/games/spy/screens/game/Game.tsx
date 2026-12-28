@@ -22,12 +22,12 @@ import {
   timeLeft,
   type Game as GameState,
 } from '../../logic/engine';
-import { buildPool, sortUk, searchKey } from '../../logic/pool';
+import { buildPool, sortWords, searchKey } from '../../logic/pool';
 import { Button, Dialog, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
 import { PeopleSheet } from '../../../../core/ui/people';
 import { Answer, AnswerNames, AnswerWord, type AnswerProps } from '../../../../core/ui/answer';
 import { auditList, PassRound, RecheckSheet } from '../../../../core/ui/pass-round';
-import { NEAR_PAIRS } from '../../content/near-uk';
+import { nearPairs } from '../../data/builtin';
 import { CoverCrow, faceOf, noteRoom, spyWord } from './RoleCard';
 import { CountingWire } from '../../drawings';
 import { usePeople } from '../Setup';
@@ -327,7 +327,7 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
  */
 function useRoundList(g: GameState): string[] {
   return useMemo(() => {
-    if (g.near !== null) return [...NEAR_PAIRS.flat(), g.location, g.near];
+    if (g.near !== null) return [...nearPairs.value.flat(), g.location, g.near];
     if (g.list) return g.list;
     const ids = new Set(g.moduleIds);
     const mods = library.value.filter((m) => ids.has(m.id));
@@ -335,7 +335,7 @@ function useRoundList(g: GameState): string[] {
     const texts = pool.map((p) => p.text);
     // The answer must be in the list even if its module was edited mid-game.
     if (!pool.some((p) => p.key === g.locationKey)) texts.push(g.location);
-    return sortUk(texts);
+    return sortWords(texts);
   }, [g.id, g.list, library.value]);
 }
 

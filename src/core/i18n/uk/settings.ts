@@ -8,6 +8,11 @@ export const settings = {
   sound: 'Звуки гри',
   keepAwake: 'Не гасити екран під час гри',
 
+  /** Shown once the app has a second language; the languages call themselves by their own names. */
+  languageTitle: 'Мова',
+  languageSystem: 'Як у телефоні',
+  languageFailed: 'Не вдалося завантажити мову. Перевірте інтернет.',
+
   /** Browsers only, hidden once the app is on the home screen. */
   homeScreenIos: 'Щоб відкривати гру як застосунок, у Safari натисніть «Поширити», а тоді «На Початковий екран».',
   homeScreenAndroid: 'Щоб відкривати гру як застосунок, додайте її на головний екран у меню Chrome.',

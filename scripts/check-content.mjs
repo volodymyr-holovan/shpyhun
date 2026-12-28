@@ -296,10 +296,10 @@ const artist = await import('../src/games/artist/content/lint.ts');
 
 /* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */
 
-const { NEAR_PAIRS } = await import('../src/games/spy/content/near-uk.ts');
+const { NEAR_PAIRS } = await import('../src/games/spy/content/uk/near.ts');
 const near = await import('../src/games/spy/content/near-lint.ts');
 {
-  const f = 'near-uk.ts';
+  const f = 'near.ts';
   if (NEAR_PAIRS.length < near.PAIRS_MIN) err(f, `${NEAR_PAIRS.length} pairs, the minimum is ${near.PAIRS_MIN}`);
   const seen = new Set();
   for (const pair of NEAR_PAIRS) {
@@ -310,6 +310,22 @@ const near = await import('../src/games/spy/content/near-lint.ts');
       seen.add(key(w));
     }
   }
+}
+
+/* ─────────────────────────── Other languages ─────────────────────────── */
+
+// The rules above are for Ukrainian. Content in another language comes with rules of its own
+// (docs/I18N.md, «Content»); until this script knows them, it must not pass unchecked.
+const CHECKED = new Set(['uk']);
+const games = new URL('../src/games/', import.meta.url);
+for (const game of readdirSync(games, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+  let langs = [];
+  try {
+    langs = readdirSync(new URL(`${game.name}/content/`, games), { withFileTypes: true }).filter((d) => d.isDirectory());
+  } catch {
+    continue; // a game without content
+  }
+  for (const l of langs) if (!CHECKED.has(l.name)) err(`${game.name}/content/${l.name}`, 'no rules for this language in scripts/check-content.mjs');
 }
 
 console.log(`${files.length + bfiles.length + tfiles + 2} modules checked, ${errors} error(s), ${warnings} warning(s).`);

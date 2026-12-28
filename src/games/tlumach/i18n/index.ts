@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { tlumach } from './uk';
 
-addTexts({ tlumach });
+addTexts('tlumach', { uk: tlumach });

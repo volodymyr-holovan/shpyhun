@@ -13,6 +13,7 @@ const lazy = lazyScreens('spy', () => import('./screens'));
 
 export const spyGame: GameDefinition = {
   id: 'spy',
+  languages: ['uk'],
   titleKey: 'spy.title',
   descriptionKey: 'spy.description',
   home: { name: 'spy/home' },

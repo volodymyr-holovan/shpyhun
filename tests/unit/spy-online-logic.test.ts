@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ROOM, SPY_ONLINE_V, cannotNear, createDeal, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings } from '../../src/games/spy/online/logic';
 import { buildPool } from '../../src/games/spy/logic/pool';
-import { BUILTIN_MODULES } from '../../src/games/spy/data/builtin';
+import { builtins } from '../../src/games/spy/data/builtin';
 import { DEFAULT_RULES, spyTitle } from '../../src/games/spy/logic/engine';
 import type { GameCtx, Intent } from '../../src/core/net/types';
 
@@ -16,7 +16,7 @@ const C = P('c');
 const D = P('d');
 const E = P('e');
 const members = [A, B, C, D];
-const pool = buildPool(BUILTIN_MODULES.slice(0, 1).map((m) => ({ id: m.id, locations: m.locations })));
+const pool = buildPool(builtins.value.slice(0, 1).map((m) => ({ id: m.id, locations: m.locations })));
 const settings: SpySettings = { mode: 'words', spies: 1, timer: 120, modules: ['x'], rules: DEFAULT_RULES, allowGuess: true };
 
 let seq = 0;

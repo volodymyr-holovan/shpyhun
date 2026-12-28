@@ -14,6 +14,7 @@ const lazy = lazyScreens('tlumach', () => import('./screens'));
 
 export const tlumachGame: GameDefinition = {
   id: 'tlumach',
+  languages: ['uk'],
   titleKey: 'tlumach.title',
   descriptionKey: 'tlumach.description',
   home: { name: 'tlumach/home' },

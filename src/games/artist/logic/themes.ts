@@ -1,11 +1,14 @@
-/** The built-in subjects. Imported by the screens only, so the menu opens without them. */
-import list from '../content/uk/themes.json';
+/** The built-in subjects of the language in use. Imported by the screens only, so the menu opens without them. */
+import { signal } from '@preact/signals';
+import { perLanguage } from '../../../core/i18n';
+import uk from '../content/uk/themes.json';
 import type { Theme } from './engine';
 
-export const THEMES: readonly Theme[] = list;
+export const allThemes = signal<readonly Theme[]>(uk);
+void perLanguage<readonly Theme[]>({ uk }, (list) => (allThemes.value = list)).load();
 
 /** The themes in play: everything that is not switched off, and never nothing. */
 export function themesOn(off: readonly string[]): readonly Theme[] {
-  const on = THEMES.filter((x) => !off.includes(x.id));
-  return on.length ? on : THEMES;
+  const on = allThemes.value.filter((x) => !off.includes(x.id));
+  return on.length ? on : allThemes.value;
 }

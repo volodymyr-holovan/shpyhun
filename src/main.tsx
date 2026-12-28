@@ -47,14 +47,15 @@ async function start(): Promise<void> {
   if (import.meta.env.DEV) {
     await Promise.all(GAMES.map((g) => g.load()));
     // Test hook for scripts/layout-sweep.mjs (dev server only): the app's own module instances.
-    const [nav, store, engine, mstore, mengine] = await Promise.all([
+    const [i18n, nav, store, engine, mstore, mengine] = await Promise.all([
+      import('./core/i18n'),
       import('./core/ui/nav'),
       import('./games/spy/state/store'),
       import('./games/spy/logic/engine'),
       import('./games/mafia/state/store'),
       import('./games/mafia/logic/engine'),
     ]);
-    (window as unknown as { __shpyhun: unknown }).__shpyhun = { nav, store, engine, mstore, mengine };
+    (window as unknown as { __shpyhun: unknown }).__shpyhun = { i18n, nav, store, engine, mstore, mengine };
     Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook(), (await import('./games/tlumach/dev')).devHook(), (await import('./games/artist/dev')).devHook());
   }
   requestPersistence();

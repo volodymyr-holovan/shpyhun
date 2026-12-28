@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { bunker } from './uk';
 
-addTexts({ bunker });
+addTexts('bunker', { uk: bunker });

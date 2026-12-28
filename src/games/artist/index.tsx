@@ -15,6 +15,7 @@ const lazy = lazyScreens('artist', () => import('./screens'));
 
 export const artistGame: GameDefinition = {
   id: 'artist',
+  languages: ['uk'],
   titleKey: 'artist.title',
   descriptionKey: 'artist.description',
   home: { name: 'artist/home' },

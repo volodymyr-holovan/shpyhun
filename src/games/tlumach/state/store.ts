@@ -11,6 +11,8 @@ import { randInt } from '../../../core/logic/random';
 import { isInstalled, screenCaptured } from '../../../core/platform/platform';
 import { presentNames, roster } from '../../../core/state/roster';
 import { rememberPeople } from '../../../core/state/table';
+import { perLanguage, perLangKey } from '../../../core/i18n';
+import { FALLBACK_LANGUAGE, LANGUAGES } from '../../../i18n/languages';
 import type { Level } from '../content/lint';
 import {
   autoHat,
@@ -44,8 +46,10 @@ export const play = signal<Game | null>(null);
 export const wordsState = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 
 let words: Words | null = null;
-/** The memory as it was stored, until the words are here. */
-let stored: StoredSeen | null = null;
+/** The language of `words`. Every language remembers its own: a memory is a list of places in a list. */
+let lang: string = FALLBACK_LANGUAGE;
+/** The memories as they were stored, until their words are here. */
+let stored: Record<string, StoredSeen | null> = {};
 let seen: Seen | null = null;
 /** Turns people have explained this evening, so a game set up anew does not start with the same ones again. */
 let said: ReadonlyMap<string, number> = new Map();
@@ -61,9 +65,8 @@ export function bootTlumach(raw: ReadonlyMap<string, string>, read: Reader): voi
   remember = isInstalled();
   batch(() => {
     setup.value = read(KEYS.setup, parseSetup) ?? defaultSetup();
-    stored = remember ? read(KEYS.seen, parseSeen) : null;
-    seen = null;
-    if (words) seen = openSeen(stored, words);
+    stored = remember ? Object.fromEntries(Object.keys(LANGUAGES).map((l) => [l, read(perLangKey(KEYS.seen, l), parseSeen)])) : {};
+    seen = words && openSeen(stored[lang] ?? null, words);
     const g = read(KEYS.game, (raw) => parseGame(raw));
     // A finished game is not offered again; a running turn comes back covered.
     play.value = g && g.phase !== 'end' ? cover(g, g.turn?.left ?? 0) : null;
@@ -86,7 +89,7 @@ export function resetTlumach(): void {
     setup.value = defaultSetup();
     play.value = null;
   });
-  stored = null;
+  stored = {};
   seen = words && openSeen(null, words);
   said = new Map();
 }
@@ -104,29 +107,35 @@ export const memory = (): Seen | null => seen;
 export function played(word: string): void {
   if (!words || !seen) return;
   playedWord(words, seen, word);
-  if (remember) schedule(KEYS.seen, () => packSeen(seen!));
+  if (remember) schedule(perLangKey(KEYS.seen, lang), () => packSeen(seen!));
 }
 
 /* ─────────────────────────── Words ─────────────────────────── */
 
-let loading: Promise<void> | null = null;
 let retried = false;
+const lists = perLanguage<Words>(
+  {
+    uk: () =>
+      Promise.all([import('../content/uk/words-easy.txt?raw'), import('../content/uk/words-normal.txt?raw'), import('../content/uk/words-hard.txt?raw')]).then(([e, n, h]) => ({
+        easy: parseWords(e.default),
+        normal: parseWords(n.default),
+        hard: parseWords(h.default),
+      })),
+  },
+  (list, l) => {
+    if (seen) stored[lang] = packSeen(seen);
+    words = list;
+    lang = l;
+    seen = openSeen(stored[l] ?? null, list);
+    wordsState.value = 'ready';
+  },
+);
 
 /** Load the word lists once (a separate chunk). A failure is reported in `wordsState`, never silent. */
 export function loadWords(): Promise<void> {
   if (words) return Promise.resolve();
   wordsState.value = 'loading';
-  loading ??= Promise.all([import('../content/uk/words-easy.txt?raw'), import('../content/uk/words-normal.txt?raw'), import('../content/uk/words-hard.txt?raw')])
-    .then(([e, n, h]) => {
-      words = { easy: parseWords(e.default), normal: parseWords(n.default), hard: parseWords(h.default) };
-      seen = openSeen(stored, words);
-      wordsState.value = 'ready';
-    })
-    .catch(() => {
-      loading = null;
-      wordsState.value = 'failed';
-    });
-  return loading;
+  return lists.load().catch(() => void (wordsState.value = 'failed'));
 }
 
 /** «Спробувати ще». Browsers may keep refusing a module that failed once, so the second time the page reloads. */

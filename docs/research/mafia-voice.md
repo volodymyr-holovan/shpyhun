@@ -1,6 +1,6 @@
 # Research: the Mafia narrator voice
 
-The narrator lines in `src/games/mafia/assets/voice/<key>.m4a` were made on 2026-12-04, offline, with VoiceStudio 0.5.8 on a Windows PC with an RTX 3060 (6 GB). There is one file per key of `src/games/mafia/i18n/uk/voice.ts`, 73 in total. The full working notes are outside the repository in `E:\Android\voice\REPORT.md`, together with the reference clips, the WAV masters and the scripts.
+The narrator lines in `src/games/mafia/assets/voice/uk/<key>.m4a` were made on 2026-12-04, offline, with VoiceStudio 0.5.8 on a Windows PC with an RTX 3060 (6 GB). There is one file per key of `src/games/mafia/i18n/uk/voice.ts`, 73 in total. The full working notes are outside the repository in `E:\Android\voice\REPORT.md`, together with the reference clips, the WAV masters and the scripts.
 
 ## Sources and licences
 

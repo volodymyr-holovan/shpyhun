@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { artist } from './uk';
 
-addTexts({ artist });
+addTexts('artist', { uk: artist });

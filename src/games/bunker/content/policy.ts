@@ -110,7 +110,7 @@ export function warHits(text: string): string[] {
   re.lastIndex = 0;
   for (let m = re.exec(s); m !== null; m = re.exec(s)) {
     WORD_AT.lastIndex = m.index;
-    const word = (WORD_AT.exec(s)?.[0] ?? m[0]).toLocaleLowerCase('uk');
+    const word = (WORD_AT.exec(s)?.[0] ?? m[0]).toLowerCase();
     if (!EXEMPT.some((p) => word.startsWith(p))) hits.push(m[0]);
     if (m[0] === '') re.lastIndex++;
   }

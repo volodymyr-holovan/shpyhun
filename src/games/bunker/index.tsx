@@ -15,6 +15,7 @@ const lazy = lazyScreens('bunker', () => import('./screens'));
 
 export const bunkerGame: GameDefinition = {
   id: 'bunker',
+  languages: ['uk'],
   titleKey: 'bunker.title',
   descriptionKey: 'bunker.description',
   home: { name: 'bunker/home' },

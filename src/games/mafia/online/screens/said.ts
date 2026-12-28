@@ -1,7 +1,7 @@
 /** The room's state in the game's words: seats, phases, what a player knows, what their checks showed. */
 import { RES, noteParts, roleOfCode, type MafiaSlice, type MafiaView } from '../logic';
 import { isMafia } from '../../logic/roles';
-import { t, type TextKey } from '../../../../core/i18n';
+import { inSentence, t, type TextKey } from '../../../../core/i18n';
 
 export function seatName(v: MafiaView, seat: number | null | undefined): string {
   return seat === null || seat === undefined ? '' : (v.seats[seat]?.name ?? '');
@@ -37,9 +37,6 @@ export function knownLine(v: MafiaView, slice: MafiaSlice): string | null {
   return [own, love].filter(Boolean).join(' ') || null;
 }
 
-/** A result word inside a line: «Тарас — мафія». */
-const lower = (x: string) => x.toLocaleLowerCase('uk');
-
 const RES_WORD: Record<number, TextKey> = {
   [RES.mafia]: 'mafia.game.night.isMafia',
   [RES.notMafia]: 'mafia.game.night.notMafia',
@@ -51,7 +48,7 @@ const RES_WORD: Record<number, TextKey> = {
 
 /** One check as a line: «Тарас — мафія», «Тарас і Іра — одна команда». */
 export function checkLine(v: MafiaView, a: number, b: number, res: number): string {
-  const word = lower(t(RES_WORD[res] ?? 'mafia.game.night.accepted'));
+  const word = inSentence(t(RES_WORD[res] ?? 'mafia.game.night.accepted'));
   return b >= 0 ? t('mafia.online.result.two', { a: seatName(v, a), b: seatName(v, b), res: word }) : t('mafia.online.result.one', { name: seatName(v, a), res: word });
 }
 
@@ -67,7 +64,7 @@ export function resultLines(v: MafiaView, slice: MafiaSlice): string[] {
       const n = [...slice.notes].reverse().map(noteParts).find((x) => x.res === code && x.a === seat);
       lines.push(checkLine(v, seat, n?.b ?? -1, code));
     } else if (RES_WORD[code]) lines.push(checkLine(v, seat, -1, code));
-    else if (code === RES.sgtMafia || code === RES.sgtNot) lines.push(t('mafia.online.result.sergeant', { name: seatName(v, seat), res: lower(t(code === RES.sgtMafia ? 'mafia.game.night.isMafia' : 'mafia.game.night.notMafia')) }));
+    else if (code === RES.sgtMafia || code === RES.sgtNot) lines.push(t('mafia.online.result.sergeant', { name: seatName(v, seat), res: inSentence(t(code === RES.sgtMafia ? 'mafia.game.night.isMafia' : 'mafia.game.night.notMafia')) }));
     else if (code === RES.pair) lines.push(t('mafia.online.result.pair', { name: seatName(v, seat) }));
     else if (code === RES.linked) lines.push(t('mafia.online.result.linked'));
     else if (code === RES.noTarget) lines.push(t('mafia.online.result.noTarget'));

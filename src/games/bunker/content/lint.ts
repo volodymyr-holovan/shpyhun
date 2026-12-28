@@ -136,7 +136,7 @@ export function genderedWords(text: string): string[] {
   const out: string[] = [];
   const words = Array.from(text.slice(0, 400).matchAll(WORD_RE), (m) => m[0]);
   words.forEach((word, i) => {
-    const w = word.toLocaleLowerCase('uk');
+    const w = word.toLowerCase();
     if (w.length < 4 || GENDERED_OK.has(w)) return;
     if (PAST_SUFFIXES.some((s) => w.endsWith(s)) || (i === words.length - 1 && ADJ_SUFFIXES.some((s) => w.endsWith(s)))) out.push(word);
   });
@@ -168,6 +168,6 @@ export function typographyProblems(text: string): string[] {
   if (INVISIBLE.test(text)) out.push('invisible character');
   if (TRAILING_PUNCT.test(text)) out.push('trailing punctuation');
   const first = text.charAt(0);
-  if (first !== first.toLocaleUpperCase('uk')) out.push('lowercase start');
+  if (first !== first.toUpperCase()) out.push('lowercase start');
   return out;
 }

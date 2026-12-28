@@ -13,7 +13,7 @@ import { PeopleSheet } from '../../../core/ui/people';
 import type { CardFace } from '../../../core/ui/role-card';
 import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
-import { t, tn } from '../../../core/i18n';
+import { inSentence, t, tn } from '../../../core/i18n';
 import { HenCut, PencilStrip, Tally } from '../drawings';
 import {
   addLine,
@@ -173,7 +173,7 @@ function Menu({ g }: { g: Game }) {
 export function face(odd: boolean, word: string, theme: string): CardFace {
   return {
     word: odd ? t('artist.card.odd') : word,
-    note: t('artist.card.theme', { theme: theme.toLocaleLowerCase('uk') }),
+    note: t('artist.card.theme', { theme: inSentence(theme) }),
     hint: t(odd ? 'artist.card.hintOdd' : 'artist.card.hintKnows'),
   };
 }

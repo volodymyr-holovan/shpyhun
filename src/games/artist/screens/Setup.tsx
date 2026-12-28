@@ -10,7 +10,7 @@ import { navigate } from '../../../core/ui/nav';
 import { roster } from '../../../core/state/roster';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { autoLaps, autoOdd, clampOdd, LAPS, MAX_PLAYERS, maxOdd, MIN_PLAYERS } from '../logic/engine';
-import { THEMES, themesOn } from '../logic/themes';
+import { allThemes, themesOn } from '../logic/themes';
 import { lapsNow, oddNow, patchSetup, players, setCount, setup, startGame } from '../state/store';
 
 /** «Оля, Тарас та ще 2». */
@@ -56,7 +56,7 @@ export function GameSaid({ odd, laps, themes, more, onOpen }: { odd: number; lap
 /** The themes in play for `GameSaid`: all of them are said as «будь-що». */
 export function themesSaid(off: readonly string[]): { themes: string[]; more: number } {
   const on = themesOn(off);
-  const themes = on.length === THEMES.length ? [] : on.slice(0, 2).map((x) => x.name);
+  const themes = on.length === allThemes.value.length ? [] : on.slice(0, 2).map((x) => x.name);
   return { themes, more: themes.length ? on.length - themes.length : 0 };
 }
 
@@ -153,8 +153,8 @@ export function LapsSheet({ open, onClose, n }: SheetProps & { n: number }) {
 
 export function ThemesSheet({ open, onClose }: SheetProps) {
   const { off } = setup.value;
-  const on = THEMES.filter((x) => !off.includes(x.id));
-  const all = on.length === THEMES.length;
+  const on = allThemes.value.filter((x) => !off.includes(x.id));
+  const all = on.length === allThemes.value.length;
   const close = () => {
     // Nothing chosen is the same as everything, and is shown so the next time.
     if (!on.length) patchSetup({ off: [] });
@@ -168,7 +168,7 @@ export function ThemesSheet({ open, onClose }: SheetProps) {
       wide
       footer={
         <div class="pair">
-          <Button block onClick={() => patchSetup({ off: all ? THEMES.map((x) => x.id) : [] })}>
+          <Button block onClick={() => patchSetup({ off: all ? allThemes.value.map((x) => x.id) : [] })}>
             {t(all ? 'artist.setup.themesNone' : 'artist.setup.themesAll')}
           </Button>
           <Done onClose={close} />
@@ -178,7 +178,7 @@ export function ThemesSheet({ open, onClose }: SheetProps) {
       {/* Always there, so that nothing moves when it changes. */}
       <p class="note">{on.length ? tn('artist.setup.themesOn', on.length) : t('artist.setup.themesAny')}</p>
       <div class="art-themes">
-        {THEMES.map((x) => (
+        {allThemes.value.map((x) => (
           <Toggle
             key={x.id}
             checked={on.includes(x)}

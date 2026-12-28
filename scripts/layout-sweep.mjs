@@ -2,7 +2,7 @@
 // Reports horizontal overflow, scrolling on screens that must fit, clipped text and
 // overlapping elements, and saves a screenshot of each state.
 // Usage: dev server on :5173 (npm run dev), then:
-//   node scripts/layout-sweep.mjs [outDir] [filter] [insets] [still] [calm] [sizes=p320s,p390] [base=http://localhost:5173/]
+//   node scripts/layout-sweep.mjs [outDir] [filter] [insets] [still] [calm] [sizes=p320s,p390] [lang=qps] [base=http://localhost:5173/]
 // The filter is a part of a state's id, or several separated by «|»; «^» anchors it to the start.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -31,6 +31,8 @@ function insetsFor(vp) {
   if (land) return vp.width >= 800 ? { t: 0, b: 21, l: 59, r: 59 } : { t: 0, b: 0, l: 32, r: 0 };
   return vp.height >= 800 ? { t: 59, b: 34, l: 0, r: 0 } : { t: 24, b: 16, l: 0, r: 0 };
 }
+/** `lang=qps`: every message a third longer (docs/I18N.md), as German will be. */
+const LANG = list('lang')?.[0];
 const BASE = list('base')?.[0] ?? 'http://localhost:5173/';
 mkdirSync(OUT, { recursive: true });
 
@@ -251,6 +253,7 @@ const worker = async () => {
     await p.goto(BASE, { timeout: 30_000 }); // the dev server may still be building the page
     await p.waitForSelector('main.screen');
     await p.waitForFunction(() => !!window.__shpyhun);
+    if (LANG) await p.evaluate((l) => window.__shpyhun.i18n.setLanguage(l), LANG);
     const ins = INSETS ? insetsFor(vp) : null;
     /** A reload of the dev server takes the pretended insets away: put them back before every state. */
     const pretend = async () => {

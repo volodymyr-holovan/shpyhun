@@ -8,7 +8,7 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import type { Route } from './nav';
 import { Button, Screen, TopBar } from './components';
-import { t } from '../i18n';
+import { partsHere, t } from '../i18n';
 
 export interface GameScreens {
   render(route: Route): ComponentChildren | null;
@@ -29,7 +29,8 @@ export function lazyScreens(game: string, fetch: () => Promise<{ screens: GameSc
   let pending: Promise<void> | null = null;
   const load = () =>
     (pending ??= fetch().then(
-      (m) => {
+      async (m) => {
+        await partsHere(); // the game's words, if they are not Ukrainian
         failed.value = false;
         ready.value = m.screens;
       },

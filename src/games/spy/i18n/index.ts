@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { spy } from './uk';
 
-addTexts({ spy });
+addTexts('spy', { uk: spy });

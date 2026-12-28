@@ -6,7 +6,7 @@ import type { GameCtx, Pid, RoomState, View } from '../../src/core/net/types';
 import { NAME_MAX } from '../../src/core/state/roster';
 import { createGame, drawerNow, linesInAll } from '../../src/games/artist/logic/engine';
 import { finish, SIDE } from '../../src/games/artist/logic/line';
-import { THEMES } from '../../src/games/artist/logic/themes';
+import { allThemes } from '../../src/games/artist/logic/themes';
 import {
   artistRules,
   EMPTY_ROOM,
@@ -22,6 +22,8 @@ import {
   withLine,
   type ArtistRoom,
 } from '../../src/games/artist/online/logic';
+
+const THEMES = allThemes.value;
 
 const P = (i: number): Pid => (i + 1).toString(16).padStart(2, '0').repeat(32);
 const LINE = packLine([100, 100, 300, 300]);

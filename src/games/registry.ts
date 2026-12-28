@@ -1,6 +1,8 @@
 /**
  * Every game in the app, in menu order. The app opens on the game menu (core/screens/Menu.tsx).
  */
+import { locale } from '../core/i18n';
+import { PSEUDO } from '../i18n/languages';
 import type { Route } from '../core/ui/nav';
 import type { GameDefinition } from './types';
 import { spyGame } from './spy';
@@ -10,6 +12,12 @@ import { tlumachGame } from './tlumach';
 import { artistGame } from './artist';
 
 export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame];
+
+/** The games of the language in use. The others are not in the menu; a room link still opens them, for the host's phone brings the words. */
+export const gamesHere = (): readonly GameDefinition[] => {
+  const lang = locale.value;
+  return lang === PSEUDO ? GAMES : GAMES.filter((g) => (g.languages as readonly string[]).includes(lang));
+};
 
 /** Where the app starts and where "home" leads. */
 export const START_ROUTE: Route = { name: 'menu' };

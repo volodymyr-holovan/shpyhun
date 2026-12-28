@@ -99,7 +99,7 @@ export function movePerson(id: string, delta: -1 | 1): void {
 export function presentNames(list: readonly Person[], max: number): string[] {
   const out: string[] = [];
   const used = new Set<string>();
-  const lower = (x: string) => x.toLocaleLowerCase('uk');
+  const lower = (x: string) => x.toLowerCase();
   // Real names are reserved, so a suffix never collides with someone's actual name.
   const real = new Set(list.filter((p) => p.present).map((p) => lower(p.name)));
   for (const p of list) {

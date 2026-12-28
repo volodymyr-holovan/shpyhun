@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { mafia } from './uk';
 
-addTexts({ mafia });
+addTexts('mafia', { uk: mafia });

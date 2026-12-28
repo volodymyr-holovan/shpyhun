@@ -9,7 +9,7 @@
 // Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { NEAR_PAIRS } from '../src/games/spy/content/near-uk.ts';
+import { NEAR_PAIRS } from '../src/games/spy/content/uk/near.ts';
 
 const dir = 'src/games/spy/content/uk';
 const mods = readdirSync(dir).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));

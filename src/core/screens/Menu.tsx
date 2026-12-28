@@ -2,7 +2,7 @@
  * The game menu: the app's start screen. One field of colour per game, edge to edge, each with the
  * game's own picture (GameDefinition.tile); the app-wide notices (update, storage) stand above them.
  */
-import { GAMES } from '../../games/registry';
+import { gamesHere } from '../../games/registry';
 import { navigate } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
@@ -81,7 +81,7 @@ export function MenuScreen() {
           <Notices />
         </div>
         <nav class="menu__games" aria-label={t('core.menu.gamesLabel')}>
-          {GAMES.map((g) => {
+          {gamesHere().map((g) => {
             const [min, max] = g.players;
             return (
               <button

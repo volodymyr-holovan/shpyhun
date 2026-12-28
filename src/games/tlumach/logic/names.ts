@@ -2,29 +2,27 @@
  * Team names (docs/concepts/11-tlumach.md §1.1): random from our own list, editable, always distinct,
  * because the shared last word asks «Хто вгадав?» with one button per team.
  */
+import { perLanguage } from '../../../core/i18n';
 import { cleanLine } from '../../../core/logic/text';
 import { sample, type U32Source } from '../../../core/logic/random';
+import { TEAMS as uk } from '../content/uk/teams';
 
 /** Longest team name: it must fit half of a 320 px screen. */
 export const TEAM_NAME_MAX = 14;
 
-/** Plural nouns, friendly and a little silly; at most 10 letters. */
-export const TEAM_NAMES: readonly string[] = [
-  'Їжаки', 'Комети', 'Бобри', 'Вареники', 'Пінгвіни', 'Бджоли', 'Дракони', 'Лінивці', 'Гарбузи', 'Акули',
-  'Сови', 'Кактуси', 'Равлики', 'Хмари', 'Лами', 'Ананаси', 'Єноти', 'Піжами', 'Фікуси', 'Дельфіни',
-  'Каштани', 'Чайники', 'Мамонти', 'Огірки', 'Хом’яки', 'Маяки', 'Восьминоги', 'Пончики', 'Зебри', 'Гноми',
-  'Кавуни', 'Жирафи', 'Гітари', 'Панди', 'Валізи', 'Борсуки', 'Метелики', 'Самовари', 'Капці', 'Коали',
-];
+/** The names we give, in the language in use. */
+let teamNames: readonly string[] = [];
+void perLanguage<readonly string[]>({ uk }, (list) => void (teamNames = list)).load();
 
-const lower = (s: string): string => s.toLocaleLowerCase('uk');
+const lower = (s: string): string => s.toLowerCase();
 
 /** `n` distinct random names, avoiding `used`. */
 export function randomNames(n: number, used: readonly string[] = [], rng?: U32Source): string[] {
   const taken = new Set(used.map(lower));
-  return sample(TEAM_NAMES.filter((x) => !taken.has(lower(x))), n, rng);
+  return sample(teamNames.filter((x) => !taken.has(lower(x))), n, rng);
 }
 
-const ours = (name: string): boolean => TEAM_NAMES.includes(name);
+const ours = (name: string): boolean => teamNames.includes(name);
 
 /** Is there a name of ours to change for another one? */
 export const canRedraw = (names: readonly string[]): boolean => names.some(ours);

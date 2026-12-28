@@ -15,6 +15,7 @@ const lazy = lazyScreens('mafia', () => import('./screens'));
 
 export const mafiaGame: GameDefinition = {
   id: 'mafia',
+  languages: ['uk'],
   titleKey: 'mafia.title',
   descriptionKey: 'mafia.description',
   home: { name: 'mafia/home' },

@@ -110,7 +110,7 @@ export function parseSettings(raw: unknown): AliasSettings | null {
 function readTeams(raw: unknown): string[] | null {
   if (!Array.isArray(raw) || raw.length < MIN_TEAMS || raw.length > MAX_TEAMS) return null;
   const teams = raw.map((x) => cleanLine(x, TEAM_NAME_MAX));
-  return teams.every(Boolean) && new Set(teams.map((x) => x.toLocaleLowerCase('uk'))).size === teams.length ? teams : null;
+  return teams.every(Boolean) && new Set(teams.map((x) => x.toLowerCase())).size === teams.length ? teams : null;
 }
 
 const isInt = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;

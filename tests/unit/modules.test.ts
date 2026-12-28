@@ -689,7 +689,8 @@ describe('module difficulty', () => {
 
 describe('the built-in sets', () => {
   it('have a place in the library, every one of them: the start sorts nothing by the alphabet', async () => {
-    const { BUILTIN_MODULES, PREFERRED } = await import('../../src/games/spy/data/builtin');
-    expect(BUILTIN_MODULES.map((m) => m.id)).toEqual([...PREFERRED]);
+    const { builtins } = await import('../../src/games/spy/data/builtin');
+    const { uk } = await import('../../src/games/spy/content/uk');
+    expect(builtins.value.map((m) => m.id)).toEqual([...uk.order]);
   });
 });

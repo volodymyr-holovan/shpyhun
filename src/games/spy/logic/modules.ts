@@ -422,13 +422,13 @@ export function exportText(input: ModuleData | readonly ModuleData[]): string {
  * `max` code points (otherwise a reload re-truncates it back into a duplicate).
  */
 export function uniqueName(name: string, taken: Iterable<string>, max: number = LIMITS.moduleName): string {
-  const set = new Set(Array.from(taken, (n) => n.toLocaleLowerCase('uk')));
-  if (!set.has(name.toLocaleLowerCase('uk'))) return name;
+  const set = new Set(Array.from(taken, (n) => n.toLowerCase()));
+  if (!set.has(name.toLowerCase())) return name;
   const base = name.replace(/\s\(\d+\)$/, '');
   for (let i = 2; i < 1000; i++) {
     const suffix = ` (${i})`;
     const candidate = truncate(base, Math.max(1, max - suffix.length)).trimEnd() + suffix;
-    if (!set.has(candidate.toLocaleLowerCase('uk'))) return candidate;
+    if (!set.has(candidate.toLowerCase())) return candidate;
   }
   return `${base} (${Date.now()})`;
 }
@@ -439,6 +439,6 @@ export function fileNameFor(name: string): string {
     .replace(/['`´ʹʼ‘’′]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
-    .toLocaleLowerCase('uk');
+    .toLowerCase();
   return `${base || 'module'}.shpyhun.json`;
 }

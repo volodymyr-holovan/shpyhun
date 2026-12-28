@@ -8,10 +8,9 @@ import { randomId } from '../../../core/logic/random';
 import { roster, parseRoster, presentNames, bootRoster, type Person } from '../../../core/state/roster';
 import { seatNames, written, writeSeat } from '../../../core/state/seats';
 import { playersFor, rememberPeople } from '../../../core/state/table';
-import { t, tn } from '../../../core/i18n';
-import { BUILTIN_MODULES, type BuiltinModule } from '../data/builtin';
-import { NEAR_PAIRS } from '../content/near-uk';
-import { buildPool, sortUk, type PoolModule } from '../logic/pool';
+import { locale, t, tn } from '../../../core/i18n';
+import { builtins, foreignId, nearPairs, OWN_TAG, startWith, type BuiltinModule } from '../data/builtin';
+import { buildPool, sortWords, type PoolModule } from '../logic/pool';
 import {
   autoSpies,
   autoTimerMinutes,
@@ -90,23 +89,23 @@ export interface LibModule {
 
 /* ─────────────────────────── Defaults ──────────────────────────── */
 
-export const DEFAULT_SETUP: Setup = {
+export const defaultSetup = (): Setup => ({
   mode: 'words',
   useNames: false,
   count: 5,
   spies: 0,
-  moduleIds: ['places-classic', 'places-city'],
+  moduleIds: [...startWith.value],
   timerWords: 0,
   timerQuestions: TIMER_AUTO,
   rules: DEFAULT_RULES,
-};
+});
 
 const GAME_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 /* ──────────────────────── Parsers (defensive) ───────────────────── */
 
 const ID_RE = /^[a-z0-9-]{1,64}$/;
-const builtinIds = new Set(BUILTIN_MODULES.map((m) => m.id));
+const isBuiltin = (id: string): boolean => foreignId(id) || builtins.value.some((m) => m.id === id);
 
 function parseRules(raw: unknown): Rules {
   if (!isObj(raw)) return DEFAULT_RULES;
@@ -123,14 +122,14 @@ const timerVal = (v: unknown, d: number) => (v === TIMER_AUTO ? TIMER_AUTO : int
 
 export function parseSetup(raw: unknown): Setup | null {
   if (!isObj(raw)) return null;
-  const d = DEFAULT_SETUP;
+  const d = defaultSetup();
   const ids = own(raw, 'moduleIds');
   return {
     mode: oneOf(own(raw, 'mode'), ['words', 'questions', 'near'] as const, d.mode),
     useNames: bool(own(raw, 'useNames'), d.useNames),
     count: int(own(raw, 'count'), MIN_PLAYERS, MAX_PLAYERS, d.count),
     spies: int(own(raw, 'spies'), 0, MAX_PLAYERS, d.spies),
-    moduleIds: Array.isArray(ids) ? strArr(ids, LIMITS.modules + BUILTIN_MODULES.length).filter((x) => ID_RE.test(x)) : d.moduleIds,
+    moduleIds: Array.isArray(ids) ? strArr(ids, LIMITS.modules + 200).filter((x) => ID_RE.test(x)) : d.moduleIds,
     timerWords: timerVal(own(raw, 'timerWords'), d.timerWords),
     timerQuestions: timerVal(own(raw, 'timerQuestions'), d.timerQuestions),
     rules: parseRules(own(raw, 'rules')),
@@ -140,7 +139,7 @@ export function parseSetup(raw: unknown): Setup | null {
 export function parseUserModule(raw: unknown): UserModule | null {
   if (!isObj(raw)) return null;
   const id = own(raw, 'id');
-  if (typeof id !== 'string' || !ID_RE.test(id) || builtinIds.has(id)) return null;
+  if (typeof id !== 'string' || !ID_RE.test(id) || isBuiltin(id)) return null;
   const locs = own(raw, 'locations');
   if (!Array.isArray(locs)) return null;
   const { items } = cleanList(strArr(locs, LIMITS.locationsPerModule * 2));
@@ -158,12 +157,11 @@ export function parseUserModule(raw: unknown): UserModule | null {
 
 export function parseBuiltinPrefs(raw: unknown): BuiltinPref[] | null {
   if (!Array.isArray(raw)) return null;
-  const known = new Set(BUILTIN_MODULES.map((m) => m.id));
   const out: BuiltinPref[] = [];
   for (const p of raw.slice(0, 500)) {
     if (!isObj(p)) continue;
     const id = own(p, 'id');
-    if (typeof id !== 'string' || !known.has(id) || out.some((o) => o.id === id)) continue;
+    if (typeof id !== 'string' || !ID_RE.test(id) || !isBuiltin(id) || out.some((o) => o.id === id)) continue;
     out.push({ id, hidden: bool(own(p, 'hidden'), false), disabled: strArr(own(p, 'disabled'), 2000).map((k) => k.slice(0, 200)) });
   }
   return out;
@@ -186,7 +184,7 @@ function restoreList(raw: unknown, location: string): string[] | null {
   const list = strArr(raw, LIMITS.totalLocations + 2000).map((x) => cleanLine(x, LIMITS.location)).filter(Boolean);
   if (list.length === 0) return null;
   const key = dedupeKey(location);
-  if (!list.some((x) => dedupeKey(x) === key)) return sortUk([...list, location]);
+  if (!list.some((x) => dedupeKey(x) === key)) return sortWords([...list, location]);
   return list;
 }
 
@@ -262,7 +260,7 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
 
 /* ───────────────────────────── State ───────────────────────────── */
 
-export const setup = signal<Setup>(DEFAULT_SETUP);
+export const setup = signal<Setup>(defaultSetup());
 export const userModules = signal<UserModule[]>([]);
 export const builtinPrefs = signal<BuiltinPref[]>([]);
 export const history = signal<History>(EMPTY_HISTORY);
@@ -302,7 +300,7 @@ export function bootSpy(raw: ReadonlyMap<string, string>, read: Reader): void {
   }
 
   batch(() => {
-    setup.value = read('setup', parseSetup) ?? DEFAULT_SETUP;
+    setup.value = read('setup', parseSetup) ?? defaultSetup();
     builtinPrefs.value = read('builtinPrefs', parseBuiltinPrefs) ?? [];
     history.value = read('history', parseHistory) ?? EMPTY_HISTORY;
     tips.value = (read('spy:tips', (v) => (Array.isArray(v) ? strArr(v, 50) : null)) ?? []).map((x) => x.slice(0, 40));
@@ -332,6 +330,12 @@ function startPersisting(): void {
   effect(() => {
     const v = setup.value;
     schedule('setup', () => v);
+  });
+  effect(() => {
+    // The choices of all languages are kept side by side; one that has none yet begins with its first sets.
+    const first = startWith.value.filter(foreignId);
+    const ids = setup.peek().moduleIds;
+    if (first.length && !ids.some((id) => id.slice(0, 3) === first[0]!.slice(0, 3))) setup.value = { ...setup.peek(), moduleIds: [...ids, ...first] };
   });
   effect(() => {
     const v = builtinPrefs.value;
@@ -366,13 +370,12 @@ function startPersisting(): void {
 
 /* ──────────────────────────── Library ──────────────────────────── */
 
-const builtinById = new Map<string, BuiltinModule>(BUILTIN_MODULES.map((m) => [m.id, m]));
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
 export const library = computed<LibModule[]>(() => {
   const prefs = new Map(builtinPrefs.value.map((p) => [p.id, p]));
   const out: LibModule[] = [];
-  for (const b of BUILTIN_MODULES) {
+  for (const b of builtins.value) {
     const p = prefs.get(b.id);
     if (p?.hidden) continue;
     const disabled = p && p.disabled.length ? new Set(p.disabled) : EMPTY_SET;
@@ -380,14 +383,14 @@ export const library = computed<LibModule[]>(() => {
     out.push({ id: b.id, name: b.name, description: b.description, tag: b.tag, builtin: true, locations: b.locations, disabled, activeCount, difficulty: b.difficulty });
   }
   for (const m of userModules.value) {
-    out.push({ id: m.id, name: m.name, description: m.description, tag: 'свої', builtin: false, locations: m.locations, disabled: EMPTY_SET, activeCount: m.locations.length, difficulty: m.difficulty });
+    out.push({ id: m.id, name: m.name, description: m.description, tag: OWN_TAG, builtin: false, locations: m.locations, disabled: EMPTY_SET, activeCount: m.locations.length, difficulty: m.difficulty });
   }
   return out;
 });
 
 export const hiddenBuiltins = computed(() => {
   const hidden = new Set(builtinPrefs.value.filter((p) => p.hidden).map((p) => p.id));
-  return BUILTIN_MODULES.filter((m) => hidden.has(m.id));
+  return builtins.value.filter((m) => hidden.has(m.id));
 });
 
 export function getModule(id: string): LibModule | undefined {
@@ -399,7 +402,7 @@ export function getUserModule(id: string): UserModule | undefined {
 }
 
 export function builtinOriginal(id: string): BuiltinModule | undefined {
-  return builtinById.get(id);
+  return builtins.value.find((m) => m.id === id);
 }
 
 export const totalUserLocations = computed(() => userModules.value.reduce((a, m) => a + m.locations.length, 0));
@@ -464,9 +467,10 @@ export function deleteModule(id: string): DeletedSnapshot | null {
   const wasSelected = setup.value.moduleIds.includes(id);
   let snap: DeletedSnapshot | null = null;
   batch(() => {
-    if (builtinById.has(id)) {
+    const builtin = builtinOriginal(id);
+    if (builtin) {
       setBuiltinPref(id, { hidden: true });
-      snap = { kind: 'builtin', id, name: builtinById.get(id)!.name, module: null, index: -1, wasSelected };
+      snap = { kind: 'builtin', id, name: builtin.name, module: null, index: -1, wasSelected };
     } else {
       const index = userModules.value.findIndex((m) => m.id === id);
       if (index === -1) return;
@@ -655,7 +659,7 @@ export function startGame(): Game {
       players: names,
       spyCount: effectiveSpies.value,
       pool: activePool.value,
-      pairs: NEAR_PAIRS,
+      pairs: nearPairs.value,
       moduleName: (id) => getModule(id)?.name ?? '',
       // The table always gets a list it can hide in; the stored size is only read by online rooms.
       rules: { ...s.rules, listSize: TABLE_LIST },
@@ -667,9 +671,10 @@ export function startGame(): Game {
   batch(() => {
     history.value = h;
     game.value = g;
-    // Drop ids of modules that no longer exist.
-    const alive = new Set(library.value.map((m) => m.id));
-    if (s.moduleIds.some((id) => !alive.has(id))) setup.value = { ...s, moduleIds: s.moduleIds.filter((id) => alive.has(id)) };
+    // Drop ids of modules that no longer exist. Another language's stay: they come back with it.
+    const mine = new Set(userModules.value.map((m) => m.id));
+    const gone = (id: string) => !mine.has(id) && !isBuiltin(id);
+    if (locale.value === 'uk' && s.moduleIds.some(gone)) setup.value = { ...s, moduleIds: s.moduleIds.filter((id) => !gone(id)) };
   });
   flush();
   return g;
@@ -760,7 +765,7 @@ export function applyBackup(b: BackupPreview): void {
 /** Put the spy game's in-memory state back to defaults (storage is wiped by the caller). */
 export function resetSpy(): void {
   batch(() => {
-    setup.value = DEFAULT_SETUP;
+    setup.value = defaultSetup();
     roster.value = [];
     userModules.value = [];
     builtinPrefs.value = [];

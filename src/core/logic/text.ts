@@ -102,7 +102,7 @@ export function cleanLine(input: unknown, max: number): string {
 export function dedupeKey(s: string): string {
   return cleanLine(s, 200)
     .replace(ALL_JOINERS, '')
-    .toLocaleLowerCase('uk')
+    .toLowerCase()
     .replace(/ё/g, 'е')
     .split(RIGHT_QUOTE).join('')
     // Apostrophes left at word edges are quotes, like the double quotes here.

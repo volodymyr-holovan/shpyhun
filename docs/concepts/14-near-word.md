@@ -31,7 +31,7 @@ The deal, the round, the clock, the vote and the two closed answers are the same
 
 ## 5. Words
 
-`src/games/spy/content/near-uk.ts`: pairs of common things. A good pair shares most of its associations and differs in some, so that two honest rounds of words are needed. Either side may go to the spy. No word with a second meaning («Бабка», «Батарея»): its owner would talk about another thing altogether. Every word stands in one pair only. `npm run check:content` checks spelling marks, length, repeats, the number of words and words with the same beginning inside a pair.
+`src/games/spy/content/uk/near.ts`: pairs of common things. A good pair shares most of its associations and differs in some, so that two honest rounds of words are needed. Either side may go to the spy. No word with a second meaning («Бабка», «Батарея»): its owner would talk about another thing altogether. Every word stands in one pair only. `npm run check:content` checks spelling marks, length, repeats, the number of words and words with the same beginning inside a pair.
 
 The history keeps the last pairs together with the last locations, and a recent pair is seven times less likely.
 

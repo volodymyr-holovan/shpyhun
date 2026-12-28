@@ -1,6 +1,6 @@
 /**
  * What the narrator says (docs/research/mafia-rules.md §5.3). Each line has a recording
- * src/games/mafia/assets/voice/<id>.m4a; the text is also shown on screen. Never a player's name.
+ * src/games/mafia/assets/voice/uk/<id>.m4a; the text is also shown on screen. Never a player's name.
  */
 export const voice = {
   night_first_start: 'Настає перша ніч — ніч знайомства. Місто засинає.',

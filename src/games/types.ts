@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import type { Route } from '../core/ui/nav';
 import type { Reader } from '../core/state/data';
 import type { TextKey } from '../core/i18n';
+import type { Language } from '../i18n/languages';
 
 /**
  * Everything the app shell needs to know about one game. A new game is a folder
@@ -16,6 +17,8 @@ export interface GameDefinition {
   titleKey: TextKey;
   /** i18n key of a one-line description (screen readers on the game menu). */
   descriptionKey: TextKey;
+  /** In which languages it can be played: where it has words, cards and sets of its own (docs/I18N.md, «Content»). */
+  languages: readonly Language[];
   /** Smallest and largest group the game supports (shown on the game menu). */
   players: readonly [min: number, max: number];
   /** The game's picture on its field of the game menu (an SVG that keeps to the right half). */

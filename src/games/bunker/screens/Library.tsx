@@ -23,7 +23,7 @@ const ERRORS: Record<string, TextKey> = {
 
 function fileName(m: BunkerModule): string {
   const base = (m.name || 'module')
-    .toLocaleLowerCase('uk')
+    .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);

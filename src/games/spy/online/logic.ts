@@ -31,10 +31,10 @@ import {
   type Mode,
   type Rules,
 } from '../logic/engine';
-import { sortUk, type PoolItem } from '../logic/pool';
+import { sortWords, type PoolItem } from '../logic/pool';
 import { parseGame, parseHistory } from '../state/store';
 import { bool, int, isObj, oneOf, own, strArr } from '../../../core/state/data';
-import { t } from '../../../core/i18n';
+import { compareText, t } from '../../../core/i18n';
 import type { U32Source } from '../../../core/logic/random';
 
 /** Online limits (§4.3): the write budget per relay and a vote grid that fits 320 px. */
@@ -163,7 +163,7 @@ export function createDeal(i: DealInput): { game: Game; history: History } {
     i.now,
     i.rng,
   );
-  return { game: { ...game, list: game.near === null ? (game.list ?? sortUk(i.pool.map((p) => p.text))) : null }, history };
+  return { game: { ...game, list: game.near === null ? (game.list ?? sortWords(i.pool.map((p) => p.text))) : null }, history };
 }
 
 /* ───────────────────────────── Host side: the rules ───────────────────────────── */
@@ -463,7 +463,7 @@ export function viewFor(r: SpyRoom, me: Pid, members: readonly Pid[], now: numbe
     if (!r.vote.open) {
       const counts = new Map<Pid, number>();
       for (const [, target] of ballots) counts.set(target, (counts.get(target) ?? 0) + 1);
-      tally = [...counts].map(([pid, votes]) => ({ pid, name: nameOf(r, pid, members), votes })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'uk'));
+      tally = [...counts].map(([pid, votes]) => ({ pid, name: nameOf(r, pid, members), votes })).sort((a, b) => b.votes - a.votes || compareText(a.name, b.name));
     }
     vote = {
       open: r.vote.open,

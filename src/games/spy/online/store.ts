@@ -8,7 +8,7 @@ import { createNetStore, type NetStore, type NetStoreOptions } from '../../../co
 import { newCode } from '../../../core/logic/room-code';
 import { activeModules, activePool, getModule, setup } from '../state/store';
 import { EMPTY_ROOM, ONLINE_MAX, ONLINE_MIN, SPY_ONLINE_V, cannotNear, createDeal, nameOf, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings, type SpyView } from './logic';
-import { NEAR_PAIRS } from '../content/near-uk';
+import { nearPairs } from '../data/builtin';
 import type { Pid } from '../../../core/net/types';
 
 export interface SpyOnline {
@@ -157,7 +157,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
         room: room.game,
         members: members.value,
         pool,
-        pairs: NEAR_PAIRS,
+        pairs: nearPairs.value,
         moduleName: (id) => getModule(id)?.name ?? '',
         now: net.roomNow(),
       });

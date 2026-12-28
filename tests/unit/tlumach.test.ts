@@ -36,7 +36,8 @@ import {
 import { parseGame, parseSeen, parseSetup } from '../../src/games/tlumach/logic/persist';
 import { drawWord, levelAt, openSeen, packSeen, parseWords, playedWord, type Words } from '../../src/games/tlumach/logic/words';
 import { dealSquads, moveOn, playable, reseat, teamsFor } from '../../src/games/tlumach/logic/squads';
-import { canRedraw, randomNames, redrawNames, renameTeam, resizeTeams, TEAM_NAME_MAX, TEAM_NAMES } from '../../src/games/tlumach/logic/names';
+import { canRedraw, randomNames, redrawNames, renameTeam, resizeTeams, TEAM_NAME_MAX } from '../../src/games/tlumach/logic/names';
+import { TEAMS as TEAM_NAMES } from '../../src/games/tlumach/content/uk/teams';
 import { sameStart, wordProblems } from '../../src/games/tlumach/content/lint';
 import * as store from '../../src/games/tlumach/state/store';
 import { addPerson, removePerson, resetRoster, roster } from '../../src/core/state/roster';
