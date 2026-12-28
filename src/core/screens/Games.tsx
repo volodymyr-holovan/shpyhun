@@ -53,6 +53,9 @@ function useFinder(games: readonly GameDefinition[]): () => Finder | null {
 
 /* ─────────────────────────── One game ─────────────────────────── */
 
+/** As many of the words as stand beside the picture on the narrowest screen, the first one in any case. */
+const brief = (words: readonly string[]): string => words.reduce((line, w) => (line.length + w.length > 15 ? line : `${line}, ${w}`));
+
 function Field({ g, why }: { g: GameDefinition; why?: readonly string[] }) {
   const art = useMemo(() => g.tile(), [g]);
   const [min, max] = g.players;
@@ -82,7 +85,7 @@ function Field({ g, why }: { g: GameDefinition; why?: readonly string[] }) {
           </span>
         ) : (
           <span class="game-tile__players" aria-hidden="true">
-            {why?.length ? why.join(', ') : t('core.menu.playersRange', { min, max, noun: tn('core.units.player', max, { bare: true }) })}
+            {why?.length ? brief(why) : t('core.menu.playersRange', { min, max, noun: tn('core.units.player', max, { bare: true }) })}
           </span>
         )}
       </button>
