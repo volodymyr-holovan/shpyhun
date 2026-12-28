@@ -243,6 +243,8 @@ export interface GameRules<G> {
    * counts by the index in the member list has nothing to change.
    */
   moveSeat?(game: G, from: Pid, to: Pid): G;
+  /** Has this member a place in the game that is running? A guest without one may still get the seat of the player they are (§18.2). */
+  plays?(game: G, pid: Pid, roster: readonly Pid[]): boolean;
 }
 
 /** Things the UI should tell the player (§5, §7). */

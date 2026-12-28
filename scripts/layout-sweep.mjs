@@ -266,6 +266,8 @@ const worker = async () => {
       try {
         await pretend();
         if (STILL) await p.evaluate(() => window.__still());
+        // The same screen again is not opened anew: it would stay where the last state has scrolled it.
+        await p.evaluate(() => scrollTo(0, 0));
         await st.go(p);
         await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
         issues = await p.evaluate(audit, [MUST_FIT.has(st.id), ins]);

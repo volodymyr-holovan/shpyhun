@@ -12,13 +12,17 @@ import { spyRules, EMPTY_ROOM, type SpyRoom } from '../../src/games/spy/online/l
 interface G {
   log: string[];
   names: Record<number, string>;
+  /** Who plays in the running game, by the place in the list. */
+  table?: number[];
 }
 const rules: GameRules<G> = {
   apply: (g, i, ctx) => {
+    if (i.kind === 'g:deal') return { ...g, table: ctx.members.map((p) => ctx.roster!.indexOf(p)) };
     if (i.kind === 'g:name') return { ...g, names: { ...g.names, [ctx.roster!.indexOf(i.pid)]: String(i.data) } };
     return { ...g, log: [...g.log, `${ctx.roster!.indexOf(i.pid)}${i.kind === 'g:admin' ? (ctx.admin ? ':A' : ':x') : ''}`] };
   },
   nameOf: (g, pid, roster) => g.names[roster.indexOf(pid)] ?? `Гравець ${roster.indexOf(pid) + 1}`,
+  plays: (g, pid, roster) => !!g.table?.includes(roster.indexOf(pid)),
 };
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -119,6 +123,99 @@ describe('coming back with another device', () => {
       sim.run(60 * S);
       expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'r', 'p02', 'q']);
     }
+  });
+
+  it('asks anew for everybody who comes: an answer from before the phone died says nothing', T, () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { sim } = room(3, { seed, loss: 0.1, latency: [50, 800] }, true);
+      // Somebody of the same name: the player is asked for, answers, and the newcomer gets a place of their own.
+      sim.join('q', 0, 'Олег');
+      sim.run(12 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'q']);
+      // The battery is empty: no goodbye. The player takes another phone at once.
+      sim.setOnline('p01', false);
+      sim.run(2 * S);
+      sim.join('r', 0, 'Олег');
+      sim.run(60 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'r', 'p02', 'q']);
+    }
+  });
+
+  it('a guest who came while the old phone still answered gets the seat at the next try', T, () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { sim } = room(4, { seed, loss: 0.1, latency: [50, 800] }, true);
+      sim.act('h', 'g:deal', null);
+      sim.run(5 * S);
+      sim.act('p01', 'g:x', null);
+      // The browser tab with the card is still open behind the app: the room hears it.
+      sim.join('q', 0, 'Олег');
+      sim.run(12 * S);
+      sim.act('q', 'g:name', 'Олег 2');
+      sim.run(5 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'p03', 'q']);
+      // In once more, with the tab still there: nothing changes, however often.
+      for (let k = 0; k < 3; k++) {
+        sim.join('q', 0, 'Олег');
+        sim.run(20 * S);
+        expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'p03', 'q']);
+      }
+      sim.setOnline('p01', false);
+      sim.run(S);
+      ['h', 'p02', 'p03', 'q'].forEach((p) => notices(sim, p));
+      sim.join('q', 0, 'Олег');
+      sim.run(60 * S);
+      const r = sim.node('p03').room!;
+      expect(r.members, `seed ${seed}`).toEqual(['h', 'q', 'p02', 'p03', 'p01']);
+      expect(rules.nameOf!(r.game, 'q', r.members, r.members)).toBe('Олег');
+      for (const p of ['h', 'p02', 'p03']) expect(notices(sim, p), `seed ${seed} ${p}`).toContain('returned');
+      sim.act('q', 'g:x', null);
+      sim.run(15 * S);
+      expect(sim.node('p03').room!.game.log).toEqual(['1', '1']);
+      // The old phone wakes up and learns where its seat is.
+      notices(sim, 'p01');
+      sim.setOnline('p01', true);
+      sim.run(80 * S);
+      expect(notices(sim, 'p01'), `seed ${seed}`).toContain('moved');
+      // By the same way back, once the other device is gone.
+      sim.setOnline('q', false);
+      sim.run(S);
+      sim.join('p01', 0, 'Олег');
+      sim.run(70 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'p03', 'q']);
+      expect(sim.node('p01').joined).toBe(true);
+    }
+  });
+
+  it('…also by «Повернутися», which does not ask for the name', T, () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { sim } = room(3, { seed, latency: [50, 800] }, true);
+      sim.act('h', 'g:deal', null);
+      sim.run(5 * S);
+      sim.join('q', 0, 'Олег');
+      sim.run(12 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'q']);
+      sim.setOnline('p01', false);
+      sim.restart('q');
+      sim.run(60 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'q', 'p02', 'p01']);
+      // Whoever plays says no name: only a question, as always.
+      const from = sim.sent.length;
+      sim.restart('p02');
+      sim.run(10 * S);
+      expect(sim.sent.slice(from).some((m) => m.t === 'hello')).toBe(false);
+    }
+  });
+
+  it('a player keeps the own seat, whatever name is typed at the door', () => {
+    const { sim } = room(4, { seed: 21 }, true);
+    sim.act('p03', 'g:name', 'Олег 2');
+    sim.act('h', 'g:deal', null);
+    sim.run(5 * S);
+    sim.setOnline('p01', false);
+    sim.run(90 * S);
+    sim.join('p03', 0, 'Олег');
+    sim.run(60 * S);
+    expect(sim.node('h').room!.members).toEqual(['h', 'p01', 'p02', 'p03']);
   });
 
   it('the name everybody sees counts, also «Гравець 3» that nobody typed', () => {

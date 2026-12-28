@@ -287,6 +287,7 @@ export const artistRules: GameRules<ArtistRoom> = {
   },
   tick: (r, c) => stepped(r, follow(r, c)),
   nameOf,
+  plays: (r, pid, roster) => seatOf(r, pid, roster) >= 0,
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */

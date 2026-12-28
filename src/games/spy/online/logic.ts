@@ -346,6 +346,7 @@ export const spyRules: GameRules<SpyRoom> = {
   },
   nameOf: (r, pid, _roster, members) => nameOf(r, pid, members),
   moveSeat,
+  plays: (r, pid) => !!r.game && r.seats.includes(pid),
 };
 
 /* ───────────────────────────── Validation (snapshots, saved sessions) ───────────────────────────── */

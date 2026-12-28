@@ -73,7 +73,7 @@ export const NET_TIMING = {
   pingWait: 8_000,
   /** …and has been unheard for this long (older apps never answer) is away (§18.2). */
   pingAge: 30_000,
-  /** The answer to one ping counts this long. */
+  /** A device that waits at the door: the answer about the seat it means counts this long. */
   pingFor: 40_000,
   /** A joiner is told that the room is there but its host is silent, from this much silence on (§18.2). */
   hostAway: 20_000,

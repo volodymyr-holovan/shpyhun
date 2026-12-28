@@ -417,6 +417,7 @@ export const bunkerRules: GameRules<BunkerRoom> = {
   },
   tick: (r, c) => settleRoom(r, dropGone(startIfReady(r, c), c), c.now),
   nameOf,
+  plays: (r, pid, roster) => seatOf(r, pid, roster) >= 0,
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */

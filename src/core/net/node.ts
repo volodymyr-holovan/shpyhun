@@ -176,10 +176,19 @@ export class RoomNode<G> {
   private lastHbAt = -Infinity;
   private lastNeedAt = -Infinity;
   private memberRev: Record<Pid, number> = {};
-  /** Members asked to say something, and when (§18.2). */
-  private pinged: Record<Pid, number> = {};
-  /** Joining devices whose seat is being looked into, and until when that is true. */
-  private seeking: Record<Pid, number> = {};
+  /**
+   * Joining devices that say a member's name (§18.2): since when that member is asked whether they are here,
+   * and until when the device is told to wait. Each has a question of its own: what the member had answered
+   * for somebody else, before their phone died, says nothing.
+   */
+  private seeking: Record<Pid, { at: number; until: number }> = {};
+  /**
+   * Guests of the running game who have said a player's name at the door: which seats that may be, since when
+   * they are asked about and when to ask again.
+   */
+  private guests: Record<Pid, { at: number; seats: Pid[]; next: number }> = {};
+  /** This device is such a guest and has come back: it says its name once. */
+  private nameSelf = false;
   /** Who said goodbye a moment ago, and until when what they had sent before may still come in. */
   private leaving: Record<Pid, number> = {};
   /** A heartbeat is due at once: somebody said goodbye and everyone should see it. */
@@ -243,6 +252,8 @@ export class RoomNode<G> {
       this.restoredHost = restore.room?.host === this.me;
       // A question claims nothing, so it does not wait: whoever hosts the room now answers with its state.
       this.needNow = !!restore.room;
+      // A guest of the running game comes in by the name again: their own seat may be free by now (§18.2).
+      this.nameSelf = !!restore.room && !this.isHost && !this.plays(this.me) && restore.room.members.some((p) => this.plays(p));
     }
   }
 
@@ -555,7 +566,11 @@ export class RoomNode<G> {
       // Before the listening is over (§18.1): asking is not speaking for the room.
       this.needNow = false;
       this.lastNeedSentAt = now;
-      return [{ topic: 'inbox', fanout: 'all', msg: { t: 'need', from: this.me, ep: this.room.epoch, rev: this.room.rev } }];
+      const seen = { from: this.me, ep: this.room.epoch, rev: this.room.rev };
+      const outs: Out<G>[] = [{ topic: 'inbox', fanout: 'all', msg: { t: 'need', ...seen } }];
+      if (this.nameSelf) outs.push({ topic: 'inbox', fanout: 'all', msg: { t: 'hello', ...seen, known: false } });
+      this.nameSelf = false;
+      return outs;
     }
     if (this.listening(now)) return [];
     const out: Out<G>[] = [];
@@ -683,6 +698,7 @@ export class RoomNode<G> {
     }
     this.vaultSync(now);
     if (this.vault && this.room) this.vault.hostTick(this.room, this.hostEnv(now));
+    this.guestTick(now, out);
     // One after another without a pause: a relay in rotation carries each, and the last one goes to all.
     if (this.dirtyAt !== null && now >= this.snapDueAt()) out.push(this.snapOut(now, this.snapPace.busy(now) ? 'one' : 'all'));
     else if (now - this.lastSnapAt >= (this.owed ? this.t.pace : this.t.snapEvery)) out.push(this.snapOut(now));
@@ -842,29 +858,67 @@ export class RoomNode<G> {
     return [first[0], ...called.filter(([, k]) => k.startsWith(`${key} `) && /^\d+$/.test(k.slice(key.length + 1))).map(([p]) => p)];
   }
 
-  /** Is this member away? The answer may take a ping (`wait`). */
-  private isAway(p: Pid, now: number, out: Out<G>[]): 'away' | 'here' | 'wait' {
+  /** The question about the seat that this joining device may mean; null when too many are being looked into. */
+  private question(from: Pid, now: number): { at: number; until: number } | null {
+    for (const [p, q] of Object.entries(this.seeking)) if (q.until <= now && now - q.at >= this.t.pingFor) delete this.seeking[p];
+    if (!this.seeking[from] && Object.keys(this.seeking).length >= MAX_ASKS) return null;
+    return (this.seeking[from] ??= { at: now, until: -Infinity });
+  }
+
+  /** Is this member away? Asked `since` then; the answer may take a ping (`wait`). */
+  private isAway(p: Pid, since: number, now: number, out: Out<G>[]): 'away' | 'here' | 'wait' {
     if (p === this.me) return 'here';
     const at = this.heard[p] ?? -Infinity;
     const age = now - at;
     if (age >= this.t.online) return 'away';
-    let asked = this.pinged[p];
-    if (asked === undefined || now - asked >= this.t.pingFor) asked = this.pinged[p] = now;
-    if (at > asked) return 'here';
-    if (now - asked >= this.t.pingWait && age >= this.t.pingAge) return 'away';
+    if (at > since) return 'here';
+    if (now - since >= this.t.pingWait && age >= this.t.pingAge) return 'away';
     // Asked again with every hello of the newcomer: one lost question must not cost a player the seat.
     out.push({ topic: 'room', fanout: 'all', msg: { t: 'ping', from: this.me, to: p } });
     return 'wait';
   }
 
-  /** The seat of `old` goes on with the device `next`: the same place in the list, so every index holds. */
+  private plays(p: Pid): boolean {
+    return !!this.rules.plays?.(this.room!.game, p, this.room!.members);
+  }
+
+  /**
+   * A player tried another device while the old one still answered, and was let in as a guest. Now they come
+   * in once more by the name: the room looks again whether their own seat is free.
+   */
+  private guestAsks(from: Pid, name: string | undefined, now: number): void {
+    if (!name || this.guests[from] || this.plays(from)) return;
+    const seats = this.membersNamed(this.room!, name).filter((p) => p !== from && this.plays(p));
+    if (seats.length) this.guests[from] = { at: now, seats, next: now };
+  }
+
+  private guestTick(now: number, out: Out<G>[]): void {
+    for (const [from, q] of Object.entries(this.guests)) {
+      const asks: Out<G>[] = [];
+      const [seat, state] = q.seats.filter((p) => this.plays(p)).map((p) => [p, this.isAway(p, q.at, now, asks)] as const).find(([, x]) => x !== 'here') ?? [];
+      if (seat && state === 'wait' && !this.plays(from)) {
+        if (now < q.next) continue;
+        q.next = now + this.t.helloEvery;
+        out.push(...asks);
+        continue;
+      }
+      delete this.guests[from];
+      if (seat && !this.plays(from) && this.room!.members.includes(from) && !this.room!.kicked.includes(from)) this.takeSeat(seat, from, now);
+    }
+  }
+
+  /**
+   * The seat of `old` goes on with the device `next`: the same place in the list, so every index holds. A
+   * `next` who was here as a guest changes places with it.
+   */
   private takeSeat(old: Pid, next: Pid, now: number): void {
     const room = this.room!;
+    const guest = room.members.includes(next);
     const { [next]: _, ...rest } = room.moved ?? {};
     const moved = Object.fromEntries([...Object.entries(rest), [old, next]].slice(-MAX_MOVED));
     this.room = {
       ...room,
-      members: room.members.map((p) => (p === old ? next : p)),
+      members: room.members.map((p) => (p === old ? next : p === next ? old : p)),
       // The old device's count stays: should it take the seat back, it goes on from there.
       acks: { ...room.acks, [next]: room.acks[next] ?? 0 },
       asks: (room.asks ?? []).filter((a) => a.pid !== next),
@@ -873,18 +927,19 @@ export class RoomNode<G> {
       game: this.rules.moveSeat ? this.rules.moveSeat(room.game, old, next) : room.game,
       rev: room.rev + 1,
     };
-    delete this.heard[old];
-    delete this.memberRev[old];
-    delete this.pinged[old];
     delete this.seeking[next];
-    this.heard[next] = now;
+    if (!guest) {
+      delete this.heard[old];
+      delete this.memberRev[old];
+      this.heard[next] = now;
+    }
     this.notice({ kind: 'returned', pid: next });
     this.markDirty(now);
   }
 
   /** The host is finding out whether this joining device may take its player's seat (the session tells it so). */
   isSeeking(pid: Pid, now: number): boolean {
-    return (this.seeking[pid] ?? -Infinity) > now;
+    return (this.seeking[pid]?.until ?? -Infinity) > now;
   }
 
   /** The first member in the succession answers a joiner while the host is silent (§18.2). */
@@ -927,17 +982,17 @@ export class RoomNode<G> {
     if (room.kicked.includes(msg.from)) return;
     if (!room.members.includes(msg.from)) {
       // The nickname of somebody who is away: their seat goes on with this device (§18.2).
-      const seats = (msg.n ? this.membersNamed(room, msg.n) : []).map((p) => [p, this.isAway(p, now, out)] as const);
-      // In this order: a «Тарас 2» whom an earlier try has left behind is no seat for somebody whose own may
-      // be free in a moment.
-      const [seat, state] = seats.find(([, x]) => x !== 'here') ?? [];
-      if (seat && state === 'away') return this.takeSeat(seat, msg.from, now);
-      if (seat) {
-        this.seeking = Object.fromEntries(Object.entries(this.seeking).filter(([, until]) => until > now));
-        if (Object.keys(this.seeking).length < MAX_ASKS || this.seeking[msg.from]) this.seeking[msg.from] = now + 2 * this.t.helloEvery;
-        return;
+      const named = msg.n ? this.membersNamed(room, msg.n) : [];
+      if (named.length) {
+        const q = this.question(msg.from, now);
+        if (!q) return;
+        // In this order: a «Тарас 2» whom an earlier try has left behind is no seat for somebody whose own may
+        // be free in a moment.
+        const [seat, state] = named.map((p) => [p, this.isAway(p, q.at, now, out)] as const).find(([, x]) => x !== 'here') ?? [];
+        if (seat && state === 'away') return this.takeSeat(seat, msg.from, now);
+        q.until = seat ? now + 2 * this.t.helloEvery : -Infinity;
+        if (seat) return;
       }
-      delete this.seeking[msg.from];
       // Closed rooms re-admit only devices that were admitted before (the session proves it by the
       // room key); `seq` acks start at 0 again and the device re-sends what this state lacks.
       // A new device waits for the admin's «Пустити» instead (concept 10 §7).
@@ -957,6 +1012,7 @@ export class RoomNode<G> {
       this.markDirty(now);
       return;
     }
+    this.guestAsks(msg.from, msg.n, now);
     if (now - this.lastNeedAt >= this.t.needMinGap) {
       this.lastNeedAt = now;
       out.push(this.snapOut(now));
@@ -1196,7 +1252,7 @@ export class RoomNode<G> {
     if (!wasJoined && this.joined) this.notice({ kind: 'joined' });
     if (this.joined) this.admitted = true;
     if (this.room.kicked.includes(this.me)) this.notice({ kind: 'kicked' });
-    else if (!this.joined && this.room.moved?.[this.me] !== undefined) this.notice({ kind: 'moved' });
+    else if (this.room.moved?.[this.me] !== undefined && (!this.joined || (wasJoined && prevRoom && prevRoom.moved?.[this.me] === undefined))) this.notice({ kind: 'moved' });
     // Whoever came back with another device while this one was in the room: said once.
     if (prevRoom && wasJoined && this.room.moved) {
       for (const [old, next] of Object.entries(this.room.moved)) {

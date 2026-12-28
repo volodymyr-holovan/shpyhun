@@ -278,6 +278,7 @@ export const aliasRules: GameRules<AliasRoom> = {
   // The words of a running turn come one after another: the phones see them gathered.
   quiet: (r) => r.game?.phase === 'turn',
   nameOf,
+  plays: (r, pid, roster) => !!r.game?.squads?.some((s) => s.some((m) => Number(m.name) === roster.indexOf(pid))),
 };
 
 /* ─────────────────────────── Validation (snapshots, saved sessions) ─────────────────────────── */
