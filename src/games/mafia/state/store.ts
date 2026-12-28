@@ -157,7 +157,10 @@ export function parseGame(raw: unknown, now = Date.now()): MafiaGame | null {
   const players: MafiaGame['players'] = [];
   for (const p of ps) {
     if (!isObj(p)) return null;
-    const name = cleanLine(own(p, 'name'), NAME_MAX + 4);
+    const typed = cleanLine(own(p, 'name'), NAME_MAX + 4);
+    // The seat's own name keeps its no-break space, which cleaning takes for a careless one.
+    const seat = defaultName(players.length);
+    const name = typed === cleanLine(seat, NAME_MAX + 4) ? seat : typed;
     const role = own(p, 'role');
     if (!name || !(ROLE_IDS as readonly string[]).includes(role as string)) return null;
     const out = own(p, 'out');

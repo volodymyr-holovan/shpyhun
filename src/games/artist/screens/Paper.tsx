@@ -143,7 +143,8 @@ function Stroke({ armAt, draft, most, onDraft, colour, area, spot }: Hand & { co
   useEffect(() => {
     const el = area.current!;
     // iOS takes a touch near the edge for «back», and a drag for scrolling, unless the touch itself is refused.
-    const refuse = (e: TouchEvent) => e.preventDefault();
+    // One that has already become a scroll (a second finger outside the sheet) cannot be refused any more.
+    const refuse = (e: TouchEvent) => e.cancelable && e.preventDefault();
     // A call, a notification shade: what was drawn stays.
     const away = () => latest.current();
     el.addEventListener('touchstart', refuse, { passive: false });

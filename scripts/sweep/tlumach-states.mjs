@@ -150,7 +150,8 @@ TLUMACH_STATES.push(
   { id: 'tl-on-end-admin', go: online({ at: 'end', admin: true, ...FULL }) },
 );
 
-const MUST = [...TLUMACH_STATES.filter((s) => /^tl-on-(ready|turn-|covered|last|who|end)/.test(s.id)).map((s) => s.id), 'tl-home', 'tl-home-resume', 'tl-ready', 'tl-ready-two', 'tl-ready-split', 'tl-ready-split-later', 'tl-ready-later', 'tl-ready-extra', 'tl-count', 'tl-turn', 'tl-turn-long', 'tl-turn-phrase', 'tl-covered', 'tl-last', 'tl-last-two', 'tl-last-who', 'tl-last-own', 'tl-last-own-who', 'tl-review-own', 'tl-review', 'tl-review-late', 'tl-review-empty', 'tl-end', 'tl-end-two', 'tl-end-early', 'menu-unfinished'];
+// «tl-review» is a list of the words of a turn: it scrolls by nature, its button does not.
+const MUST = [...TLUMACH_STATES.filter((s) => /^tl-on-(ready|turn-|covered|last|who|end)/.test(s.id)).map((s) => s.id), 'tl-home', 'tl-home-resume', 'tl-ready', 'tl-ready-two', 'tl-ready-split', 'tl-ready-split-later', 'tl-ready-later', 'tl-ready-extra', 'tl-count', 'tl-turn', 'tl-turn-long', 'tl-turn-phrase', 'tl-covered', 'tl-last', 'tl-last-two', 'tl-last-who', 'tl-last-own', 'tl-last-own-who', 'tl-review-own', 'tl-review-late', 'tl-review-empty', 'tl-end', 'tl-end-two', 'tl-end-early', 'menu-unfinished'];
 
 export function addTlumach(states, mustFit) {
   states.push(...TLUMACH_STATES);

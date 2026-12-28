@@ -104,7 +104,11 @@ function syncTrap(): void {
   }
 }
 
+/** Where we already are: the second of two taps that came before the screen could change. */
+const sameRoute = (a: Route, b: Route): boolean => a.name === b.name && JSON.stringify(a) === JSON.stringify(b);
+
 export function navigate(r: Route): void {
+  if (sameRoute(route.value, r)) return;
   navDir.value = 'fwd';
   stack.value = [...stack.value, r];
   syncTrap();
