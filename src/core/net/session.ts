@@ -160,6 +160,7 @@ export class OnlineSession<G> {
       timing: o.timing,
       maxMembers: o.maxMembers,
       random: cryptoU32,
+      myName: () => o.joinName?.() ?? '',
       // A game with a private part gets the vault (concept 10 §2.4): sealed, synchronous, in the node.
       vault: o.rules.secret ? new Vault<G>({ me: id.pid, sk: toHex(id.secret), roomId, cipher: realCipher(), secret: o.rules.secret }) : undefined,
       onPersist: (p: Persisted<G>) => o.onPersist?.({ node: p, key: this.keys ? toB64(this.keys.key) : null, kg: this.keys?.kg ?? 0 }),

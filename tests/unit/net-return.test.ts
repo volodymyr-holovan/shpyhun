@@ -206,6 +206,27 @@ describe('coming back with another device', () => {
     }
   });
 
+  it('…also when the old tab was the host: the question waits for whoever hosts the room next', T, () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { sim } = room(3, { seed, latency: [50, 800] }, true);
+      sim.act('h', 'g:deal', null);
+      sim.run(5 * S);
+      sim.join('q', 0, 'Гостя');
+      sim.run(12 * S);
+      expect(sim.node('h').room!.members, `seed ${seed}`).toEqual(['h', 'p01', 'p02', 'q']);
+      if (seed % 2) sim.do('h', (n) => [n.goodbye(false)!]);
+      sim.setOnline('h', false);
+      // In turns: the others are gone for a while, so the guest itself is the next host.
+      if (seed % 3 === 0) for (const p of ['p01', 'p02']) sim.setOnline(p, false);
+      sim.restart('q');
+      sim.run(170 * S);
+      for (const p of ['p01', 'p02']) sim.setOnline(p, true);
+      sim.run(40 * S);
+      expect(sim.node('q').room!.members, `seed ${seed}`).toEqual(['q', 'p01', 'p02', 'h']);
+      expect(sim.node('p02').room!.members, `seed ${seed}`).toEqual(['q', 'p01', 'p02', 'h']);
+    }
+  });
+
   it('a player keeps the own seat, whatever name is typed at the door', () => {
     const { sim } = room(4, { seed: 21 }, true);
     sim.act('p03', 'g:name', 'Олег 2');

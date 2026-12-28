@@ -75,6 +75,8 @@ export const NET_TIMING = {
   pingAge: 30_000,
   /** A device that waits at the door: the answer about the seat it means counts this long. */
   pingFor: 40_000,
+  /** A guest who came back says its name to every new host for this long, and for as long as nobody hosts the room. */
+  nameFor: 60_000,
   /** A joiner is told that the room is there but its host is silent, from this much silence on (§18.2). */
   hostAway: 20_000,
   /** A planned handover falls back to the next member after this long. */

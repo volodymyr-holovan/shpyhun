@@ -35,6 +35,8 @@ export interface NodeConfig<G> {
   onPersist?: (p: Persisted<G>) => void;
   /** Members a host admits at most (the game's online limit; §4.3). */
   maxMembers?: number;
+  /** What this device's player is called at the door (§18.2). */
+  myName?: () => string;
   /** Uniform uint32 for `GameCtx.random` (default: crypto randomness; the simulator seeds it). */
   random?: () => number;
   /**
@@ -122,6 +124,7 @@ export class RoomNode<G> {
   readonly t: Timing;
   private readonly rules: GameRules<G>;
   private readonly signer: Signer;
+  private readonly myName?: () => string;
   private readonly verifier: Verifier;
   private readonly onPersist: ((p: Persisted<G>) => void) | undefined;
   private readonly maxMembers: number;
@@ -187,8 +190,9 @@ export class RoomNode<G> {
    * they are asked about and when to ask again.
    */
   private guests: Record<Pid, { at: number; seats: Pid[]; next: number }> = {};
-  /** This device is such a guest and has come back: it says its name once. */
-  private nameSelf = false;
+  /** This device is such a guest and has come back: until then it says its name to whoever hosts the room, once to each. */
+  private nameUntil = -Infinity;
+  private namedTo: Pid | null = null;
   /** Who said goodbye a moment ago, and until when what they had sent before may still come in. */
   private leaving: Record<Pid, number> = {};
   /** A heartbeat is due at once: somebody said goodbye and everyone should see it. */
@@ -222,6 +226,7 @@ export class RoomNode<G> {
     this.me = cfg.me;
     this.rules = cfg.rules;
     this.signer = cfg.signer;
+    this.myName = cfg.myName;
     this.verifier = cfg.verifier;
     this.onPersist = cfg.onPersist;
     this.maxMembers = cfg.maxMembers ?? 16;
@@ -253,7 +258,7 @@ export class RoomNode<G> {
       // A question claims nothing, so it does not wait: whoever hosts the room now answers with its state.
       this.needNow = !!restore.room;
       // A guest of the running game comes in by the name again: their own seat may be free by now (§18.2).
-      this.nameSelf = !!restore.room && !this.isHost && !this.plays(this.me) && restore.room.members.some((p) => this.plays(p));
+      if (restore.room && !this.plays(this.me)) this.nameUntil = now + this.t.nameFor;
     }
   }
 
@@ -566,11 +571,7 @@ export class RoomNode<G> {
       // Before the listening is over (§18.1): asking is not speaking for the room.
       this.needNow = false;
       this.lastNeedSentAt = now;
-      const seen = { from: this.me, ep: this.room.epoch, rev: this.room.rev };
-      const outs: Out<G>[] = [{ topic: 'inbox', fanout: 'all', msg: { t: 'need', ...seen } }];
-      if (this.nameSelf) outs.push({ topic: 'inbox', fanout: 'all', msg: { t: 'hello', ...seen, known: false } });
-      this.nameSelf = false;
-      return outs;
+      return [{ topic: 'inbox', fanout: 'all', msg: { t: 'need', from: this.me, ep: this.room.epoch, rev: this.room.rev } }];
     }
     if (this.listening(now)) return [];
     const out: Out<G>[] = [];
@@ -892,7 +893,20 @@ export class RoomNode<G> {
     if (seats.length) this.guests[from] = { at: now, seats, next: now };
   }
 
+  /** This device has come back as a guest of the running game: whoever hosts the room hears what its player is called. */
+  private sayName(now: number, out: Out<G>[]): void {
+    const room = this.room!;
+    if (now >= this.nameUntil || this.plays(this.me)) return;
+    // Nobody hosts the room (the old phone may have been the host): whoever does it next hears the name too.
+    if (!this.isHost && this.hostSilence(now) >= this.t.hostAway) this.nameUntil = Math.max(this.nameUntil, now + this.t.hostAway);
+    if (room.host === this.namedTo) return;
+    this.namedTo = room.host;
+    if (this.isHost) this.guestAsks(this.me, this.myName?.(), now);
+    else out.push({ topic: 'inbox', fanout: 'all', msg: { t: 'hello', from: this.me, ep: room.epoch, rev: room.rev, known: false } });
+  }
+
   private guestTick(now: number, out: Out<G>[]): void {
+    this.sayName(now, out);
     for (const [from, q] of Object.entries(this.guests)) {
       const asks: Out<G>[] = [];
       const [seat, state] = q.seats.filter((p) => this.plays(p)).map((p) => [p, this.isAway(p, q.at, now, asks)] as const).find(([, x]) => x !== 'here') ?? [];
@@ -933,7 +947,7 @@ export class RoomNode<G> {
       delete this.memberRev[old];
       this.heard[next] = now;
     }
-    this.notice({ kind: 'returned', pid: next });
+    if (next !== this.me) this.notice({ kind: 'returned', pid: next });
     this.markDirty(now);
   }
 
@@ -1023,6 +1037,7 @@ export class RoomNode<G> {
 
   private playerTick(now: number, out: Out<G>[]): void {
     const room = this.room!;
+    this.sayName(now, out);
     const silence = now - this.hostHeardAt;
     // Takeover waits for the group's freshest contact with the host, not just ours.
     const groupSilence = now - Math.max(this.hostHeardAt, this.peerHostAt);

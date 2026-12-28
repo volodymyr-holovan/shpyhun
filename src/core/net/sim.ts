@@ -257,6 +257,7 @@ export class Sim<G> {
       verifier: this.keys,
       timing: this.timing,
       vault: this.newVault(pid),
+      myName: () => this.names.get(pid) ?? '',
       // Seeded game randomness (a deal on the host), separate from the network's.
       random: () => Math.floor(this.gameRand() * 0x1_0000_0000),
       onPersist: (p) => {
