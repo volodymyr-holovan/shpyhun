@@ -16,7 +16,7 @@ import { newestVersion, registerServiceWorker } from './core/ui/sw-register';
 import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
-import { openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
+import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
 import { warmFonts } from './core/ui/slab';
 import { t } from './core/i18n';
 
@@ -31,6 +31,7 @@ async function start(): Promise<void> {
     await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
   }
   await bootApp();
+  if (link) fetchRoom(link);
   await newest.hold();
   if (newest.go()) return;
   // An unfinished game is offered on its home screen ("Продовжити"), never

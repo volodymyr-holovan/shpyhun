@@ -52,6 +52,7 @@ export const aliasGame: GameDefinition = {
   online: { name: 'alias/online' },            // optional: online play, where room links lead
   render: lazy.render,
   load: lazy.load,
+  fetchOnline: () => import('./online/screens/Online'), // a room link fetches it together with the screens
   isSecret: (r) => r.name === 'alias/round', // screens that show secret information
   boot: bootAlias,
   reset: resetAlias,
@@ -61,6 +62,7 @@ export const aliasGame: GameDefinition = {
 
 ```tsx
 // src/games/<id>/screens/index.tsx
+import '../i18n';                              // first: the game's messages (section 5)
 import '../styles/game.css';                   // the game's CSS, except theme.css
 
 export const screens: GameScreens = {
@@ -75,7 +77,13 @@ reading the games. The screens arrive right after the first paint.
 
 ## 5. Messages
 
-Add `src/games/<id>/i18n/uk/index.ts` exporting the namespace object (with `title` and `description`) and merge it in `src/i18n/catalog.ts`: `export const uk = { core, spy, alias };`. Use `t()` / `tn()` everywhere ([I18N.md](I18N.md)).
+The start of the app brings only what the menu and the game's state say; the rest comes with the screens:
+
+- `src/games/<id>/i18n/uk/shell.ts` exports `shell`: `title`, `description` and whatever `state/` and `logic/` ask for. Add it to `uk` in `src/i18n/catalog.ts`.
+- `src/games/<id>/i18n/uk/index.ts` exports the whole namespace object, `{ ...shell, home, … }`. Add its type to `Catalog` in `catalog.ts`.
+- `src/games/<id>/i18n/index.ts` calls `addTexts({ alias })`; `screens/index.tsx` imports it first, and so does `tests/unit/setup.ts`.
+
+`tests/unit/texts.test.ts` fails when the first script asks for a message that comes later. Use `t()` / `tn()` everywhere ([I18N.md](I18N.md)).
 
 ## 6. The game menu
 
@@ -107,7 +115,7 @@ A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restor
 - [ ] Unit tests for the rules (`tests/unit/<id>-*.test.ts`) and the state parsers.
 - [ ] e2e scenario in `tests/e2e/` for the fastest path through the game.
 - [ ] Secrecy: secret screens declared in `isSecret`, roles hidden on blur/pause, hand-over guard where the phone is passed.
-- [ ] The checks know the game: its colours in `tests/unit/palette.test.ts`, its words in `scripts/check-content.mjs` and `scripts/fit-check.mjs`, its screens in `scripts/sweep/<id>-states.mjs` and `scripts/jump-check.mjs`, real touches in `scripts/android-e2e.mjs`.
+- [ ] The checks know the game: its colours in `tests/unit/palette.test.ts`, its words in `scripts/check-content.mjs` and `scripts/fit-check.mjs`, its screens in `scripts/sweep/<id>-states.mjs` (listed in `scripts/sweep/states.mjs`; the stress test starts from the same states) and `scripts/jump-check.mjs`, real touches in `scripts/android-e2e.mjs`.
 - [ ] Every screen checked from 320 px phones to tablets, portrait and landscape; no overlaps, no stray scrolling.
 - [ ] Android device suite still passes; iOS CI build still passes.
 - [ ] Docs: this game's rules screen, README feature list.
@@ -116,10 +124,10 @@ A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restor
 
 A game can be played in rooms (`docs/concepts/07-online.md`, what each game does with them in `15-online-all.md`). What it brings itself:
 
-- `online/logic.ts`: the room's state with a version tag (`<id>-1`), `GameRules` (pure `apply` and `tick`; an intent that does not fit returns the same object), a parser for snapshots and saved rooms, and `viewFor`, the only thing the screens read: nothing in it that this phone may not show. People are indexes into the append-only list of members (`core/net/people.ts`). Every step carries the scene it was made at (`step`).
+- `online/logic.ts`: the room's state with a version tag (`<id>-1`), `GameRules` (pure `apply` and `tick`; an intent that does not fit returns the same object), a parser for snapshots and saved rooms, and `viewFor`, the only thing the screens read: nothing in it that this phone may not show. People are indexes into the append-only list of members (`core/net/people.ts`). Every step carries the scene it was made at (`step`). `lastWins` names the kinds of intent where only the last one matters (a setting, a name, a vote that can be changed): tapped in a hurry, they replace one another instead of queueing up.
 - `online/store.ts`: `createNetStore`, `shellFor` and `stepped` (`core/net/shell.ts`), the actions.
 - `online/screens/Online.tsx`: `RoomScreen`, `DealRoom`, `OwnCard`, `AdminMenu`, `StepButton`, `Band` (`core/screens/online`); the game's own screens take their data and actions as props, so that both ways to play share them.
 - `screens/OnlineLazy.tsx` with `lazyOnline`, a route `<id>/online`, and in `index.tsx` the fields `online`, `isSecret` (`onlineSecret`) and `backGuard` (`onlineBack`).
 - `online/screens/preview.ts`: a still room for the layout sweep (`core/net/still.ts`).
 
-Tests: the rules with every action passed through JSON, noise against the parser, the size of the largest room (one message holds 21 000 bytes), a simulator run with the host lost in the middle, and three or four browser pages with a reload (`tests/e2e/rooms.ts`). Add the tag to `RELEASING.md`, «Online rooms and older versions».
+Tests: the rules with every action passed through JSON, noise against the parser, the size of the largest room (one message holds 21 000 bytes), a simulator run with the host lost in the middle, and three or four browser pages with a reload (`tests/e2e/rooms.ts`), and the storm (`scripts/monkey-online.mjs`). Add the tag to `RELEASING.md`, «Online rooms and older versions».

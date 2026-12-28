@@ -1,13 +1,14 @@
 /**
- * Ukrainian text of «Бункер» (namespace `bunker`, merged in src/core/i18n/uk/index.ts).
- * Self-contained (no imports): scripts/check-content.mjs lints it with the war policy.
+ * Ukrainian text of «Бункер» (namespace `bunker`). scripts/check-content.mjs loads it as it is (hence
+ * the `.ts`) and lints it with the war policy.
  * No gendered UI copy and no `.m`/`.f` key pairs (docs/concepts/09-bunker.md §8.4): a player is a
  * typed name or a seat («Оля», «№ 7»), always in the nominative and never before a verb that agrees
  * with it. {who} is that, with the profession after it once it is public: «Оля, лікарка».
  */
+import { shell } from './shell.ts';
+
 export const bunker = {
-  title: 'Бункер',
-  description: 'Місць у бункері лише на половину. Переконайте решту, що ви потрібні.',
+  ...shell,
   cats: {
     profession: 'Професія',
     body: 'Вік і тіло',
@@ -19,19 +20,6 @@ export const bunker = {
     feature: 'Що є в бункері',
     threat: 'Загроза',
   },
-  logic: {
-    /** «Вік і тіло»: «Жінка, 34 роки, лівша». */
-    body: '{sex}, {age}, {detail}',
-    sexM: 'Чоловік',
-    sexF: 'Жінка',
-    age: { one: 'рік', few: 'роки', many: 'років', other: 'року' },
-    /** A seat number with a no-break space: «№ 7». */
-    seat: '№ {seat}',
-    /** «Оля, лікарка». */
-    withProfession: '{who}, {profession}',
-    listSep: ', ',
-    untitledModule: 'Набір без назви',
-  },
   home: {
     rules: 'Правила',
     modules: 'Набори',
@@ -42,6 +30,7 @@ export const bunker = {
     stateFinale: 'Лишився фінал.',
   },
   setup: {
+    ...shell.setup,
     title: 'Нова гра',
     /** In the sheet with the players, while there are no names. */
     unnamed: 'Інакше будуть номери: №\u00a01, №\u00a02.',
@@ -68,10 +57,7 @@ export const bunker = {
     sayNobodyValue: 'Оберіть, хто грає',
     listMore: '{names} та ще {n}',
 
-    tooFew: 'Позначте щонайменше {min} гравців, які грають сьогодні.',
     shortfall: 'Замало карток «{cat}»: {have}, а треба {need}.',
-    loading: 'Дістаємо картки…',
-    dealFailed: 'Не вдалося роздати досьє.',
     start: 'Почати гру',
     done: 'Готово',
 
@@ -97,10 +83,6 @@ export const bunker = {
     adultTitle: 'Узяти набір 16+?',
     adultBody: 'У ньому шкідливі звички, кримінальне минуле й темніший гумор.',
     adultYes: 'Узяти',
-  },
-  modules: {
-    base: 'Базовий',
-    adult: '16+',
   },
   briefing: {
     /** {years}: «4 роки». */

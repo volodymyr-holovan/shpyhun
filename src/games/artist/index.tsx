@@ -25,6 +25,7 @@ export const artistGame: GameDefinition = {
   hasUnfinished,
   render: lazy.render,
   load: lazy.load,
+  fetchOnline: () => import('./online/screens/Online'),
   // The whole game until both answers are open; then the drawing may be photographed.
   isSecret: (r) => (r.name === 'artist/game' && game.value !== null && game.value.phase !== 'end') || (r.name === 'artist/online' && onlineSecret.value),
   boot: bootArtist,

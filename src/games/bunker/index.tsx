@@ -25,6 +25,7 @@ export const bunkerGame: GameDefinition = {
   hasUnfinished,
   render: lazy.render,
   load: lazy.load,
+  fetchOnline: () => import('./online/screens/Online'),
   isSecret: (r) => r.name === 'bunker/game' || (r.name === 'bunker/online' && onlineSecret.value),
   boot: bootBunker,
   backGuard: () => (route.value.name === 'bunker/online' ? (onlineBack.handle?.() ?? true) : lazy.backGuard()),

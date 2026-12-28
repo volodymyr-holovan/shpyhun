@@ -1,6 +1,7 @@
 /**
  * Internationalisation core. UI text lives in per-area catalogs
- * (src/core/i18n/uk/*, src/games/<id>/i18n/uk/*), merged in src/i18n/catalog.ts.
+ * (src/core/i18n/uk/*, src/games/<id>/i18n/uk/*). src/i18n/catalog.ts holds what the start needs, a game's
+ * screens bring the rest.
  *
  *   t('core.settings.title')                      → "Налаштування"
  *   t('core.settings.aboutVersion', { version })  → interpolates {version}
@@ -44,7 +45,12 @@ export type Params = Record<string, string | number>;
 /** Same shape as the Ukrainian catalog with every message a string (for translators). */
 export type Translation<T = Catalog> = { [K in keyof T]: T[K] extends string ? string : Translation<T[K]> };
 
-const catalogs = new Map<string, Catalog>([[FALLBACK_LANGUAGE, uk]]);
+const catalogs = new Map<string, unknown>([[FALLBACK_LANGUAGE, uk]]);
+
+/** A game's screens bring the rest of its Ukrainian words (src/games/<id>/i18n/index.ts). */
+export function addTexts(texts: Partial<Catalog>): void {
+  catalogs.set(FALLBACK_LANGUAGE, { ...(catalogs.get(FALLBACK_LANGUAGE) as object), ...texts });
+}
 
 /** The language in use (BCP 47). */
 export const locale = signal<string>(FALLBACK_LANGUAGE);
@@ -75,7 +81,7 @@ export async function setLanguage(setting: string): Promise<void> {
   if (!catalogs.has(lang)) {
     try {
       const load = LOADERS[lang];
-      if (load) catalogs.set(lang, (await load()) as Catalog);
+      if (load) catalogs.set(lang, await load());
     } catch {
       /* stay on the current language */
     }
@@ -112,9 +118,15 @@ function interpolate(s: string, params?: Params): string {
   return s.replace(PARAM_RE, (m, name: string) => (Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : m));
 }
 
+/** The stress test and the layout sweep listen for it: a word asked for before its game has brought it. */
+function missing(key: string): void {
+  if (import.meta.env?.DEV && typeof window !== 'undefined') console.error(`no text for ${key}`);
+}
+
 /** A plain message. Missing keys return the key itself (visible in development, never a crash). */
 export function t(key: TextKey, params?: Params): string {
   const v = find(key);
+  if (v === undefined) missing(key);
   return typeof v === 'string' ? interpolate(v, params) : key;
 }
 
@@ -147,7 +159,10 @@ export function pluralCategory(n: number, lang = locale.value): keyof Plural {
 export function tn(key: PluralKey, n: number, params?: { [name: string]: string | number | boolean | undefined; bare?: boolean }): string {
   const found = findWithLang(key);
   const v = found.value as Plural | undefined;
-  if (!v || typeof v !== 'object') return key;
+  if (!v || typeof v !== 'object') {
+    missing(key);
+    return key;
+  }
   // Plural rules of the language the message is written in (a fallback message keeps its own grammar).
   const form = v[pluralCategory(n, found.lang)] ?? v.other;
   const { bare, ...rest } = params ?? {};

@@ -114,11 +114,13 @@ const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Compile a stem list into one linear, case-insensitive matcher. */
 export function stemMatcher(stems: readonly string[]): (text: string) => string[] {
-  const parts = stems.map((s) => (s.endsWith('$') ? escape(s.slice(0, -1)) + '(?!\\p{L})' : escape(s)).replace(/ /g, '\\s{1,3}'));
-  const re = new RegExp('(?<!\\p{L})(?:' + parts.join('|') + ')', 'giu');
+  // Made at its first use: no start of the app needs it.
+  let re: RegExp | null = null;
+  const parts = () => stems.map((s) => (s.endsWith('$') ? escape(s.slice(0, -1)) + '(?!\\p{L})' : escape(s)).replace(/ /g, '\\s{1,3}'));
   return (text: string): string[] => {
     if (typeof text !== 'string' || text === '') return [];
     const s = text.length > 4000 ? text.slice(0, 4000) : text;
+    re ??= new RegExp('(?<!\\p{L})(?:' + parts().join('|') + ')', 'giu');
     return Array.from(s.matchAll(re), (m) => m[0]);
   };
 }

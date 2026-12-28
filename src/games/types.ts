@@ -32,6 +32,8 @@ export interface GameDefinition {
    */
   render(route: Route): ComponentChildren | null;
   load(): Promise<void>;
+  /** Fetch the chunk of the online screens ahead of the route that shows them (src/room-link.ts). */
+  fetchOnline(): Promise<unknown>;
   /** Routes that show secret information: screenshots and the recents preview are blocked there. */
   isSecret(route: Route): boolean;
   /**

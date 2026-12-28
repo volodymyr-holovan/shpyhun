@@ -1,11 +1,6 @@
 /** The setup screen: the game said in clauses ({value} opens a sheet), and the sheets. */
 export const setup = {
   title: 'Нова гра',
-  /** With a no-break space. */
-  defaultName: '№\u00a0{n}',
-  tooFew: 'Потрібно щонайменше {n} гравців.',
-  tooMany: 'Не більше {n} гравців.',
-  startFailed: 'Не вдалося роздати ролі.',
   deal: 'Роздати ролі',
   done: 'Готово',
   blockerFew: 'Позначте щонайменше {n} гравців.',

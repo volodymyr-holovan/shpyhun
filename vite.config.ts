@@ -124,6 +124,7 @@ export default defineConfig({
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    setupFiles: ['tests/unit/setup.ts'],
     environment: 'node',
     // The long simulations take a while on a busy machine; none of them hangs.
     testTimeout: 30_000,

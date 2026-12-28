@@ -28,6 +28,7 @@ export const mafiaGame: GameDefinition = {
   },
   render: lazy.render,
   load: lazy.load,
+  fetchOnline: () => import('./online/screens/Online'),
   isSecret: (r) => r.name === 'mafia/game' || (r.name === 'mafia/online' && onlineSecret.value),
   boot: bootMafia,
   backGuard: () => (route.value.name === 'mafia/online' ? (onlineBack.handle?.() ?? true) : lazy.backGuard()),

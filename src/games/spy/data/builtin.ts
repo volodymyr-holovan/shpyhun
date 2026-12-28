@@ -16,7 +16,7 @@ const files = import.meta.glob<BuiltinModule>('../content/uk/*.json', { eager: t
 
 /** Display order of groups; modules inside a group keep this file order. */
 const TAG_ORDER = ['місця', 'тварини', 'країни', 'їжа', 'інше'];
-const PREFERRED = [
+export const PREFERRED = [
   'places-classic',
   'places-city',
   'places-adventure',
@@ -33,6 +33,10 @@ const PREFERRED = [
   'food-sweets',
   'jobs',
   'hobbies-sport',
+  'fairy-tales',
+  'space',
+  'holidays-events',
+  'transport',
 ];
 
 function rank(m: BuiltinModule): [number, number, string] {

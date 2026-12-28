@@ -24,6 +24,7 @@ export const tlumachGame: GameDefinition = {
   hasUnfinished,
   render: lazy.render,
   load: lazy.load,
+  fetchOnline: () => import('./online/screens/Online'),
   // The whole game until its end, so the flag is already set when the first word appears. Reads the
   // signal, so the shell's effect follows the phase without a route change.
   isSecret: (r) => (r.name === 'tlumach/game' && play.value !== null && play.value.phase !== 'end') || (r.name === 'tlumach/online' && onlineSecret.value),

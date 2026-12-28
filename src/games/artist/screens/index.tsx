@@ -1,4 +1,5 @@
 /** Every screen of «Зайвий художник» with its CSS and its subjects: a chunk of its own (core/ui/lazy-game.tsx). */
+import '../i18n';
 import type { GameScreens } from '../../../core/ui/lazy-game';
 import { HomeScreen } from './Home';
 import { SetupScreen } from './Setup';

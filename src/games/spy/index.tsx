@@ -26,6 +26,7 @@ export const spyGame: GameDefinition = {
   },
   render: lazy.render,
   load: lazy.load,
+  fetchOnline: () => import('./online/screens/Online'),
   isSecret: (r) => r.name === 'spy/game' || (r.name === 'spy/online' && onlineSecret.value),
   boot: bootSpy,
   backGuard: () => (route.value.name === 'spy/online' ? onlineBack.handle?.() ?? true : lazy.backGuard()),

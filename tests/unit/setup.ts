@@ -1,0 +1,6 @@
+/** Every game's words, as on a phone where all the screens have been fetched. */
+import '../../src/games/spy/i18n';
+import '../../src/games/mafia/i18n';
+import '../../src/games/bunker/i18n';
+import '../../src/games/tlumach/i18n';
+import '../../src/games/artist/i18n';

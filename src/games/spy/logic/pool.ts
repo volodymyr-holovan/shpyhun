@@ -1,3 +1,4 @@
+import { once } from '../../../core/logic/once';
 import { dedupeKey } from '../../../core/logic/text';
 import { t } from '../../../core/i18n';
 
@@ -76,11 +77,12 @@ export function poolHealth(size: number): PoolHealth {
   return 'ok';
 }
 
-const collator = typeof Intl !== 'undefined' ? new Intl.Collator('uk', { sensitivity: 'base', numeric: true }) : null;
+const collator = once(() => (typeof Intl !== 'undefined' ? new Intl.Collator('uk', { sensitivity: 'base', numeric: true }) : null));
 
 /** Ukrainian alphabetical order (Є, І, Ї, Ґ in their proper places). */
 export function sortUk(items: readonly string[]): string[] {
-  return items.slice().sort((a, b) => (collator ? collator.compare(a, b) : a.localeCompare(b)));
+  const by = collator();
+  return items.slice().sort((a, b) => (by ? by.compare(a, b) : a.localeCompare(b)));
 }
 
 /** Search-friendly key: like dedupeKey but also ignores apostrophes typed or not. */

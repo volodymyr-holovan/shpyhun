@@ -63,7 +63,7 @@ for (const f of files) {
 
 /* ─────────────────────────── Bunker ─────────────────────────── */
 
-// The policy, the stop-lists and the bunker UI copy are TypeScript without imports; Node strips the types.
+// The policy, the stop-lists and the bunker UI copy are plain TypeScript; Node strips the types.
 const policy = await import('../src/games/bunker/content/policy.ts');
 const lint = await import('../src/games/bunker/content/lint.ts');
 const { bunker: bunkerCopy } = await import('../src/games/bunker/i18n/uk/index.ts');
