@@ -762,6 +762,7 @@ async function writeOn(game, words, look = false) {
     await uncover();
     check(`${game}: what was written is still there`, (await ev(() => document.querySelector('.write__field')?.value)) === words);
   }
+  await isVisible(L('.pass.is-armed'), 4000);
   await tap(L('.pass.is-armed'));
   await sleep(600);
 }
@@ -782,9 +783,11 @@ async function justone() {
   check('justone: the one who guesses sees what is left', (await count('.jo-hint')) === 1 && (await count('.jo-word')) === 0);
   await tap(btn('Показати слово'));
   await sleep(900);
-  await tap(btn('Вгадано'));
+  await tap(L('.btn--primary', 'Вгадано'));
   await sleep(700);
-  check('justone: one word guessed', (await storedOf('justone')).past.map((x) => x.fate).join() === 'won');
+  await screenshot('justone-next');
+  const kept = await storedOf('justone');
+  check('justone: one word guessed', kept.past.map((x) => x.fate).join() === 'won', `${kept.phase}, ${JSON.stringify(kept.past)}`);
   await key('KEYCODE_BACK');
   check('justone: back asks before it leaves', await isVisible(text('Вийти з гри'), 3000));
 }
@@ -806,7 +809,7 @@ async function codenames() {
   await tap(L('.pass.is-armed'));
   await sleep(700);
   check('codenames: the board shows no colours', (await count('.cn-place button')) === 25 && (await count('.is-blue, .is-red, .is-black')) === 0);
-  check('codenames: and may be photographed', secureFlag() === false);
+  check('codenames: still not photographed, the key may be looked at again', secureFlag() === true);
   await screenshot('codenames-board');
   const open = async (owner) => {
     const word = g.cards.find((c) => c.owner === owner).text;
@@ -818,6 +821,7 @@ async function codenames() {
   check('codenames: an own word is open, the turn goes on', (await count('.is-blue, .is-red')) === 1 && (await storedOf('codenames')).phase === 'board');
   await open(3);
   check('codenames: the black word ends it', await isVisible(text('відкрили чорне слово'), 3000));
+  check('codenames: the end may be photographed', secureFlag() === false);
   await screenshot('codenames-end');
 }
 

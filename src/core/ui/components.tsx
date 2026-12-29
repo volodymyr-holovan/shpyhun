@@ -442,6 +442,9 @@ export function Sheet({
     if (!open) place.y = 0;
     else if (keep && place.y) body.current!.scrollTop = place.y;
   }, [open]);
+  const scrolled = () => {
+    if (body.current) place.y = body.current.scrollTop; // the last one may come when the sheet has gone
+  };
   if (!open) return null;
   return (
     <div class="layer layer--sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -450,7 +453,7 @@ export function Sheet({
           <h2 class="sheet__title">{title}</h2>
           <IconButton icon="close" label={t('core.common.close')} onClick={onClose} />
         </div>
-        <div class="sheet__body" ref={body} onScroll={keep ? () => (place.y = body.current!.scrollTop) : undefined}>
+        <div class="sheet__body" ref={body} onScroll={keep ? scrolled : undefined}>
           {children}
         </div>
         {footer && <div class="sheet__foot">{footer}</div>}
