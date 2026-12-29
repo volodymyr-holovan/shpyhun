@@ -2,7 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Icon, type IconName } from './icons';
-import { goBack, pushLayer } from './nav';
+import { goBack, pushLayer, useKept } from './nav';
 import { keepFitted, largestSize } from './fit';
 import { isMashing } from './taps';
 import { haptic } from './device';
@@ -423,6 +423,7 @@ export function Sheet({
   children,
   footer,
   wide,
+  keep,
 }: {
   open: boolean;
   onClose: () => void;
@@ -430,9 +431,17 @@ export function Sheet({
   children: ComponentChildren;
   footer?: ComponentChildren;
   wide?: boolean;
+  /** A name for a sheet that leads to another screen: «back» finds its list where it was left (`useKept`). */
+  keep?: string;
 }) {
   useEscape(open, onClose);
   const ref = useFocusOnOpen(open);
+  const body = useRef<HTMLDivElement>(null);
+  const [place] = useKept(`sheet:${keep ?? ''}`, { y: 0 });
+  useLayoutEffect(() => {
+    if (!open) place.y = 0;
+    else if (keep && place.y) body.current!.scrollTop = place.y;
+  }, [open]);
   if (!open) return null;
   return (
     <div class="layer layer--sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -441,7 +450,9 @@ export function Sheet({
           <h2 class="sheet__title">{title}</h2>
           <IconButton icon="close" label={t('core.common.close')} onClick={onClose} />
         </div>
-        <div class="sheet__body">{children}</div>
+        <div class="sheet__body" ref={body} onScroll={keep ? () => (place.y = body.current!.scrollTop) : undefined}>
+          {children}
+        </div>
         {footer && <div class="sheet__foot">{footer}</div>}
       </div>
     </div>

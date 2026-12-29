@@ -13,13 +13,13 @@ Somebody holds the phone and the table waits. The questions, in the order they c
 
 A shop window (new, popular, recommended) answers none of them. There are no accounts and no statistics here, so there is nothing to recommend from either.
 
-## 2. Up to eight games: the picture of all of them
+## 2. Up to twelve games: the picture of all of them
 
-Fields of colour that fill the screen, always in the same order: a hand learns where a game is. Above them one line on slate: a search field «Знайти гру» and the app's own buttons. The field opens the page of §3, where the same field stands in the same place with the cursor in it. The pictures keep the rest; type and the ground of a drawing follow the height of a row (`--row` in `menu.css`), so six games or eight look right on a short phone and on a tall one.
+Fields of colour that fill the screen, always in the same order: a hand learns where a game is. Above them one line on slate: a search field «Знайти гру» and the app's own buttons. The field opens the page of §3, where the same field stands in the same place with the cursor in it. Two fields to a row on a phone, three from 560 px; what does not fill a row stands first and wider. Each is a poster: the words in the upper left corner, the whole picture in the lower right one. A wire or a hill may run on past the edge, an animal is never cut (the owner's remark on 1.9, where it was). Type and picture follow the height of a row (`--row` in `menu.css`), so six games or twelve look right on a short phone and on a tall one.
 
 ## 3. The page of games
 
-Behind that field today; the menu itself from the ninth game on (`core/screens/Games.tsx`). One page that scrolls, from the top:
+Behind that field today; the menu itself from the thirteenth game on (`core/screens/Games.tsx`). One page that scrolls, from the top:
 
 - **The line for finding**, always in view.
 - **One row of chips**, in view with it: «Скільки нас?» (opens the number, then reads «Нас 7»), a star for favourites (once there is one), and «Які ігри», a sheet with the kinds (one at a time) and the tags (any number together). What is chosen is named on the chip, «Малюнки, тихі», in the paper colour: yellow stays «act here». The sheet offers only what would change something and says how many games are left before it closes.
@@ -72,7 +72,7 @@ One field for everything: a name, a name with mistakes, «гра де треба
 
 ## 6. When it takes over
 
-`FIELDS_MAX = 8` in `core/logic/shelf.ts`. Up to eight games the menu is the picture we have and the page of games is behind its search field; from the ninth on it is the menu, and the start waits for its chunk. Until then the chunk (6 KB, and 4.5 KB of words) comes in an idle moment after the first paint. The layout sweep shows it already with thirty-six games, thirty of them stand-ins (`menu-many*`, `scripts/sweep/menu-states.mjs`), on every screen size with everything else.
+`FIELDS_MAX = 12` in `core/logic/shelf.ts` (8 until the fields stood two to a row). Up to twelve games the menu is the picture we have and the page of games is behind its search field; from the thirteenth on it is the menu, and the start waits for its chunk. Until then the chunk (6 KB, and 4.5 KB of words) comes in an idle moment after the first paint. The layout sweep shows it already with thirty-six games, thirty of them stand-ins (`menu-many*`, `scripts/sweep/menu-states.mjs`), on every screen size with everything else.
 
 ## 7. What else thirty games need
 

@@ -1,5 +1,5 @@
-import { useEffect } from 'preact/hooks';
-import { navDir, route, goBack, stack, type Route } from './core/ui/nav';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { arrive, route, goBack, stack, type Route } from './core/ui/nav';
 import { Toasts } from './core/ui/components';
 import { gamesPage, MenuScreen, settingsPage } from './core/screens/Menu';
 import { gameOf } from './games/registry';
@@ -29,10 +29,17 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // New screen: start at the top and move focus to it (screen readers, keyboard).
+  // A new screen starts at the top, «back» finds the old one where it was left: before it is painted.
+  useLayoutEffect(() => {
+    const y = arrive();
+    const page = document.documentElement.classList;
+    // Rows that are not laid out while they are off the screen have a guessed height: here all of them count.
+    if (y) page.add('is-arriving');
+    window.scrollTo(0, y);
+    if (y) requestAnimationFrame(() => requestAnimationFrame(() => page.remove('is-arriving')));
+  }, [stack.value.length, r.name]);
+  // Focus goes to it (screen readers, keyboard).
   useEffect(() => {
-    // «Back» to the games finds them where they were (core/screens/Games.tsx sees to it).
-    if (!((r.name === 'games' || r.name === 'menu') && navDir.peek() === 'back')) window.scrollTo(0, 0);
     const main = document.querySelector<HTMLElement>('main.screen');
     // Don't steal focus from a field the new screen has already focused.
     if (main && !main.contains(document.activeElement)) main.focus({ preventScroll: true });

@@ -90,8 +90,8 @@ export function PerchArt() {
 export function PerchTile() {
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-      {/* The whole crest, or it could be any white bird; the left half of a narrow tile is for the words. */}
-      <Parrot x={145} y={166} s={0.72} />
+      <path d="M-2400 150C-900 122 -200 128 60 126C160 125 240 122 500 118" stroke="var(--shade)" stroke-width="7.4" fill="none" />
+      <Parrot x={142} y={117} s={0.54} />
     </svg>
   );
 }

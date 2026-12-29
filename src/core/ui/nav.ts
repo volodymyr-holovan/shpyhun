@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { signal, computed } from '@preact/signals';
 import type { GameRoute } from '../../games/routes';
 import { parseRoomLink } from '../platform/link';
@@ -29,6 +30,35 @@ export const stack = signal<Route[]>([root]);
 export const route = computed(() => stack.value[stack.value.length - 1]!);
 /** Direction of the last navigation, for transitions. */
 export const navDir = signal<'fwd' | 'back' | 'none'>('none');
+
+/**
+ * How far down each screen of the stack was when another one opened over it, by its depth. «Back» finds a
+ * list where it was left; a screen that is opened anew begins at its top.
+ */
+const places: number[] = [];
+/** Between a step back and the moment the screen under it is drawn. */
+let returning = false;
+
+/** The new screen is on the page (app.tsx): how far down it belongs. */
+export function arrive(): number {
+  const y = returning ? (places[stack.peek().length - 1] ?? 0) : 0;
+  returning = false;
+  return y;
+}
+
+/** Small state of a screen (what was typed into its search, which sheet was open) that «back» finds as well: `<depth>:<name>`. */
+const kept = new Map<string, unknown>();
+
+/**
+ * `useState` for a screen that others open over: the value is there again on «back», and gone when the
+ * screen is opened anew.
+ */
+export function useKept<T>(name: string, initial: T): [T, (v: T) => void] {
+  const [key] = useState(() => `${stack.peek().length}:${name}`);
+  const [value, set] = useState<T>(() => (returning && kept.has(key) ? (kept.get(key) as T) : initial));
+  kept.set(key, value);
+  return [value, set];
+}
 
 type Guard = () => boolean;
 let guard: Guard | null = null;
@@ -109,6 +139,8 @@ const sameRoute = (a: Route, b: Route): boolean => a.name === b.name && JSON.str
 
 export function navigate(r: Route): void {
   if (sameRoute(route.value, r)) return;
+  places[stack.value.length - 1] = window.scrollY;
+  returning = false;
   navDir.value = 'fwd';
   stack.value = [...stack.value, r];
   syncTrap();
@@ -116,6 +148,7 @@ export function navigate(r: Route): void {
 
 /** Replace the current screen. */
 export function replace(r: Route): void {
+  returning = false;
   navDir.value = 'fwd';
   stack.value = [...stack.value.slice(0, -1), r];
   syncTrap();
@@ -123,6 +156,7 @@ export function replace(r: Route): void {
 
 /** Jump to `r`: back to it if it is in the stack, otherwise home → r. */
 export function resetTo(r: Route): void {
+  returning = true;
   navDir.value = 'back';
   const i = stack.value.findIndex((x) => x.name === r.name);
   if (i !== -1) stack.value = [...stack.value.slice(0, i), r];
@@ -132,6 +166,7 @@ export function resetTo(r: Route): void {
 
 function popScreen(): void {
   if (stack.value.length <= 1) return;
+  returning = true;
   navDir.value = 'back';
   stack.value = stack.value.slice(0, -1);
 }
@@ -180,6 +215,8 @@ export function dropEntry(): Promise<void> {
 }
 
 export function initNav(initial: Route[]): void {
+  // The app puts every screen where it was left; the browser's own idea of it would come a moment later.
+  history.scrollRestoration = 'manual';
   stack.value = initial.length ? initial : [root];
   trapped = false;
   // After a reload on a deep screen the browser still sits on our old trap entry: consume it,

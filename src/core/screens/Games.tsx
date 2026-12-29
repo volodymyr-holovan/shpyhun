@@ -3,7 +3,7 @@
  * while the menu shows every game at once, and the menu itself when there are more (FIELDS_MAX). A chunk
  * of its own; the words of the search are another one per language (src/i18n/find).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { gamesHere } from '../../games/registry';
@@ -15,7 +15,7 @@ import { goBack, navDir, navigate, route } from '../ui/nav';
 import { flood } from '../ui/flood';
 import { Finder, TEXT_MAX, type FindLanguage, type FindTexts, type Found } from '../logic/find';
 import { isFiltered, matches, NO_FILTER, offered, seats, shelves, type Filter, type People } from '../logic/shelf';
-import { favourites, lastPlayed, place, toggleFavourite, wanted } from '../state/games';
+import { favourites, lastPlayed, toggleFavourite, wanted } from '../state/games';
 import { PEOPLE_MAX, people, rememberPeople } from '../state/table';
 import { perLanguage, t, tn } from '../i18n';
 import type { GameScreens } from '../ui/lazy-game';
@@ -69,7 +69,6 @@ function Field({ g, why }: { g: GameDefinition; why?: readonly string[] }) {
         class="game-tile__open"
         aria-label={`${name}. ${unfinished ? `${t('core.menu.unfinished')}.` : t(g.descriptionKey)}`}
         onClick={(e) => {
-          place.y = window.scrollY;
           void flood((e.currentTarget as HTMLElement).parentElement!, async () => g.load(), () => navigate(g.home));
         }}
       >
@@ -207,10 +206,6 @@ export function GamesScreen() {
   // Behind the magnifier; the menu itself has nowhere to go back to.
   const inside = route.value.name === 'games';
 
-  useLayoutEffect(() => {
-    if (navDir.peek() === 'back') window.scrollTo(0, place.y);
-    else place.y = 0;
-  }, []);
   // A field was tapped on the menu, so there is a cursor in this one. It goes when a finger moves the page.
   const search = useRef<HTMLDivElement>(null);
   useEffect(() => {

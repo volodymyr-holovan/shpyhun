@@ -33,7 +33,7 @@ import { SetMeta } from './SetMeta';
 import { t, tn } from '../../../../core/i18n';
 import { searchKey } from '../../logic/pool';
 import { BottomBar, Button, Empty, IconButton, Row, Screen, SearchField, Sheet, TopBar, toast } from '../../../../core/ui/components';
-import { navigate } from '../../../../core/ui/nav';
+import { navigate, useKept } from '../../../../core/ui/nav';
 import { phoneBrowser } from '../../../../core/platform/platform';
 import { ImportSheet } from './ImportSheet';
 import { ExportSheet } from './ExportSheet';
@@ -72,7 +72,7 @@ export function LibraryScreen() {
   const lib = library.value;
   const hidden = hiddenBuiltins.value;
   const mine = userModules.value;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('sets:text', '');
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [hiddenOpen, setHiddenOpen] = useState(false);

@@ -1,7 +1,7 @@
 /*
- * The game menu: a line with the search, then fields of colour, one per game, edge to edge; no gaps, no
- * frames. A tapped field grows into its game (core/ui/flood.ts). The page of games has the same line and
- * fields of the same kind (games.css).
+ * The game menu: a line with the search, then fields of colour, one per game, two or three to a row, edge
+ * to edge; no gaps, no frames, and no picture cut off. A tapped field grows into its game (core/ui/flood.ts). The
+ * page of games has the same line and fields of the same kind (games.css).
  */
 .menu {
   display: flex;
@@ -56,13 +56,15 @@
   display: none;
 }
 .menu__games {
-  /* The height of one row, said by the screen and the number of games: the type and the ground of a picture follow it. */
+  /* The height of one row, said by the screen and the number of games: the type and the picture follow it. */
   --screen: 100vh;
+  --rows: var(--rows-2);
   --row: calc((var(--screen) - 62px - var(--safe-t) - var(--safe-b)) / var(--rows));
   position: relative;
   flex: 1;
   display: grid;
-  /* Alike, except that the field over the home indicator may need more than its share. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Alike, except that the row over the home indicator may need more than its share. */
   grid-auto-rows: 1fr;
   min-height: 0;
 }
@@ -72,14 +74,15 @@
   }
 }
 
+/* A poster: the words in the upper left corner, the whole picture in the lower right one. */
 .game-tile {
+  --name: clamp(1.4375rem, min(8.2vw, var(--row) * 0.17), 2.625rem);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  min-height: max(64px, var(--row));
-  padding: 4px var(--pad) calc(var(--row) * 0.12) calc(var(--pad) + var(--safe-l));
+  min-height: max(112px, var(--row));
+  padding: calc(var(--name) * 0.42) 10px 4px var(--pad);
   overflow: hidden;
   background: var(--ground);
   color: var(--ink);
@@ -87,14 +90,19 @@
 }
 .game-tile__name {
   position: relative;
-  font: 900 clamp(1.75rem, min(12.5vw, var(--row) * 0.48), 3.375rem)/0.95 var(--face-display);
+  font: 900 var(--name)/0.95 var(--face-display);
   letter-spacing: -0.01em;
+}
+/* Names of two words stand under one another, clear of the picture. */
+.game-tile--artist .game-tile__name,
+.game-tile--telephone .game-tile__name {
+  max-width: 5.6em;
 }
 .game-tile__players,
 .game-tile__unfinished {
   position: relative;
-  margin-top: 0.2em;
-  font: 800 clamp(0.9375rem, var(--row) * 0.19, 1.125rem)/1.2 var(--face-text);
+  margin-top: 0.25em;
+  font: 800 clamp(0.9375rem, var(--name) * 0.56, 1.25rem)/1.2 var(--face-text);
 }
 .game-tile__unfinished {
   padding: 3px 10px 5px;
@@ -102,13 +110,13 @@
   background: var(--act);
   color: var(--on-act);
 }
-/* The drawing keeps to the right half; a wire or a hill may run on under the words. */
+/* A wire or a hill may run on past the picture; an animal never does. */
 .game-tile__art {
   position: absolute;
-  top: 0;
+  top: 36%;
   right: 0;
   bottom: 0;
-  width: 58%;
+  width: 100%;
   pointer-events: none;
 }
 .game-tile__art svg {
@@ -116,6 +124,11 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+/* Two lines of a name need the room. */
+.game-tile--artist .game-tile__art,
+.game-tile--telephone .game-tile__art {
+  top: 42%;
 }
 .game-tile:active .game-tile__art {
   transform: scale(1.03);
@@ -128,78 +141,90 @@
   outline-offset: -6px;
 }
 
-/* Names of two words: they stand under one another, clear of the picture. */
-.game-tile--artist .game-tile__name,
-.game-tile--telephone .game-tile__name {
-  max-width: 5.6em;
-  font-size: clamp(1.25rem, min(10vw, var(--row) * 0.3), 3.375rem);
-}
-
-/* The words stay in the sky, above the ground line. */
-.game-tile--bunker {
+/* An odd one: the first game takes the whole row, its picture as high as the field. */
+.menu__games > .game-tile:first-child:nth-last-child(odd) {
+  --name: clamp(1.875rem, min(13vw, var(--row) * 0.3), 4rem);
+  grid-column: 1 / -1;
+  justify-content: center;
   padding-top: 0;
-  padding-bottom: calc(var(--row) * 0.34);
 }
-.game-tile--bunker .game-tile__name {
-  font-size: clamp(1.5rem, min(12.5vw, var(--row) * 0.42), 3.375rem);
+.menu__games > .game-tile:first-child:nth-last-child(odd) .game-tile__art {
+  top: 6%;
 }
-.game-tile--bunker .game-tile__art {
-  top: 8%;
+/* The last row runs under the home indicator. */
+.menu__games > .game-tile:nth-last-child(-n + 2) {
+  min-height: calc(max(112px, var(--row)) + var(--safe-b));
+}
+.menu__games > .game-tile:nth-last-child(-n + 2) .game-tile__art {
+  bottom: var(--safe-b);
+}
+.menu__games > .game-tile:nth-last-child(-n + 2) .game-tile__art::after {
+  /* The ground goes on under it. */
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: var(--safe-b);
+  background: var(--foot, var(--ground));
 }
 
-/* The last one runs under the home indicator. */
-.menu__games > .game-tile:last-child {
-  min-height: calc(max(64px, var(--row)) + var(--safe-b));
-  padding-bottom: calc(6px + var(--safe-b));
-}
-
-/* Two by two when there is width for it: a landscape phone, a tablet. An odd one at the end takes a whole row. */
+/* Three to a row when there is width for it. What is left over is shared by the first ones: one takes the row, two halve it. */
 @media (min-width: 560px) {
   .screen--menu,
   .screen--games {
     --pad: clamp(20px, 3vw, 44px);
   }
   .menu__games {
-    --row: calc((var(--screen) - 62px - var(--safe-t) - var(--safe-b)) / var(--rows-2));
-    /* The left column is wider by the camera cutout, so both have the same room for words. */
-    grid-template-columns: calc((100% - var(--safe-l) - var(--safe-r)) / 2 + var(--safe-l)) minmax(0, 1fr);
+    --rows: var(--rows-3);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .menu__games > .game-tile:last-child:nth-child(odd) {
+  .menu__games > .game-tile,
+  .menu__games > .game-tile:first-child:nth-last-child(odd) {
+    --name: clamp(1.4375rem, min(4.9vw, var(--row) * 0.17), 3.5rem);
+    grid-column: span 2;
+    justify-content: flex-start;
+    padding-top: calc(var(--name) * 0.5);
+  }
+  .menu__games > .game-tile:first-child:nth-last-child(odd) .game-tile__art {
+    top: 36%;
+  }
+  .menu__games > .game-tile:first-child:nth-last-child(3n + 1) {
+    --name: clamp(1.875rem, min(9vw, var(--row) * 0.3), 5rem);
     grid-column: 1 / -1;
+    justify-content: center;
+    padding-top: 0;
   }
-  .menu__games > .game-tile:nth-child(even) {
-    padding-left: max(28px, var(--pad));
+  .menu__games > .game-tile:first-child:nth-last-child(3n + 1) .game-tile__art {
+    top: 6%;
   }
-  .menu__games .game-tile__name {
-    font-size: clamp(1.75rem, min(5.4vw, var(--row) * 0.48), 3.375rem);
+  .menu__games > .game-tile:first-child:nth-last-child(3n + 2),
+  .menu__games > .game-tile:first-child:nth-last-child(3n + 2) + .game-tile {
+    grid-column: span 3;
   }
-  .menu__games .game-tile--artist .game-tile__name,
-  .menu__games .game-tile--telephone .game-tile__name {
-    font-size: clamp(1.25rem, min(5.4vw, var(--row) * 0.32), 3.375rem);
+  .menu__games > .game-tile:nth-last-child(-n + 3) {
+    min-height: calc(max(112px, var(--row)) + var(--safe-b));
   }
-  .menu__games .game-tile__art {
-    width: calc((100% - var(--safe-l)) * 0.56);
+  .menu__games > .game-tile:nth-last-child(-n + 3) .game-tile__art {
+    bottom: var(--safe-b);
   }
 }
-@media (min-width: 700px) and (min-height: 700px) {
-  .menu__games > .game-tile {
-    justify-content: flex-start;
-    padding-top: 36px;
+/* A phone on its side: low fields, the words beside the picture. */
+@media (min-width: 560px) and (max-height: 520px) {
+  .menu__games {
+    /* The column at the camera cutout is wider by it, so all have the same room for words. */
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
   }
-  .menu__games .game-tile__name {
-    font-size: clamp(3.5rem, 8vw, 5.5rem);
+  .menu__games > .game-tile:nth-child(n) {
+    --name: clamp(1.4375rem, min(3.5vw, var(--row) * 0.27), 2.5rem);
+    justify-content: center;
+    min-height: max(92px, var(--row));
+    padding: 0 0 6px var(--pad);
   }
-  .menu__games .game-tile--artist .game-tile__name,
-  .menu__games .game-tile--telephone .game-tile__name {
-    font-size: clamp(2.75rem, 6.2vw, 4.5rem);
-  }
-  .menu__games .game-tile__players,
-  .menu__games .game-tile__unfinished {
-    font-size: 1.5rem;
-  }
-  .menu__games .game-tile__art {
-    top: 34%;
-    width: 100%;
+  .menu__games > .game-tile:nth-child(n) .game-tile__art {
+    top: 5%;
+    width: 62%;
   }
 }
 

@@ -107,11 +107,11 @@ The app opens on the game menu (`core/screens/Menu.tsx`, core route `menu`): one
 game, edge to edge. The menu writes the name itself; the game gives:
 
 - `players: [min, max]`, shown under the name;
-- `tile()`: the drawing, one `<svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet">` in the paper-cut manner of `docs/concepts/12-redesign.md` §2 (`core/ui/papercut.ts`). It stands in the right half; the words keep the left one, so check it at 320 px and in the two-column menu;
+- `tile()`: the drawing, one `<svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet">` in the paper-cut manner of `docs/concepts/12-redesign.md` §2 (`core/ui/papercut.ts`). Everything that lives is whole inside the 230 × 160, a ground line may run on past them. The menu puts it under the words, the page of games to the right of them, so check it at 320 px and on a phone on its side;
 - `hasUnfinished()` in its state: the field then says «Незавершена гра»;
 - `styles/theme.css`: the game's palette, bright for the menu and the start screen, deep for the rest (`tests/unit/palette.test.ts` checks the contrast).
 
-From the ninth game on the menu is the page of games (`core/screens/Games.tsx`): shelves by `kind`, filters by
+From the thirteenth game on the menu is the page of games (`core/screens/Games.tsx`): shelves by `kind`, filters by
 `tags`, and a search. For the search the game brings `i18n/uk/find.ts`: its other names (`other`), what it is
 (`about`), what its picture shows (`look`) and what one does in it (`does`), in the words people would type
 (`FindTexts` in `core/logic/find.ts`, which also weighs them). Then write five

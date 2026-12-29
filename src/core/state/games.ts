@@ -18,8 +18,6 @@ export const lastPlayed = signal<readonly string[]>([]);
 
 /** What is being looked for: kept while the app is open, so «back» from a game finds the page as it was. */
 export const wanted = signal<{ text: string; filter: Filter }>({ text: '', filter: NO_FILTER });
-/** How far down the page of games was when a game was opened from it. */
-export const place = { y: 0 };
 
 /** A game removed from the app may stay in the lists: whoever shows them asks the registry. */
 export function parseIds(raw: unknown, max = FAV_MAX): string[] {

@@ -88,8 +88,8 @@ export function FlockTile() {
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
       <path fill="var(--shade)" d="M-900 150C-300 128 -60 142 90 138C200 136 260 138 700 128V400H-900Z" />
-      <Sheep x={231} y={140} s={0.72} flip />
-      <Wolf x={84} y={142} s={0.84} />
+      <Sheep x={183} y={140} s={0.56} flip />
+      <Wolf x={74} y={142} s={0.68} />
     </svg>
   );
 }

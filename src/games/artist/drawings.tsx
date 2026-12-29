@@ -67,7 +67,7 @@ export function HenArt() {
 const TRAIL = 'M0 0C-14 8 -26 7 -40 3C-60 -3 -56 -20 -44 -18C-31 -15 -40 7 -64 6C-104 4 -128 -3 -168 1C-232 8 -292 -4 -392 1C-592 11 -792 -7 -1092 -1C-1492 7 -1900 -7 -2400 0';
 
 export function HenTile() {
-  const hen = { x: 138, y: 146, s: 0.62 };
+  const hen = { x: 140, y: 146, s: 0.56 };
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
       <Scratch d={TRAIL} x={hen.x + TOE.x * hen.s} y={hen.y} w={4.6} />

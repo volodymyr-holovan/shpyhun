@@ -1,6 +1,6 @@
 /**
  * «Робити з мухи слона»: the drawings of «Зіпсований телефон». An elephant that was a fly a moment ago:
- * the wings are still there, and so is the eye. It looks left and stands on (x, y), about 330 × 340 units.
+ * the wings are still there. It draws with its trunk, looks left and stands on (x, y), about 350 × 340 units.
  */
 import { at, slit, type Place } from '../../core/ui/papercut';
 
@@ -11,7 +11,14 @@ const FAR = 'M-4 -66C-3 -42 -2 -24 -3 -9Q-3 0 5 0H27Q35 0 34 -9C33 -28 35 -44 40
 const EAR = 'M-42 -184C-14 -196 22 -180 28 -150C32 -122 18 -104 6 -88C-2 -74 -15 -67 -25 -76C-34 -85 -36 -97 -45 -109C-58 -126 -64 -170 -42 -184Z';
 const TAIL = 'M130 -150C148 -142 156 -122 156 -100C160 -92 162 -84 158 -76C150 -80 147 -90 149 -99C148 -116 142 -132 128 -138Z';
 /** Shut, with a corner that is pleased with itself. */
-const MOUTH = slit(-104, -92, -82, -108, 3.8, 0.24);
+const MOUTH = slit(-101, -93, -76, -110, 4, 0.26);
+/** A small calm eye under a lid. */
+const EYE = { x: -83, y: -146, r: 5.4 };
+const LID = slit(-97, -150, -70, -153, 3.4, -0.36);
+/** A pencil in the curl of the trunk: the painted wood, the sharpened cone, the lead that touches the ground. */
+const PENCIL = 'M-198.4 -22.3L-125.3 -81.5L-115.3 -69.1L-188.4 -9.9L-191 -17.6Z';
+const CONE = 'M-198.4 -22.3L-191 -17.6L-188.4 -9.9L-203.1 -4.4L-206.9 -9Z';
+const LEAD = 'M-206.9 -9L-203.1 -4.4L-212 -1Z';
 /** Round and much too small for what they have to carry. */
 const WINGS = 'M34 -201C30 -240 56 -296 98 -322C126 -338 152 -326 150 -297C147 -258 96 -218 46 -199ZM20 -203C-6 -232 -20 -282 -2 -318C12 -342 38 -338 46 -312C54 -278 46 -232 30 -202Z';
 const VEINS = [
@@ -40,13 +47,14 @@ export function Elephant(place: Place) {
       <path fill="var(--paper)" d={FAR + TAIL} />
       <path fill="var(--paper)" d={WINGS} />
       <path fill="var(--ground)" d={VEINS} />
+      <path fill="var(--coral)" d={PENCIL} />
+      <path fill="var(--paper)" d={CONE} />
+      <path fill="var(--shade)" d={LEAD} />
       {/* A gap round the body: the legs behind it and the wings are pieces of their own. */}
       <path fill="var(--paper)" stroke="var(--ground)" stroke-width="9" stroke-linejoin="round" paint-order="stroke" d={BODY} />
       <path fill="none" stroke="var(--ground)" stroke-width="5.4" stroke-linejoin="round" d={EAR} />
-      <path fill="var(--ground)" d={CUTS + MOUTH} />
-      {/* What is left of the fly. */}
-      <circle cx="-86" cy="-150" r="13.5" fill="var(--coral)" />
-      <path fill="var(--paper)" d={slit(-93, -155, -82, -160, 3.2, 0.3)} />
+      <path fill="var(--ground)" d={CUTS + MOUTH + LID} />
+      <circle cx={EYE.x} cy={EYE.y} r={EYE.r} fill="var(--shade)" />
     </g>
   );
 }
@@ -54,7 +62,7 @@ export function Elephant(place: Place) {
 export function ElephantArt() {
   return (
     <svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <Elephant x={196} y={311} s={0.92} />
+      <Elephant x={204} y={311} s={0.9} />
       <path d="M-900 330V318C-300 300 120 311 390 306S1100 300 1300 312V330Z" fill="var(--shade)" />
     </svg>
   );
@@ -63,7 +71,7 @@ export function ElephantArt() {
 export function ElephantTile() {
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-      <Elephant x={150} y={151} s={0.43} />
+      <Elephant x={150} y={149} s={0.42} />
       <path d="M-2400 160V151C-1200 146 -300 152 400 145V160Z" fill="var(--shade)" />
     </svg>
   );
@@ -78,6 +86,6 @@ export const ElephantCut = () => (
     <path fill="var(--ground)" stroke="var(--card-back)" stroke-width="9" stroke-linejoin="round" paint-order="stroke" d={BODY} />
     <path fill="none" stroke="var(--card-back)" stroke-width="5.4" stroke-linejoin="round" d={EAR} />
     <path fill="var(--card-back)" d={CUTS + MOUTH} />
-    <circle cx="-86" cy="-150" r="9" fill="var(--card-back)" />
+    <circle cx={EYE.x} cy={EYE.y} r="6.4" fill="var(--card-back)" />
   </svg>
 );

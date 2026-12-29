@@ -91,13 +91,13 @@ Speed is checked where it hurts: `node scripts/perf-check.mjs` drives a producti
 
 ## Navigation
 
-`core/ui/nav.ts` keeps a stack of routes (`signal<Route[]>`). Browsers get one extra "trap" history entry while the user is deeper than the root, so the system back gesture is handled in-app; on Android the hardware back button calls `systemBack()` directly. Open sheets and dialogs register as **layers**, and back closes the top layer first. A game can install a **back guard** (for example "leave the round?").
+`core/ui/nav.ts` keeps a stack of routes (`signal<Route[]>`). Browsers get one extra "trap" history entry while the user is deeper than the root, so the system back gesture is handled in-app; on Android the hardware back button calls `systemBack()` directly. Open sheets and dialogs register as **layers**, and back closes the top layer first. A page one comes back to stands where it was left: the stack keeps the scroll position of every page under the current one, and `useKept(name, initial)` is a `useState` that survives the way there and back (an open sheet, the text of a search; `Sheet` has `keep` for its own scroll position). A game can install a **back guard** (for example "leave the round?").
 
 Route names are namespaced `<gameId>/<screen>`; app-level screens (`menu`, `games`, `settings`) have no prefix. The root route is `START_ROUTE` from the registry: the game menu.
 
 ## The menu and the search
 
-With up to eight games the menu is a field of colour for each, and the line above them opens the page of games (`games`); with more, the page itself is the menu (`FIELDS_MAX` in `core/logic/shelf.ts`). The page has shelves by kind, favourites and the last games first, a sheet of filters, and a search that takes a description as readily as a name: `core/logic/find.ts` reads the text word by word (stems, wrong letters, the other keyboard layout, numbers of people, «без», «не»), adds up what each word says for each game and turns the sums into shares. Its words are data: general ones in `core/i18n/uk/find.ts`, a game's own in `games/<id>/i18n/uk/find.ts`. How it weighs them: [concepts/17-many-games.md](concepts/17-many-games.md).
+With up to twelve games the menu is a field of colour for each, and the line above them opens the page of games (`games`); with more, the page itself is the menu (`FIELDS_MAX` in `core/logic/shelf.ts`). The page has shelves by kind, favourites and the last games first, a sheet of filters, and a search that takes a description as readily as a name: `core/logic/find.ts` reads the text word by word (stems, wrong letters, the other keyboard layout, numbers of people, «без», «не»), adds up what each word says for each game and turns the sums into shares. Its words are data: general ones in `core/i18n/uk/find.ts`, a game's own in `games/<id>/i18n/uk/find.ts`. How it weighs them: [concepts/17-many-games.md](concepts/17-many-games.md).
 
 ## Room links
 

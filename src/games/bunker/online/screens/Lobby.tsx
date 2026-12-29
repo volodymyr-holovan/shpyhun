@@ -6,6 +6,7 @@ import { Band, CodeBlock, NameSheet, PeopleList, PersonSheet } from '../../../..
 import { t, type TextKey } from '../../../../core/i18n';
 import { defaultPlan, isLong, MIN_PLAYERS } from '../../logic/rules';
 import { setup } from '../../state/store';
+import { useKept } from '../../../../core/ui/nav';
 import { GameSaid, ModulesSheet, PlanSheet, TimersSheet, type SetupSheet } from '../../screens/Setup';
 import { ONLINE_MAX, ONLINE_MIN, type BunkerView } from '../logic';
 import type { BunkerOnline, VoteMode } from '../store';
@@ -15,7 +16,7 @@ export function Lobby({ b, v, onLeave, onConn }: { b: BunkerOnline; v: BunkerVie
   const net = b.net;
   const admin = net.amAdmin.value;
   const n = net.members.value.length;
-  const [sheet, setSheet] = useState<null | SetupSheet | 'vote'>(null);
+  const [sheet, setSheet] = useKept<null | SetupSheet | 'vote'>('sheet', null);
   const [person, setPerson] = useState<Member | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
 

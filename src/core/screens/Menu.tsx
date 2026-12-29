@@ -1,6 +1,7 @@
 /**
- * The game menu: the app's start screen. One field of colour per game, edge to edge, each with the
- * game's own picture (GameDefinition.tile); the app-wide notices (update, storage) stand above them.
+ * The game menu: the app's start screen. One field of colour per game, two or three to a row and edge to
+ * edge, each with the whole of the game's own picture (GameDefinition.tile); the app-wide notices (update,
+ * storage) stand above them.
  * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
 import { gamesHere, wakeAll } from '../../games/registry';
@@ -116,7 +117,7 @@ export function MenuScreen() {
         <div class="menu__notices">
           <Notices />
         </div>
-        <nav class="menu__games" aria-label={t('core.menu.gamesLabel')} style={{ '--rows': games.length, '--rows-2': Math.ceil(games.length / 2) }}>
+        <nav class="menu__games" aria-label={t('core.menu.gamesLabel')} style={{ '--rows-2': Math.ceil(games.length / 2), '--rows-3': Math.ceil(games.length / 3) }}>
           {games.map((g) => {
             const [min, max] = g.players;
             return (

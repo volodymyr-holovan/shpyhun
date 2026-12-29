@@ -5,7 +5,7 @@
 import { KINDS, type Kind, type Tag } from '../../games/kinds';
 
 /** Up to this many games the menu is the picture of all of them; from the next one on it is the page. */
-export const FIELDS_MAX = 8;
+export const FIELDS_MAX = 12;
 /** The first shelf is a shortcut: never more than this, nor than a third of all there is. */
 const YOURS_MAX = 6;
 

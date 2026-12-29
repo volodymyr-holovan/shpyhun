@@ -2,7 +2,6 @@
  * «Шпигун» setup. The number of players is the only thing asked; the rest is said, one clause to a
  * line, and a line opens its sheet. «Роздати ролі» is always one tap away.
  */
-import { useState } from 'preact/hooks';
 import { roster } from '../../../core/state/roster';
 import {
   setup,
@@ -29,7 +28,7 @@ import { Button, BottomBar, Choice, Say, Screen, SearchField, Segmented, Sheet, 
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
 import { Icon } from '../../../core/ui/icons';
-import { navigate } from '../../../core/ui/nav';
+import { navigate, useKept } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 
 /** Spy count in words up to four, so «один шпигун» and «два шпигуни» read alike. */
@@ -114,7 +113,7 @@ export function SetupScreen() {
   const s = setup.value;
   const people = usePeople();
   const n = people.count;
-  const [sheet, setSheet] = useState<null | SetupSheet>(null);
+  const [sheet, setSheet] = useKept<null | SetupSheet>('sheet', null);
   const pool = activePool.value.length;
   const health = poolHealth(pool);
 
@@ -175,7 +174,7 @@ export function SetupScreen() {
 /* ─────────────────────────── Sheets ─────────────────────────── */
 
 export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useKept('sets:text', '');
   const selected = new Set(setup.value.moduleIds);
   const key = searchKey(q);
   const mods = library.value.filter((m) => !key || searchKey(m.name).includes(key) || m.locations.some((l) => searchKey(l).includes(key)));
@@ -192,6 +191,7 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
       onClose={onClose}
       title={t('spy.setup.modulesSheetTitle')}
       wide
+      keep="sets"
       footer={
         <div class="sheet-total">
           <span>
@@ -242,10 +242,7 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
       <Button
         icon="edit"
         block
-        onClick={() => {
-          onClose();
-          navigate({ name: 'spy/library' });
-        }}
+        onClick={() => navigate({ name: 'spy/library' })} // the sheet is still open on the way back
       >
         {t('spy.setup.manageModules')}
       </Button>

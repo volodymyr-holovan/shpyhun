@@ -119,6 +119,11 @@ main.screen:focus-visible {
   margin: 0 calc(-1 * var(--safe-r)) 0 calc(-1 * var(--safe-l));
 }
 
+/* On the way back every row is laid out for two frames, so the page is as long as it was (app.tsx). */
+.is-arriving .screen * {
+  content-visibility: visible !important;
+}
+
 /* Game screens: no selection, no callout, no rubber-band that could flash a card. */
 [data-stage] {
   -webkit-user-select: none;

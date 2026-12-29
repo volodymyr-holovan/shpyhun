@@ -46,13 +46,13 @@ export function WireArt() {
 
 const SHORT = wire(120, 143, 60, 3.4);
 
-/** The menu's field: the odd one, and one of the others looking in from the edge. */
+/** The menu's field: the odd one, and one of the others. */
 export function WireTile() {
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
       <Line of={SHORT} />
-      <Crow x={238} y={SHORT.top(238)} s={0.66} ink="var(--shade)" pose="low" flip />
-      <Crow x={94} y={SHORT.top(94)} s={0.72} ink="var(--paper)" />
+      <Crow x={177} y={SHORT.top(177)} s={0.44} ink="var(--shade)" pose="low" flip />
+      <Crow x={75} y={SHORT.top(75)} s={0.62} ink="var(--paper)" />
     </svg>
   );
 }

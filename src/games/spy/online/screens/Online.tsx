@@ -34,6 +34,7 @@ import { setup, tips } from '../../state/store';
 import { CountingWire } from '../../drawings';
 import { LocationsSheet, PlaceAnswer, SpyAnswer } from '../../screens/game/Game';
 import { CoverCrow, faceOf, noteRoom, spyWord } from '../../screens/game/RoleCard';
+import { useKept } from '../../../../core/ui/nav';
 import { GameSaid, ModeSheet, ModulesSheet, SpiesSheet, TimerSheet, type SetupSheet } from '../../screens/Setup';
 import './online.css';
 
@@ -106,7 +107,7 @@ function Lobby({ spy, view, onLeave, onConn }: { spy: SpyOnline; view: SpyView; 
   const shell = shellOf(spy);
   const admin = net.amAdmin.value;
   const n = net.members.value.length;
-  const [sheet, setSheet] = useState<null | SetupSheet>(null);
+  const [sheet, setSheet] = useKept<null | SetupSheet>('sheet', null);
   const [person, setPerson] = useState<Member | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
 

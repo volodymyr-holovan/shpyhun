@@ -6,7 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { BottomBar, Button, Choice, Dialog, Say, Screen, Segmented, Sheet, Toggle, TopBar, toast } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
-import { navigate } from '../../../core/ui/nav';
+import { navigate, useKept } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { DISCUSSION_OPTIONS, SPEECH_OPTIONS } from '../logic/persist';
 import { defaultPlan, isLong, MAX_PLAYERS, MIN_PLAYERS, ROUNDS, type PlanKind } from '../logic/rules';
@@ -93,7 +93,7 @@ export function SetupScreen() {
   const people = usePeople();
   const n = people.count;
   const kind = planFor(n);
-  const [sheet, setSheet] = useState<null | SetupSheet>(null);
+  const [sheet, setSheet] = useKept<null | SetupSheet>('sheet', null);
   useEffect(() => {
     void loadBuiltins();
   }, []);
@@ -212,7 +212,7 @@ export function AdultDialog({ open, onYes, onClose }: { open: boolean; onYes: ()
 export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [ask, setAsk] = useState<null | { on: () => void }>(null);
   return (
-    <Sheet open={open} onClose={onClose} title={t('bunker.setup.modulesTitle')} footer={<Done onClose={onClose} />}>
+    <Sheet open={open} onClose={onClose} title={t('bunker.setup.modulesTitle')} keep="sets" footer={<Done onClose={onClose} />}>
       <div class="block block--toggles">
         <Toggle checked disabled onChange={() => {}} label={t('bunker.modules.base')} hint={t('bunker.setup.baseHint')} />
         <Toggle checked={prefs.value.adult} onChange={(on) => (on ? setAsk({ on: () => setAdult(true) }) : setAdult(false))} label={t('bunker.modules.adult')} hint={t('bunker.setup.adultHint')} />
@@ -232,10 +232,7 @@ export function ModulesSheet({ open, onClose }: { open: boolean; onClose: () => 
       <Button
         icon="edit"
         block
-        onClick={() => {
-          onClose();
-          navigate({ name: 'bunker/library' });
-        }}
+        onClick={() => navigate({ name: 'bunker/library' })} // the sheet is still open on the way back
       >
         {t('bunker.setup.manageModules')}
       </Button>
