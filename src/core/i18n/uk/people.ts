@@ -32,4 +32,15 @@ export const people = {
   /** {n}: marked people, {max}: the most the game seats. */
   tooMany: 'Позначено {n}, а грати можуть {max}. Візьмемо перших за списком.',
   done: 'Готово',
+
+  /** On a setup page, {value} is underlined and opens the sheet. */
+  sayNoNames: 'Граємо {value}',
+  sayNoNamesValue: 'без імен',
+  sayNames: 'Грають {value}',
+  sayOneName: 'Грає {value}',
+  listJoin: ', ',
+  listMore: '{names} та ще {n}',
+  /** Under the button that cannot start yet. {min}: the least the game needs. */
+  markMore: 'Позначте щонайменше {min} гравців, які грають сьогодні.',
+  addNames: 'Додайте імена: для гри потрібно щонайменше {min}.',
 };

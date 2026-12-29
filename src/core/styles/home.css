@@ -90,12 +90,7 @@
   padding-inline: max(calc(var(--pad) - 12px + var(--safe-l)), calc((100% - 584px) / 2)) max(calc(var(--pad) - 12px + var(--safe-r)), calc((100% - 584px) / 2));
 }
 /* The scenes run wider than the frame; nothing of them may make the page scroll sideways. */
-.screen--home,
-.screen--mafia-home,
-.screen--bunker-home,
-.screen--tlumach-home,
-.screen--artist-home,
-.screen--telephone-home {
+.screen--start {
   overflow: hidden;
   overflow: clip;
 }
@@ -163,6 +158,17 @@
   font-size: clamp(3rem, 15.6vw, 5.25rem);
 }
 
+/* One long word each. */
+.home--justone .home__name {
+  font-size: clamp(3.25rem, 19vw, 5.25rem);
+}
+.home--codenames .home__name {
+  font-size: clamp(3rem, 16.4vw, 5.25rem);
+}
+.home--balderdash .home__name {
+  font-size: clamp(2.875rem, 15.4vw, 5.25rem);
+}
+
 /* The shortest phones with a game that waits: the air goes first, then some of the picture. */
 @media (orientation: portrait) and (max-height: 580px) {
   .home__art {
@@ -215,13 +221,8 @@
   .home--bunker {
     --panel: var(--earth);
   }
-  .home--artist,
-  .home--telephone {
-    --panel: var(--deep);
-  }
   /* The panel is the dark ground: the words on it are light and the action is the yolk again. */
-  .home--artist .home__foot,
-  .home--telephone .home__foot {
+  .home--light .home__foot {
     --ink: #fbf5e6;
     --focus: #fbf5e6;
     --act: #f6b92c;
@@ -238,11 +239,9 @@
     color: var(--ink);
   }
   .home--bunker .home__top > :last-child,
-  .home--artist .home__top > :last-child,
-  .home--telephone .home__top > :last-child,
+  .home--light .home__top > :last-child,
   .home--bunker .home__name,
-  .home--artist .home__name,
-  .home--telephone .home__name {
+  .home--light .home__name {
     color: var(--paper);
   }
   .home .home__name {

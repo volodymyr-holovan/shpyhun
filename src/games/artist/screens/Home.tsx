@@ -24,6 +24,7 @@ export function HomeScreen() {
   return (
     <GameHome
       game="artist"
+      light
       name={t('artist.title')}
       art={<HenArt />}
       links={[{ label: t('artist.home.rules'), onClick: () => navigate({ name: 'artist/rules' }) }]}

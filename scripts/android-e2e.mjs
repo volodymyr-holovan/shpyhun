@@ -392,7 +392,7 @@ async function bars() {
     const got = [pixel(12, 12), pixel(12, -12)];
     check(`bars: ${name}`, got.every((p) => p.every((c, i) => Math.abs(c - want[i]) <= 3)), `${bg}, on screen ${got.map((p) => p.join(',')).join(' and ')}`);
   };
-  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone']) {
+  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'justone']) {
     await tap(L(`.game-tile--${game}`));
     await wears(`${game}, its first screen`);
     await tap(btn('Нова гра'));

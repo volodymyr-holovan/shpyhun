@@ -1,0 +1,93 @@
+/* The page is exactly as high as the screen; what does not fit scrolls inside it (core/ui/turn.tsx). */
+.screen--fixed[data-stage] {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+/* ───────────── Writing under a cover ───────────── */
+
+.write__about {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 var(--pad);
+  overflow: hidden;
+}
+.write__fields {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  margin: 10px var(--pad) 0;
+}
+.write__field {
+  display: block;
+  min-height: 62px;
+  padding-block: 14px 12px;
+  resize: none;
+  font: 800 1.5rem/1.3 var(--face-text);
+}
+.write__field--long {
+  min-height: 0;
+  font: 500 1.3125rem/1.22 var(--face-text);
+}
+/* The keyboard is open: the page is the room above it. */
+.write.has-keys {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--keys-h);
+  background: var(--ground);
+  transform: translateY(var(--keys-top));
+}
+.write.has-keys > .dock {
+  padding-block: 8px;
+}
+.write.has-keys .write__fields {
+  margin-top: 4px;
+}
+@media (min-width: 700px) {
+  .write.has-keys {
+    right: 0;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .write__field {
+    min-height: 54px;
+    padding-block: 10px 8px;
+    font-size: 1.3125rem;
+  }
+  .write__field--long {
+    min-height: 0;
+    font-size: 1.1875rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* The word and the fields share the left; with the keyboard open there is hardly more than the fields. */
+  .play.write {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .play.write > .write__fields {
+    margin: 0 12px max(14px, var(--safe-b)) var(--pad);
+  }
+  .play.write > .dock {
+    grid-row: 2 / -1;
+  }
+  .play.write.has-keys > .band {
+    min-height: 34px;
+    padding-top: 0;
+  }
+  .play.write.has-keys > .write__fields {
+    margin-bottom: 6px;
+  }
+  .play.write.has-keys .write__field {
+    min-height: 46px;
+    padding-block: 7px 5px;
+  }
+}

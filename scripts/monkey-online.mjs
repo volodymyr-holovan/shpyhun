@@ -9,7 +9,7 @@
  *   - although every relay refuses what is over 100 messages a minute from one address, as public ones do.
  *
  *   npm run dev            (another terminal)
- *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
+ *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone|justone] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
  *
  * Real clocks and a real network path decide the order here, so the same seed gives a similar storm, not
  * the same one. The exact replays are in tests/unit/online-stress.test.ts.
@@ -23,7 +23,7 @@ const PHONES = Number(opt('phones', 4));
 const ROUNDS = Number(opt('rounds', 3));
 const SEC = Number(opt('sec', 6));
 const BASE = opt('base', 'http://localhost:5173/');
-const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline' };
+const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline', justone: 'openJustoneOnline' };
 const GAMES = args.filter((a) => a in OPEN);
 const NAMES = ['Олена', 'Тарас', 'Іван', 'Софія', 'Марко', 'Ніна', 'Юрій', 'Леся'];
 /** What a relay takes from one address in a minute (docs/concepts/07-online.md §7.1: play itself stays below 80). */
@@ -99,9 +99,9 @@ async function storm([ms, seed]) {
   /** A finger over the sheet, words into the empty field: without them a drawing game stands still. */
   const work = () => {
     const pen = document.querySelector('.paper--live > svg .paper__area, .paper--live > .paper__area');
-    const field = document.querySelector('.tel-field:not(:disabled)');
-    if (field && !field.value) {
-      field.value = any(['Кіт', 'Дядько несе щось велике', 'Не знаю, що це, але воно дуже сумне']);
+    for (const field of document.querySelectorAll('.tel-field:not(:disabled), .write__field:not(:disabled)')) {
+      if (field.value) continue;
+      field.value = any(['Кіт', 'Коти', 'Дядько несе щось велике', 'Не знаю, що це, але воно дуже сумне']);
       field.dispatchEvent(new InputEvent('input', { bubbles: true }));
     }
     if (!pen) return;

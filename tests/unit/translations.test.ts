@@ -33,6 +33,7 @@ describe('the code', () => {
   /** Cyrillic that is not a text for the player, each with its reason. */
   const ALLOWED: Record<string, string> = {
     'core/logic/room-code.ts': 'letters typed on another keyboard layout',
+    'core/logic/word-lint.ts': 'the letters a word of a list may have',
     'core/logic/text.ts': 'ё and е are one letter for comparing',
     'core/ui/slab.ts': 'measuring the typeface, hyphenation',
     'games/artist/logic/engine.ts': 'widths of letters',

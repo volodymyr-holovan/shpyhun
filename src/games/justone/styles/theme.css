@@ -1,0 +1,41 @@
+/*
+ * «Just One»: dry lilac, the evening over a narrow bridge; aubergine while the word is a secret. As on
+ * every light ground, the action is the dark ink with yolk text.
+ */
+
+:root.game-justone,
+:root.game-justone .layer,
+.game-tile--justone {
+  --ground: #3f2b60;
+  --raised: #553f79;
+  --tone: rgba(251, 245, 230, 0.17);
+  --pressed: rgba(251, 245, 230, 0.24);
+  --ink: #fbf5e6;
+  --ink-2: #e6ddf0;
+  --edge: #a592c4;
+  --shade: #281842;
+  --deep: #3f2b60;       /* the same on both grounds */
+  --card: #2e1d4a;         /* the face of a card */
+  --card-back: #725b9b;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(18, 8, 34, 0.7);
+  --bg: #3f2b60;
+}
+:root.game-justone.is-bright,
+:root.game-justone .screen--bright,
+.game-tile--justone {
+  --ground: #b7a4d8;
+  --tone: rgba(48, 24, 84, 0.14);
+  --pressed: rgba(48, 24, 84, 0.24);
+  --ink: #24123f;
+  --ink-2: #301c50;
+  --edge: #5f4a93;
+  --act: #281842;
+  --act-press: #40295f;
+  --on-act: #f6b92c;
+  --focus: #24123f;
+  --bg: #b7a4d8;
+}

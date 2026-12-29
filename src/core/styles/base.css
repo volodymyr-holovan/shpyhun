@@ -108,12 +108,7 @@ main.screen:focus-visible {
 /* The menu and the start screens are pictures: they run under the side cutouts of a phone on its side,
    and their words and buttons add --safe-l and --safe-r themselves. */
 .screen.screen--menu,
-.screen.screen--home,
-.screen.screen--mafia-home,
-.screen.screen--bunker-home,
-.screen.screen--tlumach-home,
-.screen.screen--artist-home,
-.screen.screen--telephone-home {
+.screen.screen--start {
   width: calc(100% + var(--safe-l) + var(--safe-r));
   max-width: none;
   margin: 0 calc(-1 * var(--safe-r)) 0 calc(-1 * var(--safe-l));

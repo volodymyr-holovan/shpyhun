@@ -26,4 +26,10 @@ export const deal = {
   auditSeparator: ', ',
   /** On a closed answer of the last screen. */
   openAnswer: 'Відкрити',
+
+  /** The same in the ⋯ menu and at the end of every game that goes round the table (core/ui/turn.tsx). */
+  exit: 'Вийти з гри',
+  people: 'Змінити гравців',
+  ended: 'Гру завершено',
+  toHome: 'На початок',
 };

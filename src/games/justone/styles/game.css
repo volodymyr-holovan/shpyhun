@@ -1,0 +1,234 @@
+/* ───────────── «Just One»: the bridge, the word, the slips ─────────────
+ * A page of the game is .play.jo: the band, .jo__page (the word, the slips) and the dock. Whatever is too
+ * much for a short phone scrolls inside .jo__page.
+ */
+
+.jo-cut {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 78%;
+  height: 56%;
+}
+.jo-bridge {
+  flex: none;
+  display: block;
+  width: calc(100% - 2 * var(--pad) + 16px);
+  max-height: 60px;
+  margin: 0 auto;
+}
+.jo-plank--won {
+  fill: var(--paper);
+}
+.jo-plank--left {
+  fill: var(--tone);
+}
+.jo-plank--now {
+  fill: var(--edge);
+}
+
+.jo__page {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px var(--pad);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+/* A free child above and below keeps the content in the middle and still lets it scroll from its top. */
+.jo__page::before,
+.jo__page::after {
+  content: '';
+  flex: 1 1 0;
+}
+.jo__page > * {
+  flex: none;
+}
+.jo-word {
+  width: 100%;
+  font: 900 4rem/0.95 var(--face-text);
+  letter-spacing: -0.01em;
+}
+.jo-word .fit {
+  padding-bottom: 0.1em;
+}
+.write__about .jo-word {
+  max-height: 100%;
+}
+.jo-swap {
+  align-self: flex-start;
+}
+.write.has-keys .jo-swap {
+  display: none;
+}
+.jo-title {
+  font: 900 clamp(1.875rem, 8.4vw, 2.5rem)/1.05 var(--face-text);
+  overflow-wrap: anywhere;
+}
+.jo__note {
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.jo__note--strong {
+  font-weight: 800;
+}
+
+/* «Пасую» is one short word, «Показати слово» two long ones. */
+.jo-pair {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+/* ───────────── Hints ───────────── */
+
+.jo-hints {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.jo-hints--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.jo-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 56px;
+  padding: 10px 16px 12px;
+  border-radius: 6px 4px 7px 5px;
+  background: var(--paper);
+  color: #231203;
+  text-align: left;
+}
+.jo-hint__text {
+  min-width: 0;
+  font: 900 1.625rem/1.1 var(--face-text);
+  overflow-wrap: anywhere;
+}
+.jo-hint__by {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: #55416e;
+  font: 800 1rem/1.2 var(--face-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* No paper left: the words lie on the ground with a line through them. */
+.jo-hint.is-out {
+  background: var(--tone);
+  color: var(--ink-2);
+}
+.jo-hint.is-out .jo-hint__text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.jo-hint.is-out .jo-hint__by {
+  color: var(--ink-2);
+}
+button.jo-hint {
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+}
+button.jo-hint:active {
+  transform: scale(0.98);
+}
+.jo-hints--two .jo-hint {
+  min-height: 52px;
+  padding: 7px 12px 9px;
+}
+.jo-hints--two .jo-hint__text {
+  font-size: 1.3125rem;
+}
+@media (max-height: 640px) {
+  .jo-hints {
+    gap: 6px;
+  }
+  .jo-hint {
+    min-height: 46px;
+    padding: 5px 14px 7px;
+  }
+  .jo-hint__text {
+    font-size: 1.4375rem;
+  }
+}
+@media (max-height: 700px) {
+  .jo-hints--many {
+    gap: 6px;
+  }
+  .jo-hints--many .jo-hint {
+    min-height: 48px;
+    padding: 4px 12px 6px;
+  }
+  .jo-hints--many .jo-hint__text {
+    font-size: 1.1875rem;
+  }
+}
+
+/* A low card: the goat stands beside the words, not under them. */
+@media (max-height: 620px) {
+  .jo-cut {
+    width: 44%;
+    height: 36%;
+  }
+}
+
+/* ───────────── The end ───────────── */
+
+.jo-end {
+  display: flex;
+  flex-direction: column;
+}
+.jo-end__what {
+  font: 900 1.75rem/1.1 var(--face-text);
+}
+.jo-end__score {
+  font: 900 clamp(4.5rem, 25vw, 7rem)/0.92 var(--face-text);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.jo__page > .jo-bridge {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+}
+.jo-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+.jo-said {
+  max-width: 100%;
+  padding: 3px 10px 5px;
+  border-radius: 5px 4px 6px 4px;
+  background: var(--paper);
+  color: #231203;
+  font: 800 1.125rem/1.25 var(--face-text);
+  overflow-wrap: anywhere;
+}
+.jo-said.is-lost {
+  background: var(--tone);
+  color: var(--ink);
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* The bridge goes above the button, where the column is empty. */
+  .play > .jo-bridge {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    width: calc(100% - 8px - var(--pad));
+    margin: 4px 0 0 8px;
+  }
+  .jo__page {
+    padding: 0 12px max(14px, var(--safe-b)) var(--pad);
+  }
+  .jo-end__score {
+    font-size: min(24vh, 6rem);
+  }
+}

@@ -17,10 +17,11 @@ const first = (q: string) => {
   return !a || a.missed ? null : a.games[0]!.id;
 };
 const all = (q: string) => finder.find(q)!.games.map((g) => g.id).sort();
+const those = (fits: (g: FindGame) => boolean) => games.filter(fits).map((g) => g.id).sort();
 
 describe('a name', () => {
   it.each([
-    ['шпигун', 'spy'], ['мафія', 'mafia'], ['бункер', 'bunker'], ['alias', 'tlumach'], ['зайвий художник', 'artist'], ['зіпсований телефон', 'telephone'],
+    ['шпигун', 'spy'], ['мафія', 'mafia'], ['бункер', 'bunker'], ['alias', 'tlumach'], ['зайвий художник', 'artist'], ['зіпсований телефон', 'telephone'], ['just one', 'justone'],
   ])('%s', (q, id) => {
     const a = finder.find(q)!;
     expect(a.games[0]!.id).toBe(id);
@@ -34,7 +35,7 @@ describe('a name', () => {
     // in one piece, or in too many
     ['зайвийхудожник', 'artist'], ['алі ас', 'tlumach'],
     // other names, other languages
-    ['spyfall', 'spy'], ['спайфол', 'spy'], ['шпион', 'spy'], ['аліас', 'tlumach'], ['еліас', 'tlumach'], ['тлумач', 'tlumach'], ['зламаний телефон', 'telephone'], ['глухий телефон', 'telephone'], ['gartic phone', 'telephone'], ['mafia', 'mafia'],
+    ['spyfall', 'spy'], ['спайфол', 'spy'], ['шпион', 'spy'], ['аліас', 'tlumach'], ['еліас', 'tlumach'], ['тлумач', 'tlumach'], ['зламаний телефон', 'telephone'], ['глухий телефон', 'telephone'], ['gartic phone', 'telephone'], ['mafia', 'mafia'], ['джаст ван', 'justone'], ['одна підказка', 'justone'], ['тільки одна', 'justone'],
     // the other keyboard layout, Latin letters
     ['igbuey', 'spy'], ['vfasz', 'mafia'], ['<eyrth', 'bunker'], ['фдшфі', 'tlumach'], ['shpyhun', 'spy'], ['mafiya', 'mafia'], ['bunker', 'bunker'],
     // capitals, apostrophes and signs do not matter
@@ -62,18 +63,21 @@ describe('a description', () => {
   it.each([
     ['хтось один не знає місця', 'spy'], ['гра про бомбосховище і хто лишиться', 'bunker'], ['вночі всі сплять, а мафіозі прокидаються', 'mafia'], ['намалюй слона', 'telephone'], ['слово', 'tlumach'],
     ['та де біла ворона', 'spy'], ['та з папугою', 'tlumach'], ['рожева', 'telephone'], ['де слон', 'telephone'], ['вовк', 'mafia'], ['хомяк', 'bunker'], ['хом’як', 'bunker'],
-    ['щось про кінець світу', 'bunker'], ['вбивства вночі', 'mafia'], ['хто вбивця', 'mafia'], ['хтось не знає слова', 'spy'], ['один не знає, що всі малюють', 'artist'],
+    ['щось про кінець світу', 'bunker'], ['вбивства вночі', 'mafia'], ['хто вбивця', 'mafia'], ['один не знає, що всі малюють', 'artist'],
     ['поясніть слово, не називаючи', 'tlumach'], ['пояснювати слова', 'tlumach'], ['командна гра', 'tlumach'], ['в командах', 'tlumach'], ['з ведучим', 'mafia'],
     ['один малює, інший вгадує, і так далі по колу', 'telephone'], ['для дітей', 'telephone'], ['дітям 7 років', 'telephone'], ['смішна гра', 'telephone'], ['локація', 'spy'], ['одна лінія', 'artist'],
     ['по черзі малюємо і пишемо, що бачимо, а потім дивимося, що вийшло', 'telephone'],
+    ['дві кози на мосту', 'justone'], ['однакові підказки вибувають', 'justone'], ['кооперативна гра', 'justone'], ['пишемо слово-підказку, а один вгадує', 'justone'],
     ['ми з друзями на дачі, нас десь дев’ять людей, хочемо пограти у щось, де треба брехати і вираховувати, хто зрадник, але без ведучого', 'spy'],
   ])('%s', (q, id) => expect(first(q)).toBe(id));
   it('offers all that fit alike', () => {
     expect(all('гра, де треба малювати')).toEqual(['artist', 'telephone']);
     expect(finder.find('нас восьмеро, один малює, інші вгадують')!.games.slice(0, 2).map((g) => g.id).sort()).toEqual(['artist', 'telephone']);
-    expect(all('щось тихе')).toEqual(['artist', 'telephone']);
+    expect(all('щось тихе')).toEqual(those((g) => g.tags.includes('quiet')));
+    // Two games are just that.
+    expect(finder.find('хтось не знає слова')!.games.slice(0, 2).map((g) => g.id).sort()).toEqual(['justone', 'spy']);
     expect(all('блеф')).toEqual(['mafia', 'spy']);
-    expect(all('на вечір')).toEqual(['bunker', 'mafia']);
+    expect(all('на вечір')).toEqual(those((g) => g.tags.includes('long')));
   });
   it('says which words led there, and none when it was the name', () => {
     expect(finder.find('біла ворона')!.games[0]!.words).toEqual(['біла', 'ворона']);
@@ -83,11 +87,11 @@ describe('a description', () => {
 
 describe('what is not wanted', () => {
   it('leaves the games out that it names', () => {
-    expect(all('без малювання')).toEqual(['bunker', 'mafia', 'spy', 'tlumach']);
-    expect(all('без карт і малювання')).toEqual(['bunker', 'mafia', 'spy', 'tlumach']);
-    expect(all('не мафія')).toEqual(['artist', 'bunker', 'spy', 'telephone', 'tlumach']);
+    expect(all('без малювання')).toEqual(those((g) => g.kind !== 'draw'));
+    expect(all('без карт і малювання')).toEqual(those((g) => g.kind !== 'draw' && g.kind !== 'cards'));
+    expect(all('не мафія')).toEqual(those((g) => g.id !== 'mafia'));
   });
-  it('is not every «не»', () => expect(first('не знає слова')).toBe('spy'));
+  it('is not every «не»', () => expect(all('не знає слова')).toContain('spy'));
 });
 
 describe('people and minutes', () => {
@@ -95,8 +99,8 @@ describe('people and minutes', () => {
     ['нас 7', 7, 7], ['7', 7, 7], ['на п’ятьох', 5, 5], ['втрьох', 3, 3], ['нас восьмеро', 8, 8], ['5-6 людей', 5, 6], ['двадцять п’ять людей', 25, 25], ['нас двадцять', 20, 20], ['велика компанія', 8, 99], ['для великої компанії', 8, 99],
   ])('%s', (q, min, max) => expect(finder.find(q)!.people).toEqual({ min, max }));
   it('keeps the games that seat so many', () => {
-    expect(all('втрьох')).toEqual(['artist', 'spy', 'telephone']);
-    expect(all('нас 20')).toEqual(['mafia', 'spy', 'tlumach']);
+    expect(all('втрьох')).toEqual(those((g) => g.players[0] <= 3));
+    expect(all('нас 20')).toEqual(those((g) => g.players[1] >= 20));
     expect(finder.find('вдвох')!.games).toEqual([]);
   });
   it('does not take minutes, ages and parts of a name for people', () => {
@@ -110,7 +114,7 @@ describe('nothing like it', () => {
   it('still shows what suits the number and leaves out what is not wanted', () => {
     const a = finder.find('нас восьмеро, щось про футбол без малювання')!;
     expect(a.missed).toBe(true);
-    expect(a.games.map((g) => g.id).sort()).toEqual(['bunker', 'mafia', 'spy', 'tlumach']);
+    expect(a.games.map((g) => g.id).sort()).toEqual(those((g) => g.kind !== 'draw' && g.players[1] >= 8));
   });
   it('is no answer at all for an empty field', () => {
     for (const q of ['', '   ', '—']) expect(finder.find(q)).toBeNull();

@@ -36,6 +36,7 @@ export function GameHome({
   online,
   unfinished,
   onNew,
+  light,
 }: {
   game: string;
   name: string;
@@ -48,14 +49,16 @@ export function GameHome({
   /** A game that waits: where it stopped, how to go on, and how to close it for a new one. */
   unfinished?: { state: string; onContinue: () => void; onDrop: () => void } | null;
   onNew: () => void;
+  /** The game's bright ground is a light one: on a phone on its side the ways in stand on the deep one. */
+  light?: boolean;
 }) {
   const [ask, setAsk] = useState(false);
   /** A new game while one waits: it has to be asked about. */
   const other = <Button onClick={() => setAsk(true)}>{t('core.home.newGame')}</Button>;
   const row = links.length + (unfinished ? 1 : 0);
   return (
-    <Screen name={game === 'spy' ? 'home' : `${game}-home`} game={game} bright>
-      <div class={`home home--${game}`}>
+    <Screen name={game === 'spy' ? 'home' : `${game}-home`} class="screen--start" game={game} bright>
+      <div class={`home home--${game}${light ? ' home--light' : ''}`}>
         <header class="home__top">
           <IconButton icon="back" label={t('core.home.toGames')} onClick={() => resetTo(START_ROUTE)} />
           <IconButton icon="sliders" label={t('core.menu.settings')} onClick={() => navigate({ name: 'settings' })} />

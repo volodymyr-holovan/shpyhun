@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Backend } from '../../src/core/state/storage';
 import { MAX_PLAYERS as ARTIST_MAX, MIN_PLAYERS as ARTIST_MIN } from '../../src/games/artist/logic/engine';
 import { MAX_PLAYERS as PHONE_MAX, MIN_PLAYERS as PHONE_MIN } from '../../src/games/telephone/logic/chain';
+import { MAX_PLAYERS as ONE_MAX, MIN_PLAYERS as ONE_MIN } from '../../src/games/justone/logic/game';
 
 /** Fresh modules each time: a game that has woken stays awake. */
 async function start(saved: Record<string, unknown> = {}) {
@@ -102,5 +103,6 @@ describe('the numbers on the menu', () => {
     const { game } = await start();
     expect(game('artist').players).toEqual([ARTIST_MIN, ARTIST_MAX]);
     expect(game('telephone').players).toEqual([PHONE_MIN, PHONE_MAX]);
+    expect(game('justone').players).toEqual([ONE_MIN, ONE_MAX]);
   });
 });

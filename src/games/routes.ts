@@ -8,5 +8,6 @@ import type { BunkerRoute } from './bunker/routes';
 import type { TlumachRoute } from './tlumach/routes';
 import type { ArtistRoute } from './artist/routes';
 import type { TelephoneRoute } from './telephone/routes';
+import type { JustoneRoute } from './justone/routes';
 
-export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute | ArtistRoute | TelephoneRoute;
+export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute | ArtistRoute | TelephoneRoute | JustoneRoute;

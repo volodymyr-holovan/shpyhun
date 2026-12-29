@@ -6,8 +6,9 @@ import { find as bunker } from '../../games/bunker/i18n/uk/find';
 import { find as tlumach } from '../../games/tlumach/i18n/uk/find';
 import { find as artist } from '../../games/artist/i18n/uk/find';
 import { find as telephone } from '../../games/telephone/i18n/uk/find';
+import { find as justone } from '../../games/justone/i18n/uk/find';
 import type { FindTexts } from '../../core/logic/find';
 
 export { language };
 /** By game id. */
-export const texts: Readonly<Record<string, FindTexts>> = { spy, mafia, bunker, tlumach, artist, telephone };
+export const texts: Readonly<Record<string, FindTexts>> = { spy, mafia, bunker, tlumach, artist, telephone, justone };

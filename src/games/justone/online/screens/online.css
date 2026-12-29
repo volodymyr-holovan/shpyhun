@@ -1,0 +1,16 @@
+/* «Just One» in a room: the pages of the offline game (styles/game.css) with the room around them. */
+
+/* The page has its own edges. */
+.jo-flush {
+  padding: 0;
+}
+/* The row keeps its height, whether there is a button in it or not. */
+.jo-row {
+  box-sizing: content-box;
+  min-height: var(--bar-h);
+}
+.screen--online .jo .dock > .note {
+  display: grid;
+  place-items: center;
+  min-height: var(--bar-h);
+}

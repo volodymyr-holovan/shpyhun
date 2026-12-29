@@ -59,7 +59,7 @@ async function start(): Promise<void> {
       import('./games/mafia/logic/engine'),
     ]);
     (window as unknown as { __shpyhun: unknown }).__shpyhun = { i18n, nav, store, engine, mstore, mengine };
-    Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook(), (await import('./games/tlumach/dev')).devHook(), (await import('./games/artist/dev')).devHook(), (await import('./games/telephone/dev')).devHook());
+    Object.assign((window as unknown as { __shpyhun: object }).__shpyhun, (await import('./games/bunker/dev')).devHook(), (await import('./games/tlumach/dev')).devHook(), (await import('./games/artist/dev')).devHook(), (await import('./games/telephone/dev')).devHook(), (await import('./games/justone/dev')).devHook());
   }
   requestPersistence();
   registerServiceWorker(nothingGoesOn);
