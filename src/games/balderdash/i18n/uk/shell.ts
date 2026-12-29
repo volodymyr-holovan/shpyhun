@@ -3,6 +3,6 @@
  * (../index.ts), so the first page of the app stays light. tests/unit/texts.test.ts watches the border.
  */
 export const shell = {
-  title: 'Balderdash',
+  title: '17%',
   description: 'Рідкісне слово. Вигадайте йому значення, і нехай інші повірять.',
 };

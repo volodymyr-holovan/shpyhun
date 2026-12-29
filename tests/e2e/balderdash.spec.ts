@@ -1,4 +1,4 @@
-/** «Balderdash» on one phone (docs/concepts/21-balderdash.md §2) and in a room (§3). */
+/** «17%» on one phone (docs/concepts/21-balderdash.md §2) and in a room (§3). */
 import { expect, test, type Page } from '@playwright/test';
 import { startRelay, type FakeRelay } from './relay';
 import { hangUp, openTable, SLOW } from './rooms';

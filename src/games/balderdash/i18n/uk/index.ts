@@ -1,4 +1,4 @@
-/** Ukrainian UI text of «Balderdash» (namespace `balderdash`). Concept: docs/concepts/21-balderdash.md. */
+/** Ukrainian UI text of «17%» (namespace `balderdash`). Concept: docs/concepts/21-balderdash.md. */
 import { shell } from './shell';
 
 export const balderdash = {
@@ -104,7 +104,7 @@ export const balderdash = {
   online: {
     /** A member without a typed name, by join order. */
     player: 'Гравець {n}',
-    shareText: 'Код кімнати «Balderdash»: {code}',
+    shareText: 'Код кімнати «17%»: {code}',
     needPlayers: 'Потрібно від {min} до {max} гравців на зв’язку.',
     start: 'Почати',
     /** On the cover, under the word. */

@@ -1,4 +1,4 @@
-/** «Balderdash» (docs/concepts/21-balderdash.md): the rules, what is stored, the words, a room. */
+/** «17%» (docs/concepts/21-balderdash.md): the rules, what is stored, the words, a room. */
 import { describe, expect, it } from 'vitest';
 import { newDeck } from '../../src/core/logic/deck';
 import { encodeMsg, MAX_BODY_BYTES } from '../../src/core/net/protocol';

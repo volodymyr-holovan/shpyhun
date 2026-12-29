@@ -511,7 +511,7 @@ await pool(ONLY && ONLY !== 'telephone' ? [] : SIZES, async ([w, h]) => {
   await page.close();
 });
 
-/* ─────────────────────────── «Just One», «Codenames», «Balderdash»: every word where it stands largest ─────────────────────────── */
+/* ─────────────────────────── «Just One», «Codenames», «17%»: every word where it stands largest ─────────────────────────── */
 
 const linesOf = (path) => readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 const TABLES = {

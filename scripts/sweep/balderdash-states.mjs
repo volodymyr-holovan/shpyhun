@@ -1,4 +1,4 @@
-// States of «Balderdash» for scripts/layout-sweep.mjs, built with the app's own modules
+// States of «17%» for scripts/layout-sweep.mjs, built with the app's own modules
 // (window.__shpyhun.wstore / wgame, exposed by src/main.tsx in dev builds).
 
 const FIVE = ['Оля', 'Тарас', 'Ліза', 'Максим', 'Соломія'];

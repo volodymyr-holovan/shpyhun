@@ -1,4 +1,4 @@
-/** The words of «Balderdash» and what they mean, «Word | Meaning» to a line (content/<lang>/words.txt); new ones go to the end of the list. */
+/** The words of «17%» and what they mean, «Word | Meaning» to a line (content/<lang>/words.txt); new ones go to the end of the list. */
 import { signal } from '@preact/signals';
 import { perLanguage } from '../../../core/i18n';
 import { drawIndex, type Deck } from '../../../core/logic/deck';

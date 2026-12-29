@@ -1,5 +1,5 @@
 /**
- * «Balderdash» in a room: the pure room state and its transitions (docs/concepts/21-balderdash.md §3).
+ * «17%» in a room: the pure room state and its transitions (docs/concepts/21-balderdash.md §3).
  * Everybody writes at once and votes at once; the admin opens the meanings and leads on.
  *
  * Players are indexes into the room's append-only list of members, and the seats of the round (logic/game.ts)

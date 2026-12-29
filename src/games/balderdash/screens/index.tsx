@@ -1,4 +1,4 @@
-/** Every screen of «Balderdash» with its CSS and its words: a chunk of its own (core/ui/lazy-game.tsx). */
+/** Every screen of «17%» with its CSS and its words: a chunk of its own (core/ui/lazy-game.tsx). */
 import '../i18n';
 import type { GameScreens } from '../../../core/ui/lazy-game';
 import { HomeScreen } from './Home';

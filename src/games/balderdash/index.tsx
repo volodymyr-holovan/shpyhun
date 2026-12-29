@@ -1,5 +1,5 @@
 /**
- * «Balderdash»: a word nobody knows, everybody makes up what it means, and one meaning is real.
+ * «17%»: a word nobody knows, everybody makes up what it means, and one meaning is real.
  * Concept: docs/concepts/21-balderdash.md.
  */
 import type { GameDefinition } from '../types';

@@ -1,5 +1,5 @@
 /**
- * Online «Balderdash» (docs/concepts/21-balderdash.md §3). Loaded on demand by screens/OnlineLazy.tsx.
+ * Online «17%» (docs/concepts/21-balderdash.md §3). Loaded on demand by screens/OnlineLazy.tsx.
  *
  * One route (`balderdash/online`) shows whatever the room is doing: entry → searching → lobby → a word after
  * another (writing, voting, the opening, the points) → the end → lobby.

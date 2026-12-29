@@ -1,4 +1,4 @@
-/** «Balderdash» online for the screens: the generic net store plus this game's view and actions. Loaded only when the player chooses online play. */
+/** «17%» online for the screens: the generic net store plus this game's view and actions. Loaded only when the player chooses online play. */
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { cryptoU32, randomId } from '../../../core/logic/random';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';

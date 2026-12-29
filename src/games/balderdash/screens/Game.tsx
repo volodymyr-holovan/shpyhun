@@ -1,5 +1,5 @@
 /**
- * «Balderdash» on one phone (route balderdash/game): the word lies before everybody, the phone goes round
+ * «17%» on one phone (route balderdash/game): the word lies before everybody, the phone goes round
  * the writers under their covers, and then all read, vote and open the meanings together.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';

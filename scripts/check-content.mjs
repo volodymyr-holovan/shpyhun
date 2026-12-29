@@ -342,7 +342,7 @@ for (const [game, least, longest] of [['justone', 800, 16], ['codenames', 500, 1
   }
 }
 
-/* ─────────────────────────── «Balderdash»: a rare word and what it means ─────────────────────────── */
+/* ─────────────────────────── «17%»: a rare word and what it means ─────────────────────────── */
 
 {
   const f = 'balderdash/words.txt';

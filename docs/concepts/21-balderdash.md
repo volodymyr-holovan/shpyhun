@@ -1,6 +1,6 @@
-# «Balderdash»: a word nobody knows, and what it might mean
+# «17%»: a word nobody knows, and what it might mean
 
-Status: v2, 29 December 2026. The game id, folder and storage prefix are `balderdash`. The owner asked for the original name. The parlour game is called Fictionary, the board game made of it «Balderdash» (Laura Robinson and Paul Toyne, 1984); the second is the one people know, so it stands on the field, and the search knows both.
+Status: v2, 29 December 2026. The game id, folder and storage prefix are `balderdash`. **The game is called «17%»**: the owner's own name for it (1.10.0 still said «Balderdash»). The parlour game is known as Fictionary, the board game made of it as Balderdash (Laura Robinson and Paul Toyne, 1984); the search in the menu knows all three.
 
 ## 0. What it is
 

@@ -57,7 +57,7 @@ One field for everything: a name, a name with mistakes, «гра де треба
 **What it does with the words typed.**
 
 1. Folds letters: case, apostrophes, ґ/г, й/и, ї/і, ё/е.
-2. Takes out what is about people and time: «нас 7», «вдвох», «на п’ятьох», «для великої компанії», «хвилин на десять». A game that cannot seat that many is not an answer.
+2. Takes out what is about people and time: «нас 7», «вдвох», «на п’ятьох», «для великої компанії», «хвилин на десять». A game that cannot seat that many is not an answer. A number with a percent sign is a name («17%»); «17» alone is both, so that game stands before those for seventeen.
 3. Notes what is not wanted: «без малювання», «не карти». «Не» alone rules a game out only when it names a kind of game: «один не знає слова» describes one.
 4. Drops the words that say nothing («гра», «хочу», «щось», «та де»), and cuts endings: «малювати», «малюнок», «малюємо» are one stem.
 5. Looks up each stem in the index: exact, the beginning of a word (from four letters on: three begin too many), one or two wrong, missing or swapped letters (more in a longer word). A stem of three letters is too short for a mistake, so when nothing is near, the whole words are compared: «мофія» is «мафія». And when still little came of it, the same text typed on the other keyboard layout («igbuey») or in Latin letters («shpyhun»).

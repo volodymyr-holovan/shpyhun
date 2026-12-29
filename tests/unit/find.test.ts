@@ -21,7 +21,7 @@ const those = (fits: (g: FindGame) => boolean) => games.filter(fits).map((g) => 
 
 describe('a name', () => {
   it.each([
-    ['шпигун', 'spy'], ['мафія', 'mafia'], ['бункер', 'bunker'], ['alias', 'tlumach'], ['зайвий художник', 'artist'], ['зіпсований телефон', 'telephone'], ['just one', 'justone'],
+    ['шпигун', 'spy'], ['мафія', 'mafia'], ['бункер', 'bunker'], ['alias', 'tlumach'], ['зайвий художник', 'artist'], ['зіпсований телефон', 'telephone'], ['just one', 'justone'], ['17%', 'balderdash'],
   ])('%s', (q, id) => {
     const a = finder.find(q)!;
     expect(a.games[0]!.id).toBe(id);
@@ -36,6 +36,8 @@ describe('a name', () => {
     ['зайвийхудожник', 'artist'], ['алі ас', 'tlumach'],
     // other names, other languages
     ['spyfall', 'spy'], ['спайфол', 'spy'], ['шпион', 'spy'], ['аліас', 'tlumach'], ['еліас', 'tlumach'], ['тлумач', 'tlumach'], ['зламаний телефон', 'telephone'], ['глухий телефон', 'telephone'], ['gartic phone', 'telephone'], ['mafia', 'mafia'], ['джаст ван', 'justone'], ['одна підказка', 'justone'], ['тільки одна', 'justone'],
+    // a name that is a number
+    ['17 %', 'balderdash'], ['гра 17%', 'balderdash'], ['17 відсотків', 'balderdash'], ['сімнадцять відсотків', 'balderdash'], ['17 процентів', 'balderdash'], ['17', 'balderdash'], ['balderdash', 'balderdash'],
     // the other keyboard layout, Latin letters
     ['igbuey', 'spy'], ['vfasz', 'mafia'], ['<eyrth', 'bunker'], ['фдшфі', 'tlumach'], ['shpyhun', 'spy'], ['mafiya', 'mafia'], ['bunker', 'bunker'],
     // capitals, apostrophes and signs do not matter
@@ -43,9 +45,21 @@ describe('a name', () => {
   ])('%s', (q, id) => expect(first(q)).toBe(id));
 });
 
+describe('seventeen', () => {
+  it('is people when it says so, and the game and people when it stands alone', () => {
+    expect(finder.find('нас 17')!.people).toEqual({ min: 17, max: 17 });
+    expect(finder.find('нас 17')!.games.map((g) => g.id)).not.toContain('balderdash');
+    const alone = finder.find('17')!;
+    expect(alone.games.map((g) => g.id)).toEqual(['balderdash', ...finder.find('нас 17')!.games.map((g) => g.id)]);
+    expect(finder.find('17%')!.people).toBeNull();
+    expect(finder.find('18%')!.missed).toBe(true);
+  });
+});
+
 describe('a slip of the finger', () => {
   // Every letter of every name left out, doubled with another, swapped with the next or replaced by any other.
-  it.each(games.map((g) => [g.name, g.id]))('anywhere in «%s» still finds it', (title, id) => {
+  // («17%» has no letters: another number is another thing.)
+  it.each(games.filter((g) => /\p{L}/u.test(g.name)).map((g) => [g.name, g.id]))('anywhere in «%s» still finds it', (title, id) => {
     const name = title.toLowerCase();
     const letters = /[a-z]/.test(name) ? 'abcdefghijklmnopqrstuvwxyz' : 'абвгдежзиклмнопрстуфхцчшщьюяіїє';
     const slips = new Set<string>();

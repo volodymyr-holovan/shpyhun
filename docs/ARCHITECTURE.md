@@ -75,7 +75,7 @@ src/
     codenames/        «Codenames» (docs/concepts/20-codenames.md)
       logic/          game (pure: the key, clue, tries, opening, who won), words (the 25 of a board)
       content/uk/     words.txt
-    balderdash/       «Balderdash» (docs/concepts/21-balderdash.md)
+    balderdash/       «17%» (docs/concepts/21-balderdash.md)
       logic/          game (pure: writing, the mixed meanings, the vote, points), words
       content/uk/     words.txt (a word and its meaning a line)
       The three keep their state with core/state/kit.ts and draw a turn with core/ui/turn.tsx; each has online/ (logic, store, screens).

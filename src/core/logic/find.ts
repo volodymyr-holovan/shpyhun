@@ -100,7 +100,8 @@ const FAR = 0.05;
 const GUESS = 0.85;
 
 const APOSTROPHES = /['’ʼ`´‘]/g;
-const WORD = /[\p{L}\p{N}]+/gu;
+/** «17%» is one word: a number with its sign is a name, never a number of people. */
+const WORD = /\p{N}+%|[\p{L}\p{N}]+/gu;
 const list = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 
 /* ─────────────────────────── How near two words are ─────────────────────────── */
@@ -256,7 +257,7 @@ export class Finder {
     const at = new Map<string, Root>();
     games.forEach((g, i) => {
       const add = (text: string, weight: number) => {
-        for (const word of text.replace(APOSTROPHES, '’').match(/[\p{L}\p{N}’]+/gu) ?? []) {
+        for (const word of text.replace(APOSTROPHES, '’').match(/\p{N}+%|[\p{L}\p{N}’]+/gu) ?? []) {
           const f = this.fold(word);
           if (this.silent.has(f) && weight < WEIGHT.other) continue;
           const root = this.root(f);
@@ -288,9 +289,10 @@ export class Finder {
   /** What was typed, or null while nothing was. */
   find(raw: string): Answer | null {
     const text = raw.slice(0, TEXT_MAX);
-    if (!this.tokens(text).length) return null;
+    const tokens = this.tokens(text);
+    if (!tokens.length) return null;
     const typed = this.weigh(this.read(text));
-    if (typed.best >= WEIGHT.about) return typed.answer;
+    if (typed.best >= WEIGHT.about) return this.withNumber(tokens, typed.answer);
     // Little came of it: the same keys on the other layout, or our words in Latin letters.
     let best = typed;
     for (const other of this.readings(text)) {
@@ -300,6 +302,12 @@ export class Finder {
     return best.answer;
   }
 
+  /** «17» may be seventeen people or the beginning of «17%»: the game stands before those for so many. */
+  private withNumber(tokens: string[], a: Answer): Answer {
+    const g = tokens.length === 1 && a.people ? this.games.find((x) => this.tokens(x.name)[0] === `${tokens[0]}%`) : undefined;
+    return g ? { ...a, missed: false, games: [{ id: g.id, p: a.missed ? 1 : (a.games[0]?.p ?? 1), words: [] }, ...(a.missed ? [] : a.games.filter((x) => x.id !== g.id))] } : a;
+  }
+
   private fold(s: string): string {
     let out = '';
     for (const c of s.toLowerCase().replace(APOSTROPHES, '')) out += this.lang.same[c] ?? c;
@@ -307,7 +315,7 @@ export class Finder {
   }
 
   private tokens(s: string): string[] {
-    return this.fold(s.normalize('NFC')).match(WORD) ?? [];
+    return this.fold(s.normalize('NFC')).replace(/(\d)\s+%/g, '$1%').match(WORD) ?? [];
   }
 
   private root(word: string): string {
@@ -342,7 +350,7 @@ export class Finder {
     const q: Query = { whole: this.root(tokens.join('')), count: tokens.length, words: [], not: [], people: null, typing: /[\p{L}\p{N}]$/u.test(text) };
     const near = (i: number, set: Set<string>) => [i - 1, i + 1, i - 2, i + 2].some((k) => set.has(tokens[k] ?? ''));
     const seat = (n: number) => (q.people = q.people ? { min: Math.min(q.people.min, n), max: Math.max(q.people.max, n) } : { min: n, max: n });
-    const last = (t: string) => (/^\d/.test(t) ? parseInt(t, 10) : this.numbers.get(t));
+    const last = (t: string) => (/^\d/.test(t) && !t.endsWith('%') ? parseInt(t, 10) : this.numbers.get(t));
     const used = new Set<number>();
     tokens.forEach((t, i) => {
       const many = this.together.get(t);

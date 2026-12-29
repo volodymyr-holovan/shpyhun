@@ -1,5 +1,5 @@
 /**
- * «Balderdash»: the rules, the same on one phone and in a room (docs/concepts/21-balderdash.md §1). Players
+ * «17%»: the rules, the same on one phone and in a room (docs/concepts/21-balderdash.md §1). Players
  * are seats 0…n−1; who sits there is the caller's. A step that does not suit the phase changes nothing
  * and returns the same object.
  */

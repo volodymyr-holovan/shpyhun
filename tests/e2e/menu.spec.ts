@@ -43,7 +43,7 @@ test('chips: how many we are, what kind, and favourites that stay after a restar
   await page.getByRole('button', { name: 'Менше: гравці' }).click();
   await page.getByRole('button', { name: 'Менше: гравці' }).click();
   await page.getByRole('button', { name: 'Показати ігри' }).click();
-  await expect(names(page)).toHaveText(['Шпигун', 'Зайвий художник', 'Зіпсований телефон', 'Just One', 'Balderdash']);
+  await expect(names(page)).toHaveText(['Шпигун', 'Зайвий художник', 'Зіпсований телефон', 'Just One', '17%']);
 
   await page.getByRole('button', { name: 'Які ігри' }).click();
   const sheet = page.getByRole('dialog');

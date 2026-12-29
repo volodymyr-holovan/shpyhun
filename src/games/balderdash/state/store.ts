@@ -1,4 +1,4 @@
-/** State of «Balderdash» on one phone (docs/concepts/21-balderdash.md §6). */
+/** State of «17%» on one phone (docs/concepts/21-balderdash.md §6). */
 import { batch } from '@preact/signals';
 import { cryptoU32, randomId } from '../../../core/logic/random';
 import { createKit } from '../../../core/state/kit';

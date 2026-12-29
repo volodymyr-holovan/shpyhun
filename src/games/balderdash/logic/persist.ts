@@ -1,4 +1,4 @@
-/** Parsers for every stored value of «Balderdash»: a clean value built only from own, known fields, or null. */
+/** Parsers for every stored value of «17%»: a clean value built only from own, known fields, or null. */
 import { isObj, own, oneOf } from '../../../core/state/data';
 import { startedAt } from '../../../core/state/kit';
 import { parseParty, parsePlayers, type PartySetup } from '../../../core/state/party';

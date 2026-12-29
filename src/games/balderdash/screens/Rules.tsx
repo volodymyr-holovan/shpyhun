@@ -1,4 +1,4 @@
-/** «Правила» of «Balderdash», in the order a table meets them. */
+/** «Правила» of «17%», in the order a table meets them. */
 import { Screen, TopBar } from '../../../core/ui/components';
 import { t, type TextKey } from '../../../core/i18n';
 

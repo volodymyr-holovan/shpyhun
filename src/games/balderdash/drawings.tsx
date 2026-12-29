@@ -1,5 +1,5 @@
 /**
- * «Підсадна качка»: the drawings of «Balderdash». Wooden decoys float on a pond, all alike, and among them
+ * «Підсадна качка»: the drawings of «17%». Wooden decoys float on a pond, all alike, and among them
  * is one that lives: it has just dipped its head, and only around it the water moves. A decoy looks right,
  * floats at y = 0 and is about 190 × 116 units; the living one is upside down at the same place.
  */

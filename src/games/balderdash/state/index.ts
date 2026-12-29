@@ -1,4 +1,4 @@
-/** What the shell asks «Balderdash» (core/ui/lazy-game.tsx). */
+/** What the shell asks «17%» (core/ui/lazy-game.tsx). */
 import type { GameState } from '../../../core/ui/lazy-game';
 import { game, kit, setup } from './store';
 

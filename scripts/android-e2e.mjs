@@ -826,7 +826,7 @@ async function codenames() {
   await screenshot('codenames-end');
 }
 
-/** «Balderdash» with real touches: three meanings, the vote, the truth. */
+/** «17%» with real touches: three meanings, the vote, the truth. */
 async function balderdash() {
   await begin('balderdash', 3);
   check('balderdash: the word is for everybody', (await count('.ba-word')) === 1);
