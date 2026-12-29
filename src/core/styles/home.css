@@ -63,6 +63,16 @@
 .home .btn--rooms:active {
   background: #e6dcc4;
 }
+/* On the snow of «Codenames» light paper would not be seen: there it is a cut of the sky. */
+@media (orientation: portrait), (min-height: 561px) {
+  .home--codenames .btn--rooms {
+    --rooms: var(--ground);
+    --rooms-on: #fbf5e6;
+  }
+  .home--codenames .btn--rooms:active {
+    background: var(--pressed);
+  }
+}
 .btn--rooms__art {
   flex: none;
   width: 51px;

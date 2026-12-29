@@ -6,7 +6,7 @@
 // catastrophe on the briefing: nothing may scroll, every value of a dossier must fit its row.
 // «Схоже слово» (docs/concepts/14-near-word.md): every word on the card and every pair at the end, both
 // ways round, in one size of letters.
-// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist|telephone] [http://localhost:5173/]
+// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist|telephone|justone|codenames|balderdash] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NEAR_PAIRS } from '../src/games/spy/content/uk/near.ts';
@@ -508,6 +508,115 @@ await pool(ONLY && ONLY !== 'telephone' ? [] : SIZES, async ([w, h]) => {
   }, tasks);
   failures += bad.length;
   console.log(`telephone ${w}×${h}: ${bad.length ? bad.length + ' problems' : `all ${tasks.length} tasks fit`}`, bad.slice(0, 12));
+  await page.close();
+});
+
+/* ─────────────────────────── «Just One», «Codenames», «Balderdash»: every word where it stands largest ─────────────────────────── */
+
+const linesOf = (path) => readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+const TABLES = {
+  justone: { hook: 'jstore', words: linesOf('src/games/justone/content/uk/words.txt') },
+  codenames: { hook: 'cstore', words: linesOf('src/games/codenames/content/uk/words.txt') },
+  balderdash: { hook: 'wstore', words: linesOf('src/games/balderdash/content/uk/words.txt') },
+};
+await pool(Object.keys(TABLES).filter((g) => !ONLY || ONLY === g).flatMap((g) => SIZES.map((s) => [g, ...s])), async ([game, w, h]) => {
+  const { hook, words } = TABLES[game];
+  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  await page.addInitScript(fastClock);
+  await page.addInitScript(WAIT);
+  await page.goto(BASE);
+  await page.waitForFunction((k) => window.__shpyhun?.[k], hook, { timeout: 15000 });
+  const bad = await page.evaluate(async ([game, words]) => {
+    const H = window.__shpyhun, { wait } = window, n = H.nav, out = [];
+    /** Broken in the middle of a word, cut off, or wider than the page. */
+    const look = (where, text) => {
+      if (document.documentElement.scrollWidth > innerWidth) out.push(`${where}: wider than the page: ${text}`);
+      const walk = document.createTreeWalker(document.querySelector('.screen'), NodeFilter.SHOW_TEXT);
+      let seen = false;
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        const at = node.data.indexOf(text);
+        if (at < 0) continue;
+        seen = true;
+        for (const m of text.matchAll(/[^\s-]+/g)) {
+          const r = document.createRange();
+          r.setStart(node, at + m.index);
+          r.setEnd(node, at + m.index + m[0].length);
+          const rows = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
+          if (rows.size > 1) out.push(`${where}: broken: ${m[0]}`);
+          const b = r.getBoundingClientRect();
+          if (b.left < 0 || b.right > innerWidth) out.push(`${where}: over the edge: ${m[0]}`);
+        }
+        const el = node.parentElement;
+        if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible') out.push(`${where}: clipped: ${text}`);
+      }
+      if (!seen) out.push(`${where}: not shown: ${text}`);
+    };
+    const five = ['Оля', 'Тарас', 'Ліза', 'Максим', 'Соломія'];
+    const about = { v: 1, id: 't1', createdAt: Date.now() };
+    const put = async (st, id, game, ms) => {
+      n.resetTo({ name: `${id}/home` });
+      await wait(30);
+      st.kit.begin(game);
+      n.navigate({ name: `${id}/game` });
+      await wait(ms);
+    };
+    if (game === 'justone') {
+      const { jstore: st, jgame: e } = H;
+      let g = { ...about, players: five, ...e.createRound({ n: 5, first: 0, total: 7, pack: Array.from({ length: 11 }, (_, i) => ({ text: words[i], at: i })) }) };
+      while (g.phase === 'write') g = e.write(g, e.writerNow(g), [`підказка${g.given.length}`]);
+      g = e.openWord(e.toGuess(g));
+      await put(st, 'justone', g, 600);
+      for (const text of words) {
+        st.game.value = { ...g, pack: g.pack.map((x) => ({ ...x, text })) };
+        await wait(30);
+        look('the answer', text);
+      }
+    } else if (game === 'codenames') {
+      const { cstore: st, cgame: e, cwords } = H;
+      const deck = { size: words.length, bits: new Uint8Array((words.length + 7) >> 3), used: 0, recent: [] };
+      for (let i = 0; i < 60; i++) {
+        // Every word once before any comes back.
+        const cards = cwords.drawBoard(words, deck, 0);
+        for (const c of cards) (deck.bits[c.at >> 3] |= 1 << (c.at & 7)), deck.used++;
+        if (deck.used > words.length - 60) deck.bits.fill(0), (deck.used = 0);
+        const g = e.clue({ ...about, time: 0, since: 0, ...e.createRound({ first: 0, cards }) }, 2);
+        if (!i) await put(st, 'codenames', g, 600);
+        else st.game.value = g;
+        await wait(40);
+        for (const c of cards) look('the board', c.text);
+        const small = Math.min(...[...document.querySelectorAll('.cn-place button, .cn-place')].map((b) => parseFloat(getComputedStyle(b).fontSize)));
+        if (small < 12) out.push(`the board: letters of ${small} px`);
+      }
+    } else {
+      const { wstore: st, wgame: e } = H;
+      const pack = words.map((l, at) => ({ text: l.split(' | ')[0], means: l.split(' | ')[1], at }));
+      const start = { ...about, players: five, ...e.createRound({ n: 5, first: 0, total: 3, mix: 5, pack: pack.slice(0, 13) }) };
+      await put(st, 'balderdash', start, 600);
+      let end = e.toWrite(start);
+      while (end.phase === 'write') end = e.write(end, e.writerNow(end), `Вигадане значення ${e.writerNow(end)}`);
+      end = e.toVote(end);
+      while (e.voterNow(end) >= 0) end = e.vote(end, e.voterNow(end), end.lines.findIndex((l) => !l.by.includes(e.voterNow(end))));
+      end = e.toOpen(end);
+      while (e.openingNow(end).at !== 'real') end = e.reveal(end);
+      const real = end.pack[end.at];
+      const swap = (g, x) => ({ ...g, pack: g.pack.map((p, i) => (i === g.at ? x : p)), lines: g.lines.map((l) => (l.of === real.text ? { ...l, of: x.text, text: x.means } : l)) });
+      for (const x of pack) {
+        st.game.value = swap(start, x);
+        await wait(30);
+        look('the word', x.text);
+      }
+      await put(st, 'balderdash', end, 600);
+      for (const x of pack) {
+        st.game.value = swap(end, x);
+        await wait(30);
+        look('the truth', x.text);
+        look('the truth', x.means);
+      }
+    }
+    return [...new Set(out)];
+  }, [game, words]);
+  failures += bad.length;
+  console.log(`${game} ${w}×${h}: ${bad.length ? bad.length + ' problems' : `all ${words.length} words fit`}`, bad.slice(0, 12));
   await page.close();
 });
 

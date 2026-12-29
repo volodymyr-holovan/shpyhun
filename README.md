@@ -1,10 +1,10 @@
 # Shpyhun («Шпигун»)
 
-Six party games in Ukrainian for a table with one phone, or for everybody on their own phone by a room code: a Spyfall-like spy game, Mafia (Werewolf), Bunker, word explaining, and two drawing games. Free and offline, no ads, no accounts.
+Nine party games in Ukrainian for a table with one phone, or for everybody on their own phone by a room code: a Spyfall-like spy game, Mafia (Werewolf), Bunker, two drawing games and four word games. Free and offline, no ads, no accounts.
 
 **[Play in the browser](https://volodymyr-holovan.github.io/shpyhun/)** · **[Download for Android](https://github.com/volodymyr-holovan/shpyhun/releases/latest)** · [iPhone and iPad](#install)
 
-![The game menu, a Mafia role card, a dossier in «Бункер», a word in «Alias» and the end of a round of «Зайвий художник»](docs/images/games.webp)
+![The game menu, a Mafia role card, a chain of «Зіпсований телефон», the board of «Codenames» and the true meaning of a word in «Balderdash»](docs/images/games.webp)
 
 - **«Шпигун»** (Spy): everyone sees the same secret location except the spy, who has to blend in.
 - **«Мафія»** (Mafia): the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
@@ -12,6 +12,9 @@ Six party games in Ukrainian for a table with one phone, or for everybody on the
 - **«Alias»**: teams explain words against the clock. The explainer holds the phone; more than 20,000 words in three levels, one of them for children, and none comes back before the others have had their turn; the last word is open to everyone. In the hat mode the same words go round three times: explained, mimed, then said in one word ([concept](docs/concepts/11-tlumach.md)).
 - **«Зайвий художник»** (the odd artist): the table draws one picture on the phone, a line each, and one player does not know what it is. More than 3,300 subjects in 28 themes, a pencil of one's own colour, and at the end only the odd one's lines stay in colour ([concept](docs/concepts/13-artist.md)).
 - **«Зіпсований телефон»** (broken telephone): the first player draws a task, the second writes what they see, the third draws what is written, and so on; then the whole chain is shown. On several phones there are as many chains as players, all at once ([concept](docs/concepts/16-broken-telephone.md)).
+- **«Just One»**: everybody but one knows the word and writes a hint of one word; hints that are alike go out before the guesser sees them. All play against the pack ([concept](docs/concepts/19-just-one.md)).
+- **«Codenames»**: 25 words on the table, two teams, and only the captains know whose words are whose. One word and a number have to point at several at once ([concept](docs/concepts/20-codenames.md)).
+- **«Balderdash»**: a rare word and what it might mean. Everybody makes a meaning up, one is real, and all vote for the one they believe ([concept](docs/concepts/21-balderdash.md)).
 
 The menu finds a game by its name, by its picture or by a description, mistakes included: «нас восьмеро, один малює, інші вгадують» is enough ([how the search works](docs/concepts/17-many-games.md)).
 
@@ -80,7 +83,7 @@ Runs the checks, builds the signed APK, tags `vX.Y.Z` and publishes the GitHub r
 
 ## Tech
 
-Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 3 MB, most of it the narrator's voice and the Mafia cards. The web version draws its menu from about 60 KB of code and styles (gzipped) plus 105 KB of subset fonts and fetches the games right after it.
+Vite 7, Preact 10 with signals, TypeScript (strict), Capacitor 8 (Android, iOS), Vitest, Playwright. The release APK is about 3 MB, most of it the narrator's voice and the Mafia cards. The web version draws its menu from about 63 KB of code and styles (gzipped) plus 105 KB of subset fonts and fetches the games right after it.
 
 ## License
 

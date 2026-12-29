@@ -43,7 +43,7 @@ test('chips: how many we are, what kind, and favourites that stay after a restar
   await page.getByRole('button', { name: 'Менше: гравці' }).click();
   await page.getByRole('button', { name: 'Менше: гравці' }).click();
   await page.getByRole('button', { name: 'Показати ігри' }).click();
-  await expect(names(page)).toHaveText(['Шпигун', 'Зайвий художник', 'Зіпсований телефон']);
+  await expect(names(page)).toHaveText(['Шпигун', 'Зайвий художник', 'Зіпсований телефон', 'Just One', 'Balderdash']);
 
   await page.getByRole('button', { name: 'Які ігри' }).click();
   const sheet = page.getByRole('dialog');
@@ -67,4 +67,21 @@ test('chips: how many we are, what kind, and favourites that stay after a restar
   await page.locator('.fields .game-tile__open').click();
   await page.getByRole('button', { name: 'Нова гра' }).click();
   await expect(page.locator('.stepper__value').first()).toHaveText('3');
+});
+
+test('the search that comes late does not open over a game chosen meanwhile', async ({ page }) => {
+  let arrive = () => {};
+  const late = new Promise<void>((r) => (arrive = r));
+  await page.route(/\/Games[-.][^/]*$/, async (r) => {
+    await late;
+    await r.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Знайти гру' }).click();
+  await page.getByRole('button', { name: /^Codenames\./ }).click();
+  await expect(page.getByRole('button', { name: 'Нова гра' })).toBeVisible();
+  arrive();
+  await page.waitForTimeout(700);
+  await expect(page.getByRole('heading', { name: 'Codenames' })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
 });

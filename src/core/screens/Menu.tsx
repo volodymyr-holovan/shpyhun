@@ -4,8 +4,9 @@
  * storage) stand above them.
  * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
+import type { ComponentType } from 'preact';
 import { gamesHere, wakeAll } from '../../games/registry';
-import { navigate } from '../ui/nav';
+import { navigate, route } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { storageIssue } from '../state/data';
@@ -19,7 +20,6 @@ import { t, tn } from '../i18n';
 import { flood } from '../ui/flood';
 import { FIELDS_MAX } from '../logic/shelf';
 import { lazyScreens } from '../ui/lazy-game';
-import { UpdateNotice } from './UpdateCard';
 
 export const gamesPage = lazyScreens('menu', () => import('./Games'));
 /** A backup and a reset are about every game, so they come with it. */
@@ -52,6 +52,9 @@ function WayBack() {
   );
 }
 
+/** What only the installed app has to say (an Android update); main.tsx puts it here before the menu is drawn. */
+export const shellNotice: { view: ComponentType | null } = { view: null };
+
 /** App-wide notices: the way back to a room, an Android update, a room link that failed, storage trouble. */
 export function Notices() {
   const issue = storageIssue.value;
@@ -67,7 +70,7 @@ export function Notices() {
           </button>
         </div>
       )}
-      <UpdateNotice />
+      {shellNotice.view && <shellNotice.view />}
       {issue !== 'none' && (
         <div class="notice">
           <p>{issue === 'unavailable' ? t('core.menu.storageUnavailable') : issue === 'quota' ? t('core.menu.storageQuota') : t('core.menu.storageCorrupt')}</p>
@@ -90,10 +93,17 @@ export function MenuTools() {
   );
 }
 
+/** The page of games comes over the menu only, not over a game that was opened while it was being fetched. */
+async function find(): Promise<void> {
+  const start = route.value;
+  await gamesPage.load();
+  if (route.value === start) navigate({ name: 'games' });
+}
+
 /** Looks like the field that it leads to, and stands where that one will stand. */
 function FindField() {
   return (
-    <button type="button" class="search menu__find" onClick={() => void gamesPage.load().then(() => navigate({ name: 'games' }))}>
+    <button type="button" class="search menu__find" onClick={find}>
       <Icon name="search" class="search__icon" />
       <span class="search__input">{t('core.menu.find')}</span>
     </button>

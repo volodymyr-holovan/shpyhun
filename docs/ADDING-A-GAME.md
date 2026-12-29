@@ -1,6 +1,6 @@
 # Adding a game
 
-The app holds several party games behind one menu. This is how to add the next one; «Зайвий художник» (`src/games/artist`) is the smallest complete example of a game with a secret deal, «Alias» (`src/games/tlumach`) of one without, «Зіпсований телефон» (`src/games/telephone`) of one that sends files through a room; all have one screen per phase, and an `online/` folder for rooms. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
+The app holds several party games behind one menu. This is how to add the next one; «Зайвий художник» (`src/games/artist`) is the smallest complete example of a game with a secret deal, «Alias» (`src/games/tlumach`) of one without, «Зіпсований телефон» (`src/games/telephone`) of one that sends files through a room, and «Just One» (`src/games/justone`) of one where everybody writes in turn, built almost wholly on shared pieces; all have one screen per phase, and an `online/` folder for rooms. Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
 ## 1. Folder
 
@@ -37,6 +37,7 @@ export type GameRoute = SpyRoute | AliasRoute;
 - Store every key as `<id>:<name>` (e.g. `alias:setup`). Spy's unprefixed keys are a legacy exception.
 - Parse every stored value defensively with the helpers in `core/state/data.ts`; return `null` for unusable data so the reader keeps a copy and reports it.
 - Export `boot<Game>(raw, read)` that reads the keys and starts persisting them with `schedule()` from `core/state/storage.ts`, and `reset<Game>()` that restores in-memory defaults.
+- A game around a table (a setup, a game in progress, unfinished writing, a list with a memory of what was played) starts from `createKit` (`core/state/kit.ts`): it boots, stores, backs up and resets all of that through the game's own parsers. `core/state/party.ts` adds the people: how many, their names, a name changed later, two who swap seats.
 - Shared device preferences (haptics, sound, keep-awake, language) live in `core/state/settings.ts`; don't duplicate them.
 
 ## 4. GameDefinition
@@ -127,6 +128,8 @@ Shared pieces a game should reuse rather than copy:
 - `core/state/seats.ts`: the names written on a cover when the game was started without names;
 - `core/ui/pass-round.tsx`: the whole secret deal, from the first cover to the last hand-over, and `RecheckSheet`, a second look that is counted in public. The game gives the words of the card. `core/ui/role-card.tsx` is the card alone;
 - `core/ui/deal.tsx`: what both are made of (`useReveal`, `PassButton`, `RevealPad`, the guards), for a deal that looks different;
+- `core/ui/turn.tsx` with `core/styles/turn.css`: a turn of one person at the table: the cover with the name (`CoverTurn`), a page to write on (`WritePage`), the band above (`TableBand`), the last page (`EndedPage`) and the names in the setup;
+- `core/logic/lines.ts` and `core/logic/word-lint.ts`: content as a word a line, and the rules every list of words keeps;
 - `core/ui/answer.tsx`: the closed cards of the last screen that open into the answers;
 - `core/ui/pen.tsx` with `core/logic/line.ts`: drawing with a finger, as points and never as a picture;
 - `<Screen game="<id>">`: scopes the game's tokens under `:root.game-<id>` (see `games/mafia/styles/theme.css`).
@@ -142,7 +145,7 @@ A backup (`src/backup.ts`) holds what `backup()` returns and hands it to `restor
 - [ ] The checks know the game: its colours in `tests/unit/palette.test.ts`, its words in `scripts/check-content.mjs` and `scripts/fit-check.mjs`, its screens in `scripts/sweep/<id>-states.mjs` (listed in `scripts/sweep/states.mjs`; the stress test starts from the same states) and `scripts/jump-check.mjs`, real touches in `scripts/android-e2e.mjs`.
 - [ ] Every screen checked from 320 px phones to tablets, portrait and landscape; no overlaps, no stray scrolling.
 - [ ] Android device suite still passes; iOS CI build still passes.
-- [ ] Docs: this game's rules screen, README feature list, the list of games in CLAUDE.md, the page for search engines (section 6).
+- [ ] Docs: this game's rules screen, its row in I18N.md («Content»), README feature list, the list of games in CLAUDE.md, the page for search engines (section 6).
 
 ## Online
 

@@ -6,7 +6,7 @@ import { GuardedButton } from '../../../core/ui/deal';
 import { formatClock, useNow } from '../../../core/ui/clock';
 import { haptic, useClockSounds } from '../../../core/ui/device';
 import { keepFitted } from '../../../core/ui/fit';
-import { unitWidth } from '../../../core/ui/slab';
+import { unitWidth } from '../../../core/ui/type';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { HareHead, Mark } from '../drawings';
 import { BLACK, clueNow, COUNT_MAX, NOBODY, triesLeft, type Card, type Clue, type Owner, type Round, type Side } from '../logic/game';

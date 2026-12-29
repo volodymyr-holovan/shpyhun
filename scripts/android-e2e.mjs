@@ -416,6 +416,10 @@ const ONLINE = {
   spy: { joiners: 2, start: ['Роздати ролі'] },
   mafia: { joiners: 5, start: ['Роздати ролі'] },
   bunker: { joiners: 3, start: ['Почати гру', 'Роздати досьє'] },
+  // The table games: the host has something to write, a key to look at, or nothing but to wait.
+  justone: { joiners: 2, start: ['Почати'], own: 'wait' },
+  codenames: { joiners: 3, start: ['Почати'], own: 'look' },
+  balderdash: { joiners: 2, start: ['Почати'], own: 'write' },
 };
 async function online(game = 'spy', appRoot = process.cwd()) {
   const cfg = ONLINE[game];
@@ -445,16 +449,28 @@ async function online(game = 'spy', appRoot = process.cwd()) {
       await tap(btn(label));
       await sleep(800);
     }
-    // The deal (Mafia opens cards only once it is durable).
-    check(`${game}: the own cover is dealt`, await isVisible(L('.reveal-pad'), 30000));
-    check(`${game}: FLAG_SECURE while a card can be shown`, secureFlag() === true);
-    await sleep(600);
-    await tap(L('.reveal-pad'));
-    check(`${game}: the own card opens with a tap`, await isVisible(btn('Сховати'), 3000));
-    await sleep(1500);
-    check(`${game}: and stays open until hidden`, await isVisible(btn('Сховати'), 500));
-    await tap(btn('Сховати'));
-    check(`${game}: the card hides`, !(await isVisible(btn('Сховати'), 600)));
+    if (cfg.own === 'wait') check(`${game}: the host guesses and waits`, await isVisible(text('Вгадувати тобі'), 30000));
+    else {
+      // The deal (Mafia opens cards only once it is durable).
+      check(`${game}: the own cover is dealt`, await isVisible(L('.reveal-pad'), 30000));
+      check(`${game}: FLAG_SECURE while a card can be shown`, secureFlag() === true);
+      await sleep(900);
+      await tap(L('.reveal-pad'));
+    }
+    if (cfg.own === 'write') {
+      await tap(L('.write__field'));
+      await sleep(1200);
+      adb('shell', 'input', 'text', 'An%sold%smushroom');
+      await sleep(900);
+      await screenshot(`online-${game}-writing`);
+    } else if (cfg.own === 'look') check(`${game}: the captain sees the key`, (await isVisible(L('.is-black'), 3000)) && (await count('.reveal-pad')) === 0);
+    else if (!cfg.own) {
+      check(`${game}: the own card opens with a tap`, await isVisible(btn('Сховати'), 3000));
+      await sleep(1500);
+      check(`${game}: and stays open until hidden`, await isVisible(btn('Сховати'), 500));
+      await tap(btn('Сховати'));
+      check(`${game}: the card hides`, !(await isVisible(btn('Сховати'), 600)));
+    }
     const before = await ev(() => document.querySelector('main')?.innerText ?? '');
     // The app goes to the background for 20 s and comes back to the same room.
     await key('KEYCODE_HOME');
@@ -472,6 +488,15 @@ async function online(game = 'spy', appRoot = process.cwd()) {
     const until = Date.now() + 40_000;
     while (Date.now() < until && !(await connected())) await sleep(1000);
     check(`${game}: connected again`, await connected());
+    if (cfg.own === 'look' || cfg.own === 'write') check(`${game}: the own page came back under its cover`, await isVisible(L('.reveal-pad'), 5000));
+    if (cfg.own === 'write') {
+      await sleep(900);
+      await tap(L('.reveal-pad'));
+      const kept = await ev(() => document.querySelector('.write__field')?.value ?? '');
+      check(`${game}: what was written is still there`, kept === 'An old mushroom', kept);
+      await tap(L('.pass.is-armed'));
+      check(`${game}: handed in, everybody else is waited for`, await isVisible(text('Готово 1'), 5000));
+    }
     await cdpShot(`online-${game}-after-background`);
     console.log(`(before the background: ${before.slice(0, 80).replace(/\s+/g, ' ')})`);
   } finally {
@@ -693,6 +718,142 @@ async function telephone() {
   await screenshot('telephone-end');
 }
 
+/** A game of the menu from an empty phone to its first screen of play, with the fewest players it takes. */
+async function begin(game, players) {
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'pm', 'clear', PKG);
+  launcher();
+  await sleep(2500);
+  await connect();
+  await isVisible(L(`.game-tile--${game}`), 8000);
+  await tap(L(`.game-tile--${game}`));
+  check(`${game}: no FLAG_SECURE on its home`, secureFlag() === false);
+  await tap(btn('Нова гра'));
+  await isVisible(btn('Почати'), 8000);
+  for (let i = 0; players && i < 9 && (await ev(() => document.querySelector('.stepper__value')?.textContent?.trim())) !== String(players); i++) await tap(L('.stepper__btn'));
+  await tap(btn('Почати'));
+  await sleep(700);
+}
+const storedOf = (game) => ev((k) => JSON.parse(localStorage.getItem(`shpyhun.v1.${k}:game`) ?? 'null'), game);
+async function uncover() {
+  await sleep(900); // a fresh cover does not listen at once
+  await tap(L('.reveal-pad'));
+}
+/** Types with the phone's own keyboard (adb knows Latin letters only) and hands the phone on. */
+async function writeOn(game, words, look = false) {
+  await uncover();
+  await tap(L('.write__field'));
+  await sleep(1300);
+  adb('shell', 'input', 'text', words.replaceAll(' ', '%s'));
+  await sleep(700);
+  if (look) {
+    const seen = await ev(() => {
+      const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+      return { word: box('.jo-word, .ba-word')?.top, field: box('.write__field')?.bottom, pass: box('.pass')?.bottom, vh: window.visualViewport?.height ?? innerHeight };
+    });
+    await screenshot(`${game}-keyboard`);
+    check(`${game}: the word, the field and the button all stand above the keyboard`, /mInputShown=true|isInputViewShown=true/.test(adb('shell', 'dumpsys', 'input_method')) && seen.word >= 0 && seen.field <= seen.vh && seen.pass <= seen.vh + 1, JSON.stringify(seen));
+    // Put away in the middle of writing.
+    await key('KEYCODE_HOME');
+    launcher();
+    await sleep(2000);
+    await connect();
+    check(`${game}: put away, the page is under its cover`, (await count('.role-card--cover')) === 1 && (await count('.write__field')) === 0);
+    await uncover();
+    check(`${game}: what was written is still there`, (await ev(() => document.querySelector('.write__field')?.value)) === words);
+  }
+  await tap(L('.pass.is-armed'));
+  await sleep(600);
+}
+
+/** «Just One» with real touches: hints under the cover, those alike go out, the word that was guessed. */
+async function justone() {
+  await begin('justone', 4);
+  check('justone: FLAG_SECURE while the phone goes round', secureFlag() === true);
+  await writeOn('justone', 'light', true);
+  await writeOn('justone', 'Light');
+  await writeOn('justone', 'rock');
+  await uncover();
+  check('justone: the two that are alike are out', (await count('.jo-hint.is-out')) === 2);
+  await screenshot('justone-check');
+  await sleep(900);
+  await tap(L('.pass.is-armed'));
+  await sleep(900);
+  check('justone: the one who guesses sees what is left', (await count('.jo-hint')) === 1 && (await count('.jo-word')) === 0);
+  await tap(btn('Показати слово'));
+  await sleep(900);
+  await tap(btn('Вгадано'));
+  await sleep(700);
+  check('justone: one word guessed', (await storedOf('justone')).past.map((x) => x.fate).join() === 'won');
+  await key('KEYCODE_BACK');
+  check('justone: back asks before it leaves', await isVisible(text('Вийти з гри'), 3000));
+}
+
+/** «Codenames» with real touches: the key under its cover, the board for everybody, the black word. */
+async function codenames() {
+  await begin('codenames');
+  check('codenames: FLAG_SECURE before the key', secureFlag() === true);
+  await uncover();
+  const g = await storedOf('codenames');
+  check('codenames: the captain sees the key', (await count('.is-black')) === 1);
+  await key('KEYCODE_HOME');
+  launcher();
+  await sleep(2000);
+  await connect();
+  check('codenames: put away, the key is under its cover', (await count('.role-card--cover')) === 1 && (await count('.is-black')) === 0);
+  await uncover();
+  await sleep(900);
+  await tap(L('.pass.is-armed'));
+  await sleep(700);
+  check('codenames: the board shows no colours', (await count('.cn-place button')) === 25 && (await count('.is-blue, .is-red, .is-black')) === 0);
+  check('codenames: and may be photographed', secureFlag() === false);
+  await screenshot('codenames-board');
+  const open = async (owner) => {
+    const word = g.cards.find((c) => c.owner === owner).text;
+    await tap(L('.cn-place button', word));
+    await tap(btn('Відкрити'));
+    await sleep(700);
+  };
+  await open(g.turn);
+  check('codenames: an own word is open, the turn goes on', (await count('.is-blue, .is-red')) === 1 && (await storedOf('codenames')).phase === 'board');
+  await open(3);
+  check('codenames: the black word ends it', await isVisible(text('відкрили чорне слово'), 3000));
+  await screenshot('codenames-end');
+}
+
+/** «Balderdash» with real touches: three meanings, the vote, the truth. */
+async function balderdash() {
+  await begin('balderdash', 3);
+  check('balderdash: the word is for everybody', (await count('.ba-word')) === 1);
+  await sleep(700);
+  await tap(btn('Вигадуємо'));
+  await sleep(700);
+  check('balderdash: FLAG_SECURE while meanings are written', secureFlag() === true);
+  await writeOn('balderdash', 'An old mushroom', true);
+  await writeOn('balderdash', 'A small boat');
+  await writeOn('balderdash', 'Somebody who is late');
+  check('balderdash: five meanings on the table', (await count('.ba-line')) === 5);
+  check('balderdash: and may be photographed', secureFlag() === false);
+  await sleep(700);
+  await tap(btn('Голосуємо'));
+  await sleep(700);
+  for (const line of ['A small boat', 'An old mushroom', 'An old mushroom']) {
+    await tap(L('button.ba-line', line));
+    await sleep(600);
+  }
+  await tap(btn('Відкриваємо'));
+  await sleep(700);
+  await screenshot('balderdash-open');
+  for (let i = 0; i < 12 && (await storedOf('balderdash')).phase === 'open'; i++) {
+    await sleep(300);
+    await tap(L('.dock .btn--primary'));
+    await sleep(700);
+  }
+  const g = await storedOf('balderdash');
+  check('balderdash: opened to the last one', g.phase === 'score' && (await count('.ba-table li')) === 3, g.phase);
+  await screenshot('balderdash-score');
+}
+
 const OPEN = '.role-card:not(.role-card--cover)';
 /** A fresh screen ignores taps for its first 900 ms (HANDOVER_GUARD_MS). */
 const awake = () => sleep(950);
@@ -845,6 +1006,9 @@ try {
   else if (process.argv[2] === 'tlumach') await tlumach();
   else if (process.argv[2] === 'artist') await artist();
   else if (process.argv[2] === 'telephone') await telephone();
+  else if (process.argv[2] === 'justone') await justone();
+  else if (process.argv[2] === 'codenames') await codenames();
+  else if (process.argv[2] === 'balderdash') await balderdash();
   else if (process.argv[2] === 'bars') {
     await launch(true);
     await key('KEYCODE_BACK');

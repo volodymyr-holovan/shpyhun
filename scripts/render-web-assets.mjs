@@ -9,7 +9,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-lcd
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.goto(process.argv[2] ?? 'http://localhost:5173/');
 await page.waitForSelector('.screen--menu .game-tile');
-await page.addStyleTag({ content: '.games-top{display:none!important}.menu__games,.screen--menu{--screen:630px!important}.game-tile__players{display:none!important}.game-tile__name{font-size:68px!important}' });
+await page.addStyleTag({ content: '.games-top{display:none!important}.menu__games,.screen--menu{--screen:630px!important}.game-tile__players{display:none!important}.game-tile__name{font-size:56px!important}' });
 await page.evaluate(() => document.fonts.ready);
 writeFileSync('public/preview.jpg', await page.screenshot({ type: 'jpeg', quality: 86 }));
 await browser.close();

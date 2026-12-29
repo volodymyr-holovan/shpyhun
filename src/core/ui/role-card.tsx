@@ -5,7 +5,8 @@
  */
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { fontReady, loadFont, slabLines, slabSpec, type SlabSpec } from './slab';
+import { slabLines, slabSpec, type SlabSpec } from './slab';
+import { fontReady, loadFont } from './type';
 import { t } from '../i18n';
 
 /** Height the card needs besides the big word: the first line, one line of note and a three-line hint. */

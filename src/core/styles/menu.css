@@ -151,22 +151,12 @@
 .menu__games > .game-tile:first-child:nth-last-child(odd) .game-tile__art {
   top: 6%;
 }
-/* The last row runs under the home indicator. */
+/* The last row runs under the home indicator: so does the ground in its pictures, drawn far below them. */
 .menu__games > .game-tile:nth-last-child(-n + 2) {
   min-height: calc(max(112px, var(--row)) + var(--safe-b));
 }
 .menu__games > .game-tile:nth-last-child(-n + 2) .game-tile__art {
   bottom: var(--safe-b);
-}
-.menu__games > .game-tile:nth-last-child(-n + 2) .game-tile__art::after {
-  /* The ground goes on under it. */
-  content: '';
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: var(--safe-b);
-  background: var(--foot, var(--ground));
 }
 
 /* Three to a row when there is width for it. What is left over is shared by the first ones: one takes the row, two halve it. */
@@ -209,22 +199,22 @@
     bottom: var(--safe-b);
   }
 }
-/* A phone on its side: low fields, the words beside the picture. */
+/* A phone on its side: low fields, all alike, the words beside the picture. (Said twice to weigh more than the first one's own rules.) */
 @media (min-width: 560px) and (max-height: 520px) {
   .menu__games {
     /* The column at the camera cutout is wider by it, so all have the same room for words. */
     padding-left: var(--safe-l);
     padding-right: var(--safe-r);
   }
-  .menu__games > .game-tile:nth-child(n) {
+  .menu__games > .game-tile:nth-child(n):nth-child(n) {
     --name: clamp(1.4375rem, min(3.5vw, var(--row) * 0.27), 2.5rem);
     justify-content: center;
     min-height: max(92px, var(--row));
     padding: 0 0 6px var(--pad);
   }
-  .menu__games > .game-tile:nth-child(n) .game-tile__art {
+  .menu__games > .game-tile:nth-child(n):nth-child(n) .game-tile__art {
     top: 5%;
-    width: 62%;
+    width: 54%;
   }
 }
 

@@ -143,7 +143,8 @@ export default defineConfig({
   plugins: [serviceWorker(), csp(), publicPage()],
   // The folders that tests and the native builds write to: watching them reloads the page mid-check and burns the CPU.
   server: { ...devServer, watch: { ignored: ['**/test-results*/**', '**/playwright-report/**', '**/dist/**', '**/android/**', '**/ios/**', '**/.device-shots/**'] } },
-  preview: { port: 4173, strictPort: true },
+  // No `Vary: Origin`: the offline copy would not know its own files again (docs/RELEASING.md, «The web version»).
+  preview: { port: 4173, strictPort: true, cors: false },
   test: {
     include: ['tests/unit/**/*.test.ts'],
     setupFiles: ['tests/unit/setup.ts'],

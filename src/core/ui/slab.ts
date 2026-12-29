@@ -9,70 +9,13 @@
  * Measured with canvas after the display font has loaded (no container queries).
  */
 
-export const SLAB_FAMILY = '"Alegreya Sans"';
-const WEIGHT = 900;
-const REF = 100; // reference px size for measuring
+import { CUT, unitWidth } from './type';
+
 /** Measured widths run a little wide of the rendered text (negative tracking); keep a safety margin. */
 const SAFETY = 0.97;
 const FLOOR = 34;
 const HARD_FLOOR = 26;
 const MAX_LINES = 3;
-
-let ctx: CanvasRenderingContext2D | null | undefined;
-const cache = new Map<string, number>();
-
-function canvas(): CanvasRenderingContext2D | null {
-  if (ctx === undefined) ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
-  return ctx;
-}
-
-/** Width of `s` at 1px font size. */
-export function unitWidth(s: string): number {
-  const k = s.endsWith(CUT) ? s.slice(0, -1) + '-' : s;
-  const hit = cache.get(k);
-  if (hit !== undefined) return hit;
-  const c = canvas();
-  let w: number;
-  if (c) {
-    c.font = `${WEIGHT} ${REF}px ${SLAB_FAMILY}`;
-    w = c.measureText(k).width / REF;
-  } else w = k.length * 0.54; // non-DOM fallback (tests)
-  if (cache.size > 5000) cache.clear();
-  cache.set(k, w);
-  return w;
-}
-
-export function fontReady(): boolean {
-  try {
-    return document.fonts ? document.fonts.check(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'Шпигун') : true;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * The first word in a face makes the browser open its file and shape letters from nothing, which costs an
- * old phone as much as the rest of a screen. Done once ahead, while nobody waits, it is not paid at the
- * tap that opens the setup or deals the cards. The same goes for a face that is not fetched yet: the text
- * would first stand in another one and then jump.
- */
-export async function warmFonts(): Promise<void> {
-  if (!document.fonts) return;
-  const sample = 'Гравець 12 «їжак’» — Abc';
-  for (const weight of [500, 800, 900]) {
-    await document.fonts.load(`${weight} 20px ${SLAB_FAMILY}`, sample).catch(() => undefined);
-    const c = canvas();
-    if (!c) return;
-    c.font = `${weight} 20px ${SLAB_FAMILY}`;
-    c.measureText(sample);
-  }
-  unitWidth('Шпигун');
-}
-
-export function loadFont(): Promise<unknown> {
-  if (!document.fonts) return Promise.resolve();
-  return document.fonts.load(`${WEIGHT} 80px ${SLAB_FAMILY}`, 'Шпигун').catch(() => undefined);
-}
 
 /** Split into breakable tokens: at spaces, and after real hyphens ("Кам’янець-" / "Подільський"). */
 export function tokens(text: string): string[] {
@@ -94,8 +37,6 @@ export function tokens(text: string): string[] {
   return out;
 }
 
-/** Internal marker on a piece of a word that continues on the next line (shown with a CSS hyphen). */
-const CUT = String.fromCharCode(1);
 const join = (a: string, b: string) => (a.endsWith('-') || a.endsWith(CUT) ? a + b : `${a} ${b}`);
 /** Words longer than this may be split across lines (with a hyphen) instead of shrinking every card (a broken word reads worse than a smaller one, so only monsters are broken). */
 const LONG_WORD = 14;

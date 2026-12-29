@@ -19,9 +19,9 @@ src/
     screens/          app-level screens: Menu (the game menu, start screen), Games (search, filters, shelves; lazy), Settings (lazy, with every game's state), update notice;
                       online/ (what the rooms of every game share; lazy): Room (the frame: door, search, sheets), Shared (entry, band with the code, people, sheets), Deal and OwnCard (secret cards), Step (the way to the next scene), AdminMenu
     net/              online play (docs/concepts/07-online.md): relays, room protocol, host election, the net store, people (members and their names), shell (a game's store for the shared screens), shelf (what is too large for a message: drawings, sent once and fetched by whoever lacks them), still (a room that stands still, for the layout sweep) (lazy)
-    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), roster.ts (the people list every game seats), table.ts (who plays today), seats.ts (names written on the cover for tonight), games.ts (favourites, the last games played, where the page of games was left)
+    state/            storage.ts (async key/value, debounced writes), data.ts (boot reader, parsers), settings.ts, join.ts (a room link being opened), kit.ts and party.ts (the state of a game around a table, whatever the game), roster.ts (the people list every game seats), table.ts (who plays today), seats.ts (names written on the cover for tonight), games.ts (favourites, the last games played, where the page of games was left)
     styles/           tokens (colours, type), base, components, fonts, menu, home (start screens), pages (rules, settings), stage (a game in progress)
-    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), slab (large words on a card), clock, people, lazy-game (a game's state and screens as chunks), pen (drawing with a finger, a mouse or a pencil), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the parts of the secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), pass-round (the whole deal screen of Spy and the artist: cover, card, hand-over; a second look), role-card (the card, one size for all words), answer (the closed and open answers of the last screen), taps (what the fingers have just been doing), fit (the largest text that fits its box)
+    ui/               components, icons, nav (screen stack + back handling), home (the start screen of every game), papercut (the drawings' knife strokes), type (the faces: their width, their first use), slab (large words on a card), clock, people, lazy-game (a game's state and screens as chunks), pen (drawing with a finger, a mouse or a pencil), flood (a menu field grows into its game), device (haptics, sound, wake lock), scale (tablets), deal (the parts of the secret deal: useReveal, PassButton, RevealPad, and NextButton, which ignores the second half of a double tap), pass-round (the whole deal screen of Spy and the artist: cover, card, hand-over; a second look), role-card (the card, one size for all words), answer (the closed and open answers of the last screen), taps (what the fingers have just been doing), fit (the largest text that fits its box)
     assets/           fonts (Alegreya Sans, subset by scripts/build-fonts.py)
   games/
     types.ts          GameDefinition: what a game provides to the shell
@@ -69,6 +69,16 @@ src/
       state/store.ts  telephone:setup, telephone:game (written at once), telephone:draft (the drawing under the pen), telephone:room, telephone:seen
       screens/        Home, Setup, Rules, Game (hand-over, draw, describe, the show)
       online/         rooms: as many chains as players, all at once; the drawings go through the shelf
+    justone/          «Just One» (docs/concepts/19-just-one.md)
+      logic/          game (pure: write, check, guess, answer, the pack of words), alike (which hints knock one another out)
+      content/uk/     words.txt (a word a line, append only), endings.ts (which forms are one word)
+    codenames/        «Codenames» (docs/concepts/20-codenames.md)
+      logic/          game (pure: the key, clue, tries, opening, who won), words (the 25 of a board)
+      content/uk/     words.txt
+    balderdash/       «Balderdash» (docs/concepts/21-balderdash.md)
+      logic/          game (pure: writing, the mixed meanings, the vote, points), words
+      content/uk/     words.txt (a word and its meaning a line)
+      The three keep their state with core/state/kit.ts and draw a turn with core/ui/turn.tsx; each has online/ (logic, store, screens).
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks
@@ -81,7 +91,7 @@ tests/                unit (Vitest), e2e (Playwright)
 
 ## What loads when
 
-The menu is drawn from the entry chunk: the core and, of every game, its `index.tsx` (name, picture, colour) with the few messages those need (`i18n/uk/shell.ts`). It is about 48 KB gzipped and should stay that small when there are thirty games: `tests/unit/texts.test.ts` checks that no engine, store or screen of a game gets into it.
+The menu is drawn from the entry chunk: the core and, of every game, its `index.tsx` (name, picture, colour) with the few messages those need (`i18n/uk/shell.ts`). It is about 52 KB gzipped with nine games and should stay that small when there are thirty games: `tests/unit/texts.test.ts` checks that no engine, store or screen of a game gets into it.
 
 A game then comes in two chunks (`core/ui/lazy-game.tsx`): its saved **state** (`state/index.ts`: store, engine, parsers) and its **screens** with their messages and CSS. `main.tsx` fetches them game by game in idle time right after the first paint (after opening the type once, `warmFonts`: the first text in a face is dear, and it is then not paid at a tap); a tap that comes earlier waits for its game. Until its state is here a game is *asleep*: `boot()` only notes that the app has started, `hasUnfinished()` says no, `isSecret()` says no (it has no screen to show a secret on), and `backup()` throws. Two things do not wait: a game with something unfinished is woken before the menu is drawn, so that nothing on it changes afterwards, and the settings, where a backup and a reset concern every game, open with all of them awake (`wakeAll`). `tests/unit/asleep.test.ts` holds these rules.
 

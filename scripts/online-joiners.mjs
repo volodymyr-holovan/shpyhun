@@ -3,7 +3,7 @@
 // context per player, in turn an iPhone (WebKit) that opens the room link, a computer whose player types
 // the code on a Ukrainian keyboard, and an Android phone that types it as it is. Each opens and hides its
 // own card whenever it is dealt one.
-// Usage: node scripts/online-joiners.mjs <spy|mafia|bunker> <code> <players> [appRoot]
+// Usage: node scripts/online-joiners.mjs <spy|mafia|bunker|justone|codenames|balderdash> <code> <players> [appRoot]
 import { chromium, devices, webkit } from '@playwright/test';
 import { preview } from 'vite';
 

@@ -17,9 +17,9 @@ import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
-import { gamesPage, settingsPage } from './core/screens/Menu';
+import { gamesPage, settingsPage, shellNotice } from './core/screens/Menu';
 import { FIELDS_MAX } from './core/logic/shelf';
-import { warmFonts } from './core/ui/slab';
+import { warmFonts } from './core/ui/type';
 import { t } from './core/i18n';
 
 async function start(): Promise<void> {
@@ -30,7 +30,11 @@ async function start(): Promise<void> {
   let link = takeRoomLink();
   if (inNativeShell()) {
     // The Android shell: back button, files, vibration, tablet scale. Browsers never execute this chunk.
-    await import('./core/platform/native').then((m) => m.initNative()).catch(() => {});
+    // Only the Android app updates itself, so the menu's notice about it comes with the shell too.
+    await Promise.all([
+      import('./core/platform/native').then((m) => m.initNative()).catch(() => {}),
+      import('./core/screens/UpdateCard').then((m) => (shellNotice.view = m.UpdateNotice)).catch(() => {}),
+    ]);
   }
   await bootApp();
   if (link) fetchRoom(link);
