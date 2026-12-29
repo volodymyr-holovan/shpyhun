@@ -48,7 +48,7 @@ async function act(name, target, ms = 600) {
   console.log(`${name.padEnd(20)} worst frame ${String(r.worst).padStart(3)} ms, slow frames ${String(r.slow).padStart(2)}, lost ${r.lost} ms`);
 }
 
-for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'justone']) {
+for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'justone', 'codenames']) {
   await page.goto(url);
   await page.locator('.game-tile').first().waitFor();
   await page.waitForTimeout(1200);

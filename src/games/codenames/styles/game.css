@@ -1,0 +1,394 @@
+/* ───────────── «Codenames»: the board, the two hares over it ─────────────
+ * A page of the game is .play.cn: the band, .cn-score, .cn-say, .cn-board and the dock. The board takes
+ * what is left; its words are set by useOneSize (screens/Pages.tsx).
+ */
+
+.cn-seat {
+  padding: 0 var(--pad) 18px;
+}
+.cn-cut {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  width: 84%;
+  height: 52%;
+}
+
+/* ───────────── Whose turn, how many are left ───────────── */
+
+.cn-score {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--pad);
+}
+.cn-score__turn {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.cn-score__turn > * {
+  display: block;
+}
+.cn-score__turn small {
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+.cn-team {
+  --ground: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 74px;
+  padding: 3px 12px 4px 8px;
+  border-radius: var(--cut);
+  color: var(--ink-2);
+}
+.cn-team--red {
+  flex-direction: row-reverse;
+  padding: 3px 8px 4px 12px;
+}
+.cn-team .cn-head {
+  width: 26px;
+  height: 32px;
+}
+.cn-team b {
+  font: 900 1.875rem/1 var(--face-text);
+  font-variant-numeric: tabular-nums;
+}
+.cn-team.is-on {
+  color: var(--paper);
+}
+.cn-team--blue.is-on {
+  --ground: var(--blue);
+  background: var(--blue);
+}
+.cn-team--red.is-on {
+  --ground: var(--red);
+  background: var(--red);
+}
+.cn-say {
+  flex: none;
+  min-height: 1.3em;
+  margin: 8px var(--pad) 0;
+  font: 800 1.1875rem/1.3 var(--face-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────────── The board ───────────── */
+
+.cn-board {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+  min-height: 0;
+  max-height: 560px;
+  margin: 8px calc(var(--pad) - 8px) 0;
+  list-style: none;
+}
+.cn-place--wide {
+  grid-column: span 2;
+}
+.cn-place {
+  display: grid;
+  min-height: 0;
+  line-height: 1;
+}
+.cn-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  /* The corner has its own row. */
+  padding: 6px 4px 0;
+  border-radius: 8px 6px 8px 7px;
+  background: var(--paper);
+  color: #13212e;
+  font-size: inherit;
+  font-weight: 800;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.cn-place:nth-child(3n) .cn-card {
+  border-radius: 6px 8px 7px 8px;
+}
+.cn-card__word {
+  padding-bottom: 0.08em;
+  white-space: nowrap;
+}
+.cn-card.is-point {
+  background: #f6b92c;
+  color: #231203;
+}
+button.cn-card:active {
+  background: #f1e6c9;
+}
+.cn-card.is-blue {
+  background: var(--blue);
+  color: var(--paper);
+}
+.cn-card.is-red {
+  background: var(--red);
+  color: var(--paper);
+}
+.cn-card.is-nobody {
+  background: var(--tone);
+  color: var(--ink-2);
+}
+.cn-card.is-black {
+  background: #0d1520;
+  color: var(--paper);
+}
+.cn-mark {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 13px;
+  height: 14px;
+}
+/* What the board has shown just now. */
+.cn-board--table .is-last {
+  animation: cn-turn 220ms var(--spring);
+}
+@keyframes cn-turn {
+  from {
+    transform: perspective(500px) rotateX(-70deg);
+  }
+}
+/* On the key, a word that is open is done with: only its corner says whose it was. */
+.cn-board--key .is-open {
+  background: none;
+  color: var(--ink-2);
+}
+.cn-board--key .is-open .cn-card__word {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+/* At the end, what nobody has found lies on its paper. */
+.cn-board--end .cn-card:not(.is-open) {
+  background: var(--paper);
+  color: #13212e;
+}
+.cn-board--end .is-blue:not(.is-open) {
+  color: var(--blue);
+}
+.cn-board--end .is-red:not(.is-open) {
+  color: var(--red);
+}
+
+/* ───────────── The docks ───────────── */
+
+.cn .dock {
+  gap: 10px;
+}
+.cn-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cn-count__label {
+  font-weight: 800;
+}
+.cn-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+}
+.cn-pair > .btn {
+  min-height: var(--bar-tall);
+}
+.cn-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.1;
+}
+.cn-open__do {
+  font-size: 1rem;
+}
+.cn-open__word {
+  max-width: 100%;
+  font: 900 1.375rem/1.05 var(--face-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-clock {
+  font: 900 1.375rem/1 var(--face-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ───────────── The end ───────────── */
+
+.cn-won {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 var(--pad);
+}
+.cn-won .cn-head {
+  flex: none;
+  width: 46px;
+  height: 58px;
+}
+.cn-won--blue .cn-head {
+  color: var(--blue);
+}
+.cn-won--red .cn-head {
+  color: var(--red);
+}
+.cn-won__title {
+  font: 900 clamp(1.75rem, 8.6vw, 2.75rem)/1 var(--face-display);
+}
+.cn-won__why {
+  margin-top: 4px;
+  line-height: 1.25;
+}
+
+/* ───────────── Five by five, where there is room for it ───────────── */
+
+@media (min-width: 560px) {
+  .cn-board {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .cn-place--wide {
+    grid-column: auto;
+  }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .screen--cn[data-stage] {
+    max-width: 760px;
+  }
+  .cn-board {
+    max-height: 640px;
+  }
+  .cn-mark {
+    top: 6px;
+    right: 7px;
+    width: 18px;
+    height: 20px;
+  }
+}
+@media (orientation: portrait) and (max-height: 620px) {
+  .cn-cut {
+    width: 40%;
+    height: 22%;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .cn-card {
+    padding-top: 10px;
+  }
+  .cn-mark {
+    top: 2px;
+    right: 3px;
+    width: 10px;
+    height: 11px;
+  }
+  .cn-say {
+    margin-top: 5px;
+    font-size: 1.0625rem;
+  }
+  .cn-board {
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .cn-team b {
+    font-size: 1.5rem;
+  }
+  .cn-team .cn-head {
+    width: 21px;
+    height: 26px;
+  }
+}
+/* A small phone on its side: the board of an upright one, for the words are larger on it. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 759px) {
+  .cn-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cn-place--wide {
+    grid-column: span 2;
+  }
+  .cn-card {
+    padding-top: 9px;
+  }
+  .cn-mark {
+    top: 2px;
+    right: 3px;
+    width: 10px;
+    height: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .cn-cut {
+    width: 38%;
+    height: 32%;
+  }
+  .cn-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn-pair > .btn--secondary {
+    min-height: 44px;
+  }
+  .cn-count {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  /* The board on the left, everything about it on the right. */
+  .play.cn {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .play.cn > .cn-board {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    max-height: none;
+    margin: 0 4px max(14px, var(--safe-b)) var(--pad);
+    gap: 5px;
+  }
+  .play.cn > .cn-score,
+  .play.cn > .cn-won {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0 var(--pad) 0 8px;
+  }
+  .play.cn > .cn-say {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 8px var(--pad) 0 8px;
+    white-space: normal;
+  }
+  .play.cn > .dock {
+    grid-row: 4;
+  }
+  .cn-won__title {
+    font-size: 1.75rem;
+  }
+  .cn-score__turn {
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+  .cn-team {
+    min-width: 62px;
+  }
+  .play.deal--cover > .cn-score {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    padding: 0 var(--pad) 0 8px;
+  }
+}

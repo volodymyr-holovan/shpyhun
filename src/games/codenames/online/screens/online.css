@@ -1,0 +1,144 @@
+/* «Codenames» in a room: the pages of the offline game (styles/game.css) with the room around them. */
+
+/* ───────────── The lobby ───────────── */
+
+.cn-crew .crew__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cn-crew .cn-head {
+  flex: none;
+  width: 28px;
+  height: 35px;
+}
+.cn-crew--blue .cn-head {
+  color: var(--blue);
+}
+.cn-crew--red .cn-head {
+  color: var(--red);
+}
+/* On the deep ground of the lobby the two inks stand on paper. */
+.online-lobby .cn-crew .cn-head {
+  --ground: var(--paper);
+  box-sizing: content-box;
+  padding: 2px 5px 3px;
+  border-radius: 7px;
+  background: var(--paper);
+}
+.cn-mix {
+  align-self: flex-start;
+  margin-left: -4px;
+}
+
+/* ───────────── The clues ───────────── */
+
+.cn-said {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* As high with the button as without it. */
+  min-height: 30px;
+  margin: 8px var(--pad) 0;
+}
+.cn-said > .cn-say {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.cn-said__all {
+  flex: none;
+  margin: -8px -10px -6px 0;
+}
+.cn-clues {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.cn-clue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.cn-clue .cn-head {
+  flex: none;
+  --ground: var(--paper);
+  box-sizing: content-box;
+  width: 20px;
+  height: 25px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+.cn-clue--blue .cn-head {
+  color: var(--blue);
+}
+.cn-clue--red .cn-head {
+  color: var(--red);
+}
+.cn-lies {
+  min-height: 1.3em;
+  margin: 6px 0 10px;
+}
+
+/* ───────────── Who points at a word: their first letters ───────────── */
+
+.cn-card__who {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  gap: 2px;
+}
+.cn-card__who i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #13212e;
+  color: var(--paper);
+  font: 800 0.6875rem/1 var(--face-text);
+}
+
+/* The dock keeps its height, whoever's turn it is. */
+.cn-row {
+  box-sizing: content-box;
+  min-height: var(--bar-tall);
+  justify-content: center;
+}
+
+@media (orientation: portrait) and (max-height: 600px) {
+  .cn-said {
+    margin-top: 5px;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px), (orientation: landscape) and (max-height: 560px) and (max-width: 759px) {
+  .cn-card__who {
+    top: 1px;
+    left: 2px;
+    gap: 1px;
+  }
+  .cn-card__who i {
+    width: 13px;
+    height: 13px;
+    font-size: 0.5625rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .play.cn > .cn-said {
+    flex-wrap: wrap;
+    grid-column: 2;
+    grid-row: 3;
+    margin: 8px var(--pad) 0 8px;
+    gap: 2px 12px;
+  }
+  .cn-said > .cn-say {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

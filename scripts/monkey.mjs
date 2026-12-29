@@ -192,7 +192,7 @@ function monkey(seed) {
     if (st.length > 5) out.push(`${st.length} screens deep: ${st.map((r) => r.name).join(' > ')}`);
     if (document.querySelector('.flood')) out.push('the growing field is still there');
     // «Зіпсований телефон» has a sheet to work on where the others have a card.
-    const card = document.querySelector('.role-card:not(.role-card--cover), .tel--draw, .tel--say, .write, .jo');
+    const card = document.querySelector('.role-card:not(.role-card--cover), .tel--draw, .tel--say, .write, .jo, .cn--key');
     if (root.classList.contains('role-open') && !card) out.push('role-open without a card');
     if (document.querySelectorAll('.toast').length > 3) out.push('too many toasts');
     const bad = Object.keys(localStorage).filter((k) => k.includes('corrupt:'));
@@ -204,7 +204,7 @@ function monkey(seed) {
   const table = (g) => (g && !['day', 'vote'].includes(g.phase) ? { ...g, clock: undefined } : g);
   /** A drawing everybody has seen is not kept over a restart. */
   const drawn = (g) => (g?.phase === 'end' ? null : (g ?? null));
-  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: drawn(H().astore?.game?.value), telephone: drawn(H().pstore?.game?.value), justone: drawn(H().jstore?.game?.value) });
+  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: drawn(H().astore?.game?.value), telephone: drawn(H().pstore?.game?.value), justone: drawn(H().jstore?.game?.value), codenames: drawn(H().cstore?.game?.value) });
   window.__monkey = { acts, check, log, games, seed: (v) => (s = v >>> 0 || 1), rnd };
 }
 

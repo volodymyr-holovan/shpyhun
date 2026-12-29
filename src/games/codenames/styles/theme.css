@@ -1,0 +1,46 @@
+/*
+ * «Codenames»: snow, the one quiet ground of the app, for its two teams bring the colours: a blue hare and
+ * a brick-red one. Dusk while a captain looks at the key. The action is the dark ink with yolk text.
+ */
+
+:root.game-codenames,
+:root.game-codenames .layer,
+.game-tile--codenames {
+  --ground: #22324c;
+  --raised: #334563;
+  --tone: rgba(251, 245, 230, 0.16);
+  --pressed: rgba(251, 245, 230, 0.24);
+  --ink: #fbf5e6;
+  --ink-2: #d5deea;
+  --edge: #8ea3bf;
+  --shade: #14212f;
+  --deep: #22324c;       /* the same on both grounds */
+  --card: #17243a;
+  --card-back: #4c627f;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(6, 12, 22, 0.7);
+  --bg: #22324c;
+  --blue: #2f63d8;
+  --red: #c0402f;
+  --act-lit: #f6b92c;
+}
+:root.game-codenames.is-bright,
+:root.game-codenames .screen--bright,
+.game-tile--codenames {
+  --ground: #c7d5dc;
+  --tone: rgba(16, 38, 56, 0.12);
+  --pressed: rgba(16, 38, 56, 0.22);
+  --ink: #13212e;
+  --ink-2: #263a4a;
+  --edge: #587080;
+  --act: #14212f;
+  --act-press: #2a3d50;
+  --on-act: #f6b92c;
+  --focus: #13212e;
+  --bg: #c7d5dc;
+  --blue: #2350bc;
+  --red: #b5382a;
+}

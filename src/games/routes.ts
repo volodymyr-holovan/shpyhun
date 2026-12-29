@@ -9,5 +9,6 @@ import type { TlumachRoute } from './tlumach/routes';
 import type { ArtistRoute } from './artist/routes';
 import type { TelephoneRoute } from './telephone/routes';
 import type { JustoneRoute } from './justone/routes';
+import type { CodenamesRoute } from './codenames/routes';
 
-export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute | ArtistRoute | TelephoneRoute | JustoneRoute;
+export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute | ArtistRoute | TelephoneRoute | JustoneRoute | CodenamesRoute;

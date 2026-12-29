@@ -329,7 +329,7 @@ const telephone = await import('../src/games/telephone/content/lint.ts');
 
 const { wordProblems } = await import('../src/core/logic/word-lint.ts');
 const { listOfLines } = await import('../src/core/logic/lines.ts');
-for (const [game, least, longest] of [['justone', 800, 16]]) {
+for (const [game, least, longest] of [['justone', 800, 16], ['codenames', 500, 10]]) {
   const f = `${game}/words.txt`;
   const list = listOfLines(readFileSync(new URL(`../src/games/${game}/content/uk/words.txt`, import.meta.url), 'utf8'));
   if (list.length < least) err(f, `${list.length} words, the minimum is ${least}`);
