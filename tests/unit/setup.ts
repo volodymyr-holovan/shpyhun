@@ -7,3 +7,4 @@ import '../../src/games/artist/i18n';
 import '../../src/games/telephone/i18n';
 import '../../src/games/justone/i18n';
 import '../../src/games/codenames/i18n';
+import '../../src/games/balderdash/i18n';

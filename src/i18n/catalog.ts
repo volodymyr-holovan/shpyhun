@@ -16,6 +16,7 @@ import type { artist } from '../games/artist/i18n/uk';
 import type { telephone } from '../games/telephone/i18n/uk';
 import type { justone } from '../games/justone/i18n/uk';
 import type { codenames } from '../games/codenames/i18n/uk';
+import type { balderdash } from '../games/balderdash/i18n/uk';
 import { shell as spyShell } from '../games/spy/i18n/uk/shell';
 import { shell as mafiaShell } from '../games/mafia/i18n/uk/shell';
 import { shell as bunkerShell } from '../games/bunker/i18n/uk/shell';
@@ -24,12 +25,13 @@ import { shell as artistShell } from '../games/artist/i18n/uk/shell';
 import { shell as telephoneShell } from '../games/telephone/i18n/uk/shell';
 import { shell as justoneShell } from '../games/justone/i18n/uk/shell';
 import { shell as codenamesShell } from '../games/codenames/i18n/uk/shell';
+import { shell as balderdashShell } from '../games/balderdash/i18n/uk/shell';
 
 /** Every message there is, as the code may ask for it. */
-export type Catalog = { core: typeof core; spy: typeof spy; mafia: typeof mafia; bunker: typeof bunker; tlumach: typeof tlumach; artist: typeof artist; telephone: typeof telephone; justone: typeof justone; codenames: typeof codenames };
+export type Catalog = { core: typeof core; spy: typeof spy; mafia: typeof mafia; bunker: typeof bunker; tlumach: typeof tlumach; artist: typeof artist; telephone: typeof telephone; justone: typeof justone; codenames: typeof codenames; balderdash: typeof balderdash };
 
 /** What is there from the first moment. */
-export const uk = { core, spy: spyShell, mafia: mafiaShell, bunker: bunkerShell, tlumach: tlumachShell, artist: artistShell, telephone: telephoneShell, justone: justoneShell, codenames: codenamesShell };
+export const uk = { core, spy: spyShell, mafia: mafiaShell, bunker: bunkerShell, tlumach: tlumachShell, artist: artistShell, telephone: telephoneShell, justone: justoneShell, codenames: codenamesShell, balderdash: balderdashShell };
 
 /** The same for the other languages, fetched when one is chosen: `de: () => import('./de').then((m) => m.shell)`. */
 export const SHELLS: Sources<Translation<typeof uk>> = { uk };

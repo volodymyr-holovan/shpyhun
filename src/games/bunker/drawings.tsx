@@ -95,10 +95,10 @@ export function BurrowArt() {
 export function BurrowTile() {
   return (
     <svg viewBox="0 0 230 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-      <path fill="var(--earth)" d="M-900 116C-500 128 -200 100 40 102C120 103 200 98 700 102V500H-900Z" />
-      <path fill="var(--hole)" d={hole(168, 156, 48, 44)} />
-      <Asleep x={167} y={156} s={0.74} />
-      <Hamster x={72} y={102.5} s={0.92} />
+      <path fill="var(--earth)" d="M-900 125C-500 137 -200 109 40 111C120 112 200 107 700 111V500H-900Z" />
+      <path fill="var(--hole)" d={hole(170, 160, 46, 41)} />
+      <Asleep x={169} y={160} s={0.71} />
+      <Hamster x={78} y={111.5} s={0.9} />
     </svg>
   );
 }

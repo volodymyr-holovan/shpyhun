@@ -128,6 +128,7 @@ export async function allStates() {
   (await import('./telephone-states.mjs')).addTelephone(STATES, MUST_FIT);
   (await import('./justone-states.mjs')).addJustone(STATES, MUST_FIT);
   (await import('./codenames-states.mjs')).addCodenames(STATES, MUST_FIT);
+  (await import('./balderdash-states.mjs')).addBalderdash(STATES, MUST_FIT);
   (await import('./web-states.mjs')).addWeb(STATES);
   (await import('./menu-states.mjs')).addMenu(STATES);
   return { STATES, MUST_FIT };

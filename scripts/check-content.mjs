@@ -342,6 +342,27 @@ for (const [game, least, longest] of [['justone', 800, 16], ['codenames', 500, 1
   }
 }
 
+/* ─────────────────────────── «Balderdash»: a rare word and what it means ─────────────────────────── */
+
+{
+  const f = 'balderdash/words.txt';
+  const list = listOfLines(readFileSync(new URL('../src/games/balderdash/content/uk/words.txt', import.meta.url), 'utf8')).map((l) => l.split(' | '));
+  if (list.length < 260) err(f, `${list.length} words, the minimum is 260`);
+  const [words, meanings] = [new Set(), new Set()];
+  for (const [w, means = '', ...rest] of list) {
+    if (rest.length) err(f, `«${w}»: more than one « | »`);
+    for (const p of wordProblems(w, 14)) err(f, `«${w}»: ${p}`);
+    // A real meaning must not be known by its looks: written like the players write theirs.
+    if (!/^[А-ЯІЇЄҐ][^\n]{11,89}$/.test(means) || /[.!]$/.test(means)) err(f, `«${w}»: a meaning is 12–90 letters, a capital first and no full stop`);
+    if (/['"]|[a-z]| - /i.test(means)) err(f, `«${w}»: a quote, a hyphen or a Latin letter in «${means}»`);
+    if (key(means).includes(key(w).slice(0, 5))) err(f, `«${w}»: the meaning says the word itself`);
+    for (const h of [...policy.warHits(w), ...policy.warHits(means)]) err(f, `war-adjacent «${h}» in «${w}»`);
+    if (words.has(key(w)) || meanings.has(key(means))) err(f, `«${w}» stands twice`);
+    words.add(key(w));
+    meanings.add(key(means));
+  }
+}
+
 /* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */
 
 const { NEAR_PAIRS } = await import('../src/games/spy/content/uk/near.ts');

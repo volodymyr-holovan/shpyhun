@@ -1,0 +1,41 @@
+/*
+ * «Balderdash»: a pond in the morning, turquoise; deep blue-green water while people write. As on every
+ * light ground, the action is the dark ink with yolk text.
+ */
+
+:root.game-balderdash,
+:root.game-balderdash .layer,
+.game-tile--balderdash {
+  --ground: #133f50;
+  --raised: #25566a;
+  --tone: rgba(251, 245, 230, 0.16);
+  --pressed: rgba(251, 245, 230, 0.24);
+  --ink: #fbf5e6;
+  --ink-2: #d0e6ea;
+  --edge: #7fb2bd;
+  --shade: #0a2a38;
+  --deep: #133f50;       /* the same on both grounds */
+  --card: #0c2f3e;         /* the face of a card */
+  --card-back: #3f7787;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(3, 18, 25, 0.7);
+  --bg: #133f50;
+}
+:root.game-balderdash.is-bright,
+:root.game-balderdash .screen--bright,
+.game-tile--balderdash {
+  --ground: #45b5b1;
+  --tone: rgba(5, 50, 62, 0.15);
+  --pressed: rgba(5, 50, 62, 0.25);
+  --ink: #07232d;
+  --ink-2: #0a2d39;
+  --edge: #0d5257;
+  --act: #0a2a38;
+  --act-press: #1b4657;
+  --on-act: #f6b92c;
+  --focus: #07232d;
+  --bg: #45b5b1;
+}

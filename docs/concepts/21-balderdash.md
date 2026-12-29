@@ -26,7 +26,7 @@ Words, meanings, texts, drawings and flow are ours.
 | Cover, writing | the word, a field for up to 90 letters, «Передати» |
 | Reading | the meanings under numbers; «Голосуємо» |
 | The vote | the same list, «За що Оля?»; a tap answers and the next name comes; «Назад» takes one back |
-| Opening | one meaning after another: who believed it, then who wrote it; the real one last |
+| Opening | one meaning after another: who believed it, then who wrote it; then the real one, then what nobody believed |
 | The points | a line for each player; «Наступне слово» or the end |
 
 - **What a hand betrays is taken away**: every meaning begins with a capital letter and has no full stop, straight quotes become «», and nothing else is touched. The mix is random, the numbers stay the same until the end.
@@ -39,6 +39,7 @@ Words, meanings, texts, drawings and flow are ours.
 
 - All write at the same time, all vote at the same time. Who is ready is seen, not what.
 - «Знаю це слово» on every phone, until the first meaning is given: the room gets another word at once.
+- The word itself stands on the cover, so everybody has it before anybody writes.
 - One's own meaning is marked on one's own phone and cannot be voted for: here nobody looks over a shoulder.
 - The host opens and leads on; «Не чекати решти» once more than half are ready.
 - Who comes later votes from the next word on.
@@ -47,12 +48,12 @@ Words, meanings, texts, drawings and flow are ours.
 
 - **The decoy duck** («підсадна качка»): among the wooden ones on the pond there is one that lives, and it looks like the others. The real meaning is that duck.
 - **The colour: turquoise**, a pond in the morning; dark teal for writing.
-- **The picture**: ducks in a row on the water, all alike, straight cuts for feathers; only one has dipped its head, and only its rings move the water. The coral is its beak.
+- **The picture**: wooden ducks on the water, all alike, straight cuts for feathers; one has gone head down after its dinner, and only its rings move the water. The coral is its feet. On the opening pages a decoy stands over a made-up meaning and the living one over the truth.
 - **State, not decoration**: a duck for every meaning that has been written. On the points page nothing swims.
 
 ## 5. The words
 
-About 260 Ukrainian words that are in the dictionaries and hardly in anybody's head: things of the old household, clothes, crafts, weather, people. Every one is checked against a dictionary, and the meaning is told in our own words in the length a player would write (up to 90 letters), so the real one is not known by its manner. No insults, nothing of the body, no war, no word whose sound gives it away. A list with the memory of `core/logic/deck.ts`.
+About 315 Ukrainian words that are in the dictionaries and hardly in anybody's head: things of the old household, clothes, crafts, weather, people. Every one is checked against a dictionary, and the meaning is told in our own words in the length a player would write (up to 90 letters), so the real one is not known by its manner. No insults, nothing of the body, no war, no word whose sound gives it away. A list with the memory of `core/logic/deck.ts`.
 
 `npm run check:content` holds the form: a capital letter, no full stop, 12–90 letters, the word itself does not stand in its meaning, no two alike.
 

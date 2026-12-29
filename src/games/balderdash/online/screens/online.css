@@ -1,0 +1,32 @@
+/* «Balderdash» in a room: the pages of the offline game (styles/game.css) with the room around them. */
+
+.ba-flush {
+  padding: 0;
+}
+.ba-know {
+  align-self: flex-start;
+}
+.write.has-keys .ba-know {
+  display: none;
+}
+/* The row keeps its height, whether there is a button in it or not. */
+.ba-row {
+  box-sizing: content-box;
+  min-height: var(--bar-h);
+}
+.screen--online .ba .dock > .note {
+  display: grid;
+  place-items: center;
+  min-height: var(--bar-h);
+}
+/* On a page of the bright ground the ducks that are still to come are a shadow of it. */
+.ba__page > .ba-raft {
+  width: 100%;
+  margin: 0;
+}
+.screen--bright .ba-duck {
+  fill: var(--tone);
+}
+.screen--bright .ba-duck.is-in {
+  fill: var(--paper);
+}

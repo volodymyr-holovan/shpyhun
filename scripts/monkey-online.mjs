@@ -9,7 +9,7 @@
  *   - although every relay refuses what is over 100 messages a minute from one address, as public ones do.
  *
  *   npm run dev            (another terminal)
- *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone|justone|codenames] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
+ *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone|justone|codenames|balderdash] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
  *
  * Real clocks and a real network path decide the order here, so the same seed gives a similar storm, not
  * the same one. The exact replays are in tests/unit/online-stress.test.ts.
@@ -23,7 +23,7 @@ const PHONES = Number(opt('phones', 4));
 const ROUNDS = Number(opt('rounds', 3));
 const SEC = Number(opt('sec', 6));
 const BASE = opt('base', 'http://localhost:5173/');
-const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline', justone: 'openJustoneOnline', codenames: 'openCodenamesOnline' };
+const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline', justone: 'openJustoneOnline', codenames: 'openCodenamesOnline', balderdash: 'openBalderdashOnline' };
 const GAMES = args.filter((a) => a in OPEN);
 const NAMES = ['Олена', 'Тарас', 'Іван', 'Софія', 'Марко', 'Ніна', 'Юрій', 'Леся'];
 /** What a relay takes from one address in a minute (docs/concepts/07-online.md §7.1: play itself stays below 80). */
@@ -111,10 +111,15 @@ async function storm([ms, seed]) {
     for (let i = 0; i < 12; i++) send('pointermove', rand(), rand());
     send('pointerup', rand(), rand());
   };
+  /** What covers the page or sends the whole room back to the start: seldom, or nobody ever sees the middle of a game. */
+  const SELDOM = /[Кк]імнат[аи]|Меню гри|Скопіювати|Закінчити|Завершити|Інше слово|Знаю це слово/;
   const end = performance.now() + ms;
+  /** Every scene the storm got to; the end of a round shows only the last one. */
+  const been = (window.__been ??= new Set());
   while (performance.now() < end) {
+    been.add(document.querySelector('main.screen h1')?.innerText.replace(/\d+/g, 'N').slice(0, 40) ?? '');
     if (rand() < 0.3) work();
-    const all = [...document.querySelectorAll('button, [role="radio"], input[type="checkbox"]')].filter((b) => !b.disabled && b.offsetParent && !NO.test(said(b)));
+    const all = [...document.querySelectorAll('button, [role="radio"], input[type="checkbox"]')].filter((b) => !b.disabled && b.offsetParent && !NO.test(said(b)) && (!SELDOM.test(said(b)) || rand() < 0.2));
     const main = all.filter((b) => b.classList.contains('btn--primary'));
     const el = main.length && rand() < 0.4 ? any(main) : any(all);
     if (el) for (let i = rand() < 0.15 ? 12 : 1; i > 0 && el.isConnected; i--) tap(el);
@@ -299,6 +304,8 @@ for (const game of GAMES.length ? GAMES : Object.keys(OPEN)) {
     }
   }
   if (most > WASTE) tell(`${most} messages to one relay in a minute, ${LIMIT} is what a relay takes (what was said in it: ${phones.map((ph) => `${ph.name} ${tally(ph.kinds.filter(([t]) => t >= from && t < from + 60_000).map(([, k]) => k))}`).join('; ')})`);
+  const been = new Set((await Promise.all(phones.map((p) => p.page.evaluate(() => [...(window.__been ?? [])]).catch(() => [])))).flat());
+  if (process.env.SCENES) console.log(`  headings: ${[...been].join(' / ')}`);
   console.log(`${game}: ${ROUNDS} rounds in ${Math.round((Date.now() - begun) / 1000)} s; agreed within ${slowest.toFixed(1)} s; at most ${most} messages a minute to one relay (${relay.refused()} refused), the longest ${Math.max(0, ...all.map((w) => w[2]))} bytes; seen ${Object.entries(steps).map(([k, n]) => `${k} ×${n}`).join(', ')}`);
   for (const ph of phones) await ph.page.context().close();
   await relay.close();
