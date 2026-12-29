@@ -81,16 +81,14 @@ A WebRTC **direct lane** remains possible later under the same `Transport` inter
 
 **Choosing the room's relays**
 
-- The app ships the 9 relays that passed the stage-0 probe and spike (`src/core/net/relays.ts`, `docs/research/relay-spike.md`), best p95 first:
-  1. `wss://relay.nostr.com`
-  2. `wss://nostr.sathoarder.com`
-  3. `wss://soloco.nl`
-  4. `wss://relay.ditto.pub`
-  5. `wss://bucket.coracle.social`
-  6. `wss://relay.fundstr.me`
-  7. `wss://relay.angor.io`
-  8. `wss://nostr.liberty.fans`
-  9. `wss://nostr.data.haus`
+- The app ships 7 of the 9 relays that passed the stage-0 probe and spike (`src/core/net/relays.ts`, `docs/research/relay-spike.md`), best p95 first. `relay.nostr.com` and `nostr.liberty.fans` stopped answering on 29 December 2026 and left the list:
+  1. `wss://nostr.sathoarder.com`
+  2. `wss://soloco.nl`
+  3. `wss://relay.ditto.pub`
+  4. `wss://bucket.coracle.social`
+  5. `wss://relay.fundstr.me`
+  6. `wss://relay.angor.io`
+  7. `wss://nostr.data.haus`
 - A room uses the **top 3 by rendezvous hashing** (rank = `SHA-256(roomTopic ‖ url)`) among relays this device can reach. Every device computes the same ranking, so two app versions with slightly different lists still overlap.
 - The host's heartbeat names its relays, and members adopt that set.
 
@@ -103,7 +101,7 @@ A WebRTC **direct lane** remains possible later under the same `Transport` inter
   - on an `invalid:` reason that mentions `created_at`, show «Перевір час на телефоні» (§6.2).
 - Reconnect silently with jittered backoff (0.5 s → 15 s). Reconnect at once on app resume or the `online` event. A socket that has not opened within 10 s is given up and retried (dead mobile networks leave sockets hanging in CONNECTING).
 - The pool keeps 3 relays **open**, not 3 connections, preferring the best-ranked ones that work from this network. While fewer are open it adds the next-ranked spares at once (up to 5 connections), and a relay that failed 3 attempts in a row makes room for another; once 3 are open the worst-ranked extras are dropped. Devices on different networks can see different relays fail (found on the emulator: the room's top 3 had two dead relays from one network and different ones from the other); adding spares within seconds gives them a shared relay before the 30 s search gives up.
-- When **no** relay is open the device itself is offline, and the set stays as it is. Swapping then would move it to relays the rest of the room does not use, and it would never hear the room again.
+- When **no** relay is open the device itself is offline, and the set stays as it is. Swapping then would move it to relays the rest of the room does not use, and it would never hear the room again. A device that has not reached any relay since it started is another matter: its first three may all be down, so after 3 s it tries the next two as well, as everybody else in that room does.
 - Every 30 s a better-ranked spare is tried; if it opens, the worst-ranked relay is dropped. So devices converge back on the room's top relays after an outage.
 
 **The probe: `scripts/relay-probe.mjs`**

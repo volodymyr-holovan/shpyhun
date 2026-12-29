@@ -494,6 +494,7 @@ async function online(game = 'spy', appRoot = process.cwd()) {
       await tap(L('.reveal-pad'));
       const kept = await ev(() => document.querySelector('.write__field')?.value ?? '');
       check(`${game}: what was written is still there`, kept === 'An old mushroom', kept);
+      await isVisible(L('.pass.is-armed'), 4000);
       await tap(L('.pass.is-armed'));
       check(`${game}: handed in, everybody else is waited for`, await isVisible(text('Готово 1'), 5000));
     }

@@ -6,16 +6,18 @@
  */
 import { sha256, toHex, utf8 } from './crypto';
 
-/** Passed the 10-minute probe (100 events/min from one IP, 44 KB events, idle hold), best p95 first. */
+/**
+ * Passed the 10-minute probe (100 events/min from one IP, 44 KB events, idle hold), best p95 first.
+ * relay.nostr.com and nostr.liberty.fans stopped answering on 29 December 2026 and left the list. Older
+ * apps still try them first where they rank high, and then go on to the relays that this list gives.
+ */
 export const RELAYS: readonly string[] = [
-  'wss://relay.nostr.com',
   'wss://nostr.sathoarder.com',
   'wss://soloco.nl',
   'wss://relay.ditto.pub',
   'wss://bucket.coracle.social',
   'wss://relay.fundstr.me',
   'wss://relay.angor.io',
-  'wss://nostr.liberty.fans',
   'wss://nostr.data.haus',
 ];
 

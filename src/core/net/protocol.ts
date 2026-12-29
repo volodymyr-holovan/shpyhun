@@ -38,12 +38,13 @@ export interface Gone {
 /**
  * A joining device has to wait: for the admin (the room is closed; no `why`), while the host finds out
  * whether the player of that name is away (`seat`), or for a new host (`host`, from a member; §18.2).
+ * `full`: there is nothing to wait for, every place is taken. (Apps before 1.10 do not know it and drop it.)
  */
 export interface Wait {
   t: 'wait';
   from: Pid;
   to: Pid;
-  why?: 'seat' | 'host';
+  why?: 'seat' | 'host' | 'full';
 }
 
 export type WireMsg = Msg<unknown> | Welcome | Gone | Wait;
@@ -170,7 +171,7 @@ export function parseMsg(raw: unknown): WireMsg | null {
       ok = isPid(m.to);
       break;
     case 'wait':
-      ok = isPid(m.to) && (m.why === undefined || m.why === 'seat' || m.why === 'host');
+      ok = isPid(m.to) && (m.why === undefined || m.why === 'seat' || m.why === 'host' || m.why === 'full');
       break;
     case 'bye':
       ok = m.left === undefined || typeof m.left === 'boolean';

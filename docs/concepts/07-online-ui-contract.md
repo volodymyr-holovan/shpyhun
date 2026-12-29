@@ -20,7 +20,7 @@ Nothing in the offline path may import `src/core/net/**` or `src/games/spy/onlin
 | Signal | Type | Meaning |
 |---|---|---|
 | `net.phase` | `'idle' \| 'searching' \| 'joined' \| 'failed'` | No room; joining (up to 30 s); in the room; stopped with `error`. |
-| `net.error` | `'no-relay' \| 'not-found' \| 'kicked' \| 'denied' \| 'moved' \| null` | Why `failed`. `moved`: this device's seat went on with another device of the same name (`07-online.md` §18.2). |
+| `net.error` | `'no-relay' \| 'not-found' \| 'kicked' \| 'denied' \| 'full' \| 'moved' \| null` | Why `failed`. `full`: the room has as many players as the game takes; its host says so at once (from 1.10 on). `moved`: this device's seat went on with another device of the same name (`07-online.md` §18.2). |
 | `net.strayed` | `{ game, code } \| null` | The code is of another game's room: the entry goes there and clears it. |
 | `net.code` | `string \| null` | The code as shown: «A7K3M»; an old one «4821-0937-5512». |
 | `net.me` | `Pid \| null` | This phone's player id. |

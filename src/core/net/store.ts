@@ -41,6 +41,8 @@ export type NetError =
   | 'kicked'
   /** The room was closed (a game running) and the admin answered «Ні». */
   | 'denied'
+  /** The room has as many players as the game takes. */
+  | 'full'
   /** The code belongs to a room of another game. */
   | 'wrong-game'
   /** A room of this game that another version of the app made; the two cannot play together. */
@@ -614,7 +616,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
         fail('kicked');
         return;
       }
-      if (n.kind === 'denied' || n.kind === 'moved') {
+      if (n.kind === 'denied' || n.kind === 'moved' || n.kind === 'full') {
         fail(n.kind);
         return;
       }

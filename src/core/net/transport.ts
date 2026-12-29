@@ -39,6 +39,8 @@ const DEDUPE = 2000;
 const SWAP_AFTER = 3;
 /** Extra connections a pool may open while fewer than `count` relays work. */
 const EXTRA = 2;
+/** A pool that has not reached any relay for this long after its start asks the next ones too (ms). */
+const DARK_AFTER = 3_000;
 /** How often a pool tries a better-ranked spare again (ms). */
 const PROBE_EVERY = 30_000;
 /** How often the pool reviews its relays (ms). */
@@ -50,8 +52,10 @@ const MAINTAIN_EVERY = 2_000;
  *   connections), and a relay that keeps failing makes room for another;
  * - once enough are open, the worst-ranked extras are dropped again;
  * - every 30 s a better-ranked spare is tried, so devices converge back on the room's top relays;
- * - when NO relay is open the device itself is offline: the set stays as it is, so it comes back
- *   on the relays the rest of the room uses.
+ * - when NO relay is open any more the device itself is offline: the set stays as it is, so it comes
+ *   back on the relays the rest of the room uses;
+ * - when none has opened since the start (all of the room's first choices may be down), the spares are
+ *   tried as well: whoever else comes to this room does the same.
  * Devices on different networks may see different relays fail; adding spares quickly gives them
  * a shared relay within seconds instead of after the search gives up.
  */
@@ -66,10 +70,14 @@ export class RelayPool implements Transport {
   private rot = 0;
   private timer: ReturnType<typeof setInterval>;
   private lastProbe = 0;
+  /** When this pool began, and whether any relay has ever opened for it. */
+  private readonly born: number;
+  private reached = false;
 
   constructor(private readonly o: PoolOptions) {
     const n = o.count ?? ROOM_RELAYS;
     this.spare = o.ranked.slice(n);
+    this.born = this.clock();
     for (const url of o.ranked.slice(0, n)) this.add(url);
     this.timer = setInterval(() => this.maintain(), MAINTAIN_EVERY);
   }
@@ -90,6 +98,10 @@ export class RelayPool implements Transport {
     return c;
   }
 
+  private clock(): number {
+    return (this.o.now ?? Date.now)();
+  }
+
   /** The ranking position of a relay (lower is better). */
   private rank(url: string): number {
     const i = this.o.ranked.indexOf(url);
@@ -104,7 +116,12 @@ export class RelayPool implements Transport {
     // A flooding relay goes for good.
     for (const c of [...this.conns]) if (c.flooding) this.drop(c, false);
     const open = this.conns.filter((c) => c.open).sort(this.byRank);
-    if (open.length === 0) return; // offline: keep the set (see the class comment)
+    if (open.length === 0) {
+      // Offline: keep the set (see the class comment), unless nothing has ever answered.
+      if (!this.reached && this.spare.length && this.conns.length < n + EXTRA && this.clock() - this.born >= DARK_AFTER) this.add(this.takeBestSpare());
+      return;
+    }
+    this.reached = true;
 
     if (open.length < n) {
       if (this.spare.length === 0) return;
@@ -133,7 +150,7 @@ export class RelayPool implements Transport {
     }
     // Back home: now and then try a better-ranked spare; if it opens, the next review keeps it and
     // drops the worst.
-    const now = (this.o.now ?? Date.now)();
+    const now = this.clock();
     if (now - this.lastProbe < PROBE_EVERY) return;
     const better = [...this.spare].sort((a, b) => this.rank(a) - this.rank(b))[0];
     if (better === undefined || this.rank(better) >= worstKept || this.conns.length >= n + EXTRA) return;

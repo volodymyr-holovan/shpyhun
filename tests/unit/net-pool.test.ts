@@ -121,6 +121,17 @@ describe('relay pool after outages', () => {
     pool.close();
   });
 
+  it('with all of the top three relays down from the start, the next ones are tried', async () => {
+    vi.useFakeTimers();
+    const { net, socket } = network();
+    for (const u of ['wss://a', 'wss://b', 'wss://c']) net.down.add(u);
+    const pool = new RelayPool({ ranked: RANKED, onEvent: () => {}, socket });
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(pool.status().open).toBeGreaterThan(0);
+    expect(pool.status().relays).toContain('wss://d');
+    pool.close();
+  });
+
   it('two devices that see different relays fail still share one quickly', async () => {
     vi.useFakeTimers();
     const one = network();

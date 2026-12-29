@@ -88,13 +88,14 @@ async function start(
   urls: string[],
   create: boolean,
   now?: () => number,
-  extra: { deviceSecret?: Uint8Array; restore?: SavedSession<G>; onPersist?: (s: SavedSession<G>) => void } = {},
+  extra: { maxMembers?: number; deviceSecret?: Uint8Array; restore?: SavedSession<G>; onPersist?: (s: SavedSession<G>) => void } = {},
 ): Promise<OnlineSession<G>> {
   const s = await OnlineSession.start<G>({
     code,
     deviceSecret: extra.deviceSecret ?? newDeviceSecret(),
     restore: extra.restore,
     onPersist: extra.onPersist,
+    maxMembers: extra.maxMembers,
     rules,
     relays: urls,
     create: create ? { game: { log: [] } } : undefined,
@@ -147,6 +148,20 @@ describe('net transport over local relays', () => {
     expect(stranger.node.room).toBeNull();
     expect(stranger.status().waitingForKey).toBe(true);
   }, 15_000);
+
+  it('a room without a free place says so at once, and still knows its own players', async () => {
+    const relay = await fakeRelay();
+    relays.push(relay);
+    const host = await start('66666', [relay.url], true, undefined, { maxMembers: 2 });
+    const in1 = await start('66666', [relay.url], false);
+    await until(() => !!in1.node.room, 10_000, 'the second player');
+    const late = await start('66666', [relay.url], false);
+    const said: string[] = [];
+    await until(() => (said.push(...late.node.takeNotices().map((n) => n.kind)), said.includes('full')), 5_000, '«full»');
+    expect(late.node.room).toBeNull();
+    expect(host.node.room!.members).toHaveLength(2);
+    expect(host.node.hasNoPlace(in1.pid)).toBe(false);
+  });
 
   it('reports a wrong clock when the relay rejects our timestamps', async () => {
     const r = await fakeRelay(60);

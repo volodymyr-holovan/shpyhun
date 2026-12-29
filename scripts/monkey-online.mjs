@@ -25,7 +25,7 @@ const SEC = Number(opt('sec', 6));
 const BASE = opt('base', 'http://localhost:5173/');
 const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline', justone: 'openJustoneOnline', codenames: 'openCodenamesOnline', balderdash: 'openBalderdashOnline' };
 const GAMES = args.filter((a) => a in OPEN);
-const NAMES = ['Олена', 'Тарас', 'Іван', 'Софія', 'Марко', 'Ніна', 'Юрій', 'Леся'];
+const NAMES = ['Олена', 'Тарас', 'Іван', 'Софія', 'Марко', 'Ніна', 'Юрій', 'Леся', 'Остап', 'Ганна', 'Петро', 'Зоя', 'Лука', 'Марта', 'Денис', 'Віра'];
 /** What a relay takes from one address in a minute (docs/concepts/07-online.md §7.1: play itself stays below 80). */
 const LIMIT = Number(opt('limit', 100));
 /** More than this is waste: something is said that need not be. */

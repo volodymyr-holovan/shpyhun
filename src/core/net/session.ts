@@ -542,7 +542,8 @@ export class OnlineSession<G> {
         this.changed();
       } else if (msg.t === 'wait') {
         if (msg.to === this.id.pid && !this.node.room) {
-          if (msg.why) this.returningAt = this.now();
+          if (msg.why === 'full') this.node.markFull();
+          else if (msg.why) this.returningAt = this.now();
           else this.askingAt = this.now();
           this.changed();
         }
@@ -556,7 +557,7 @@ export class OnlineSession<G> {
         // The join topic proves only the code, not admission.
         const outs = this.node.receive({ ...(msg as Extract<Msg<G>, { t: 'hello' }>), known: false }, this.now());
         if (this.node.isHost) await this.welcome(msg.from, day);
-        const why = this.node.isHost && this.node.isSeeking(msg.from, this.now()) ? 'seat' : this.node.answersForHost(this.now()) ? 'host' : undefined;
+        const why = this.node.isHost && this.node.isSeeking(msg.from, this.now()) ? 'seat' : this.node.answersForHost(this.now()) ? 'host' : this.node.hasNoPlace(msg.from) ? 'full' : undefined;
         if (why || (this.node.isHost && this.node.isAsking(msg.from))) {
           const wait: Wait = { t: 'wait', from: this.id.pid, to: msg.from, ...(why ? { why } : {}) };
           await this.sendJoin(wait, day);

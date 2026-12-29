@@ -275,6 +275,8 @@ export type Notice =
   | { kind: 'kicked' }
   /** The admin answered «Ні» to this device's request to join. */
   | { kind: 'denied' }
+  /** Joining: every place in the room is taken. */
+  | { kind: 'full' }
   /** This device's seat went on with another device of the same name (§18.2). */
   | { kind: 'moved' }
   /** A player came back with another device: said to everyone, so that no seat is taken in silence. */

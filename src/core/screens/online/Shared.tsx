@@ -276,6 +276,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
   else if (err === 'not-found') error = t('core.online.errors.notFound');
   else if (err === 'kicked') error = t('core.online.errors.kicked');
   else if (err === 'denied') error = t('core.online.errors.denied');
+  else if (err === 'full') error = t('core.online.errors.full');
   else if (err === 'moved') error = t('core.online.errors.moved');
   else if (err === 'wrong-game') error = t('core.online.errors.wrongGame');
   else if (err === 'other-version') error = t('core.online.errors.otherVersion');

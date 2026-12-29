@@ -38,7 +38,19 @@ async function phone(i) {
     await p.locator('#online-code').pressSequentially(kind.typed(code));
   } else await p.goto(`http://localhost:${PORT}/#r=${code}&g=${game}`);
   await p.getByRole('button', { name: 'Приєднатися' }).click();
-  await p.locator('.people__row').first().waitFor({ timeout: 60_000 });
+  const wires = [];
+  p.on('websocket', (s) => {
+    wires.push(`+${s.url().slice(6)}`);
+    s.on('close', () => wires.push(`-${s.url().slice(6)}`));
+    s.on('framereceived', (f) => wires.length < 60 && !/^\["(EVENT|EOSE)/.test(String(f.payload)) && wires.push(`${s.url().slice(6, 20)}: ${String(f.payload).slice(0, 120)}`));
+  });
+  await p
+    .locator('.people__row')
+    .first()
+    .waitFor({ timeout: 60_000 })
+    .catch(async () => {
+      throw new Error(`not in the room; its page says: ${(await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 200)}; ${wires.join(' | ')}`);
+    });
   console.log(`joiner ${i} (${kind.name}): in the room`);
   for (;;) {
     const pad = p.locator('.reveal-pad').first();

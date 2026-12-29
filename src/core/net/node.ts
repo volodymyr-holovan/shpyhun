@@ -1017,6 +1017,12 @@ export class RoomNode<G> {
     return !!this.room?.asks?.some((a) => a.pid === pid);
   }
 
+  /** The room this device hosts has as many players as the game takes, and this one is not among them (the session says so). */
+  hasNoPlace(pid: Pid): boolean {
+    const room = this.room;
+    return !!room && this.isHost && !room.members.includes(pid) && room.members.filter((p) => !room.kicked.includes(p)).length >= this.maxMembers;
+  }
+
   private onHello(msg: Extract<Msg<G>, { t: 'hello' }>, now: number, out: Out<G>[]): void {
     if (!this.isHost || !this.room || this.listening(now)) return;
     const room = this.room;
@@ -1034,6 +1040,7 @@ export class RoomNode<G> {
         q.until = seat ? now + 2 * this.t.helloEvery : -Infinity;
         if (seat) return;
       }
+      if (this.hasNoPlace(msg.from)) return;
       // Closed rooms re-admit only devices that were admitted before (the session proves it by the
       // room key); `seq` acks start at 0 again and the device re-sends what this state lacks.
       // A new device waits for the admin's «Пустити» instead (concept 10 §7).
@@ -1044,8 +1051,6 @@ export class RoomNode<G> {
         this.markDirty(now);
         return;
       }
-      const active = room.members.filter((p) => !room.kicked.includes(p)).length;
-      if (active >= this.maxMembers) return;
       this.room = { ...room, members: [...room.members, msg.from], acks: { ...room.acks, [msg.from]: room.acks[msg.from] ?? 0 }, rev: room.rev + 1 };
       // Its hello is the first thing we heard from it: without this a newcomer showed as offline
       // until its first heartbeat.
@@ -1473,6 +1478,11 @@ export class RoomNode<G> {
   /** The admin turned this joining device away (the session got the host's `gone` before any state). */
   markDenied(): void {
     if (!this.room) this.notice({ kind: 'denied' });
+  }
+
+  /** The host of the room at this door has no place left. */
+  markFull(): void {
+    if (!this.room) this.notice({ kind: 'full' });
   }
 
   /** The host said this device was removed (the session checked the sender). */

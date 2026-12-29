@@ -111,6 +111,8 @@ Curated list for `src/core/net/relays.ts`, best first:
 8. `wss://nostr.liberty.fans`
 9. `wss://nostr.data.haus` (p95 1.4 s; last resort)
 
+**29 December 2026:** `relay.nostr.com` and `nostr.liberty.fans` no longer answer (connections time out), so the app's list has the other seven; all seven pass the quick probe.
+
 Rooms pick their 3 by rendezvous hashing over this list (§2.4). Never list relay.damus.io, nos.lol, relay.nostr.net, relay.nostrhub.fr or yabu.me: their per-IP write limits fail the sustained probe, and damus bans the IP.
 
 ### Conditions and caveats
