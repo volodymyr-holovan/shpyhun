@@ -9,7 +9,7 @@
  *   - although every relay refuses what is over 100 messages a minute from one address, as public ones do.
  *
  *   npm run dev            (another terminal)
- *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone|justone|codenames|balderdash] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
+ *   node scripts/monkey-online.mjs [spy|mafia|bunker|artist|tlumach|telephone|justone|codenames|balderdash|fibs] [phones=4] [rounds=3] [seed=1] [sec=6] [limit=100] [say=1] [base=http://localhost:5173/]
  *
  * Real clocks and a real network path decide the order here, so the same seed gives a similar storm, not
  * the same one. The exact replays are in tests/unit/online-stress.test.ts.
@@ -23,7 +23,7 @@ const PHONES = Number(opt('phones', 4));
 const ROUNDS = Number(opt('rounds', 3));
 const SEC = Number(opt('sec', 6));
 const BASE = opt('base', 'http://localhost:5173/');
-const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline', justone: 'openJustoneOnline', codenames: 'openCodenamesOnline', balderdash: 'openBalderdashOnline' };
+const OPEN = { spy: 'openSpyOnline', mafia: 'openMafiaOnline', bunker: 'openBunkerOnline', artist: 'openArtistOnline', tlumach: 'openAliasOnline', telephone: 'openTelephoneOnline', justone: 'openJustoneOnline', codenames: 'openCodenamesOnline', balderdash: 'openBalderdashOnline', fibs: 'openFibsOnline' };
 const GAMES = args.filter((a) => a in OPEN);
 const NAMES = ['Олена', 'Тарас', 'Іван', 'Софія', 'Марко', 'Ніна', 'Юрій', 'Леся', 'Остап', 'Ганна', 'Петро', 'Зоя', 'Лука', 'Марта', 'Денис', 'Віра'];
 /** What a relay takes from one address in a minute (docs/concepts/07-online.md §7.1: play itself stays below 80). */

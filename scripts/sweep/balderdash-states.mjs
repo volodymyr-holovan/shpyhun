@@ -114,7 +114,7 @@ export const BALDERDASH_STATES = [
   { id: 'ba-on-guest', go: online({ at: 'write', guest: true, given: 1 }) },
   { id: 'ba-on-menu', go: online({ at: 'write', given: 3, admin: true, past: 1 }, click(/^Меню гри/)) },
   { id: 'ba-on-vote', go: online({ at: 'vote' }) },
-  { id: 'ba-on-vote-pick', go: online({ at: 'vote', players: 10 }, async (p) => p.locator('button.ba-line:enabled').nth(3).click(), async (p) => p.waitForTimeout(300)) },
+  { id: 'ba-on-vote-pick', go: online({ at: 'vote', players: 10 }, async (p) => p.locator('button.bl-line:enabled').nth(3).click(), async (p) => p.waitForTimeout(300)) },
   { id: 'ba-on-vote-done', go: online({ at: 'vote', given: 2 }) },
   { id: 'ba-on-vote-guest', go: online({ at: 'vote', given: 2, guest: true }) },
   { id: 'ba-on-open', go: online({ at: 'open', admin: true }) },

@@ -78,7 +78,11 @@ src/
     balderdash/       «17%» (docs/concepts/21-balderdash.md)
       logic/          game (pure: writing, the mixed meanings, the vote, points), words
       content/uk/     words.txt (a word and its meaning a line)
-      The three keep their state with core/state/kit.ts and draw a turn with core/ui/turn.tsx; each has online/ (logic, store, screens).
+    fibs/             «Брехалище» (docs/concepts/22-fibs.md)
+      logic/          game (pure: the category, the fact, writing, the vote, points), facts (a category is a lazy chunk), close (a lie too near the truth), persist
+      content/uk/     <category>.txt, written by `npm run facts` from docs/facts/uk (there with sources and proofs)
+      «17%» and «Брехалище» share core/bluff: the round of making up, voting and opening (logic), its pages and its room.
+      The four keep their state with core/state/kit.ts and draw a turn with core/ui/turn.tsx; each has online/ (logic, store, screens).
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
 scripts/              build, release, device tests, asset rendering, content checks
@@ -91,7 +95,7 @@ tests/                unit (Vitest), e2e (Playwright)
 
 ## What loads when
 
-The menu is drawn from the entry chunk: the core and, of every game, its `index.tsx` (name, picture, colour) with the few messages those need (`i18n/uk/shell.ts`). It is about 52 KB gzipped with nine games and should stay that small when there are thirty games: `tests/unit/texts.test.ts` checks that no engine, store or screen of a game gets into it.
+The menu is drawn from the entry chunk: the core and, of every game, its `index.tsx` (name, picture, colour) with the few messages those need (`i18n/uk/shell.ts`). It is about 52 KB gzipped with ten games and should stay that small when there are thirty games: `tests/unit/texts.test.ts` checks that no engine, store or screen of a game gets into it.
 
 A game then comes in two chunks (`core/ui/lazy-game.tsx`): its saved **state** (`state/index.ts`: store, engine, parsers) and its **screens** with their messages and CSS. `main.tsx` fetches them game by game in idle time right after the first paint (after opening the type once, `warmFonts`: the first text in a face is dear, and it is then not paid at a tap); a tap that comes earlier waits for its game. Until its state is here a game is *asleep*: `boot()` only notes that the app has started, `hasUnfinished()` says no, `isSecret()` says no (it has no screen to show a secret on), and `backup()` throws. Two things do not wait: a game with something unfinished is woken before the menu is drawn, so that nothing on it changes afterwards, and the settings, where a backup and a reset concern every game, open with all of them awake (`wakeAll`). `tests/unit/asleep.test.ts` holds these rules.
 

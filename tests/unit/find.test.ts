@@ -3,7 +3,8 @@
  * description, a whole story. docs/concepts/17-many-games.md §5.
  */
 import { describe, expect, it } from 'vitest';
-import { Finder, mistakes, nearness, TEXT_MAX, type FindGame } from '../../src/core/logic/find';
+import { Finder, nearness, TEXT_MAX, type FindGame } from '../../src/core/logic/find';
+import { mistakes } from '../../src/core/logic/mistakes';
 import { language, texts } from '../../src/i18n/find/uk';
 import { GAMES } from '../../src/games/registry';
 import { KINDS, TAGS } from '../../src/games/kinds';
@@ -81,7 +82,7 @@ describe('a description', () => {
     ['поясніть слово, не називаючи', 'tlumach'], ['пояснювати слова', 'tlumach'], ['командна гра', 'tlumach'], ['в командах', 'tlumach'], ['з ведучим', 'mafia'],
     ['один малює, інший вгадує, і так далі по колу', 'telephone'], ['для дітей', 'telephone'], ['дітям 7 років', 'telephone'], ['смішна гра', 'telephone'], ['локація', 'spy'], ['одна лінія', 'artist'],
     ['по черзі малюємо і пишемо, що бачимо, а потім дивимося, що вийшло', 'telephone'],
-    ['дві кози на мосту', 'justone'], ['однакові підказки вибувають', 'justone'], ['кооперативна гра', 'justone'], ['балдердаш', 'balderdash'], ['вигадати значення слова', 'balderdash'], ['рідкісні слова зі словника', 'balderdash'], ['fictionary', 'balderdash'], ['качки на ставку', 'balderdash'], ['коднеймс', 'codenames'], ['кодові імена', 'codenames'], ['капітан підказує слово і число', 'codenames'], ['два зайці на снігу', 'codenames'], ['дві команди і чорне слово', 'codenames'], ['пишемо слово-підказку, а один вгадує', 'justone'],
+    ['дві кози на мосту', 'justone'], ['однакові підказки вибувають', 'justone'], ['кооперативна гра', 'justone'], ['балдердаш', 'balderdash'], ['вигадати значення слова', 'balderdash'], ['рідкісні слова зі словника', 'balderdash'], ['fictionary', 'balderdash'], ['качки на ставку', 'balderdash'], ['вікторина', 'fibs'], ['неймовірні факти', 'fibs'], ['фібідж', 'fibs'], ['вигадати відповідь, щоб інші повірили', 'fibs'], ['собаки', 'fibs'], ['коднеймс', 'codenames'], ['кодові імена', 'codenames'], ['капітан підказує слово і число', 'codenames'], ['два зайці на снігу', 'codenames'], ['дві команди і чорне слово', 'codenames'], ['пишемо слово-підказку, а один вгадує', 'justone'],
     ['ми з друзями на дачі, нас десь дев’ять людей, хочемо пограти у щось, де треба брехати і вираховувати, хто зрадник, але без ведучого', 'spy'],
   ])('%s', (q, id) => expect(first(q)).toBe(id));
   it('offers all that fit alike', () => {
@@ -124,7 +125,7 @@ describe('people and minutes', () => {
 });
 
 describe('nothing like it', () => {
-  it.each(['футбол', 'погода завтра', 'asdfgh', 'ййй', 'шахи', 'вікторина', 'привіт', 'як справи', 'де ми зараз', '🙂', '!!!'])('%s', (q) => expect(first(q)).toBeNull());
+  it.each(['футбол', 'погода завтра', 'asdfgh', 'ййй', 'шахи', 'привіт', 'як справи', 'де ми зараз', '🙂', '!!!'])('%s', (q) => expect(first(q)).toBeNull());
   it('still shows what suits the number and leaves out what is not wanted', () => {
     const a = finder.find('нас восьмеро, щось про футбол без малювання')!;
     expect(a.missed).toBe(true);

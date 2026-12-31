@@ -33,6 +33,13 @@
   min-height: 0;
   font: 500 1.3125rem/1.22 var(--face-text);
 }
+/* Under the field; the row is there before it says anything, so nothing moves when it does. */
+.write__note {
+  flex: none;
+  min-height: 1.3em;
+  margin: 6px var(--pad) 0;
+  font: 800 1.125rem/1.3 var(--face-text);
+}
 /* The keyboard is open: the page is the room above it. */
 .write.has-keys {
   position: fixed;
@@ -78,6 +85,17 @@
   }
   .play.write > .dock {
     grid-row: 2 / -1;
+  }
+  /* Above the button, where the column is empty. */
+  .play.write > .write__note {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    margin: 0 var(--pad) 4px 8px;
+  }
+  .play.write.has-keys > .write__note {
+    align-self: start;
+    margin-top: 8px;
   }
   .play.write.has-keys > .band {
     min-height: 34px;

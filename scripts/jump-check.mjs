@@ -1,11 +1,12 @@
 // Does anything move after a tap? Every tap on the way through the app is followed frame by frame: once
 // the new screen has been drawn, no box on it may change its place or size (transforms do not count:
-// offset sizes are read, not the animated picture). Usage: node scripts/jump-check.mjs [url] [engine]
+// offset sizes are read, not the animated picture). Usage: node scripts/jump-check.mjs [url] [engine] [slowdown] [game]
 import { chromium, webkit, devices } from 'playwright';
 
 const url = process.argv[2] ?? 'http://localhost:5173/';
 const engine = process.argv[3] ?? 'chrome';
 const slow = Number(process.argv[4] ?? 4); // CPU slowdown (Chrome only)
+const only = process.argv[5];
 const desktop = engine === 'desktop';
 const browser = engine === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' });
 const ctx = await browser.newContext({ ...(desktop ? { viewport: { width: 1280, height: 800 } } : devices[engine === 'webkit' ? 'iPhone 13' : 'Pixel 7']), locale: 'uk-UA' });
@@ -63,7 +64,8 @@ async function tap(label, loc, ms = 700) {
 }
 const btn = (n) => page.getByRole('button', { name: n });
 const back = () => tap('back', page.locator('.topbar__back, .band__start, .home__top .icon-btn').first());
-for (const [id, name] of [['spy', 'Шпигун'], ['mafia', 'Мафія'], ['bunker', 'Бункер'], ['tlumach', 'Alias'], ['artist', 'Зайвий художник'], ['telephone', 'Зіпсований телефон'], ['justone', 'Just One'], ['codenames', 'Codenames'], ['balderdash', '17%']]) {
+for (const [id, name] of [['spy', 'Шпигун'], ['mafia', 'Мафія'], ['bunker', 'Бункер'], ['tlumach', 'Alias'], ['artist', 'Зайвий художник'], ['telephone', 'Зіпсований телефон'], ['justone', 'Just One'], ['codenames', 'Codenames'], ['balderdash', '17%'], ['fibs', 'Брехалище']]) {
+  if (only && id !== only) continue;
   try {
     await tap(`${name}: menu → home`, `.game-tile--${id}`, 900);
     await tap(`${name}: online`, btn(/різних пристроїв/i)); await back();

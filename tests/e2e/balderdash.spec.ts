@@ -8,7 +8,7 @@ test.use({ serviceWorkers: 'block' });
 
 type Stored = { phase: string; at: number; pack: { text: string; means: string }[]; lines: { text: string; by: number[]; of: string }[]; votes: number[]; points: number[] };
 const game = (p: Page) => stored<Stored>(p, 'balderdash:game');
-const lines = (p: Page) => p.locator('button.ba-line');
+const lines = (p: Page) => p.locator('button.bl-line');
 
 test('a word from the first look to the points', async ({ page }) => {
   test.setTimeout(90_000);
@@ -21,7 +21,7 @@ test('a word from the first look to the points', async ({ page }) => {
   await press(page, 'Вигадуємо');
   for (const [i, made] of ['старий гриб.', 'Дядько по матері', 'Міра молока'].entries()) {
     await covered(page);
-    await expect(page.locator('.ba-duck.is-in')).toHaveCount(i);
+    await expect(page.locator('.bl-mark.is-in')).toHaveCount(i);
     const seen = await text(page);
     for (const secret of [means, 'гриб', 'Дядько']) expect(seen).not.toContain(secret);
     await uncover(page);
@@ -30,8 +30,8 @@ test('a word from the first look to the points', async ({ page }) => {
   }
   // All of it lies on the table: three made up, the truth and one of another word.
   await expect(page.getByText('Читаємо вголос')).toBeVisible();
-  await expect(page.locator('.ba-line')).toHaveCount(5);
-  for (const line of ['Старий гриб', 'Дядько по матері', means]) await expect(page.locator('.ba-line__text', { hasText: line }).first()).toBeVisible();
+  await expect(page.locator('.bl-line')).toHaveCount(5);
+  for (const line of ['Старий гриб', 'Дядько по матері', means]) await expect(page.locator('.bl-line__text', { hasText: line }).first()).toBeVisible();
   await press(page, 'Голосуємо');
   await expect(page.getByRole('heading', { name: 'За що Гравець 1?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Відкриваємо' })).toBeDisabled();
@@ -54,18 +54,18 @@ test('a word from the first look to the points', async ({ page }) => {
 
   // The first player voted for the own one: that counts for nothing.
   await expect(page.getByText('За це: Гравець 2')).toBeVisible();
-  await expect(page.locator('.ba-by')).toHaveText('');
+  await expect(page.locator('.bl-by')).toHaveText('');
   await press(page, 'Хто це вигадав?');
-  await expect(page.locator('.ba-by')).toHaveText('Гравець 1');
+  await expect(page.locator('.bl-by')).toHaveText('Гравець 1');
   await press(page, 'Далі');
   await expect(page.getByRole('heading', { name: 'Насправді' })).toBeVisible();
-  await expect(page.locator('.ba-means')).toHaveText(means);
+  await expect(page.locator('.bl-says')).toHaveText(means);
   await expect(page.getByText('За це: Гравець 3')).toBeVisible();
   await press(page, 'Далі');
   await expect(page.getByRole('heading', { name: 'Нікого не переконали' })).toBeVisible();
-  await expect(page.locator('.ba-rest li')).toHaveCount(3);
+  await expect(page.locator('.bl-rest li')).toHaveCount(3);
   await press(page, 'До балів');
-  await expect(page.locator('.ba-table li').first()).toHaveAttribute('aria-label', /Гравець 3.*2 бали/);
+  await expect(page.locator('.bl-table li').first()).toHaveAttribute('aria-label', /Гравець 3.*2 бали/);
   await press(page, 'Наступне слово');
   await expect(page.getByText(/Слово 2\sіз\s3/)).toBeVisible();
 
@@ -95,14 +95,14 @@ test('what is written waits under the cover; a turn is passed over; another word
   await writeAndPass(page, 'Маленький гвинтик');
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Пропустити чергу' }).click();
-  await expect(page.locator('.ba-duck.is-in')).toHaveCount(2);
+  await expect(page.locator('.bl-mark.is-in')).toHaveCount(2);
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Інше слово' }).click();
   await page.waitForTimeout(500);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Інше слово' }).click();
   await expect(page.locator('.ba-word')).toContainText((await game(page))!.pack[1]!.text);
   await press(page, 'Вигадуємо');
-  await expect(page.locator('.ba-duck.is-in')).toHaveCount(0);
+  await expect(page.locator('.bl-mark.is-in')).toHaveCount(0);
 });
 
 test.describe('a room', () => {
@@ -154,7 +154,7 @@ test.describe('a room', () => {
     for (const p of phones) await expect(p.getByText('За це: Олена')).toBeVisible(SLOW);
     await expect(b.getByText('Далі веде адмін.')).toBeVisible();
     await press(a, 'Хто це вигадав?', SLOW);
-    await expect(c.locator('.ba-by')).toHaveText('Софія', SLOW);
+    await expect(c.locator('.bl-by')).toHaveText('Софія', SLOW);
     await press(a, 'Далі', SLOW);
     await expect(d.getByText('За це: Тарас, Іван')).toBeVisible(SLOW);
     await press(a, 'Хто це вигадав?', SLOW);
@@ -162,7 +162,7 @@ test.describe('a room', () => {
     await expect(c.getByText('За це ніхто')).toBeVisible(SLOW);
     await press(a, 'Далі', SLOW);
     await press(a, 'До балів', SLOW);
-    for (const p of phones) await expect(p.locator('.ba-table li').first()).toHaveAttribute('aria-label', /Олена.*2 бали/, SLOW);
+    for (const p of phones) await expect(p.locator('.bl-table li').first()).toHaveAttribute('aria-label', /Олена.*2 бали/, SLOW);
     await press(a, 'Наступне слово', SLOW);
     await expect(c.getByText('Вигадай, що це означає.')).toBeVisible(SLOW);
 

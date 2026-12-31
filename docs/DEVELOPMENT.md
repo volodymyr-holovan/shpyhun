@@ -20,8 +20,9 @@ To try the app on real phones in the same Wi-Fi, run `npm run dev:phones`. It se
 | `npm run typecheck` | TypeScript, including every i18n key |
 | `npm test` | unit tests: engine, pool, store, modules, text, i18n-dependent output, scale, updater |
 | `npm run check:content` | built-in modules, cards and words of every game: schema, duplicates, typography, taboos (`node scripts/check-content.mjs starts` lists «Alias» words that begin alike) |
+| `node scripts/facts-check.mjs <category> [--all]` | the facts of «Брехалище» (`docs/facts/`): their form, and the passage of the source that proves each one, for somebody to read. `npm run facts` then writes the game's files |
 | `npx playwright test --project=android-chrome --project=iphone-webkit --project=desktop-chrome` | e2e game flows in three browser engines (builds and serves on :4174) |
-| `node scripts/fit-check.mjs [spy\|bunker\|tlumach\|artist\|telephone\|justone\|codenames\|balderdash]` | every built-in location, card and word on its screen at 320×515, 320×568 and 360×640: nothing may overflow or scroll (needs `npm run dev`; the page's clock runs eight times faster, so a game takes under a minute or two) |
+| `node scripts/fit-check.mjs [spy\|bunker\|tlumach\|artist\|telephone\|justone\|codenames\|balderdash\|fibs]` | every built-in location, card and word on its screen at 320×515, 320×568 and 360×640: nothing may overflow or scroll (needs `npm run dev`; the page's clock runs eight times faster, so a game takes under a minute or two) |
 | `node scripts/jump-check.mjs [url] [chrome\|webkit\|desktop] [slowdown]` | taps through every game and follows each box frame by frame: nothing may change its place or size once a screen is drawn (needs `npm run dev`; «plus» in «Мафія», «Alias» and «Зайвий художник» is reported because the text itself changes) |
 | `node scripts/layout-sweep.mjs [outDir] [filter]` | every screen and sheet at 12 viewport sizes: horizontal overflow, scrolling on screens that must fit, clipped text, overlapping elements; saves screenshots (needs `npm run dev`; uses the `window.__shpyhun` hook that dev builds expose) |
 | `node scripts/layout-sweep.mjs [outDir] [filter] insets` | the same with safe areas of real phones (camera island, home indicator, landscape cutouts): nothing readable or tappable may sit under them |
@@ -48,9 +49,9 @@ node scripts/android-e2e.mjs tour <tag>       # screenshots of the main screens 
 node scripts/android-e2e.mjs tlumach          # «Alias»: real touches, blocked screenshots, 90 s in the background cost no time
 node scripts/android-e2e.mjs artist           # «Зайвий художник»: lines drawn with real touches, the edge gesture, blocked screenshots
 node scripts/android-e2e.mjs telephone        # «Зіпсований телефон»: drawing, the keyboard under a drawing, the work kept while the app is away
-node scripts/android-e2e.mjs justone|codenames|balderdash  # each of the three with real touches: the keyboard, covers, what may be photographed, a slip away and back
+node scripts/android-e2e.mjs justone|codenames|balderdash|fibs  # each of the four with real touches: the keyboard, covers, what may be photographed, a slip away and back
 node scripts/android-e2e.mjs keyboard         # on-screen keyboard over the names field
-node scripts/android-e2e.mjs online <spy|mafia|bunker|justone|codenames|balderdash>  # online play over the public relays: the app creates a room, headless browsers join it
+node scripts/android-e2e.mjs online <spy|mafia|bunker|justone|codenames|balderdash|fibs>  # online play over the public relays: the app creates a room, headless browsers join it
 node scripts/android-e2e.mjs bars             # the phone's own bars wear the colour of each game
 node scripts/android-smoke-release.mjs        # smoke test of the signed release build (no DevTools there)
 node scripts/android-update-test.mjs <ver>    # an older signed build must update itself from GitHub

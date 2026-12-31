@@ -123,8 +123,10 @@ export function WritePage({
   max,
   ask,
   long,
+  rows = long ? 3 : 1,
   locked,
   onLines,
+  note,
   action,
 }: {
   band: ComponentChildren;
@@ -138,8 +140,11 @@ export function WritePage({
   ask: readonly string[];
   /** A sentence and not a word. */
   long?: boolean;
+  rows?: number;
   locked?: boolean;
   onLines: (lines: string[]) => void;
+  /** Why it cannot be handed on as it is. A page that may say so gives '' until then: the row is kept free. */
+  note?: string;
   action: ComponentChildren;
 }) {
   const page = useRef<HTMLDivElement>(null);
@@ -159,7 +164,7 @@ export function WritePage({
           <textarea
             key={i}
             class={long ? 'field write__field write__field--long' : 'field write__field'}
-            rows={long ? 3 : 1}
+            rows={rows}
             value={lines[i] ?? ''}
             maxLength={max}
             placeholder={ask[i] ?? ask[0]}
@@ -180,6 +185,11 @@ export function WritePage({
           />
         ))}
       </div>
+      {note !== undefined && (
+        <p class="write__note" role="alert">
+          {note}
+        </p>
+      )}
       <div class="dock">{action}</div>
     </div>
   );

@@ -35,6 +35,8 @@ const GAMES = [
   ['jo-check', 'Just One'],
   ['cn-board', 'Codenames'],
   ['ba-vote', '17%'],
+  ['fi-vote-many', 'Брехалище'],
+  ['fi-cover-many', 'Брехалище'],
 ];
 
 let s = SEED;

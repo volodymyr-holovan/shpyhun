@@ -40,6 +40,7 @@ describe('the code', () => {
     'games/artist/logic/engine.ts': 'widths of letters',
     'games/bunker/logic/content.ts': 'ids of the tags of catastrophes',
     'games/bunker/logic/deal.ts': 'ids of the tags of catastrophes',
+    'games/fibs/logic/close.ts': 'letters that sound alike, for comparing answers',
     'games/spy/data/builtin.ts': 'ids of the tags of sets',
     'games/spy/logic/modules.ts': 'headers of files exported by old versions',
     'games/spy/logic/pool.ts': 'the names of the spy in any language',

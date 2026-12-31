@@ -1,0 +1,142 @@
+/* «Брехалище»: a fact and its gap, the categories. The other pages are src/core/bluff/. */
+
+.fi-fact {
+  font: 800 clamp(1.75rem, 8.4vw, 2.75rem)/1.14 var(--face-text);
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.fi-fact--middle {
+  font-size: clamp(1.5rem, 7.2vw, 2.375rem);
+}
+.fi-fact--long {
+  font-size: clamp(1.3125rem, 6.2vw, 2.125rem);
+  line-height: 1.18;
+}
+.fi-fact--small {
+  font: 700 clamp(1.125rem, 4.9vw, 1.375rem)/1.28 var(--face-text);
+}
+/* A place to write on, as on paper. */
+.fi-gap {
+  display: inline-block;
+  width: 3.1em;
+  height: 0.13em;
+  margin: 0 0.06em;
+  border-radius: 0.05em 0.09em 0.04em 0.08em;
+  background: currentColor;
+  vertical-align: -0.08em;
+}
+.bl-title + .fi-fact {
+  margin-top: 6px;
+}
+.fi-fact b {
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.16em;
+  text-decoration-skip-ink: none;
+}
+/* The field is what one looks at: the fact above it is as large as the room allows. */
+.write__about .fi-fact {
+  font-size: clamp(1.25rem, 6vw, 1.875rem);
+  line-height: 1.2;
+}
+.write.has-keys .fi-fact {
+  font-size: clamp(1.0625rem, 4.7vw, 1.375rem);
+}
+/* In a room the fact stands over the cover, for there it is asked. */
+.fi-over {
+  flex: none;
+  display: grid;
+  gap: 10px;
+}
+.fi-over .fi-fact {
+  margin: 0 var(--pad);
+}
+.fi-know {
+  align-self: flex-start;
+}
+.write.has-keys .fi-know {
+  display: none;
+}
+.fi-ear {
+  fill: var(--ground);
+}
+.bl-mark.is-in .fi-ear {
+  fill: var(--shade);
+}
+
+.fi-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  list-style: none;
+}
+.fi-cats li:nth-child(4n + 1) .fi-cat,
+.fi-cats li:nth-child(4n + 4) .fi-cat {
+  border-radius: 6px 9px 5px 8px;
+}
+.fi-cat {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: 88px;
+  padding: 12px 14px 13px;
+  border-radius: 8px 5px 9px 6px;
+  background: var(--paper);
+  color: var(--slip-ink);
+  font: 900 clamp(1.1875rem, 5.6vw, 1.625rem)/1.05 var(--face-text);
+  text-align: left;
+  transition: transform 120ms var(--ease);
+}
+.fi-cat:active {
+  transform: scale(0.98);
+}
+.fi-cat.is-on {
+  background: var(--slip-ink);
+  color: var(--paper);
+}
+@media (max-height: 640px) {
+  .fi-cat {
+    min-height: 68px;
+    padding: 9px 12px 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .fi-cats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0;
+  }
+  .fi-cat {
+    padding-inline: 10px;
+    font-size: clamp(1.0625rem, 2.7vw, 1.375rem);
+  }
+  .fi-fact {
+    font-size: clamp(1.375rem, 3.4vw, 2rem);
+  }
+  .play > .fi-over {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 4px var(--pad) 0 8px;
+  }
+  .fi-over .fi-fact {
+    margin: 0;
+  }
+  .fi-over .bl-raft {
+    width: 100%;
+    margin: 0;
+  }
+  .fi-fact--small,
+  .write__about .fi-fact {
+    font-size: 1.125rem;
+  }
+}
+/* The shortest phones: a long truth needs the room. */
+@media (orientation: portrait) and (max-height: 540px) {
+  .bl-one {
+    max-height: 12vh;
+  }
+}

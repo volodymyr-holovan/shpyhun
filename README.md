@@ -1,10 +1,10 @@
 # Shpyhun («Шпигун»)
 
-Nine party games in Ukrainian for a table with one phone, or for everybody on their own phone by a room code: a Spyfall-like spy game, Mafia (Werewolf), Bunker, two drawing games and four word games. Free and offline, no ads, no accounts.
+Ten party games in Ukrainian for a table with one phone, or for everybody on their own phone by a room code: a Spyfall-like spy game, Mafia (Werewolf), Bunker, two drawing games, four word games and one about facts nobody believes. Free and offline, no ads, no accounts.
 
 **[Play in the browser](https://volodymyr-holovan.github.io/shpyhun/)** · **[Download for Android](https://github.com/volodymyr-holovan/shpyhun/releases/latest)** · [iPhone and iPad](#install)
 
-![The game menu, a Mafia role card, a chain of «Зіпсований телефон», the board of «Codenames» and the true meaning of a word in «17%»](docs/images/games.webp)
+![The game menu, a Mafia role card, a chain of «Зіпсований телефон», the board of «Codenames» and the truth in «Брехалище»](docs/images/games.webp)
 
 - **«Шпигун»** (Spy): everyone sees the same secret location except the spy, who has to blend in.
 - **«Мафія»** (Mafia): the town against the family. The phone deals the roles secretly (13 roles, each with its own illustrated card) and then either serves as the host's notebook, or hosts the game itself: it lies in the middle of the table and speaks every command in Ukrainian. Rules, roles and variants are in the app ([concept](docs/concepts/06-mafia.md), [rules research](docs/research/mafia-rules.md)).
@@ -15,6 +15,7 @@ Nine party games in Ukrainian for a table with one phone, or for everybody on th
 - **«Just One»**: everybody but one knows the word and writes a hint of one word; hints that are alike go out before the guesser sees them. All play against the pack ([concept](docs/concepts/19-just-one.md)).
 - **«Codenames»**: 25 words on the table, two teams, and only the captains know whose words are whose. One word and a number have to point at several at once ([concept](docs/concepts/20-codenames.md)).
 - **«17%»**: a rare word and what it might mean. Everybody makes a meaning up, one is real, and all vote for the one they believe ([concept](docs/concepts/21-balderdash.md)).
+- **«Брехалище»** (the fibbing place): a true fact that is hard to believe, with a gap in it. Everybody fills the gap with a lie, the truth is mixed in, and all vote for what they believe. More than 2,400 facts in 26 categories, each with its source in [docs/facts](docs/facts/README.md) ([concept](docs/concepts/22-fibs.md)).
 
 The menu finds a game by its name, by its picture or by a description, mistakes included: «нас восьмеро, один малює, інші вгадують» is enough ([how the search works](docs/concepts/17-many-games.md)).
 

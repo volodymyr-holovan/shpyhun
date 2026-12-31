@@ -11,7 +11,7 @@ const field = (page: Page) => page.getByRole('searchbox', { name: 'Знайти 
 
 test('a game is found by a description with mistakes and opens; «back» finds the page as it was', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.games-shelf__name')).toHaveText(['Ролі й блеф', 'Суперечки', 'Слова', 'Малюнки']);
+  await expect(page.locator('.games-shelf__name')).toHaveText(['Ролі й блеф', 'Суперечки', 'Слова', 'Малюнки', 'Знання']);
   // The field that was tapped on the menu has the cursor here.
   await expect(field(page)).toBeFocused();
   await page.keyboard.type('один малюе, другий вгадуе по колу');
@@ -22,7 +22,7 @@ test('a game is found by a description with mistakes and opens; «back» finds t
   await expect(field(page)).toHaveValue('один малюе, другий вгадуе по колу');
   await expect(names(page)).toHaveText(['Зіпсований телефон']);
   await page.getByRole('button', { name: 'Очистити пошук' }).click();
-  await expect(page.locator('.games-shelf')).toHaveCount(4);
+  await expect(page.locator('.games-shelf')).toHaveCount(5);
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page.locator('.menu__games')).toBeVisible();
 });
@@ -43,7 +43,7 @@ test('chips: how many we are, what kind, and favourites that stay after a restar
   await page.getByRole('button', { name: 'Менше: гравці' }).click();
   await page.getByRole('button', { name: 'Менше: гравці' }).click();
   await page.getByRole('button', { name: 'Показати ігри' }).click();
-  await expect(names(page)).toHaveText(['Шпигун', 'Зайвий художник', 'Зіпсований телефон', 'Just One', '17%']);
+  await expect(names(page)).toHaveText(['Шпигун', 'Зайвий художник', 'Зіпсований телефон', 'Just One', '17%', 'Брехалище']);
 
   await page.getByRole('button', { name: 'Які ігри' }).click();
   const sheet = page.getByRole('dialog');

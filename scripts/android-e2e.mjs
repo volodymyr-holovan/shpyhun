@@ -392,7 +392,7 @@ async function bars() {
     const got = [pixel(12, 12), pixel(12, -12)];
     check(`bars: ${name}`, got.every((p) => p.every((c, i) => Math.abs(c - want[i]) <= 3)), `${bg}, on screen ${got.map((p) => p.join(',')).join(' and ')}`);
   };
-  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'justone', 'codenames', 'balderdash']) {
+  for (const game of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'justone', 'codenames', 'balderdash', 'fibs']) {
     await tap(L(`.game-tile--${game}`));
     await wears(`${game}, its first screen`);
     await tap(btn('Нова гра'));
@@ -420,6 +420,7 @@ const ONLINE = {
   justone: { joiners: 2, start: ['Почати'], own: 'wait' },
   codenames: { joiners: 3, start: ['Почати'], own: 'look' },
   balderdash: { joiners: 2, start: ['Почати'], own: 'write' },
+  fibs: { joiners: 2, start: ['Почати'], own: 'write', pick: true },
 };
 async function online(game = 'spy', appRoot = process.cwd()) {
   const cfg = ONLINE[game];
@@ -448,6 +449,11 @@ async function online(game = 'spy', appRoot = process.cwd()) {
       await sleep(1000); // a button that has just come up sleeps for a moment
       await tap(btn(label));
       await sleep(800);
+    }
+    if (cfg.pick) {
+      await isVisible(L('.fi-cat'), 30000);
+      await awake();
+      await tap(L('.fi-cat'));
     }
     if (cfg.own === 'wait') check(`${game}: the host guesses and waits`, await isVisible(text('Вгадувати тобі'), 30000));
     else {
@@ -750,7 +756,7 @@ async function writeOn(game, words, look = false) {
   if (look) {
     const seen = await ev(() => {
       const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
-      return { word: box('.jo-word, .ba-word')?.top, field: box('.write__field')?.bottom, pass: box('.pass')?.bottom, vh: window.visualViewport?.height ?? innerHeight };
+      return { word: box('.jo-word, .ba-word, .fi-fact')?.top, field: box('.write__field')?.bottom, pass: box('.pass')?.bottom, vh: window.visualViewport?.height ?? innerHeight };
     });
     await screenshot(`${game}-keyboard`);
     check(`${game}: the word, the field and the button all stand above the keyboard`, /mInputShown=true|isInputViewShown=true/.test(adb('shell', 'dumpsys', 'input_method')) && seen.word >= 0 && seen.field <= seen.vh && seen.pass <= seen.vh + 1, JSON.stringify(seen));
@@ -837,13 +843,13 @@ async function balderdash() {
   await writeOn('balderdash', 'An old mushroom', true);
   await writeOn('balderdash', 'A small boat');
   await writeOn('balderdash', 'Somebody who is late');
-  check('balderdash: five meanings on the table', (await count('.ba-line')) === 5);
+  check('balderdash: five meanings on the table', (await count('.bl-line')) === 5);
   check('balderdash: and may be photographed', secureFlag() === false);
   await sleep(700);
   await tap(btn('Голосуємо'));
   await sleep(700);
   for (const line of ['A small boat', 'An old mushroom', 'An old mushroom']) {
-    await tap(L('button.ba-line', line));
+    await tap(L('button.bl-line', line));
     await sleep(600);
   }
   await tap(btn('Відкриваємо'));
@@ -855,8 +861,44 @@ async function balderdash() {
     await sleep(700);
   }
   const g = await storedOf('balderdash');
-  check('balderdash: opened to the last one', g.phase === 'score' && (await count('.ba-table li')) === 3, g.phase);
+  check('balderdash: opened to the last one', g.phase === 'score' && (await count('.bl-table li')) === 3, g.phase);
   await screenshot('balderdash-score');
+}
+
+/** «Брехалище» with real touches: a category, a fact, three lies, the vote, the truth. */
+async function fibs() {
+  await begin('fibs', 3);
+  check('fibs: six categories', (await count('.fi-cat')) === 6);
+  await awake();
+  await tap(L('.fi-cat'));
+  check('fibs: the fact is for everybody', (await isVisible(L('.fi-fact'), 5000)) && secureFlag() === false);
+  await sleep(700);
+  await tap(btn('Брешемо'));
+  await sleep(700);
+  check('fibs: FLAG_SECURE while lies are written', secureFlag() === true);
+  await writeOn('fibs', 'an old mushroom', true);
+  await writeOn('fibs', 'a small boat');
+  await writeOn('fibs', 'somebody who is late');
+  check('fibs: five answers on the table', (await count('.bl-line')) === 5);
+  check('fibs: and may be photographed', secureFlag() === false);
+  await sleep(700);
+  await tap(btn('Голосуємо'));
+  await sleep(700);
+  for (const line of ['A small boat', 'An old mushroom', 'An old mushroom']) {
+    await tap(L('button.bl-line', line));
+    await sleep(600);
+  }
+  await tap(btn('Відкриваємо'));
+  await sleep(700);
+  await screenshot('fibs-open');
+  for (let i = 0; i < 12 && (await storedOf('fibs')).phase === 'open'; i++) {
+    await sleep(300);
+    await tap(L('.dock .btn--primary'));
+    await sleep(700);
+  }
+  const g = await storedOf('fibs');
+  check('fibs: opened to the last one', g.phase === 'score' && (await count('.bl-table li')) === 3, g.phase);
+  await screenshot('fibs-score');
 }
 
 const OPEN = '.role-card:not(.role-card--cover)';
@@ -1014,6 +1056,7 @@ try {
   else if (process.argv[2] === 'justone') await justone();
   else if (process.argv[2] === 'codenames') await codenames();
   else if (process.argv[2] === 'balderdash') await balderdash();
+  else if (process.argv[2] === 'fibs') await fibs();
   else if (process.argv[2] === 'bars') {
     await launch(true);
     await key('KEYCODE_BACK');

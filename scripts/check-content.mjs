@@ -363,6 +363,49 @@ for (const [game, least, longest] of [['justone', 800, 16], ['codenames', 500, 1
   }
 }
 
+/* ─────────────────────────── «Брехалище»: facts with a gap ─────────────────────────── */
+
+{
+  // The sources and the proofs are in docs/facts (scripts/facts-check.mjs); here is what the game carries of them.
+  const { forGame, sourceOf, targetOf } = await import('./facts.mjs');
+  const { tooClose } = await import('../src/games/fibs/logic/close.ts');
+  const { fibs } = await import('../src/games/fibs/i18n/uk/index.ts');
+  const files = readdirSync(targetOf('uk')).filter((f) => f.endsWith('.txt'));
+  const some = (s = '') => s.split(';').map((x) => x.trim()).filter(Boolean);
+  // Facts with a word that looks like war («ядерний реактор», a goat with an army rank), read by a person and left in.
+  const read = new Set(readFileSync(new URL('../docs/facts/war-words-read.txt', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#')));
+  const facts = new Map();
+  let total = 0;
+  for (const cat of Object.keys(fibs.cats)) if (!files.includes(`${cat}.txt`)) err('fibs', `no facts for «${fibs.cats[cat]}» (${cat}.txt)`);
+  for (const file of files) {
+    const f = `fibs/${file}`;
+    if (!fibs.cats[file.slice(0, -4)]) err(f, 'no such category');
+    const text = readFileSync(new URL(file, targetOf('uk')), 'utf8');
+    if (text !== forGame(readFileSync(new URL(file, sourceOf('uk')), 'utf8'))) err(f, 'is not what docs/facts says: run `npm run facts`');
+    const list = listOfLines(text).map((l) => l.split(' | '));
+    total += list.length;
+    if (list.length < 70) err(f, `${list.length} facts, the minimum is 70`);
+    for (const [said, answer = '', also = '', lies = ''] of list) {
+      const fact = { text: said, answer, also: some(also), lies: some(lies) };
+      const bad = (what) => err(f, `«${said}»: ${what}`);
+      if (said.split('___').length !== 2 || said.length < 25 || said.length > 150) bad('one gap and 25–150 letters');
+      if (/[.…]$/.test(said) || /[.;,]$/.test(answer)) bad('a full stop or a comma at the end');
+      if (fact.lies.length !== 4 || new Set(fact.lies.map(key)).size !== 4) bad('four different lies');
+      for (const x of [answer, ...fact.lies]) if (!x || x.length > 32) bad(`«${x}» is not of 1–32 letters`);
+      // The app would refuse a player who wrote it: then it must not lie there as the app's own either.
+      for (const l of fact.lies) if (tooClose(l, fact)) bad(`the lie «${l}» is as good as the truth`);
+      if (!tooClose(answer, fact)) bad('the answer itself is not known for the truth');
+      if (/["'ʼ`]| - /.test([said, answer, ...fact.lies].join(' '))) bad('a straight quote, another apostrophe or a hyphen for a dash');
+      if (!read.delete(said)) for (const h of [said, answer, ...fact.lies].flatMap((x) => policy.warHits(x))) bad(`war-adjacent «${h}»`);
+      if (facts.has(key(said))) bad(`stands in ${facts.get(key(said))} as well`);
+      facts.set(key(said), file);
+    }
+  }
+  for (const said of read) err('fibs', `docs/facts/war-words-read.txt has a fact that is not there: «${said}»`);
+  if (total < 2000) err('fibs', `${total} facts, the minimum is 2000`);
+  console.log(`«Брехалище»: ${total} facts in ${files.length} categories`);
+}
+
 /* ─────────────────────────── Spy: «Схоже слово» ─────────────────────────── */
 
 const { NEAR_PAIRS } = await import('../src/games/spy/content/uk/near.ts');

@@ -1,0 +1,40 @@
+/*
+ * «Брехалище»: a yard of beaten clay where the dogs bark; burnt clay in the evening while people write.
+ */
+
+:root.game-fibs,
+:root.game-fibs .layer,
+.game-tile--fibs {
+  --ground: #55200f;
+  --raised: #6b2f1b;
+  --tone: rgba(251, 245, 230, 0.14);
+  --pressed: rgba(251, 245, 230, 0.24);
+  --ink: #fbf5e6;
+  --ink-2: #f2d5c4;
+  --edge: #c98a6c;
+  --shade: #33100a;
+  --deep: #55200f;       /* the same on both grounds */
+  --card: #42160b;         /* the face of a card */
+  --card-back: #8a3a1f;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
+  --focus: #fbf5e6;
+  --scrim: rgba(28, 8, 3, 0.7);
+  --bg: #55200f;
+  --slip-ink: #33100a;     /* what is written on paper */
+  --slip-ink-2: #8a3214;
+}
+:root.game-fibs.is-bright,
+:root.game-fibs .screen--bright,
+.game-tile--fibs {
+  --ground: #a94726;
+  --tone: rgba(45, 12, 4, 0.2);
+  --pressed: rgba(45, 12, 4, 0.34);
+  --ink: #fbf5e6;
+  --ink-2: #fdeadb;
+  --edge: #f0b79c;
+  --shade: #4a160a;
+  --focus: #fbf5e6;
+  --bg: #a94726;
+}

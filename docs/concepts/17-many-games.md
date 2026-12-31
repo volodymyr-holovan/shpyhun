@@ -2,6 +2,8 @@
 
 Status: v4, 28 December 2026, built. Six games fit one screen. This says what happens after that; the code is ready and takes over by itself (§6). v3 added the search that understands a description (§5) and gave it a place already today; v4 is what building it changed (§8).
 
+Concepts of another menu, for the owner to choose from: `23-menu-concepts.md`.
+
 ## 1. What people ask at that moment
 
 Somebody holds the phone and the table waits. The questions, in the order they come up:

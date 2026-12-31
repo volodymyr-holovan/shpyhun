@@ -15,8 +15,9 @@ import { telephoneGame } from './telephone';
 import { justoneGame } from './justone';
 import { codenamesGame } from './codenames';
 import { balderdashGame } from './balderdash';
+import { fibsGame } from './fibs';
 
-export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame, telephoneGame, justoneGame, codenamesGame, balderdashGame];
+export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame, tlumachGame, artistGame, telephoneGame, justoneGame, codenamesGame, balderdashGame, fibsGame];
 
 /** Stand-ins, to see the menu with thirty games (scripts/sweep/menu-states.mjs). Only the dev server knows them. */
 export const standIns = signal<readonly GameDefinition[]>([]);

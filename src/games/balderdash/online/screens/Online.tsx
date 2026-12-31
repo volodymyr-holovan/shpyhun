@@ -6,8 +6,10 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { openLabel, OpenPage, ScorePage, winners } from '../../../../core/bluff/pages';
+import { RoomVote, RoomWait } from '../../../../core/bluff/room';
 import type { Member } from '../../../../core/net/store';
-import { Button, toast } from '../../../../core/ui/components';
+import { toast } from '../../../../core/ui/components';
 import { PassButton } from '../../../../core/ui/deal';
 import { coverUp, CoverTurn, type Opened } from '../../../../core/ui/turn';
 import { cleanLine } from '../../../../core/logic/text';
@@ -18,15 +20,13 @@ import { Band, CodeBlock, keepInRoom, NameSheet, PeopleList, PersonSheet } from 
 import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
-import { DuckCut } from '../../drawings';
-import { MEANING_MAX } from '../../logic/game';
+import { DuckCut, OneDuck } from '../../drawings';
+import { MEANING_MAX, openingNow, openings } from '../../logic/game';
 import { kit, setup } from '../../state/store';
-import { openLabel, shownOf } from '../../screens/Game';
 import { TotalSaid, TotalSheet } from '../../screens/Setup';
-import { Lines, OpenPage, Page, RaftOf, ScorePage, winners, Word, Writing } from '../../screens/Pages';
+import { RaftOf, shownOf, Word, Writing } from '../../screens/Pages';
 import { ONLINE_MAX, ONLINE_MIN, type BalderdashView } from '../logic';
 import { openBalderdashOnline, type BalderdashOnline } from '../store';
-import './online.css';
 
 /** The loader's entry: opens the one store, wires the app lifecycle, returns the screen. */
 export async function loadOnline() {
@@ -86,7 +86,7 @@ function Lobby({ a, v, doors }: Props & { doors: RoomDoors }) {
         )}
       </div>
       <div class="dock">
-        <DealButton a={a} v={v} label={t('balderdash.online.start')} />
+        <DealButton a={a} v={v} label={t('bluff.online.start')} />
       </div>
       <TotalSheet open={sheet} onClose={() => setSheet(false)} total={total} onTotal={(x) => kit.patchSetup({ total: x })} />
       <PersonSheet shell={a.shell} member={person} onClose={() => setPerson(null)} />
@@ -98,7 +98,7 @@ function Lobby({ a, v, doors }: Props & { doors: RoomDoors }) {
 /** The next game for the admin, what everybody waits for on the other phones. */
 function DealButton({ a, v, label }: Props & { label: string }) {
   if (!a.net.amAdmin.value) return <p class="note online__wait">{t('core.online.waitingAdmin')}</p>;
-  if (!a.canDeal.value) return <p class="note online__wait">{t('balderdash.online.needPlayers', { min: ONLINE_MIN, max: ONLINE_MAX })}</p>;
+  if (!a.canDeal.value) return <p class="note online__wait">{t('bluff.online.needPlayers', { min: ONLINE_MIN, max: ONLINE_MAX })}</p>;
   return <StepButton step={v.step} label={label} run={a.deal} />;
 }
 
@@ -117,19 +117,25 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
     else doors.onConn();
   };
   // One button in the corner, with the room's code on it: the admin's opens the game's menu.
-  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('balderdash.count', { n: v.no + 1, total: v.total })} onConn={openMenu} menu={admin ? t('balderdash.menu.title') : undefined} />;
+  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('balderdash.count', { n: v.no + 1, total: v.total })} onConn={openMenu} menu={admin ? t('bluff.menu.title') : undefined} />;
   const page: RoomPage = { a, v, band };
   return (
     <>
       {v.phase === 'write' && (writes(v) ? <Turn {...page} key={v.step} /> : <Wait {...page} />)}
       {v.phase === 'vote' && <Vote {...page} key={v.step} />}
       {v.phase === 'open' && (
-        <OpenPage band={band} shown={shownOf(v.round!, nameAt(v))} dock={admin ? <StepButton step={v.step} label={openLabel(v.round!)} run={a.open} /> : <AdminLeads />} key={v.step} />
+        <OpenPage
+          band={band}
+          shown={shownOf(v.round!, nameAt(v))}
+          lie={<OneDuck />}
+          truth={<OneDuck alive />}
+          dock={admin ? <StepButton step={v.step} label={openLabel(openingNow(v.round!), v.round!.shown + 1 >= openings(v.round!).length)} run={a.open} /> : <AdminLeads />}
+          key={v.step}
+        />
       )}
       {v.phase === 'score' && (
         <ScorePage
           band={band}
-          title={t('balderdash.score.title')}
           points={v.points}
           plus={v.plus}
           nameOf={nameAt(v)}
@@ -140,7 +146,7 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
       {admin && (
         <AdminMenu
           shell={a.shell}
-          title={t('balderdash.menu.title')}
+          title={t('bluff.menu.title')}
           open={menu}
           onClose={() => setMenu(false)}
           onPerson={setPerson}
@@ -148,8 +154,8 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
           items={[
             v.maySwap && { label: t('balderdash.word.swap'), run: a.swap },
             v.adminMaySwap && { label: t('balderdash.word.swap'), run: a.swap, ask: { title: t('balderdash.menu.swapTitle'), body: t('balderdash.menu.swapBody'), yes: t('balderdash.word.swap') } },
-            v.phase !== 'end' && (v.no > 0 || v.phase === 'score') && { label: t('balderdash.menu.finish'), run: a.finish, ask: { title: t('balderdash.online.finishTitle'), body: t('balderdash.online.finishBody'), yes: t('balderdash.menu.finish') } },
-            v.phase !== 'end' && { label: t('balderdash.online.toLobby'), run: a.toLobby, ask: { title: t('balderdash.online.toLobbyTitle'), body: t('balderdash.online.toLobbyBody'), yes: t('balderdash.online.toLobby') } },
+            v.phase !== 'end' && (v.no > 0 || v.phase === 'score') && { label: t('bluff.menu.finish'), run: a.finish, ask: { title: t('bluff.online.finishTitle'), body: t('balderdash.online.finishBody'), yes: t('bluff.menu.finish') } },
+            v.phase !== 'end' && { label: t('bluff.online.toLobby'), run: a.toLobby, ask: { title: t('bluff.online.toLobbyTitle'), body: t('balderdash.online.toLobbyBody'), yes: t('bluff.online.toLobby') } },
           ]}
         />
       )}
@@ -183,7 +189,7 @@ function Turn({ a, v, band }: RoomPage) {
       name={v.word}
       hint={t('balderdash.online.cover')}
       art={<DuckCut />}
-      word={t(draft.opened ? 'balderdash.write.again' : 'balderdash.write.open')}
+      word={t(draft.opened ? 'bluff.write.again' : 'bluff.write.open')}
       onOpen={() => kit.patchRoomDraft(v, { opened: true })}
     >
       {({ armAt, hide }: Opened) => (
@@ -196,8 +202,8 @@ function Turn({ a, v, band }: RoomPage) {
           action={
             <PassButton
               armAt={text ? armAt : null}
-              word={t('balderdash.online.give')}
-              aria={t('balderdash.online.give')}
+              word={t('bluff.online.give')}
+              aria={t('bluff.online.give')}
               onPass={() => {
                 hide();
                 a.give(text);
@@ -210,84 +216,46 @@ function Turn({ a, v, band }: RoomPage) {
   );
 }
 
-/** Who has been waited for and who is still at it, among those who are here. */
-function waiting(v: BalderdashView): { ready: number; all: number; busy: string } {
-  const here = v.seats.filter((s) => s.pid || s.ready);
-  const busy = here.filter((s) => !s.ready);
-  return { ready: here.length - busy.length, all: here.length, busy: busy.map((s) => s.name).join(', ') };
-}
+/** What the pages of a room ask of this game. */
+const seated = ({ a, v }: Props) => ({ seats: v.seats, step: v.step, mine: v.mySeat, onGo: a.net.amAdmin.value && v.mayGoOn ? a.go : undefined });
 
-/** Whoever has written, and whoever came in the middle. */
-function Wait({ a, v, band }: RoomPage) {
-  const { ready, all, busy } = waiting(v);
-  return (
-    <Page band={band} dock={<div class="ba-row">{a.net.amAdmin.value && v.mayGoOn && <StepButton step={v.step} label={t('balderdash.online.go')} run={a.go} kind="secondary" />}</div>}>
-      <Word text={v.word} />
-      <RaftOf n={all} given={ready} />
-      <div aria-live="polite">
-        <h1 class="ba-title">{t('balderdash.online.ready', { n: ready, total: all })}</h1>
-        {busy && <p class="lead ba-flush">{t('core.online.waitingFor', { names: busy })}</p>}
-      </div>
-      {v.mySeat < 0 && <p class="ba__note">{t('core.online.waitRound')}</p>}
-      {v.maySwap && v.mySeat >= 0 && <Know a={a} />}
-    </Page>
-  );
-}
+const Wait = ({ a, v, band }: RoomPage) => (
+  <RoomWait {...seated({ a, v })} band={band} about={<Word text={v.word} />} state={(all, ready) => <RaftOf n={all} given={ready} />}>
+    {v.maySwap && v.mySeat >= 0 && <Know a={a} />}
+  </RoomWait>
+);
 
-function Vote({ a, v, band }: RoomPage) {
-  const [choice, setChoice] = useState(v.picked);
-  const { busy } = waiting(v);
-  const guest = v.mySeat < 0;
-  const done = v.picked >= 0 && choice === v.picked;
-  return (
-    <Page
-      band={band}
-      dock={
-        guest || done ? (
-          a.net.amAdmin.value && v.mayGoOn ? (
-            <StepButton step={v.step} label={t('balderdash.online.go')} run={a.go} kind="secondary" />
-          ) : (
-            <p class="note online__wait">{busy ? t('core.online.waitingFor', { names: busy }) : t('core.online.waitRound')}</p>
-          )
-        ) : (
-          <Button
-            kind="primary"
-            block
-            disabled={choice < 0}
-            onClick={() => {
-              haptic(8);
-              a.vote(choice);
-            }}
-          >
-            {choice < 0 ? t('balderdash.online.pick') : t('balderdash.online.choose', { n: choice + 1 })}
-          </Button>
-        )
-      }
-    >
-      <div class="ba-head">
-        <h1 class="ba-title" dir="auto">
-          {v.word}
-        </h1>
-        <p class="ba__note">{done ? t('balderdash.online.chosen', { n: v.picked + 1 }) : t('balderdash.online.which')}</p>
-      </div>
-      <Lines lines={v.lines} own={v.own} picked={choice} onPick={guest ? undefined : setChoice} />
-    </Page>
-  );
-}
+const Vote = ({ a, v, band }: RoomPage) => (
+  <RoomVote
+    {...seated({ a, v })}
+    band={band}
+    lines={v.lines}
+    own={v.own}
+    picked={v.picked}
+    about={
+      <h1 class="bl-title" dir="auto">
+        {v.word}
+      </h1>
+    }
+    ask={t('balderdash.online.which')}
+    pick={t('balderdash.online.pick')}
+    onVote={a.vote}
+  />
+);
 
 function End({ a, v, band }: RoomPage) {
   return (
     <ScorePage
       band={band}
-      title={winners(v.points, nameAt(v)) || t('balderdash.score.title')}
+      title={winners(v.points, nameAt(v))}
       points={v.points}
       plus={v.plus}
       nameOf={nameAt(v)}
       dock={
         a.net.amAdmin.value ? (
           <div class="pair">
-            <StepButton step={v.step} label={t('balderdash.online.toLobby')} run={a.toLobby} kind="secondary" />
-            <DealButton a={a} v={v} label={t('balderdash.end.again')} />
+            <StepButton step={v.step} label={t('bluff.online.toLobby')} run={a.toLobby} kind="secondary" />
+            <DealButton a={a} v={v} label={t('bluff.end.again')} />
           </div>
         ) : (
           <DealButton a={a} v={v} label="" />

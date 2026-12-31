@@ -23,6 +23,8 @@
   --focus: #fbf5e6;
   --scrim: rgba(3, 18, 25, 0.7);
   --bg: #133f50;
+  --slip-ink: #07232d;     /* what is written on paper */
+  --slip-ink-2: #0b4a58;
 }
 :root.game-balderdash.is-bright,
 :root.game-balderdash .screen--bright,

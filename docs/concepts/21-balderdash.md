@@ -59,6 +59,8 @@ About 315 Ukrainian words that are in the dictionaries and hardly in anybody's h
 
 ## 6. State
 
+The round of making up, voting and opening, its pages and its room are `src/core/bluff/`, shared with «Брехалище» (`22-fibs.md`).
+
 `balderdash:setup`, `balderdash:game`, `balderdash:draft`, `balderdash:room`, `balderdash:seen`.
 
 ## 7. What the reading of v1 changed

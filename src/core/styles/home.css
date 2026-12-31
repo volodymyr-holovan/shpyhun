@@ -178,6 +178,9 @@
 .home--balderdash .home__name {
   font-size: clamp(2.875rem, 15.4vw, 5.25rem);
 }
+.home--fibs .home__name {
+  font-size: clamp(2.875rem, 16.6vw, 5.25rem);
+}
 
 /* The shortest phones with a game that waits: the air goes first, then some of the picture. */
 @media (orientation: portrait) and (max-height: 580px) {
@@ -267,6 +270,9 @@
   .home--artist .home__name,
   .home--telephone .home__name {
     width: min-content;
+    font-size: clamp(2.5rem, 12.5vh, 3.75rem);
+  }
+  .home--fibs .home__name {
     font-size: clamp(2.5rem, 12.5vh, 3.75rem);
   }
   .home__art {

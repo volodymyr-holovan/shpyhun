@@ -204,7 +204,7 @@ function monkey(seed) {
   const table = (g) => (g && !['day', 'vote'].includes(g.phase) ? { ...g, clock: undefined } : g);
   /** A drawing everybody has seen is not kept over a restart. */
   const drawn = (g) => (g?.phase === 'end' ? null : (g ?? null));
-  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: drawn(H().astore?.game?.value), telephone: drawn(H().pstore?.game?.value), justone: drawn(H().jstore?.game?.value), codenames: drawn(H().cstore?.game?.value), balderdash: drawn(H().wstore?.game?.value) });
+  const games = () => ({ spy: H().store.game.value, mafia: table(H().mstore.game?.value), bunker: H().bstore?.play?.value, tlumach: H().tstore?.play?.value, artist: drawn(H().astore?.game?.value), telephone: drawn(H().pstore?.game?.value), justone: drawn(H().jstore?.game?.value), codenames: drawn(H().cstore?.game?.value), balderdash: drawn(H().wstore?.game?.value), fibs: drawn(H().fstore?.game?.value) });
   window.__monkey = { acts, check, log, games, seed: (v) => (s = v >>> 0 || 1), rnd };
 }
 

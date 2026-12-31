@@ -90,14 +90,14 @@ export function DucksTile() {
 
 /** Over a meaning that is opened: another decoy, or the one that lives. */
 export const OneDuck = ({ alive }: { alive?: boolean }) => (
-  <svg class="ba-one" viewBox="0 0 230 132" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+  <svg class="bl-one" viewBox="0 0 230 132" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
     {alive ? <Dabbler x={100} y={104} s={0.78} flip rings={2} /> : <Decoy x={84} y={108} s={0.86} />}
   </svg>
 );
 
 /** A decoy cut out of the back of a card. */
 export const DuckCut = () => (
-  <svg class="ba-cut" viewBox="-96 -120 208 128" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+  <svg class="bl-cut" viewBox="-96 -120 208 128" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
     <path fill="var(--ground)" d={BODY + BEAK} />
     <path fill="var(--card-back)" d={CUTS} />
     <circle cx={EYE.x} cy={EYE.y} r={EYE.r} fill="var(--card-back)" />
@@ -108,9 +108,9 @@ const SMALL = 'M-92 -58C-80 -50 -64 -51 -48 -54C-26 -58 -2 -58 14 -62C24 -65 28 
 /** The meanings so far: a duck on the water for each that is written, a gap in the row for the rest. */
 export function Raft({ n, given, label }: { n: number; given: number; label: string }) {
   return (
-    <svg class="ba-raft" viewBox={`0 0 ${n * 46 + 4} 34`} preserveAspectRatio="xMinYMid meet" role="img" aria-label={label}>
+    <svg class="bl-raft" viewBox={`0 0 ${n * 46 + 4} 34`} preserveAspectRatio="xMinYMid meet" role="img" aria-label={label}>
       {Array.from({ length: n }, (_, i) => (
-        <path key={i} class={i < given ? 'ba-duck is-in' : 'ba-duck'} transform={`translate(${23 + i * 46} 29) scale(0.21)`} d={SMALL} />
+        <path key={i} class={i < given ? 'bl-mark is-in' : 'bl-mark'} transform={`translate(${23 + i * 46} 29) scale(0.21)`} d={SMALL} />
       ))}
     </svg>
   );

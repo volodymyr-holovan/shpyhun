@@ -11,5 +11,6 @@ import type { TelephoneRoute } from './telephone/routes';
 import type { JustoneRoute } from './justone/routes';
 import type { CodenamesRoute } from './codenames/routes';
 import type { BalderdashRoute } from './balderdash/routes';
+import type { FibsRoute } from './fibs/routes';
 
-export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute | ArtistRoute | TelephoneRoute | JustoneRoute | CodenamesRoute | BalderdashRoute;
+export type GameRoute = SpyRoute | MafiaRoute | BunkerRoute | TlumachRoute | ArtistRoute | TelephoneRoute | JustoneRoute | CodenamesRoute | BalderdashRoute | FibsRoute;

@@ -6,7 +6,7 @@
 // catastrophe on the briefing: nothing may scroll, every value of a dossier must fit its row.
 // «Схоже слово» (docs/concepts/14-near-word.md): every word on the card and every pair at the end, both
 // ways round, in one size of letters.
-// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist|telephone|justone|codenames|balderdash] [http://localhost:5173/]
+// Usage: npm run dev, then: node scripts/fit-check.mjs [spy|bunker|tlumach|artist|telephone|justone|codenames|balderdash|fibs] [http://localhost:5173/]
 import { chromium } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NEAR_PAIRS } from '../src/games/spy/content/uk/near.ts';
@@ -511,13 +511,21 @@ await pool(ONLY && ONLY !== 'telephone' ? [] : SIZES, async ([w, h]) => {
   await page.close();
 });
 
-/* ─────────────────────────── «Just One», «Codenames», «17%»: every word where it stands largest ─────────────────────────── */
+/* ─────────────────────────── «Just One», «Codenames», «17%», «Брехалище»: every word where it stands largest ─────────────────────────── */
 
 const linesOf = (path) => readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+/** The facts most likely not to fit: the longest ones and those with the longest words. */
+const hardest = (facts) => {
+  const word = (l) => Math.max(...l.split(' | ').slice(0, 2).join(' ').split(/[\s-]+/).map((w) => w.length));
+  const first = (by, n) => [...new Set(facts)].sort((a, b) => by(b) - by(a)).slice(0, n);
+  return [...new Set([...first((l) => l.split(' | ').slice(0, 2).join('').length, 200), ...first(word, 200)])];
+};
+const FACTS = 'src/games/fibs/content/uk/';
 const TABLES = {
   justone: { hook: 'jstore', words: linesOf('src/games/justone/content/uk/words.txt') },
   codenames: { hook: 'cstore', words: linesOf('src/games/codenames/content/uk/words.txt') },
   balderdash: { hook: 'wstore', words: linesOf('src/games/balderdash/content/uk/words.txt') },
+  fibs: { hook: 'fstore', words: hardest(readdirSync(FACTS).flatMap((f) => linesOf(FACTS + f))) },
 };
 await pool(Object.keys(TABLES).filter((g) => !ONLY || ONLY === g).flatMap((g) => SIZES.map((s) => [g, ...s])), async ([game, w, h]) => {
   const { hook, words } = TABLES[game];
@@ -586,6 +594,33 @@ await pool(Object.keys(TABLES).filter((g) => !ONLY || ONLY === g).flatMap((g) =>
         for (const c of cards) look('the board', c.text);
         const small = Math.min(...[...document.querySelectorAll('.cn-place button, .cn-place')].map((b) => parseFloat(getComputedStyle(b).fontSize)));
         if (small < 12) out.push(`the board: letters of ${small} px`);
+      }
+    } else if (game === 'fibs') {
+      const { fstore: st, fgame: e } = H;
+      const facts = words.map((l, at) => {
+        const [text, answer, , lies] = l.split(' | ');
+        return { cat: 'animals', at, of: words.length, text, answer, also: [], lies: lies.split('; ') };
+      });
+      /** These pages must not scroll. */
+      const fits = (where, text) => {
+        for (const el of document.querySelectorAll('.screen, .screen *')) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return out.push(`${where}: scrolls: ${text}`);
+      };
+      const start = e.pick({ ...about, players: five, ...e.createRound({ n: 5, first: 0, circles: 1, mix: 5 }) }, facts[0]);
+      let end = e.toWrite(start);
+      while (end.phase === 'write') end = e.write(end, e.writerNow(end), `вигадка номер ${e.writerNow(end)}`);
+      end = e.toVote(end);
+      while (e.voterNow(end) >= 0) end = e.vote(end, e.voterNow(end), end.lines.findIndex((l) => !l.by.includes(e.voterNow(end))));
+      end = e.toOpen(end);
+      while (e.openingNow(end).at !== 'real') end = e.reveal(end);
+      for (const [where, g] of [['the fact', start], ['the truth', end]]) {
+        await put(st, 'fibs', g, 600);
+        for (const f of facts) {
+          st.game.value = { ...g, fact: f, lines: g.lines.map((l) => (l.of === e.TRUTH ? { ...l, text: f.answer } : l)) };
+          await wait(16);
+          for (const part of f.text.split('___').map((x) => x.trim()).filter(Boolean)) look(where, part);
+          if (where === 'the truth') look(where, f.answer);
+          fits(where, f.text);
+        }
       }
     } else {
       const { wstore: st, wgame: e } = H;

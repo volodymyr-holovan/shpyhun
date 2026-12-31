@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Backend } from '../../src/core/state/storage';
 import { MAX_PLAYERS as ARTIST_MAX, MIN_PLAYERS as ARTIST_MIN } from '../../src/games/artist/logic/engine';
 import { MAX_PLAYERS as PHONE_MAX, MIN_PLAYERS as PHONE_MIN } from '../../src/games/telephone/logic/chain';
+import { MAX_PLAYERS as FIB_MAX, MIN_PLAYERS as FIB_MIN } from '../../src/games/fibs/logic/game';
 import { MAX_PLAYERS as MEAN_MAX, MIN_PLAYERS as MEAN_MIN } from '../../src/games/balderdash/logic/game';
 import { ONLINE_MAX as NAMES_MAX, ONLINE_MIN as NAMES_MIN } from '../../src/games/codenames/online/logic';
 import { MAX_PLAYERS as ONE_MAX, MIN_PLAYERS as ONE_MIN } from '../../src/games/justone/logic/game';
@@ -108,5 +109,6 @@ describe('the numbers on the menu', () => {
     expect(game('justone').players).toEqual([ONE_MIN, ONE_MAX]);
     expect(game('codenames').players).toEqual([NAMES_MIN, NAMES_MAX]);
     expect(game('balderdash').players).toEqual([MEAN_MIN, MEAN_MAX]);
+    expect(game('fibs').players).toEqual([FIB_MIN, FIB_MAX]);
   });
 });

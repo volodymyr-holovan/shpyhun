@@ -30,7 +30,7 @@ const CUTS = [
 /** Where the line comes out from under her toes. */
 const TOE = { x: -131, y: 0 };
 
-function Hen(place: Place) {
+export function Hen(place: Place) {
   return (
     <g transform={at(place)}>
       <path d={LEGS} fill="none" stroke="var(--shade)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />

@@ -2,22 +2,23 @@
  * «17%» on one phone (route balderdash/game): the word lies before everybody, the phone goes round
  * the writers under their covers, and then all read, vote and open the meanings together.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { Button, Dialog, IconButton, Screen, Sheet, toast } from '../../../core/ui/components';
-import { GuardedButton, HANDOVER_GUARD_MS, PassButton } from '../../../core/ui/deal';
+import { EndPage, listed, openLabel, OpenPage, Page, ScorePage, TableVote, TAP_GAP_MS, useArmed } from '../../../core/bluff/pages';
+import { Button, Dialog, Screen, Sheet, toast } from '../../../core/ui/components';
+import { GuardedButton, PassButton } from '../../../core/ui/deal';
 import { PeopleSheet } from '../../../core/ui/people';
 import { coverUp, CoverTurn, EndedPage, TableBand, tooFew, type Opened } from '../../../core/ui/turn';
 import { cleanLine } from '../../../core/logic/text';
 import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
-import { DuckCut } from '../drawings';
-import { believers, canSwap, finish, gains, isReal, MEANING_MAX, next, openingNow, openings, orderOf, swapWord, takeBack, toOpen, totals, toVote, toWrite, turnOf, vote, voterNow, wordNow, write, writerNow, type Round } from '../logic/game';
+import { DuckCut, OneDuck } from '../drawings';
+import { canSwap, finish, gains, MEANING_MAX, next, openingNow, openings, orderOf, swapWord, takeBack, toOpen, totals, toVote, toWrite, turnOf, vote, voterNow, wordNow, write, writerNow } from '../logic/game';
 import type { Game } from '../logic/persist';
 import { playedWith, words } from '../logic/words';
 import { game, kit, openNext, party, setup, step } from '../state/store';
-import { Lines, OpenPage, Page, RaftOf, ScorePage, winners, Word, Writing, type Shown } from './Pages';
+import { RaftOf, shownOf, Word, Writing } from './Pages';
 import { begin } from './Setup';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
@@ -45,22 +46,6 @@ const setUp = () => {
 };
 /** What has been on the table is not dealt again for a long while. */
 const seen = (g: Game) => kit.played('words', words.value.length, playedWith(g));
-
-/** A page of the opening with names instead of seats, on one phone and in a room. */
-export function shownOf(g: Round, nameOf: (seat: number) => string): Shown {
-  const o = openingNow(g);
-  if (o.at === 'rest') return { at: 'rest', lines: o.lines.map((i) => ({ text: g.lines[i]!.text, by: g.lines[i]!.by.map(nameOf), of: g.lines[i]!.of })) };
-  const l = g.lines[o.line]!;
-  const believed = believers(g, o.line).map(nameOf);
-  if (isReal(g, o.line)) return { at: 'real', word: wordNow(g).text, text: l.text, believed };
-  return { at: 'line', text: l.text, believed, told: o.at === 'line' && o.told, by: l.by.map(nameOf), of: l.of };
-}
-/** What the button under it says. */
-export function openLabel(g: Round): string {
-  const o = openingNow(g);
-  if (o.at === 'line' && !o.told) return t('balderdash.open.whose');
-  return t(g.shown + 1 < openings(g).length ? 'balderdash.open.next' : 'balderdash.open.score');
-}
 
 export function GameScreen() {
   const g = game.value;
@@ -98,7 +83,7 @@ export function GameScreen() {
       {g.phase === 'end' && <End g={g} />}
       <Menu g={g} />
       {/* From the ⋯ menu a new game follows; at the end the change waits for «Ще раз». */}
-      <PeopleSheet {...people} open={layer.value === 'people'} onClose={close} action={g.phase === 'end' ? undefined : { label: t('balderdash.menu.restart'), onClick: again }} />
+      <PeopleSheet {...people} open={layer.value === 'people'} onClose={close} action={g.phase === 'end' ? undefined : { label: t('bluff.menu.restart'), onClick: again }} />
       <Dialog
         open={layer.value === 'swap'}
         title={t('balderdash.menu.swapTitle')}
@@ -134,11 +119,11 @@ function Menu({ g }: { g: Game }) {
     </Button>
   );
   return (
-    <Sheet open={layer.value === 'menu'} onClose={close} title={t('balderdash.menu.title')}>
+    <Sheet open={layer.value === 'menu'} onClose={close} title={t('bluff.menu.title')}>
       <div class="menu-list">
-        {g.phase === 'write' && item(t('balderdash.menu.skip'), () => step((x) => write(x, writerNow(x), '')))}
+        {g.phase === 'write' && item(t('bluff.menu.skip'), () => step((x) => write(x, writerNow(x), '')))}
         {g.phase === 'write' && canSwap(g) && item(t('balderdash.word.swap'), () => (g.given.length ? (layer.value = 'swap') : swap(g)))}
-        {item(t('balderdash.menu.finish'), () => (g.no || g.phase === 'score' ? step(finish) : setUp()))}
+        {item(t('bluff.menu.finish'), () => (g.no || g.phase === 'score' ? step(finish) : setUp()))}
         <Button block onClick={() => (layer.value = 'people')}>
           {t('core.deal.people')}
         </Button>
@@ -152,7 +137,6 @@ function Menu({ g }: { g: Game }) {
 
 const Band = ({ g }: { g: Game }) => <TableBand text={t('balderdash.count', { n: g.no + 1, total: g.total })} onMenu={openMenu} />;
 const nameAt = (g: Game) => (seat: number) => g.players[seat]!;
-const useArmed = () => useState(() => performance.now() + HANDOVER_GUARD_MS)[0];
 
 function swap(g: Game): void {
   seen(g);
@@ -188,7 +172,7 @@ function TheWord({ g }: { g: Game }) {
       <h1>
         <Word text={wordNow(g).text} max={132} />
       </h1>
-      <p class="lead ba-flush">{t('balderdash.word.ask')}</p>
+      <p class="lead bl-flush">{t('balderdash.word.ask')}</p>
     </Page>
   );
 }
@@ -202,9 +186,9 @@ function Turn({ g }: { g: Game }) {
       band={<TableBand text={word} onMenu={openMenu} />}
       above={<RaftOf n={g.n} given={g.given.length} />}
       name={g.players[seat]!}
-      hint={t('balderdash.write.hint')}
+      hint={t('bluff.write.hint')}
       art={<DuckCut />}
-      word={t(draft.opened ? 'balderdash.write.again' : 'balderdash.write.open')}
+      word={t(draft.opened ? 'bluff.write.again' : 'bluff.write.open')}
       onOpen={() => kit.patchDraft(g, { opened: true })}
       onName={draft.opened || setup.value.useNames ? undefined : (name) => party.nameSeat(seat, name)}
     >
@@ -221,9 +205,9 @@ function Turn({ g }: { g: Game }) {
             action={
               <PassButton
                 armAt={text ? armAt : null}
-                word={t('balderdash.write.pass')}
-                sub={last ? t('balderdash.write.lastSub') : t('balderdash.write.passSub', { name: after })}
-                aria={last ? `${t('balderdash.write.pass')}, ${t('balderdash.write.lastSub')}` : t('balderdash.write.passAria', { name: after })}
+                word={t('bluff.write.pass')}
+                sub={last ? t('bluff.write.lastSub') : t('bluff.write.passSub', { name: after })}
+                aria={last ? `${t('bluff.write.pass')}, ${t('bluff.write.lastSub')}` : t('bluff.write.passAria', { name: after })}
                 onPass={() => {
                   hide(); // synchronous: the words go before the next frame
                   haptic(8);
@@ -240,61 +224,32 @@ function Turn({ g }: { g: Game }) {
 
 /* ─────────────────────────── Reading and voting ─────────────────────────── */
 
-/** Two answers of one finger: the second one would be the next player's. */
-const TAP_GAP_MS = 350;
-
-/** One list from the first reading to the last answer; only what is asked over it changes. */
 function Vote({ g }: { g: Game }) {
-  const armAt = useArmed();
-  const tapped = useRef(0);
-  const voting = g.phase === 'vote';
   const who = voterNow(g);
-  const names = (i: number) =>
-    orderOf(g)
-      .filter((s) => g.votes[s] === i)
-      .map(nameAt(g))
-      .join(t('core.people.listJoin'));
   return (
-    <Page
+    <TableVote
       band={<Band g={g} />}
-      dock={
-        voting ? (
-          <div class="pair ba-pair">
-            <Button disabled={!g.votes.some((v) => v >= 0)} onClick={() => step(takeBack)}>
-              {t('balderdash.vote.back')}
-            </Button>
-            <Button kind="primary" disabled={who >= 0} onClick={() => step(toOpen)}>
-              {t('balderdash.vote.open')}
-            </Button>
-          </div>
-        ) : (
-          <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={() => step(toVote)}>
-            {t('balderdash.read.vote')}
-          </GuardedButton>
+      lines={g.lines}
+      voting={g.phase === 'vote'}
+      who={who >= 0 ? g.players[who]! : ''}
+      about={
+        <p class="bl__note" dir="auto">
+          {wordNow(g).text}
+        </p>
+      }
+      under={(i) =>
+        listed(
+          orderOf(g)
+            .filter((s) => g.votes[s] === i)
+            .map(nameAt(g)),
         )
       }
-    >
-      <div class="ba-head">
-        <h1 class="ba-title" aria-live="polite" dir="auto">
-          {!voting ? wordNow(g).text : who >= 0 ? t('balderdash.vote.title', { name: g.players[who]! }) : t('balderdash.vote.all')}
-        </h1>
-        <p class="ba__note">{voting ? wordNow(g).text : t('balderdash.read.title')}</p>
-      </div>
-      <Lines
-        lines={g.lines}
-        under={voting ? names : undefined}
-        onPick={
-          voting && who >= 0
-            ? (i) => {
-                if (performance.now() - tapped.current < TAP_GAP_MS) return;
-                tapped.current = performance.now();
-                haptic(8);
-                step((x) => vote(x, voterNow(x), i));
-              }
-            : undefined
-        }
-      />
-    </Page>
+      answers={g.votes.filter((v) => v >= 0).length}
+      onVote={() => step(toVote)}
+      onPick={(i) => step((x) => vote(x, voterNow(x), i))}
+      onBack={() => step(takeBack)}
+      onOpen={() => step(toOpen)}
+    />
   );
 }
 
@@ -304,9 +259,11 @@ function Open({ g }: { g: Game }) {
     <OpenPage
       band={<Band g={g} />}
       shown={shownOf(g, nameAt(g))}
+      lie={<OneDuck />}
+      truth={<OneDuck alive />}
       dock={
         <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={openNext}>
-          {openLabel(g)}
+          {openLabel(openingNow(g), g.shown + 1 >= openings(g).length)}
         </GuardedButton>
       }
     />
@@ -320,7 +277,6 @@ function Score({ g }: { g: Game }) {
   return (
     <ScorePage
       band={<Band g={g} />}
-      title={t('balderdash.score.title')}
       points={totals(g)}
       plus={gains(g)}
       nameOf={nameAt(g)}
@@ -333,51 +289,19 @@ function Score({ g }: { g: Game }) {
   );
 }
 
-function End({ g }: { g: Game }) {
-  const armAt = useArmed();
-  const points = totals(g);
-  return (
-    <ScorePage
-      title={winners(points, nameAt(g)) || t('balderdash.score.title')}
-      points={points}
-      plus={gains(g)}
-      nameOf={nameAt(g)}
-      band={
-        <TableBand
-          start={
-            <IconButton
-              icon="back"
-              label={t('core.deal.toHome')}
-              class="band__start"
-              onClick={() => {
-                kit.end();
-                home();
-              }}
-            />
-          }
-        />
-      }
-      dock={
-        <>
-          <div class="pair">
-            <GuardedButton armAt={armAt} class="btn btn--secondary" onTap={() => (layer.value = 'people')}>
-              {t('balderdash.end.people')}
-            </GuardedButton>
-            <GuardedButton armAt={armAt} class="btn btn--secondary" onTap={setUp}>
-              {t('balderdash.end.setup')}
-            </GuardedButton>
-          </div>
-          <GuardedButton
-            armAt={armAt}
-            class="btn btn--primary btn--block"
-            onTap={() => {
-              if (!begin()) setUp();
-            }}
-          >
-            {t('balderdash.end.again')}
-          </GuardedButton>
-        </>
-      }
-    />
-  );
-}
+const End = ({ g }: { g: Game }) => (
+  <EndPage
+    points={totals(g)}
+    plus={gains(g)}
+    nameOf={nameAt(g)}
+    onHome={() => {
+      kit.end();
+      home();
+    }}
+    onPeople={() => (layer.value = 'people')}
+    onSetup={setUp}
+    onAgain={() => {
+      if (!begin()) setUp();
+    }}
+  />
+);
