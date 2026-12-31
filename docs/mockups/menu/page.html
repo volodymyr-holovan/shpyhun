@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Меню для багатьох ігор</title>
+<meta name="claude:search" content="Eight live prototypes of a game menu and today's one to compare with for the Ukrainian party games app «Шпигун», each in a phone frame that can be tapped, with 10, 30 or 60 games and three screen sizes, and next to each what it is and where it is weak. Bright flat fields with paper-cut animals. In Ukrainian.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/*FONTS*/
+:root { color-scheme: light; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: #eef1ee; color: #1b2a2e; font: 500 18px/1.45 'Alegreya Sans', 'Segoe UI', sans-serif; }
+h1, h2, h3 { margin: 0; font-weight: 900; line-height: 1; text-wrap: balance; }
+h1 { font-size: clamp(38px, 6vw, 68px); letter-spacing: -.01em; }
+h2 { font-size: clamp(34px, 4vw, 50px); }
+h3 { font-size: 26px; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.intro { padding: clamp(28px, 5vw, 64px) max(5vw, 16px) 28px; max-width: 1240px; margin: 0 auto; box-sizing: border-box; }
+.intro p { max-width: 62ch; margin: 18px 0 0; font-size: 20px; text-wrap: pretty; }
+.bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 8px 34px; padding: 10px max(16px, 5vw, calc((100% - 1240px) / 2 + 5vw)); background: #1b2a2e; color: #fbf5e6; }
+.switch { display: flex; align-items: center; gap: 4px; }
+.switch span { margin-right: 8px; font-weight: 800; }
+.switch button { min-width: 48px; min-height: 44px; padding: 0 14px 2px; border: 0; border-radius: 9px; background: none; color: inherit; font: 800 18px 'Alegreya Sans', sans-serif; cursor: pointer; }
+.switch button[aria-pressed=true] { background: #fbf5e6; color: #1b2a2e; }
+.switch button:focus-visible, a:focus-visible { outline: 3px solid #2350bc; outline-offset: 2px; }
+.idea { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 5vw, 84px); align-items: center; padding: clamp(36px, 5vw, 72px) max(5vw, 16px); max-width: 1240px; margin: 0 auto; box-sizing: border-box; }
+.idea.is-wide { grid-template-columns: minmax(0, 1fr); }
+.idea__text { max-width: 54ch; }
+.idea p { margin: 16px 0 0; text-wrap: pretty; }
+.sum { background: #1d6b5a; color: #fbf5e6; }
+.sum > div { max-width: 1240px; margin: 0 auto; padding: clamp(36px, 5vw, 72px) max(5vw, 16px); box-sizing: border-box; }
+.sum p { max-width: 66ch; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; margin-top: 24px; font-size: 18px; }
+th, td { padding: 9px 22px 9px 0; text-align: left; vertical-align: top; }
+th { font-weight: 800; }
+tbody th { font-weight: 900; font-size: 20px; white-space: nowrap; }
+.found { max-width: 1240px; margin: 0 auto; padding: clamp(36px, 5vw, 72px) max(5vw, 16px); box-sizing: border-box; }
+.found p { max-width: 70ch; margin: 18px 0 0; text-wrap: pretty; }
+@media (max-width: 860px) {
+  .idea { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+  .idea__text { order: -1; padding: 0 max(5vw, 16px); }
+  .idea__phone { justify-self: center; }
+  th, td { padding-right: 14px; font-size: 16px; }
+}
+/*PROTO*/
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>Меню для багатьох ігор</h1>
+  <p>Вісім варіантів і теперішнє меню для порівняння. Усі живі: торкайтеся, гортайте, відкривайте ігри, перемикайте їхню кількість і розмір екрана.</p>
+  <p>Раджу «Живу ковдру». Вона єдина показує всі ігри одразу й водночас допомагає вибрати, а сьогоднішнє меню переходить у неї без ломки. Якщо хочеться сміливішого, беріть «Афішу».</p>
+  <p>Перші десять ігор справжні. Решта тут для проби: частина з них відомі народні ігри, частину назв, описи й хвилини я вигадав. Улюблені, незавершені партії та розумний пошук додам до того варіанта, який ви оберете.</p>
+</header>
+<main id="ideas"></main>
+<!--REST-->
+<script>/*JS*/</script>
+</body>
+</html>
