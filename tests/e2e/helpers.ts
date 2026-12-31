@@ -90,5 +90,6 @@ export async function openAnswers(page: Page): Promise<{ location: string; spies
 /** A button that asks first: tap it, then the dialog's confirm button. */
 export async function confirmButton(page: Page, name: RegExp | string, confirm: RegExp | string): Promise<void> {
   await page.getByRole('button', { name }).click();
+  await breathe(page);
   await page.getByRole('alertdialog').getByRole('button', { name: confirm }).click();
 }

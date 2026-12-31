@@ -90,11 +90,13 @@ test('the key goes under its cover when the app is left, and new words are asked
   const was = (await game(page))!.cards[0]!.text;
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Нові слова' }).click();
+  await breathe(page);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Скасувати' }).click();
   expect((await game(page))!.cards[0]!.text).toBe(was);
   await breathe(page);
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Нові слова' }).click();
+  await breathe(page);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Нові слова' }).click();
   await covered(page);
   await expect.poll(async () => (await game(page))!.cards.some((c) => c.text === was)).toBe(false);

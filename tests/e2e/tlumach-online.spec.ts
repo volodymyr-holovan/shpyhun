@@ -96,6 +96,7 @@ test('online: teams, a turn on four phones, a phone that comes back, the list, t
   } else {
     await a.getByRole('button', { name: /^Меню гри/ }).click();
     await a.getByRole('button', { name: 'Закінчити хід' }).click();
+    await breathe(a);
     await a.getByRole('alertdialog').getByRole('button', { name: 'Закінчити хід' }).click();
     for (const p of phones) await expect(p.locator('.tl-review')).toBeVisible(SLOW);
     for (const p of phones) expect(await p.locator('.slip__word').allInnerTexts()).toEqual(said);
@@ -117,6 +118,7 @@ test('online: teams, a turn on four phones, a phone that comes back, the list, t
     await a.getByRole('button', { name: /^Меню гри/ }).click();
   }
   await a.getByRole('button', { name: 'Завершити зараз' }).click();
+  await breathe(a);
   await a.getByRole('alertdialog').getByRole('button', { name: 'Завершити' }).click();
   for (const p of phones) await expect(p.locator('.tl-end')).toBeVisible(SLOW);
   await breathe(a);

@@ -1,5 +1,6 @@
 /** «Брехалище» on one phone (docs/concepts/22-fibs.md §2) and in a room (§6). */
 import { expect, test, type Page } from '@playwright/test';
+import { breathe } from './helpers';
 import { startRelay, type FakeRelay } from './relay';
 import { hangUp, openTable, SLOW } from './rooms';
 import { covered, openGame, press, stored, text, uncover, writeAndPass } from './turns';
@@ -191,6 +192,7 @@ test.describe('a room', () => {
 
     await a.getByRole('button', { name: 'Меню гри' }).click();
     await a.getByRole('button', { name: 'Закінчити гру' }).click();
+    await breathe(a);
     await a.getByRole('alertdialog').getByRole('button', { name: 'Закінчити гру' }).click();
     for (const p of phones) await expect(p.getByRole('heading', { name: 'Перемагає Олена' })).toBeVisible(SLOW);
   });

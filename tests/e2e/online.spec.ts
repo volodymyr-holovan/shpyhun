@@ -5,7 +5,7 @@
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { redirectRelays, startRelay, type FakeRelay } from './relay';
-import { openSpy } from './helpers';
+import { breathe, openSpy } from './helpers';
 import { hangUp } from './rooms';
 
 let relay: FakeRelay;
@@ -148,6 +148,7 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   // The whole word: «Театр» is also a part of «Кінотеатр».
   await spy.locator('.sheet .pick', { hasText: new RegExp(`^\\s*${civ[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).click();
   await spy.locator('.sheet__foot').getByRole('button', { name: /Назвати/ }).click();
+  await breathe(spy);
   await spy.getByRole('alertdialog').getByRole('button', { name: 'Назвати' }).click();
 
   // The reveal on every phone: the location, the spy and the guess.
@@ -164,6 +165,7 @@ test('online: create, join, deal, vote, guess, reveal, next round', async ({ bro
   for (const p of [...phones, d]) await look(p);
   await a.getByRole('button', { name: 'Голосуємо' }).click(SLOW);
   await a.getByRole('button', { name: 'Порахувати голоси' }).click();
+  await breathe(a);
   await a.getByRole('alertdialog').getByRole('button', { name: 'Порахувати голоси' }).click();
   await a.getByRole('button', { name: 'Відкрити відповіді' }).click(SLOW);
   await a.getByRole('button', { name: 'До кімнати' }).click(SLOW);

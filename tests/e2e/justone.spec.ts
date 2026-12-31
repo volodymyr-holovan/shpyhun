@@ -176,6 +176,7 @@ test.describe('a room', () => {
     // The admin ends it, and the same table plays again.
     await a.getByRole('button', { name: 'Меню гри' }).click();
     await a.getByRole('button', { name: 'Закінчити гру' }).click();
+    await breathe(a);
     await a.getByRole('alertdialog').getByRole('button', { name: 'Закінчити гру' }).click();
     for (const p of phones) await expect(p.getByRole('heading', { name: /Вгадано 1\sіз\s13/ })).toBeVisible(SLOW);
     await press(a, 'Ще раз', SLOW);

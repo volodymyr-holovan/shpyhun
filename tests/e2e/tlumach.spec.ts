@@ -3,6 +3,7 @@
  * 60-second turn takes no time: `runFor` ticks every timer, `fastForward` jumps like a frozen page.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { breathe } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -293,6 +294,7 @@ test('ending by hand shows the score without a winner; leaving asks and keeps th
   await page.getByRole('button', { name: 'Продовжити' }).click();
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Завершити зараз' }).click();
+  await breathe(page);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Завершити' }).click();
   await expect(page.getByRole('heading', { name: 'Рахунок' })).toBeVisible();
   await expect(page.getByText('Перемога')).toHaveCount(0);
