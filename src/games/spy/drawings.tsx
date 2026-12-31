@@ -17,8 +17,7 @@ export function Crow({ ink, ground = 'var(--ground)', pose = 'ahead', ...place }
 }
 
 /** A wire that hangs `sag` below its ends around `x0`: the curve, and its top edge at any x. */
-function wire(x0: number, low: number, sag: number, w: number) {
-  const half = 1100;
+function wire(x0: number, low: number, sag: number, w: number, half = 1100) {
   return {
     d: `M${x0 - half} ${low - sag}Q${x0} ${low + sag} ${x0 + half} ${low - sag}`,
     top: (x: number) => low - sag * ((x - x0) / half) ** 2 - w / 2,
@@ -44,7 +43,8 @@ export function WireArt() {
   );
 }
 
-const SHORT = wire(120, 143, 60, 3.4);
+// The field may take a whole row of a wide screen: long enough to cross it, and nearly level, to pass under the words.
+const SHORT = wire(120, 143, 30, 3.4, 2600);
 
 /** The menu's field: the odd one, and one of the others. */
 export function WireTile() {
