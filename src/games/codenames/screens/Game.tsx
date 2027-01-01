@@ -133,8 +133,9 @@ function Menu({ g }: { g: Game }) {
 
 const ScoreOf = ({ g }: { g: Game }) => <Score left={[left(g, 0), left(g, 1)]} turn={g.turn} tries={triesText(g)} />;
 const leftOf = (g: Game) => () => (g.since ? g.time * 1000 - (Date.now() - g.since) : g.time * 1000);
-const Band = ({ g, text }: { g: Game; text?: string }) => (
-  <TableBand text={text} course={courseOf(g, () => step(finish))} onMenu={openMenu}>
+/** `still`: the key is open under it. */
+const Band = ({ g, text, still }: { g: Game; text?: string; still?: boolean }) => (
+  <TableBand text={text} course={courseOf(g, () => step(finish))} still={still} onMenu={openMenu}>
     {g.time > 0 && g.phase !== 'done' && <TurnClock key={g.phase} leftMs={leftOf(g)} running={g.since > 0} />}
   </TableBand>
 );
@@ -161,7 +162,7 @@ function Captain({ g }: { g: Game }) {
     >
       {({ armAt, hide }: Opened) => (
         <div class="play cn cn--key">
-          <Band g={g} text={sided('cover', g.turn)} />
+          <Band g={g} text={sided('cover', g.turn)} still />
           <ScoreOf g={g} />
           <SayLine>{t('codenames.key.say')}</SayLine>
           <Board cards={g.cards} mode="key" />
@@ -194,10 +195,11 @@ function Peek({ g }: { g: Game }) {
       hint={t('codenames.cover.hint')}
       art={<HareCut side={g.turn} />}
       word={t('codenames.cover.open')}
+      onOpen={() => step((x) => ({ ...x, looks: (x.looks ?? 0) + 1 }))}
     >
       {({ armAt, hide }: Opened) => (
         <div class="play cn cn--key">
-          <Band g={g} text={sided('cover', g.turn)} />
+          <Band g={g} text={sided('cover', g.turn)} still />
           <ScoreOf g={g} />
           <SayLine>{sayOf(g)}</SayLine>
           <Board cards={g.cards} mode="key" />
@@ -229,7 +231,10 @@ function Table({ g }: { g: Game }) {
     <div class="play cn">
       <Band g={g} />
       <ScoreOf g={g} />
-      <SayLine>{sayOf(g)}</SayLine>
+      <SayLine>
+        {sayOf(g)}
+        {!!g.looks && <small>{t('codenames.board.looks', { n: g.looks })}</small>}
+      </SayLine>
       <Board
         cards={g.cards}
         mode="table"

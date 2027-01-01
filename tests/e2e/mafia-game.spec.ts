@@ -78,6 +78,11 @@ test('host mode: deal, hand-off, a quiet Day 1, a full night, the morning, the e
   await expect(page.locator('.course__said')).toContainText('День 1');
   await quietDay(page);
 
+  // The page before was for the whole table: the host first asks for closed eyes, over a cover.
+  await expect(page.locator('.mg-cover .lead')).toContainText('Усі заплющують очі');
+  await expect(page.locator('.mg-woken')).toHaveCount(0);
+  await button(page, 'Показати').click();
+
   // Night 1, read by the host: mafia, doctor, commissar. A pick and «Далі»; no window to wait out.
   const victim = seat('Мирний житель');
   const steps: [role: string, target: number][] = [
@@ -91,6 +96,15 @@ test('host mode: deal, hand-off, a quiet Day 1, a full night, the morning, the e
     await pick(page, target).click();
     if (role === 'Комісар') await expect(page.locator('.mg-answer')).toHaveText('Мафія');
     await button(page, 'Далі').click();
+    if (role === 'Мафія') {
+      // The game waits, and whoever goes on with it sees the cover first.
+      await page.reload();
+      await page.locator('.game-tile--mafia').click();
+      await button(page, /Продовжити/).click();
+      await expect(page.getByText('Екран ведучого')).toBeVisible();
+      await expect(page.locator('.mg-woken')).toHaveCount(0);
+      await button(page, 'Показати').click();
+    }
   }
   await expect(page.locator('.mg-say')).toContainText('Місто прокидається');
   await button(page, 'Далі').click();
@@ -129,6 +143,8 @@ test('the role table is only at night and behind a question', async ({ page }) =
   // Day screens are public: no table there.
   await expect(button(page, 'Стіл')).toHaveCount(0);
   await quietDay(page);
+  await expect(button(page, 'Стіл')).toHaveCount(0); // nor on the cover of the night
+  await button(page, 'Показати').click();
   await expect(page.locator('.mg-people')).toHaveCount(0);
   await page.getByRole('button', { name: 'Стіл', exact: true }).click();
   await expect(page.locator('.mg-people')).toHaveCount(0);
@@ -184,6 +200,8 @@ test('a double tap never reaches the button that comes after it', async ({ page 
   await twice(button(page, 'Ніхто'));
   await expect(page.getByRole('heading', { name: 'Місто нікого не вигнало' })).toBeVisible();
   await twice(button(page, 'Настає ніч'));
+  await expect(page.locator('.mg-woken')).toHaveCount(0);
+  await twice(button(page, 'Показати'));
   await expect(page.locator('.mg-woken b')).toHaveText('Мафія');
   await twice(button(page, 'Далі'));
   await expect(page.locator('.mg-woken b')).toHaveText('Лікар');
@@ -210,6 +228,32 @@ test('hands: equal votes, two defences, and a second round among them', async ({
   for (let i = 0; i < 3; i++) await more(2).click();
   await button(page, 'Вибуває № 2').click();
   await expect(page.locator('.mg-gone__name')).toHaveText('№ 2');
+});
+
+test('an alibi is said when somebody raises a hand, not before', async ({ page }) => {
+  await start(page, { count: 6, roles: ['courtesan'] });
+  const roles = await dealAll(page, 6);
+  const [a, b] = roles.flatMap((r, i) => (r === 'Мирний житель' ? [i + 1] : []));
+  await button(page, 'Почати').click();
+  await quietDay(page);
+  await button(page, 'Показати').click();
+  for (let k = 0; k < 2; k++) {
+    // The mafia shoots one, the courtesan is with another.
+    const mafia = (await page.locator('.mg-woken b').textContent()) === 'Мафія';
+    await pick(page, mafia ? a! : b!).click();
+    await button(page, 'Далі').click();
+  }
+  await button(page, 'Далі').click();
+  await button(page, 'Останнє слово').click();
+  await button(page, 'Далі').click();
+  await button(page, 'Голосуємо').click();
+  await button(page, 'Порахувати руки').click();
+  await expect(page.locator('.mg-hands li')).toHaveCount(5);
+  await expect(page.locator('.mg-hands')).not.toContainText('алібі');
+  await expect(page.locator('.mg-hands .icon-btn')).toHaveCount(10);
+  await button(page, `Більше: Руки за № ${b}`).click();
+  await expect(page.locator('.mg-hands li', { hasText: 'алібі' })).toContainText(`№ ${b}`);
+  await expect(button(page, 'Ніхто не вибуває')).toBeVisible();
 });
 
 test('the clock of the day goes on under «Моя роль», and the vote holds it', async ({ page }) => {

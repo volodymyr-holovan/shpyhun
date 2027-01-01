@@ -195,10 +195,12 @@ function PhoneNight({ g, tl }: { g: MafiaGame; tl: Timeline }) {
 /**
  * `tl`: the narrator leads and a tap is written down at once; without it the host reads the lines, and
  * «Далі» writes the pick down and calls the next role. The cover hides every role after a minute and
- * whenever the phone is put away. Under it the night goes on.
+ * whenever the phone is put away. Under it the night goes on. Without the narrator the night begins under
+ * it too, and so it comes back to whoever taps «Продовжити»: the page before was for the whole table, and
+ * the host has yet to say that all eyes close.
  */
 function HostNight({ g, tl, tools }: { g: MafiaGame; tl: Timeline | null; tools: ComponentChildren }) {
-  const [shown, setShown] = useState(true);
+  const [shown, setShown] = useState(!!tl);
   const [taps, setTaps] = useState<{ step: string; seats: number[] }>({ step: '', seats: [] });
   useIdle(shown, HOST_IDLE_MS, () => setShown(false));
 
@@ -217,7 +219,7 @@ function HostNight({ g, tl, tools }: { g: MafiaGame; tl: Timeline | null; tools:
         </div>
         <div class="mg-dark__mid">
           <p class="big">{t('mafia.game.night.hiddenForHost')}</p>
-          {tl?.line && <p class="lead">{lineText(tl.line)}</p>}
+          {tl ? tl.line && <p class="lead">{lineText(tl.line)}</p> : g.step === 0 && <p class="lead">{opening(g).map(lineText).join(' ')}</p>}
         </div>
         <div class="dock">
           <NextButton onTap={() => setShown(true)}>{t('mafia.game.night.showForHost')}</NextButton>
@@ -270,10 +272,13 @@ function HostNight({ g, tl, tools }: { g: MafiaGame; tl: Timeline | null; tools:
   );
 }
 
+/** Read out from the cover, before anything of the night is on the page. */
+const opening = (g: MafiaGame): VoiceId[] => [g.night === 0 ? 'night_first_start' : 'night_start', 'night_closeEyes'];
+
 /** What the host reads out now: the last role falls asleep, this one wakes. */
 function toRead(g: MafiaGame, plan: StepPlan | null): string {
   const steps = script(g);
-  const before = g.step > 0 && steps[g.step - 1] ? planStep(g, steps[g.step - 1]!).after : ([g.night === 0 ? 'night_first_start' : 'night_start', 'night_closeEyes'] as VoiceId[]);
+  const before = g.step > 0 && steps[g.step - 1] ? planStep(g, steps[g.step - 1]!).after : [];
   return [...before, ...(plan ? plan.before : (['day_start'] as VoiceId[]))].map(lineText).join(' ');
 }
 

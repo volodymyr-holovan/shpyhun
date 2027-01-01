@@ -32,7 +32,7 @@ Twenty-five words lie on the table. Two captains know which of them are red, whi
 - The captain of the other team waits for the phone; that is the price of one device. Two phones in a room give both captains the key all the time, and the setup says so in one line of the rules.
 - The key is a secret like a role: cover, tap, blocked screenshots, blur closes it. The board and the end are for everybody; screenshots stay blocked until the end, because the key can be looked at again from the board.
 - «Ще раз»: new words, and the other team begins.
-- ⋯: «Показати ключ ще раз» (cover first), «Нові слова», «Вийти з гри».
+- ⋯: «Показати ключ ще раз» (cover first; the board then says for the rest of the turn how many times the key was opened again), «Нові слова», «Вийти з гри».
 
 ## 3. The board
 

@@ -29,6 +29,8 @@ export interface Game extends Round {
   time: number;
   /** When the clock of this half of the turn was started; 0 = not yet. */
   since: number;
+  /** How many times the key was looked at again in this turn: the whole table sees the number. */
+  looks?: number;
 }
 
 const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
@@ -84,5 +86,6 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   const round = readRound(raw);
   const id = own(raw, 'id');
   const since = own(raw, 'since');
-  return round && createdAt !== null ? { v: 1, id: typeof id === 'string' && id ? id.slice(0, 40) : 'c', createdAt, time: parseTime(own(raw, 'time')), since: isInt(since, createdAt, now) ? since : 0, ...round } : null;
+  const looks = own(raw, 'looks');
+  return round && createdAt !== null ? { v: 1, id: typeof id === 'string' && id ? id.slice(0, 40) : 'c', createdAt, time: parseTime(own(raw, 'time')), since: isInt(since, createdAt, now) ? since : 0, ...(isInt(looks, 1, 99) ? { looks } : {}), ...round } : null;
 }

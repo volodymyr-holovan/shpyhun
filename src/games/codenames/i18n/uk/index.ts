@@ -63,6 +63,8 @@ export const codenames = {
     zero: 'Підказка на нуль',
     tries: { one: 'ще {n} спроба', few: 'ще {n} спроби', many: 'ще {n} спроб', other: 'ще {n} спроби' },
     endless: 'спроб без ліку',
+    /** Beside the clue: how many times the key was opened again in this turn. */
+    looks: 'ключ ще раз: {n}',
     open: 'Відкрити',
     pick: 'Торкніться слова',
     stop: 'Досить',

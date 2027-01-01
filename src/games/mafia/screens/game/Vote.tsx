@@ -96,11 +96,17 @@ function Quick({ g, band, onCount }: { g: MafiaGame; band: ComponentChildren; on
 
 function Hands({ g, band, onQuick }: { g: MafiaGame; band: ComponentChildren; onQuick: (() => void) | null }) {
   const v = g.vote!;
+  /** Somebody has raised a hand against the one with the alibi: now it is said, and not before. */
+  const [pointed, setPointed] = useState(false);
   const pool = v.round === 2 ? v.tied : alive(g);
   const down = abstentions(g);
   const o = voteOutcome(g);
   const word = o.kind === 'out' ? t('mafia.game.vote.out', { name: g.players[o.seats[0]!]!.name }) : o.kind === 'tie' ? t('mafia.game.vote.toDefence') : t('mafia.game.vote.nobodyOut');
-  const add = (s: number, by: number) => update((x) => setCount(x, s, (x.vote?.counts[s] ?? 0) + by));
+  const add = (s: number, by: number) => {
+    if (s !== g.alibi) return update((x) => setCount(x, s, (x.vote?.counts[s] ?? 0) + by));
+    setPointed(true);
+    if (speaks()) void queue(['vote_alibi']);
+  };
   return (
     <div class="play mg-vote">
       {band}
@@ -116,7 +122,7 @@ function Hands({ g, band, onQuick }: { g: MafiaGame; band: ComponentChildren; on
                 <span class="mg-hands__name" dir="auto">
                   {name}
                 </span>
-                {s === g.alibi ? (
+                {s === g.alibi && pointed ? (
                   <span class="mg-hands__alibi">{t('mafia.game.vote.alibiMark')}</span>
                 ) : (
                   <>

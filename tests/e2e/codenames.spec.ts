@@ -49,7 +49,11 @@ test('two turns: the key under a cover, the words one by one, the other captain'
   await page.getByRole('button', { name: 'Показати ключ ще раз' }).click();
   await covered(page);
   await uncover(page);
+  // Over an open key the strip is only to be read.
+  await page.locator('.band .course').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await press(page, 'Сховати ключ');
+  await expect(page.getByText('ключ ще раз: 1')).toBeVisible();
   const nobody = closed(g, 2)[0]!;
   await openWord(page, nobody);
   await expect(page.getByText(`«${nobody}»: нічиє`)).toBeVisible();

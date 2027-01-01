@@ -35,7 +35,7 @@ export const again = (): void => startGame(game.value ? other(game.value.first) 
 /** One step of the game; the captain and the team each have the whole time. */
 export const step = (fn: (g: Game) => Game): boolean => kit.step((g) => {
   const next = fn(g);
-  return next !== g && next.phase !== g.phase ? { ...next, since: next.phase === 'board' ? Date.now() : 0 } : next;
+  return next !== g && next.phase !== g.phase ? { ...next, since: next.phase === 'board' ? Date.now() : 0, looks: 0 } : next;
 });
 /** The captain has opened the key: their time goes from now. */
 export const startClock = (): void => void kit.step((g) => (g.phase === 'key' && !g.since ? { ...g, since: Date.now() } : g));

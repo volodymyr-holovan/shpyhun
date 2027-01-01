@@ -23,7 +23,7 @@ One component in `src/core/ui` for all games that go by rounds or turns:
 - a row under the top band that can be swiped: a few past rounds (with what came out: word, points, who), the one being played, all that come (who will write, guess, explain);
 - the present one is always in view and the largest; past ones are tones of the game's ground, coming ones are only names;
 - a tap opens the sheet «Перебіг гри»: all rounds, the points, and «Завершити й порахувати»;
-- it never tells a secret: only what the whole table knows already. On a page with an open secret it stays, without tapping.
+- it never tells a secret: only what the whole table knows already. On a page with an open secret it stays, without tapping (on one phone; in a room the secret is on the player's own).
 
 **Everybody in the list**: on the cover and on the card of a player, a row with all players in their order: who has had the phone, who has it now, who is next. In a room the same row tells who is ready.
 

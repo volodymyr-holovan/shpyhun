@@ -63,6 +63,7 @@ export const CODENAMES_STATES = [
   { id: 'cn-menu', go: then(at('say(2)'), click('Меню гри')) },
   { id: 'cn-menu-fresh', go: then(at('say(2)'), click('Меню гри'), click('Нові слова')) },
   { id: 'cn-peek', go: then(at('play(2);say(2)'), click('Меню гри'), click('Показати ключ ще раз'), open) },
+  { id: 'cn-board-looked', go: at('play(5);say(2);opens(g.turn);g={...g,looks:12}', { time: 180 }) },
   { id: 'cn-end', go: at('play(40)') },
   { id: 'cn-end-black', go: at('play(3);say(2);opens(3)') },
   { id: 'cn-on-lobby', go: online({ admin: true }) },

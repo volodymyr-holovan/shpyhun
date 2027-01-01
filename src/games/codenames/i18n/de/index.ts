@@ -53,6 +53,7 @@ export const codenames = {
     zero: 'Hinweis für null',
     tries: { one: 'noch {n} Versuch', other: 'noch {n} Versuche' },
     endless: 'Versuche ohne Ende',
+    looks: 'Schlüssel: {n}×',
     open: 'Aufdecken',
     pick: 'Tippt auf ein Wort',
     stop: 'Genug',
