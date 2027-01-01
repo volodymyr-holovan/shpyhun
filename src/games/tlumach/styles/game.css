@@ -820,3 +820,9 @@
     font-size: 1.375rem;
   }
 }
+/* The smallest phone on its side: „Gleichstand“ keeps to one line beside the race. */
+@media (orientation: landscape) and (max-height: 400px) and (max-width: 759px) {
+  .tl-end .big {
+    --big: 2.375rem;
+  }
+}
