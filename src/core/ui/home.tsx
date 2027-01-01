@@ -4,8 +4,9 @@
  * An unfinished game is offered here, never reopened straight onto a card.
  */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button, Dialog, IconButton, Screen } from './components';
+import { keepFitted, largestSize } from './fit';
 import { navigate, resetTo } from './nav';
 import { START_ROUTE } from '../../games/registry';
 import { t } from '../i18n';
@@ -13,6 +14,41 @@ import { t } from '../i18n';
 export interface HomeLink {
   label: string;
   onClick: () => void;
+}
+
+/**
+ * The sizes in the CSS are made for the Ukrainian names. Another language may have one long word where
+ * Ukrainian has two («Kunstfälscher»): it gets smaller until it keeps clear of the edge, and of the settings
+ * where they stand in the same row (a phone on its side).
+ */
+function Name({ name }: { name: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const page = el?.parentElement;
+    if (!el || !page) return;
+    const words = document.createRange();
+    const fits = () => {
+      words.selectNodeContents(el);
+      const at = words.getBoundingClientRect();
+      const settings = page.querySelector('.home__top > :last-child')?.getBoundingClientRect();
+      const sameRow = settings && settings.bottom > at.top + 8;
+      return at.right <= (sameRow ? settings.left : page.getBoundingClientRect().right - 14);
+    };
+    return keepFitted(page, () => {
+      el.style.fontSize = '';
+      if (fits()) return;
+      largestSize(28, parseFloat(getComputedStyle(el).fontSize), 1, (size) => {
+        el.style.fontSize = `${size}px`;
+        return fits();
+      });
+    });
+  }, [name]);
+  return (
+    <h1 class="home__name" ref={ref}>
+      {name}
+    </h1>
+  );
 }
 
 /** An open laptop with a phone beside it: the game's own colour on both screens, so it is one game. */
@@ -63,7 +99,7 @@ export function GameHome({
           <IconButton icon="back" label={t('core.home.toGames')} onClick={() => resetTo(START_ROUTE)} />
           <IconButton icon="sliders" label={t('core.menu.settings')} onClick={() => navigate({ name: 'settings' })} />
         </header>
-        <h1 class="home__name">{name}</h1>
+        <Name name={name} />
         <div class="home__art">{art}</div>
         <div class="home__foot">
           {unfinished && (

@@ -155,7 +155,7 @@ export async function draw(frame: HTMLIFrameElement, screen: number, target: { s
   return { found, aloud };
 }
 
-/** Names and words that are made as large as their place allows (`FitText`); here once, after the drawing. */
+/** Names and words that are made as large as their place allows; here once, after the drawing. */
 function fit(doc: Document): void {
   const win = doc.defaultView!;
   for (const el of doc.querySelectorAll<HTMLElement>('.fit')) {
@@ -169,6 +169,13 @@ function fit(doc: Document): void {
       el.style.fontSize = `${size}px`;
       if (el.scrollWidth <= w + 1 && el.scrollHeight <= h + 1) break;
     }
+  }
+  // The name on a game's start screen (src/core/ui/home.tsx).
+  for (const el of doc.querySelectorAll<HTMLElement>('.home__name')) {
+    el.style.fontSize = '';
+    const words = doc.createRange();
+    words.selectNodeContents(el);
+    for (let size = parseFloat(win.getComputedStyle(el).fontSize); size > 28 && words.getBoundingClientRect().right > win.innerWidth - 14; ) el.style.fontSize = `${--size}px`;
   }
 }
 
