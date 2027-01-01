@@ -8,6 +8,7 @@ import { Button, IconButton } from '../../../../core/ui/components';
 import { haptic } from '../../../../core/ui/device';
 import { GuardedButton, HANDOVER_GUARD_MS, NextButton } from '../../../../core/ui/deal';
 import { t } from '../../../../core/i18n';
+import { Days } from './course';
 import { checkAnswer, choose, compareAnswer, isAlive, script, type Ask, type MafiaGame } from '../../logic/engine';
 import { planStep, type StepPlan } from '../../logic/night';
 import { dawn } from '../../logic/story';
@@ -101,7 +102,7 @@ function Waiting({ g, tl, tools }: { g: MafiaGame; tl: Timeline; tools: Componen
   return (
     <div class="play mg-night">
       <div class="band">
-        <span class="band__meta">{nightTitle(g)}</span>
+        <Days g={g} said={nightTitle(g)} />
         {tools}
       </div>
       <h1 class="big">{paused ? t('mafia.game.night.pausedTitle') : nightTitle(g)}</h1>
@@ -212,7 +213,7 @@ function HostNight({ g, tl, tools }: { g: MafiaGame; tl: Timeline | null; tools:
     return (
       <div class="play mg-night mg-cover">
         <div class="band">
-          <span class="band__meta">{nightTitle(g)}</span>
+          <Days g={g} said={nightTitle(g)} />
         </div>
         <div class="mg-dark__mid">
           <p class="big">{t('mafia.game.night.hiddenForHost')}</p>
@@ -244,7 +245,7 @@ function HostNight({ g, tl, tools }: { g: MafiaGame; tl: Timeline | null; tools:
   return (
     <div class="play mg-night">
       <div class="band">
-        <span class="band__meta">{nightTitle(g)}</span>
+        <Days g={g} said={nightTitle(g)} still />
         {tl && <IconButton icon="pause" label={t('mafia.game.night.pause')} onClick={tl.pause} />}
         {tools}
       </div>

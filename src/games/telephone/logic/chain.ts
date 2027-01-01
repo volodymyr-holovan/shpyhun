@@ -107,6 +107,10 @@ export function passOn(g: Game, text: string | null): Game {
   return { ...g, links, step, phase: links.length ? 'table' : 'end' };
 }
 
+/** The table does not wait for the rest: what there is will be shown. */
+export const mayFinish = (g: Game): boolean => g.phase === 'turn' && g.links.length > 1;
+export const finish = (g: Game): Game => (mayFinish(g) ? { ...g, phase: 'table' } : g);
+
 /** Opens the next link; after the last one the whole chain is seen together. */
 export function showNext(g: Game): Game {
   if (g.phase === 'table') return { ...g, phase: 'show', shown: 1 };

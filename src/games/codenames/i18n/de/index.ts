@@ -72,6 +72,7 @@ export const codenames = {
     red: 'Rot gewinnt',
     all: { blue: 'Alle blauen Wörter sind aufgedeckt.', red: 'Alle roten Wörter sind aufgedeckt.' },
     black: { blue: 'Blau hat das schwarze Wort erwischt.', red: 'Rot hat das schwarze Wort erwischt.' },
+    less: { blue: 'Blau fehlen weniger Wörter.', red: 'Rot fehlen weniger Wörter.' },
     again: 'Noch mal',
     setup: 'Optionen',
   },

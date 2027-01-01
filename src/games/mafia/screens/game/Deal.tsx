@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button, IconButton } from '../../../../core/ui/components';
+import { Course, roundOf } from '../../../../core/ui/course';
 import { keyboardUser } from '../../../../core/ui/taps';
 import { haptic } from '../../../../core/ui/device';
 import { pushLayer } from '../../../../core/ui/nav';
@@ -61,9 +62,7 @@ export function Deal({ g, onMenu }: { g: MafiaGame; onMenu: () => void }) {
   return (
     <div class={`play deal deal--${state}`}>
       <div class="band deal__top">
-        <span class="band__meta deal__count" aria-label={t('mafia.game.deal.countLabel', { index: i + 1, total: n })}>
-          {t('mafia.game.deal.count', { index: i + 1, total: n })}
-        </span>
+        <Course of={roundOf(g.players.map((p) => p.name), i)} said={t('mafia.game.deal.countLabel', { index: i + 1, total: n })} still={r.shown} />
         <IconButton
           icon="more"
           label={t('mafia.game.menu')}

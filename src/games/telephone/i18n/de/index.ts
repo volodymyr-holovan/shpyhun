@@ -86,6 +86,7 @@ export const telephone = {
     toHome: 'Zum Start',
     startOver: 'Zeichnung neu anfangen',
     skip: 'Zug überspringen',
+    showNow: 'Zeigen, was da ist',
     redo: 'Neue Aufgabe für alle',
     redoTitle: 'Von vorn anfangen?',
     redoText: 'Neue Aufgabe, und alles Gezeichnete ist weg.',

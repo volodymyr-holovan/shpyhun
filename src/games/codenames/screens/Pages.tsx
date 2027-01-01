@@ -214,7 +214,8 @@ export function feel(g: Pick<Round, 'cards' | 'last'>, turn: Side): void {
 export function EndPage({ band, g, children }: { band: ComponentChildren; g: Pick<Round, 'cards' | 'turn' | 'won' | 'last' | 'phase'>; children: ComponentChildren }) {
   const won = g.won!;
   // The black word is opened by the side whose turn it was.
-  const why = g.cards[g.last]?.owner === BLACK ? sided('end.black', g.turn) : sided('end.all', won);
+  const all = g.cards.every((c) => c.owner !== won || c.open);
+  const why = g.cards[g.last]?.owner === BLACK ? sided('end.black', g.turn) : sided(all ? 'end.all' : 'end.less', won);
   return (
     <div class="play cn cn--end">
       {band}

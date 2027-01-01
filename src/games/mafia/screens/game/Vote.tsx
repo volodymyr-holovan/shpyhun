@@ -7,6 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, IconButton } from '../../../../core/ui/components';
 import { NextButton } from '../../../../core/ui/deal';
 import { t } from '../../../../core/i18n';
+import { Days } from './course';
 import { abstentions, alive, dayNumber, setCount, voteOutcome, type MafiaGame } from '../../logic/engine';
 import { countHands, talkOn, verdict } from '../../logic/story';
 import { queue } from '../../voice';
@@ -42,7 +43,7 @@ export function Vote({ g, tools }: { g: MafiaGame; tools: ComponentChildren }) {
   const band = (
     <div class="band">
       <IconButton icon="back" label={t('mafia.game.vote.back')} class="band__start" onClick={() => update(talkOn)} />
-      <span class="band__meta">{day}</span>
+      <Days g={g} said={day} />
       {tools}
     </div>
   );

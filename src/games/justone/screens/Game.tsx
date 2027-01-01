@@ -13,7 +13,7 @@ import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
 import { GoatCut } from '../drawings';
-import { canSwap, canUndo, finish, guesserOf, hintsEach, openWord, swapWord, toGuess, turnOf, undo, verdict, wordNow, write, writerNow } from '../logic/game';
+import { canSwap, canUndo, finish, guesserOf, hintsEach, openWord, swapWord, toGuess, turnOf, undo, verdict, wordNow, write, writerNow, writersOf } from '../logic/game';
 import type { Game } from '../logic/persist';
 import { words } from '../logic/words';
 import { game, goOn, kit, party, setup, step } from '../state/store';
@@ -119,7 +119,7 @@ function Menu({ g }: { g: Game }) {
 const courseOf = (g: Game): CourseOf => ({
   steps: [
     ...g.past.map((p) => ({ label: p.fate === 'gone' ? '–' : g.players[p.who]!, mark: p.fate === 'won' ? ('good' as const) : ('bad' as const) })),
-    ...Array.from({ length: g.total - g.past.length }, (_, k) => ({ label: g.players[(guesserOf(g) + k) % g.n]! })),
+    ...Array.from({ length: g.total - g.past.length }, (_, k) => ({ label: k ? g.players[(guesserOf(g) + k) % g.n]! : t('justone.guess.title', { name: g.players[guesserOf(g)]! }) })),
   ],
   now: g.past.length,
   onFinish: g.past.length ? () => step(finish) : undefined,
@@ -149,6 +149,7 @@ function Turn({ g }: { g: Game }) {
       above={<BridgeOf past={g.past} total={g.total} />}
       name={g.players[seat]!}
       hint={t('justone.write.hint', { name: guesser })}
+      people={{ names: writersOf(g).map((s) => g.players[s]!), now: writersOf(g).indexOf(seat) }}
       art={<GoatCut />}
       word={t(draft.opened ? 'justone.write.again' : 'justone.write.open')}
       onOpen={() => kit.patchDraft(g, { opened: true })}

@@ -23,6 +23,8 @@ export const FRESH_MS = 2_000;
 export const HAT_SIZES = [20, 40, 60] as const;
 /** «Ніхто» took the last word. */
 export const NOBODY = -1;
+/** Turns kept for the strip. */
+export const DONE_MAX = 60;
 
 /** ok +1 · skip −1 (0 with the penalty off) · none 0: taken out by the table, or unresolved at the signal. */
 export type Mark = 'ok' | 'skip' | 'none';
@@ -99,8 +101,12 @@ export interface Game {
   starter: number;
   phase: Phase;
   turn: Turn | null;
-  /** Ended by hand: the table is shown without a winner. */
+  /** Ended by hand: whoever leads has won. */
   early: boolean;
+  /** …and not every team has had as many turns as the others. */
+  unequal?: boolean;
+  /** The turns that are over, for the strip at the top: whose, and how many points. */
+  done: [team: number, points: number][];
   /** The game as it was in the last review, so the list can be reopened until the next turn starts. */
   back: Omit<Game, 'back'> | null;
 }
@@ -160,6 +166,7 @@ export function createGame(
     phase: 'ready',
     turn: null,
     early: false,
+    done: [],
     back: null,
   });
 }
@@ -373,7 +380,7 @@ export function commit(g: Game): Game {
   const to = g.turn.last?.to;
   if (typeof to === 'number' && to !== NOBODY && to !== team) scores[to] = scores[to]! + 1;
   const squads = g.squads?.map((s, i) => (i === team ? s.map((m, k) => (k === g.who ? { ...m, turns: m.turns + 1 } : m)) : s)) ?? null;
-  const next: Game = { ...g, scores, squads, phase: 'ready', turn: null, back: strip(g), pos: g.pos + 1 };
+  const next: Game = { ...g, done: [...g.done, [team, turnTotal(g)] as [number, number]].slice(-DONE_MAX), scores, squads, phase: 'ready', turn: null, back: strip(g), pos: g.pos + 1 };
   if (g.hat) {
     const hat = hatAfter(g);
     // The third time the hat is empty the game is over; those who share the lead have won together.
@@ -394,22 +401,22 @@ export function uncommit(g: Game): Game {
   return { ...g.back, back: null };
 }
 
-/** «Завершити зараз»: the listed turn counts, a running one does not. A natural end stays an end with a winner. */
+/** «Завершити й порахувати»: the listed turn counts, a running one does not. Who leads has won. */
 export function finish(g: Game): Game {
   if (g.phase === 'end') return g;
   const c = g.phase === 'review' ? commit(g) : g;
   if (c.phase === 'end') return c;
-  return { ...c, phase: 'end', turn: null, early: true, who: 0 };
+  return { ...c, phase: 'end', turn: null, early: true, who: 0, pos: 0, order: leaders({ ...c, order: c.teams.map((_, i) => i) }), unequal: c.pos !== 0 && !c.hat };
 }
 
 /** Did some teams have fewer turns when the game was ended by hand? */
-export const unequal = (g: Game): boolean => g.early && !g.hat && g.pos !== 0;
+export const unequal = (g: Game): boolean => g.early && g.unequal === true;
 
-/** The winner, or null when the game was ended by hand or the lead is shared. */
-export const winner = (g: Game): number | null => (g.phase === 'end' && !g.early && g.order.length === 1 ? g.order[0]! : null);
+/** The winner, or null when the lead is shared or nobody has a point. */
+export const winner = (g: Game): number | null => (g.phase === 'end' && g.order.length === 1 ? g.order[0]! : null);
 
-/** The hat was played to its end and nobody is alone on top. */
-export const tied = (g: Game): boolean => g.phase === 'end' && !g.early && g.order.length > 1;
+/** The game is over and nobody is alone on top. */
+export const tied = (g: Game): boolean => g.phase === 'end' && g.order.length > 1 && g.scores.some((s) => s > 0);
 
 /** The same teams, people and settings from zero; the next team starts, and so do those who explained least. A hat needs new words. */
 export function rematch(g: Game, hat: readonly string[] | null = null): Game {

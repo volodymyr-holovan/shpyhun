@@ -9,6 +9,7 @@ import { NextButton } from '../../../../core/ui/deal';
 import { formatClock, useNow } from '../../../../core/ui/clock';
 import { haptic, primeAudio, useClockSounds } from '../../../../core/ui/device';
 import { t, tn } from '../../../../core/i18n';
+import { Days } from './course';
 import { alive, dayNumber, isAlive, type MafiaGame } from '../../logic/engine';
 import { addMinute, clockWaits, comeBack, goAway, isRunning, pauseClock, runClock, timeLeft } from '../../logic/clock';
 import { goOn, openVote, takeAlong } from '../../logic/story';
@@ -149,7 +150,7 @@ export function Morning({ g, tools }: { g: MafiaGame; tools: ComponentChildren }
   return (
     <div class={dead.length === 0 ? 'play mg-morning mg-morning--none' : dead.length === 1 ? 'play mg-morning mg-morning--one' : 'play mg-morning mg-morning--some'}>
       <div class="band">
-        <span class="band__meta">{day}</span>
+        <Days g={g} said={day} />
         {tools}
       </div>
       <div class="mg-body">
@@ -193,7 +194,7 @@ function Kamikaze({ g, seat, day, tools }: { g: MafiaGame; seat: number; day: st
   return (
     <div class="play">
       <div class="band">
-        <span class="band__meta">{day}</span>
+        <Days g={g} said={day} />
         {tools}
       </div>
       <div class="mg-body">
@@ -255,7 +256,7 @@ export function DayView({ g, tools }: { g: MafiaGame; tools: ComponentChildren }
   return (
     <div class={['play mg-day', over && 'is-over', !c && 'mg-day--still'].filter(Boolean).join(' ')}>
       <div class="band">
-        <span class="band__meta">{t('mafia.game.day.title', { n: dayNumber(g) })}</span>
+        <Days g={g} said={t('mafia.game.day.title', { n: dayNumber(g) })} />
         {tools}
       </div>
       <div class="mg-mid">

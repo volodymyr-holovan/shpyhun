@@ -6,7 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, FitText, IconButton, Say } from './components';
-import { Course, type CourseOf } from './course';
+import { Course, PeopleRow, type CourseOf } from './course';
 import { HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, RevealPad, useReveal } from './deal';
 import { useKeyboardRoom } from './keyboard';
 import { NameSheet } from './pass-round';
@@ -57,6 +57,7 @@ export function CoverTurn({
   word,
   onOpen,
   onName,
+  people,
   children,
 }: {
   band: ComponentChildren;
@@ -70,6 +71,8 @@ export function CoverTurn({
   onOpen?: () => void;
   /** A seat without a name: a player may write one before looking. */
   onName?: (name: string) => void;
+  /** Everybody the phone goes round in this round, and who has it now. */
+  people?: { names: readonly string[]; now: number };
   children: (r: Opened) => ComponentChildren;
 }) {
   const [guardUntil, setGuardUntil] = useState(() => performance.now() + HANDOVER_GUARD_MS);
@@ -99,6 +102,7 @@ export function CoverTurn({
         </RoleCardCover>
       </div>
       <div class="deal__controls">
+        {people && <PeopleRow {...people} />}
         <RevealPad pad={r.padProps} shown={false} pressing={r.pressing} word={word} />
       </div>
       {onName && (

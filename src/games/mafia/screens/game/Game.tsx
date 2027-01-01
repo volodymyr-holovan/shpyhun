@@ -11,6 +11,7 @@ import { useWakeLock } from '../../../../core/ui/device';
 import { resetTo, route } from '../../../../core/ui/nav';
 import { t } from '../../../../core/i18n';
 import type { MafiaGame } from '../../logic/engine';
+import { finishNow } from '../../logic/engine';
 import { begin, leaveGame } from '../../logic/story';
 import { endGame, game, isOver, SetupError, startGame, undo, undoStack } from '../../state/store';
 import { Town } from '../../town';
@@ -180,10 +181,11 @@ function Menu({ g, onRole, onTakeOver, onTable }: { g: MafiaGame; onRole: () => 
         onClose={() => setAsk(null)}
         actions={[
           {
-            label: t('mafia.game.more.quit'),
-            kind: 'danger',
+            label: t(dealt ? 'mafia.game.more.quitYes' : 'mafia.game.more.quit'),
+            kind: dealt ? 'primary' : 'danger',
             onClick: () => {
               setAsk(null);
+              if (dealt) return step(finishNow);
               endGame();
               resetTo({ name: 'mafia/home' });
             },
@@ -191,7 +193,7 @@ function Menu({ g, onRole, onTakeOver, onTable }: { g: MafiaGame; onRole: () => 
           { label: t('mafia.game.more.no'), kind: 'secondary', onClick: () => setAsk(null) },
         ]}
       >
-        <p>{t('mafia.game.more.quitBody')}</p>
+        <p>{t(dealt ? 'mafia.game.more.quitBody' : 'mafia.game.more.quitDeal')}</p>
       </Dialog>
     </>
   );

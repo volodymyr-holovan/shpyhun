@@ -205,6 +205,10 @@ export function addLine<L extends Line>(g: Game<L>, line: L): Game<L> {
 }
 export const skipTurn = (g: Game): Game => addLine(g, []);
 
+/** Everybody has drawn a line, and the table has seen enough. */
+export const mayFinish = (g: Game<Line>): boolean => g.phase === 'draw' && g.lines.length >= g.players.length;
+export const finish = <L extends Line>(g: Game<L>): Game<L> => (mayFinish(g) ? { ...g, phase: 'talk' } : g);
+
 /** «Стерти попередню лінію»: the phone was passed too soon. Also from the talk, before anybody votes. */
 export function takeBack<L extends Line>(g: Game<L>): Game<L> {
   return (g.phase === 'draw' || g.phase === 'talk') && g.lines.length > 0 ? { ...g, phase: 'draw', lines: g.lines.slice(0, -1) } : g;

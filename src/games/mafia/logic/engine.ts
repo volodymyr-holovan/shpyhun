@@ -235,7 +235,7 @@ export function actingNight(g: MafiaGame): boolean {
  * The number of the current day: the acquaintance happens on the cards, so the game opens with
  * Day 1 and Night 1 follows it; with «Вбивство в першу ніч» Night 1 comes first (critique M2).
  */
-export function dayNumber(g: MafiaGame): number {
+export function dayNumber(g: Pick<MafiaGame, 'rules' | 'night'>): number {
   return g.rules.firstNightKill ? Math.max(1, g.night) : g.night + 1;
 }
 
@@ -720,6 +720,13 @@ export function winner(g: MafiaGame): Winner | null {
   if (k === 1 && m + o <= 1) return 'maniac';
   if (k === 0 && m >= o) return 'mafia';
   return null;
+}
+
+/** The table stops before the end: those the town was looking for are still at large, so they have won. */
+export function finishNow(g: MafiaGame): MafiaGame {
+  if (g.phase === 'end') return g;
+  const at = (is: (r: RoleId) => boolean) => g.players.some((p) => p.alive && is(p.role));
+  return { ...g, kamikaze: null, phase: 'end', winner: winner(g) ?? (at(isMafia) ? 'mafia' : at((r) => r === 'maniac') ? 'maniac' : 'town') };
 }
 
 /** End the game if someone has won — but only once a pending Kamikaze pick is made. */

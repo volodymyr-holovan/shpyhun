@@ -24,11 +24,22 @@ export interface CourseOf {
   now: number;
   /** Ends the game as if it had been played out. Missing while there is nothing to count. */
   onFinish?: () => void;
+  /** «Завершити й порахувати», unless there is nothing to count but something to show. */
+  finishLabel?: string;
   /** Said before it, where an unfinished round would be lost. */
   finishNote?: string;
   /** Under the list: the points so far. */
   more?: ComponentChildren;
+  /** «Перебіг гри», unless it says something else. */
+  title?: string;
 }
+
+/** The phone goes round these people: who has had it, who has it now, who is next. */
+export const roundOf = (names: readonly string[], now: number): CourseOf => ({
+  title: t('core.course.people'),
+  steps: names.map((label, i) => ({ label, mark: i < now ? 'good' : undefined })),
+  now,
+});
 
 const Said = ({ s }: { s: CourseStep }) => (
   <>
@@ -38,6 +49,13 @@ const Said = ({ s }: { s: CourseStep }) => (
   </>
 );
 const at = (i: number, now: number): string => (i < now ? 'is-past' : i === now ? 'is-now' : 'is-next');
+
+/** The same people under a cover, where the strip at the top tells of the rounds. */
+export const PeopleRow = ({ names, now }: { names: readonly string[]; now: number }) => (
+  <div class="course-people">
+    <Course of={roundOf(names, now)} />
+  </div>
+);
 
 /** `still`: on a page with an open secret a tap does nothing. */
 export function Course({ of, said, still }: { of: CourseOf; /** The same in one line, for those who hear it. */ said?: ComponentChildren; still?: boolean }) {
@@ -67,7 +85,7 @@ export function Course({ of, said, still }: { of: CourseOf; /** The same in one 
 }
 
 export function CourseSheet({ open, onClose, of }: { open: boolean; onClose: () => void; of: CourseOf }) {
-  const { steps, now, onFinish, finishNote, more } = of;
+  const { steps, now, onFinish, finishLabel, finishNote, more } = of;
   const list = useRef<HTMLOListElement>(null);
   useLayoutEffect(() => {
     if (open) list.current?.querySelector('.is-now')?.scrollIntoView({ block: 'center' });
@@ -76,7 +94,7 @@ export function CourseSheet({ open, onClose, of }: { open: boolean; onClose: () 
     <Sheet
       open={open}
       onClose={onClose}
-      title={t('core.course.title')}
+      title={of.title ?? t('core.course.title')}
       footer={
         <>
           {onFinish && finishNote && <p class="course__last">{finishNote}</p>}
@@ -89,7 +107,7 @@ export function CourseSheet({ open, onClose, of }: { open: boolean; onClose: () 
                   onFinish();
                 }}
               >
-                {t('core.course.finish')}
+                {finishLabel ?? t('core.course.finish')}
               </Button>
             )}
             <Button kind="primary" block onClick={onClose}>

@@ -110,7 +110,7 @@ export function parseGameOf<L extends Line>(raw: unknown, now: number, lineOf: (
   const phase = oneOf<Phase | ''>(own(raw, 'phase'), PHASES, '');
   // The phase has to agree with the drawing.
   const drawn = lines.length === n * laps;
-  if (!phase || (phase === 'deal' ? lines.length > 0 : phase === 'draw' ? drawn : !drawn)) return null;
+  if (!phase || (phase === 'deal' ? lines.length > 0 : phase === 'draw' ? drawn : lines.length < n)) return null;
   const id = own(raw, 'id');
   const shownOdd = bool(own(raw, 'shownOdd'), false);
   const shownWord = bool(own(raw, 'shownWord'), false);

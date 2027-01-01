@@ -6,6 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { signal } from '@preact/signals';
+import { Course, type CourseOf } from '../../../../core/ui/course';
 import { FitText, IconButton } from '../../../../core/ui/components';
 import { formatClock } from '../../../../core/ui/clock';
 import { NextButton } from '../../../../core/ui/deal';
@@ -102,11 +103,11 @@ export function useFitCards<T extends HTMLElement = HTMLDivElement>(deps: unknow
 /* ─────────────────────────── The band ─────────────────────────── */
 
 /** Online: `end` is the room's corner (its code and menu), `said` what is wrong with the line, in the place of `meta`. */
-export function Band({ meta, aria, clock, said, end, onMenu, onBack }: { meta?: string; aria?: string; clock?: ComponentChildren; said?: ComponentChildren; end?: ComponentChildren; onMenu?: () => void; onBack?: () => void }) {
+export function Band({ meta, aria, course, still, clock, said, end, onMenu, onBack }: { meta?: string; aria?: string; /** In the place of `meta`; `still`: the page shows somebody's cards. */ course?: CourseOf; still?: boolean; clock?: ComponentChildren; said?: ComponentChildren; end?: ComponentChildren; onMenu?: () => void; onBack?: () => void }) {
   return (
     <div class={clock ? 'band bk-band bk-band--clock bk-sand' : 'band bk-band bk-sand'}>
       {onBack && <IconButton icon="back" label={t('bunker.finale.toHome')} class="band__start" onClick={onBack} />}
-      {clock || said || (
+      {clock || said || (course && <Course of={course} said={aria ?? meta} still={still} />) || (
         <span class="band__meta" aria-label={aria}>
           {meta}
         </span>

@@ -111,6 +111,7 @@ export const bunker = {
     hideAria: 'Сховати досьє й покласти телефон на стіл',
   },
   round: {
+    finale: 'Фінал',
     title: 'Раунд {n} із {total}',
     found: 'У бункері знайшлося',
     /** Said under the find: who begins, and what is at the end of the round. */

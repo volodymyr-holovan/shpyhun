@@ -26,6 +26,7 @@ import { buildPool, sortWords, searchKey } from '../../logic/pool';
 import { Button, Dialog, IconButton, Screen, Sheet, SearchField, toast, FitText } from '../../../../core/ui/components';
 import { PeopleSheet } from '../../../../core/ui/people';
 import { Answer, AnswerNames, AnswerWord, type AnswerProps } from '../../../../core/ui/answer';
+import { Course, type CourseOf } from '../../../../core/ui/course';
 import { auditList, PassRound, RecheckSheet } from '../../../../core/ui/pass-round';
 import { nearPairs } from '../../data/builtin';
 import { CoverCrow, faceOf, noteRoom, spyWord } from './RoleCard';
@@ -206,6 +207,13 @@ function Deal({ g, onMenu }: { g: GameState; onMenu: () => void }) {
 
 /* ─────────────────────────── Round ─────────────────────────── */
 
+/** Everybody, from the one who begins: that is the order in which they speak. */
+const courseOf = (g: GameState): CourseOf => ({
+  title: t('core.course.people'),
+  steps: g.players.map((_, k) => ({ label: g.players[(g.starter + k) % g.players.length]! })),
+  now: 0,
+});
+
 function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   const hasTimer = g.timerTotal > 0;
   const running = isTimerRunning(g);
@@ -235,7 +243,7 @@ function Round({ g, onMenu }: { g: GameState; onMenu: () => void }) {
   return (
     <div class={['play round', over && 'is-over', away && 'is-away', !hasTimer && 'round--notimer', listed && 'round--listed'].filter(Boolean).join(' ')}>
       <div class="band">
-        <span class="band__meta" />
+        <Course of={courseOf(g)} />
         <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={onMenu} />
       </div>
 

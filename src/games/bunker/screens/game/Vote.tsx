@@ -10,6 +10,7 @@ import { Button, Sheet } from '../../../../core/ui/components';
 import { HANDOVER_GUARD_MS, NextButton } from '../../../../core/ui/deal';
 import { haptic, primeAudio } from '../../../../core/ui/device';
 import { t } from '../../../../core/i18n';
+import { courseOf } from './course';
 import {
   afterExclusion,
   backToTalk,
@@ -91,7 +92,7 @@ export function Vote({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
   if (stage === 'count')
     return (
       <div class="play bk-vote">
-        <Band meta={roundMeta(g)} onMenu={onMenu} />
+        <Band course={courseOf(s)} meta={roundMeta(g)} onMenu={onMenu} />
         <div class="bk-main bk-main--wide">
           <div class="bk-count" aria-live="assertive">
             <span class="bk-count__n" key={num}>
@@ -106,7 +107,7 @@ export function Vote({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
   const more = exclusionsLeft(g) > 1;
   return (
     <div class="play bk-vote">
-      <Band meta={roundMeta(g)} onMenu={onMenu} />
+      <Band course={courseOf(s)} meta={roundMeta(g)} onMenu={onMenu} />
       <div class="bk-main">
         <h1 class="big bk-vote__title">{stage === 'pick' ? t('bunker.vote.pick') : t('bunker.vote.title')}</h1>
         {stage === 'ask' && (g.vote!.k === 1 || more) && <p class="lead">{g.vote!.k === 1 ? t('bunker.vote.revote') : t('bunker.vote.more')}</p>}
@@ -210,7 +211,7 @@ export function Tie({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
     const lot = v.lot;
     return (
       <div class="play bk-tie">
-        <Band meta={roundMeta(g)} onMenu={onMenu} />
+        <Band course={courseOf(s)} meta={roundMeta(g)} onMenu={onMenu} />
         <BigName s={s} seat={lot} head={t('bunker.tie.lotTitle')} />
         <div class="dock">
           <NextButton onTap={() => actGame((x) => exclude(x, lot))}>{t('bunker.vote.pickAria', { who: called(s, lot) })}</NextButton>
@@ -234,7 +235,7 @@ export function Tie({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
   const last = v.k === 1;
   return (
     <div class="play bk-tie">
-      <Band meta={roundMeta(g)} onMenu={onMenu} />
+      <Band course={courseOf(s)} meta={roundMeta(g)} onMenu={onMenu} />
       <div class="bk-main">
         <h1 class="big">{last ? t('bunker.tie.againTitle') : t('bunker.tie.title')}</h1>
         <p class="lead">{last ? t('bunker.tie.againNote') : t('bunker.tie.note')}</p>
@@ -301,7 +302,7 @@ export function Excluded({ s, onMenu }: { s: OfflineState; onMenu: () => void })
   if (committed(g))
     return (
       <div class="play bk-excluded" key="open">
-        <Band meta={roundMeta(g)} onMenu={onMenu} />
+        <Band course={courseOf(s)} meta={roundMeta(g)} onMenu={onMenu} />
         <div class="bk-stage">
           <OutDossier s={s} seat={seat} />
         </div>
@@ -312,7 +313,7 @@ export function Excluded({ s, onMenu }: { s: OfflineState; onMenu: () => void })
     );
   return (
     <div class="play bk-excluded" key="named">
-      <Band meta={roundMeta(g)} onMenu={onMenu} />
+      <Band course={courseOf(s)} meta={roundMeta(g)} onMenu={onMenu} />
       <BigName s={s} seat={seat} head={g.vote!.lot === seat ? t('bunker.excluded.byLot') : undefined} foot={t('bunker.excluded.goes')} />
       <div class="dock">
         {/* A lot stands: taking it back would only bring it up again. */}

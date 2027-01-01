@@ -62,6 +62,20 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
+/* Under a cover: quieter than the strip at the top, and never over the button. */
+.course-people {
+  display: flex;
+  margin: 2px 0 8px;
+}
+.course-people .course__it {
+  min-height: 30px;
+  font-size: 0.9375rem;
+}
+.course-people .course__it.is-now {
+  min-height: 32px;
+  padding-inline: 11px;
+  font-size: 1rem;
+}
 /* All of it, one under another. */
 .course__list {
   display: grid;
@@ -99,4 +113,19 @@
 .course__last {
   margin-bottom: 10px;
   color: var(--ink-2);
+}
+/* The points so far, the same rows without a number. */
+.course__points {
+  display: grid;
+  gap: 2px;
+  margin: 18px 0 0;
+  padding: 0 12px;
+  list-style: none;
+}
+.course__points > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  font-weight: 800;
 }

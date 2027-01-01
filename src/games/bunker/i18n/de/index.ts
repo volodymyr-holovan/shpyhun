@@ -111,6 +111,7 @@ export const bunker = {
     hideAria: 'Steckbrief verdecken und das Handy auf den Tisch legen',
   },
   round: {
+    finale: 'Finale',
     title: 'Runde {n} von {total}',
     found: 'Im Bunker gefunden',
     /** Said under the find: who begins, and what is at the end of the round. */

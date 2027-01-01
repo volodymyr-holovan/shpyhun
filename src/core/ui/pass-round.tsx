@@ -5,6 +5,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Course, roundOf } from './course';
 import { Button, FitText, IconButton, Sheet } from './components';
 import { GuardedButton, HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, useReveal } from './deal';
 import { haptic } from './device';
@@ -104,9 +105,7 @@ export function PassRound({ players, idx: i, seen, face, words, count, canName, 
   return (
     <div class={`play deal deal--${r.shown ? 'open' : seen ? 'seen' : 'cover'}`}>
       <div class="band deal__top">
-        <span class="band__meta deal__count" aria-label={t('core.deal.countLabel', { index: i + 1, total: players.length })}>
-          {t('core.deal.count', { index: i + 1, total: players.length })}
-        </span>
+        <Course of={roundOf(players, i)} said={t('core.deal.countLabel', { index: i + 1, total: players.length })} still={r.shown} />
         <IconButton icon="more" label={t('core.deal.menu')} class="icon-btn--menu band__end" onClick={menu} />
       </div>
 

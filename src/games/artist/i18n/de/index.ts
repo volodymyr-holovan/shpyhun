@@ -122,6 +122,7 @@ export const artist = {
     whose: 'Wessen Karte?',
     takeBack: 'Letzten Strich löschen',
     takenBack: 'Strich weg. {name} zeichnet noch mal.',
+    talkNow: 'Genug, jetzt reden wir',
     skip: 'Zug überspringen',
     redeal: 'Neu austeilen',
     redealTitle: 'Neu austeilen?',

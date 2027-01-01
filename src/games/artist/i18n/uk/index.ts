@@ -139,6 +139,7 @@ export const artist = {
     whose: 'Чия картка?',
     takeBack: 'Стерти попередню лінію',
     takenBack: 'Лінію стерто. Знову малює {name}.',
+    talkNow: 'Досить, обговорюємо',
     skip: 'Пропустити чергу',
     redeal: 'Роздати ще раз',
     redealTitle: 'Роздати ще раз?',

@@ -11,9 +11,10 @@ import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
 import { HareCut } from '../drawings';
-import { clue, left, mayStop, open, passOn, turnOf } from '../logic/game';
+import { clue, finish, left, mayStop, open, passOn, turnOf } from '../logic/game';
 import type { Game } from '../logic/persist';
 import { again, game, kit, startClock, startGame, step } from '../state/store';
+import { courseOf } from './course';
 import { Board, CountStepper, EndPage, feel, OpenDock, SayLine, sayOf, Score, sided, triesText, TurnClock } from './Pages';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
@@ -85,6 +86,18 @@ function Menu({ g }: { g: Game }) {
               {t('codenames.menu.peek')}
             </Button>
           )}
+          {g.clues.length > 0 && (
+            <Button
+              block
+              onClick={() => {
+                close();
+                peek.value = false;
+                step(finish);
+              }}
+            >
+              {t('core.course.finish')}
+            </Button>
+          )}
           <Button block onClick={() => (layer.value = 'fresh')}>
             {t('codenames.menu.fresh')}
           </Button>
@@ -119,7 +132,7 @@ function Menu({ g }: { g: Game }) {
 const ScoreOf = ({ g }: { g: Game }) => <Score left={[left(g, 0), left(g, 1)]} turn={g.turn} tries={triesText(g)} />;
 const leftOf = (g: Game) => () => (g.since ? g.time * 1000 - (Date.now() - g.since) : g.time * 1000);
 const Band = ({ g, text }: { g: Game; text?: string }) => (
-  <TableBand text={text} onMenu={openMenu}>
+  <TableBand text={text} course={courseOf(g, () => step(finish))} onMenu={openMenu}>
     {g.time > 0 && g.phase !== 'done' && <TurnClock key={g.phase} leftMs={leftOf(g)} running={g.since > 0} />}
   </TableBand>
 );

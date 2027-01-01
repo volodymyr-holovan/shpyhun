@@ -86,5 +86,12 @@ export const passOn = <G extends Round>(g: G): G => (g.phase === 'done' || maySt
 /** The same whatever has been done: for a room whose captain is gone. */
 export const skip = <G extends Round>(g: G): G => (g.phase === 'end' ? g : { ...g, turn: other(g.turn), phase: 'key', opened: 0 });
 
+/** The table stops here: the side with fewer words to go has won. Level, it is the one that began, for it had one more. */
+export function finish<G extends Round>(g: G): G {
+  if (g.phase === 'end' || !g.clues.length) return g;
+  const second = other(g.first);
+  return { ...g, phase: 'end', last: -1, opened: 0, won: left(g, second) < left(g, g.first) ? second : g.first };
+}
+
 /** Grows with every turn. */
 export const turnOf = (g: Round): number => g.clues.length;

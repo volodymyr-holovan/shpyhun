@@ -10,6 +10,8 @@ import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
 import { changeSquads, endGame, finishGame, flipWord, giveLast, loadWords, nextPerson, nextTurn, pause, play, playWithoutNames, presentCount, reopenList, startTurn, table } from '../state/store';
 import { MIN_SQUAD } from '../logic/squads';
+import { Course } from '../../../core/ui/course';
+import { courseOf } from './course';
 import { SquadPeople } from './People';
 import { flash, LastWord, Ready, TurnView } from './Turn';
 import { End, Review } from './Review';
@@ -91,7 +93,7 @@ export function GameScreen() {
   };
   const band: BandOf = (meta) => (
     <div class="band">
-      <span class="band__meta">{meta}</span>
+      <Course of={courseOf(g, finishGame)} said={meta} />
       <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={() => setMenu('menu')} />
     </div>
   );

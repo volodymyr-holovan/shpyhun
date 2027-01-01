@@ -7,6 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { EndPage, listed, openLabel, OpenPage, Page, ScorePage, TableVote, TAP_GAP_MS, useArmed } from '../../../core/bluff/pages';
 import { Button, Dialog, Screen, Sheet, toast } from '../../../core/ui/components';
+import { bluffCourse } from '../../../core/bluff/course';
 import { GuardedButton, PassButton } from '../../../core/ui/deal';
 import { PeopleSheet } from '../../../core/ui/people';
 import { coverUp, CoverTurn, EndedPage, TableBand, tooFew, type Opened } from '../../../core/ui/turn';
@@ -147,7 +148,7 @@ function Menu({ g }: { g: Game }) {
   );
 }
 
-const Band = ({ g }: { g: Game }) => <TableBand text={t('fibs.count', { n: g.no + 1, total: g.total })} onMenu={openMenu} />;
+const Band = ({ g }: { g: Game }) => <TableBand text={t('fibs.count', { n: g.no + 1, total: g.total })} course={bluffCourse(g, g.players, (k) => (k === g.no ? t('fibs.count', { n: k + 1, total: g.total }) : String(k + 1)), () => step(finish))} onMenu={openMenu} />;
 const nameAt = (g: Game) => (seat: number) => g.players[seat]!;
 
 /** Another one of the same category; from a cover back to the table, for everybody has to see it. */
@@ -198,6 +199,7 @@ function Turn({ g }: { g: Game }) {
       name={g.players[seat]!}
       hint={t('bluff.write.hint')}
       art={<HeadCut />}
+      people={{ names: orderOf(g).map((s) => g.players[s]!), now: orderOf(g).indexOf(seat) }}
       word={t(draft.opened ? 'bluff.write.again' : 'bluff.write.open')}
       onOpen={() => kit.patchDraft(g, { opened: true })}
       onName={draft.opened || setup.value.useNames ? undefined : (name) => party.nameSeat(seat, name)}

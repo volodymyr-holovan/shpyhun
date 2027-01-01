@@ -14,6 +14,7 @@ import {
   LAST_WORDS,
   MAX_TEAMS,
   MIN_TEAMS,
+  DONE_MAX,
   NOBODY,
   SECONDS,
   TARGETS,
@@ -220,6 +221,10 @@ function parseTurn(raw: unknown, phase: Phase, cfg: Config): Turn | null {
   return { words, cur, left, hidden, last };
 }
 
+/** Newer than the first saved games, and only for the strip: what cannot be read is left out. */
+const readDone = (raw: unknown, teams: number): Game['done'] =>
+  Array.isArray(raw) ? raw.slice(-DONE_MAX).filter((x): x is [number, number] => Array.isArray(x) && x.length === 2 && isInt(x[0], 0, teams - 1) && isInt(x[1], 0, 999)) : [];
+
 /** A stored game, or null. `nested`: the copy kept for «Назад до списку слів», always a review. */
 export function parseGame(raw: unknown, nested = false): Game | null {
   if (!isObj(raw) || own(raw, 'v') !== 1) return null;
@@ -298,6 +303,8 @@ export function parseGame(raw: unknown, nested = false): Game | null {
     phase,
     turn,
     early,
+    ...(own(raw, 'unequal') === true ? { unequal: true } : {}),
+    done: readDone(own(raw, 'done'), n),
     back: kept,
   };
   const to = turn?.last?.to;

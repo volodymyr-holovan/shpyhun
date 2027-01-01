@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { GuardedButton, HANDOVER_GUARD_MS, NextButton, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, useReveal } from '../../../../core/ui/deal';
 import { haptic, primeAudio } from '../../../../core/ui/device';
 import { t, tn } from '../../../../core/i18n';
+import { roundOf } from '../../../../core/ui/course';
 import { CAT, hiddenCats, inCount, revealsDue, roundsOf, type BunkerGame } from '../../logic/engine';
 import { nextSpeaker } from '../../logic/rules';
 import { dealHide, dealOpen, dealPass, recheck, turnCommit, turnHide, turnNext, turnOpen, type OfflineState } from '../../logic/offline';
@@ -107,6 +108,8 @@ export function Deal({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
   return (
     <div class={`play bk-top deal deal--${r.shown ? 'open' : seen ? 'seen' : 'cover'}`}>
       <Band
+        course={roundOf(Array.from({ length: n }, (_, k) => called(s, k)), i)}
+        still={r.shown}
         meta={t('bunker.deal.count', { index: i + 1, total: n })}
         aria={t('bunker.deal.countLabel', { index: i + 1, total: n })}
         onMenu={() => {

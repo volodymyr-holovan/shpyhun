@@ -9,6 +9,7 @@ import { Button, Dialog, FitText, IconButton, Screen, Sheet, toast } from '../..
 import { GuardedButton, HANDOVER_GUARD_MS, PASS_MIN_VIEW_MS, PassButton } from '../../../core/ui/deal';
 import { Answer, AnswerNames, AnswerWord } from '../../../core/ui/answer';
 import { auditList, PassRound, RecheckSheet } from '../../../core/ui/pass-round';
+import { Course, type CourseOf } from '../../../core/ui/course';
 import { PeopleSheet } from '../../../core/ui/people';
 import type { CardFace } from '../../../core/ui/role-card';
 import { haptic, useWakeLock } from '../../../core/ui/device';
@@ -24,9 +25,11 @@ import {
   dealNext,
   drawerNow,
   drawerOf,
+  finish,
   isOdd,
   linesInAll,
   looksAgain,
+  mayFinish,
   MIN_PLAYERS,
   openAnswer,
   recordCheck,
@@ -141,6 +144,17 @@ function Menu({ g }: { g: Game }) {
             {t('artist.menu.takeBack')}
           </Button>
         )}
+        {mayFinish(g) && (
+          <Button
+            block
+            onClick={() => {
+              close();
+              step(finish);
+            }}
+          >
+            {t('artist.menu.talkNow')}
+          </Button>
+        )}
         {g.phase === 'draw' && (
           <Button
             block
@@ -235,11 +249,21 @@ const SHEET_GUARD_MS = 500;
 /** … and the buttons this long after the line: the finger that drew it may land on one. */
 const LINE_GUARD_MS = 250;
 
+type Table = Parameters<typeof linesInAll>[0];
+/** Who has drawn, whose line it is and who is next, to the last line of the drawing. */
+export const courseOf = (g: Table, onFinish: () => void): CourseOf => ({
+  title: t('core.course.people'),
+  steps: Array.from({ length: linesInAll(g) }, (_, k) => ({ label: g.players[drawerOf(g, k)]! })),
+  now: g.lines.length,
+  onFinish: mayFinish(g) ? onFinish : undefined,
+  finishLabel: t('artist.menu.talkNow'),
+});
+
 /** The theme is public, and so is how far the drawing has come. */
-function Band({ text, children }: { text: string; children?: ComponentChildren }) {
+function Band({ text, course, children }: { text: string; course?: CourseOf; children?: ComponentChildren }) {
   return (
     <div class="band">
-      <span class="band__meta">{text}</span>
+      {course ? <Course of={course} said={text} /> : <span class="band__meta">{text}</span>}
       {children ?? <IconButton icon="more" label={t('artist.menu.title')} class="icon-btn--menu band__end" onClick={openMenu} />}
     </div>
   );
@@ -276,7 +300,7 @@ function Draw({ g }: { g: Game }) {
 
   return (
     <div class="play art art--draw">
-      <Band text={t('artist.draw.count', { theme: g.theme, n: k + 1, total: linesInAll(g) })} />
+      <Band text={t('artist.draw.count', { theme: g.theme, n: k + 1, total: linesInAll(g) })} course={courseOf(g, () => step(finish))} />
       <h1 class="art__who">
         {t('artist.draw.who')}{' '}
         <span class="art__name" dir="auto">

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Button, Dialog, FitText, IconButton, Screen, Sheet, toast } from '../../../core/ui/components';
 import { GuardedButton, HANDOVER_GUARD_MS, NextButton, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, PassButton, RevealPad, useReveal } from '../../../core/ui/deal';
+import { Course, roundOf, type CourseOf } from '../../../core/ui/course';
 import { NameSheet } from '../../../core/ui/pass-round';
 import { PeopleSheet } from '../../../core/ui/people';
 import { RoleCardCover } from '../../../core/ui/role-card';
@@ -19,7 +20,7 @@ import { NAME_MAX } from '../../../core/state/roster';
 import { t } from '../../../core/i18n';
 import { ElephantCut } from '../drawings';
 import { ChainRow } from '../chain-row';
-import { isLastTurn, lastLink, MIN_PLAYERS, nextKind, passOn, SAY_MAX, seatAt, seatNow, showAgain, showNext, swapTask, type Game } from '../logic/chain';
+import { finish, isLastTurn, lastLink, mayFinish, MIN_PLAYERS, nextKind, passOn, SAY_MAX, seatAt, seatNow, showAgain, showNext, swapTask, type Game } from '../logic/chain';
 import { lists } from '../logic/tasks';
 import { newTask } from '../logic/new-task';
 import { draftOf, endGame, game, nameSeat, patchDraft, played, setup, step } from '../state/store';
@@ -142,6 +143,17 @@ function Menu({ g }: { g: Game }) {
             {t('telephone.menu.skip')}
           </Button>
         )}
+        {mayFinish(g) && (
+          <Button
+            block
+            onClick={() => {
+              close();
+              step(finish);
+            }}
+          >
+            {t('telephone.menu.showNow')}
+          </Button>
+        )}
         <Button block onClick={() => (layer.value = 'redo')}>
           {t('telephone.menu.redo')}
         </Button>
@@ -156,12 +168,23 @@ function Menu({ g }: { g: Game }) {
   );
 }
 
-function Band({ text, children }: { text: ComponentChildren; children?: ComponentChildren }) {
+/** Who has had the phone, who has it and who is next; what each of them did is for the show. */
+const courseOf = (g: Game): CourseOf => ({
+  ...roundOf(g.players.map((_, k) => g.players[seatAt(g, k)]!), g.step),
+  onFinish: mayFinish(g) ? () => step(finish) : undefined,
+  finishLabel: t('telephone.menu.showNow'),
+});
+
+function Band({ text, course, children }: { text: ComponentChildren; course?: CourseOf; children?: ComponentChildren }) {
   return (
     <div class="band">
-      <span class="band__meta" dir="auto">
-        {text}
-      </span>
+      {course ? (
+        <Course of={course} said={text} />
+      ) : (
+        <span class="band__meta" dir="auto">
+          {text}
+        </span>
+      )}
       {children}
       <IconButton icon="more" label={t('telephone.menu.title')} class="icon-btn--menu band__end" onClick={openMenu} />
     </div>
@@ -192,7 +215,7 @@ function Turn({ g }: { g: Game }) {
   }
   return (
     <div class="play deal deal--cover">
-      <Band text="" />
+      <Band text="" course={courseOf(g)} />
       <Chain g={g} />
       <div class="deal__stage">
         <RoleCardCover art={<ElephantCut />}>

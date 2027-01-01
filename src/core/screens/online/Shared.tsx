@@ -10,6 +10,7 @@ import { signal } from '@preact/signals';
 import type { Member, NetNotice, NetStore } from '../../net/store';
 import type { Pid } from '../../net/types';
 import { Button, Dialog, IconButton, Sheet, toast } from '../../ui/components';
+import { Course, type CourseOf } from '../../ui/course';
 import { Icon } from '../../ui/icons';
 import { goBack } from '../../ui/nav';
 import { copyText, phoneBrowser, shareText } from '../../platform/platform';
@@ -102,12 +103,12 @@ export function useNotices<G>(shell: OnlineShell<G>): void {
 /** The room's code stands large on the page right now (the lobby, not scrolled). */
 const codeInSight = signal(false);
 
-export function Band<G>({ meta, onConn, menu, onBack, shell, children }: { meta: ComponentChildren; onConn?: () => void; /** What the corner opens, when it is more than the room's sheet. */ menu?: string; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
+export function Band<G>({ meta, course, onConn, menu, onBack, shell, children }: { meta: ComponentChildren; /** In the place of `meta`: the course of the game. */ course?: CourseOf; onConn?: () => void; /** What the corner opens, when it is more than the room's sheet. */ menu?: string; onBack?: () => void; shell: OnlineShell<G>; children?: ComponentChildren }) {
   const trouble = onConn ? troubleWith(shell.net as NetStore<unknown>) : '';
   return (
     <div class="band">
       {onBack && <IconButton icon="back" label={t('core.common.back')} class="band__start" onClick={onBack} />}
-      {trouble ? <Trouble shell={shell} /> : <span class="band__meta">{meta}</span>}
+      {trouble ? <Trouble shell={shell} /> : course ? <Course of={course} said={meta} /> : <span class="band__meta">{meta}</span>}
       {children}
       {onConn && <ConnBadge shell={shell} onClick={onConn} menu={menu} />}
     </div>

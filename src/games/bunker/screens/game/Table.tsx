@@ -9,6 +9,7 @@ import { IconButton, Sheet } from '../../../../core/ui/components';
 import { NextButton } from '../../../../core/ui/deal';
 import { haptic, primeAudio } from '../../../../core/ui/device';
 import { t, tn } from '../../../../core/i18n';
+import { courseOf } from './course';
 import { doneThisRound, exclusionsLeft, hiddenCats, inCount, inSeats, isPublic, nextRound, openVote, roundsOf, startDeal, type BunkerGame } from '../../logic/engine';
 import { exclusionsIn, featuresThrough, speakingOrder } from '../../logic/rules';
 import { circleStart, type OfflineState } from '../../logic/offline';
@@ -66,7 +67,7 @@ export function RoundStart({ s, onMenu, onBoard, onMine }: { s: OfflineState; on
   const g = s.game;
   return (
     <div class="play bk-top bk-roundstart">
-      <Band meta={t('bunker.round.title', { n: g.round, total: roundsOf(g) })} onMenu={onMenu} />
+      <Band course={courseOf(s)} meta={t('bunker.round.title', { n: g.round, total: roundsOf(g) })} onMenu={onMenu} />
       <RoundBody s={s}>
         <Audit s={s} />
       </RoundBody>
@@ -209,6 +210,7 @@ export function Talk({ s, onMenu, onBoard, onMine }: { s: OfflineState; onMenu: 
   return (
     <div class="play bk-talk">
       <Band
+        course={courseOf(s)}
         meta={t('bunker.round.title', { n: g.round, total: roundsOf(g) })}
         clock={time > 0 && <TableClock scene={`d${g.round}.${doneThisRound(g)}`} seconds={time} label={t('bunker.clock.discussion')} />}
         onMenu={onMenu}
