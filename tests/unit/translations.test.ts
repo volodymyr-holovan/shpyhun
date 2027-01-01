@@ -36,6 +36,8 @@ describe('the code', () => {
     'core/logic/room-code.ts': 'letters typed on another keyboard layout',
     'core/logic/word-lint.ts': 'the letters a word of a list may have',
     'core/logic/text.ts': 'ё and е are one letter for comparing',
+    'core/news/scenes.tsx': 'the two languages side by side in the pictures of 1.12',
+    'core/platform/forms.ts': 'answers of the Google forms, as they are written there',
     'core/ui/slab.ts': 'hyphenation',
     'core/ui/type.ts': 'measuring the typeface',
     'games/artist/logic/engine.ts': 'widths of letters',
@@ -48,11 +50,12 @@ describe('the code', () => {
     'games/spy/screens/library/Library.tsx': 'the id of the tag of own sets',
   };
   it('holds no text for players: they come from the message files', () => {
-    const found = code.filter((f) => !/\/preview\.ts$/.test(f.name) && !(f.name in ALLOWED) && /[Ѐ-ӿ]/.test(f.text)).map((f) => f.name);
+    const found = code.filter((f) => !/\/preview\.ts$|^core\/news\/notes\//.test(f.name) && !(f.name in ALLOWED) && /[Ѐ-ӿ]/.test(f.text)).map((f) => f.name);
     expect(found).toEqual([]);
   });
   it('names no language: order, case and numbers ask the one in use', () => {
-    const found = code.filter((f) => /['"]uk(-UA)?['"]/.test(f.text.replace(/languages: \['uk'\]|locale\.value === 'uk'/g, ''))).map((f) => f.name);
+    // The notes of 1.12 offer the other of the two languages by name.
+    const found = code.filter((f) => f.name !== 'core/news/News.tsx' && /['"]uk(-UA)?['"]/.test(f.text.replace(/languages: \['uk'\]|locale\.value === 'uk'/g, ''))).map((f) => f.name);
     expect(found).toEqual([]);
   });
 });

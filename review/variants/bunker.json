@@ -193,12 +193,5 @@
       "Ist das fair?",
       "Alles fair?"
     ]
-  },
-  "bunker.setup.planAuto": {
-    "alt": [
-      "Tipp: {n}",
-      "Empfohlen: {n}"
-    ],
-    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
   }
 }

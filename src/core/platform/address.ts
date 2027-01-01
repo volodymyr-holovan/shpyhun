@@ -15,4 +15,4 @@ export function shareAddress(): string | null {
 }
 
 /** The privacy policy and the rules for rooms (public/privacy.html), in the language of the app. */
-export const privacyPage = (): string => `${inNativeShell() ? (PUBLIC_ADDRESS ?? 'https://volodymyr-holovan.github.io/shpyhun/') : './'}privacy.html#${locale.value === 'de' ? 'de' : 'uk'}`;
+export const privacyPage = (): string => `${inNativeShell() ? (PUBLIC_ADDRESS ?? 'https://volodymyr-holovan.github.io/shpyhun/') : './'}privacy.html#${locale.value}`;

@@ -30,7 +30,8 @@ describe('the German texts', () => {
     expect([...ours].filter(([k, v]) => params(v) !== params(theirs.get(k)!)).map(([k, v]) => `${k}: ${params(v)} / ${params(theirs.get(k)!)}`)).toEqual([]);
   });
   it('is written the German way', () => {
-    expect([...ours].filter(([, v]) => /[Ѐ-ӿ«»"—]|\s{2}/.test(all(v))).map(([k]) => k)).toEqual([]);
+    // The one Ukrainian word is the button that leads back to it.
+    expect([...ours].filter(([, v]) => /[Ѐ-ӿ«»"—]|\s{2}/.test(all(v))).map(([k]) => k)).toEqual(['core.news.toUkrainian']);
   });
   it('has variants that fit in the place of the text', () => {
     const bad: string[] = [];

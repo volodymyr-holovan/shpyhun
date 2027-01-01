@@ -17,7 +17,9 @@ const check = (what, ok, more = '') => {
   if (!ok) bad++;
   console.log(`${ok ? 'ok ' : 'BAD'} ${what}${more && `: ${more}`}`);
 };
-check('only these permissions', permissions.join() === 'android.permission.INTERNET,android.permission.VIBRATE', permissions.join(', '));
+// DUMP is not asked for: it guards a receiver of androidx.profileinstaller, so that only the system may call it.
+const asked = permissions.filter((p) => p !== 'android.permission.DUMP');
+check('only these permissions', asked.join() === 'android.permission.INTERNET,android.permission.VIBRATE', asked.join(', '));
 check('no updater in the code', !code.includes('UpdaterPlugin') && !code.includes('application/vnd.android.package-archive'));
 check(`the version of package.json`, manifest.includes(version), version);
 check('signed', files.some((f) => /^META-INF\/.*\.RSA$/.test(f)));

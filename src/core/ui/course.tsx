@@ -70,7 +70,7 @@ export function Course({ of, said, still }: { of: CourseOf; /** The same in one 
   return (
     <>
       <div class="course" data-scrolls="" onClick={still ? undefined : () => setOpen(true)}>
-        <span class="course__said visually-hidden">{said}</span>
+        {said && <span class="course__said visually-hidden">{said}</span>}
         <ol class="course__row" ref={row} aria-hidden="true">
           {steps.map((s, i) => (
             <li key={i} class={`course__it ${at(i, now)}`}>

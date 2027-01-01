@@ -176,7 +176,9 @@ const catalogs = new Map<string, Record<string, unknown>>();
 const put = (lang: string, texts: object): void => void catalogs.set(lang, { ...catalogs.get(lang), ...texts });
 
 put(FALLBACK_LANGUAGE, uk);
-void perLanguage(SHELLS, (texts, lang) => put(lang, texts)).load();
+// Ukrainian never goes, so it is not put again on the way back to it: that would leave a game without another
+// language (its part has nothing new to bring) with its shell only.
+void perLanguage(SHELLS, (texts, lang) => lang !== FALLBACK_LANGUAGE && put(lang, texts)).load();
 
 /**
  * All the words of a game (src/games/<id>/i18n/index.ts), for the menu had only its name. Ukrainian comes

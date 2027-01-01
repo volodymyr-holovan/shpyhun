@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 source scripts/android-env.sh
 ADB=adb
-APK="android/app/build/outputs/apk/$1/app-$1.apk"
+APK="android/app/build/outputs/apk/github/$1/app-github-$1.apk"
 PKG=com.volodymyrholovan.shpyhun
 SHOTS="${DEVICE_SHOTS:-.device-shots}"
 $ADB install -r "$APK" 2>&1 | tail -1 | grep -q Success || { $ADB uninstall $PKG >/dev/null; $ADB install "$APK" 2>&1 | tail -1; }
