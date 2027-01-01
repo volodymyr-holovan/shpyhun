@@ -16,6 +16,7 @@ import { SquadPeople } from './People';
 import { flash, LastWord, Ready, TurnView } from './Turn';
 import { End, Review } from './Review';
 import type { BandOf } from './parts';
+import { FeedbackItem } from '../../../core/ui/feedback';
 
 /** Set by the back guard; the game screen shows the dialog from it. */
 const leaveAsk = signal(false);
@@ -146,6 +147,7 @@ export function GameScreen() {
           <Button block onClick={() => setMenu('finish')}>
             {t('tlumach.menu.finish')}
           </Button>
+          <FeedbackItem game="tlumach" onClose={() => setMenu(null)} />
           <Button block onClick={exit}>
             {t('tlumach.menu.exit')}
           </Button>

@@ -45,7 +45,7 @@ export const ONLINE_MIN = MIN_PLAYERS;
 export const ONLINE_MAX = MAX_PLAYERS;
 
 /** The rules' version is in the tag: change it when a room of the last release could not be played on. */
-export const ROOM_TAG = 'justone-1';
+export const ROOM_TAG = 'justone-2';
 /** A room of ours; one of another version of the app; a room of another game. */
 export function roomKind(raw: unknown): 'ours' | 'other-version' | 'other-game' {
   const g = isObj(raw) ? own(raw, 'g') : undefined;

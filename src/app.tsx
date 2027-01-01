@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { arrive, route, goBack, stack, type Route } from './core/ui/nav';
 import { Toasts } from './core/ui/components';
-import { gamesPage, MenuScreen, settingsPage } from './core/screens/Menu';
+import { gamesPage, MenuScreen, newsPage, settingsPage } from './core/screens/Menu';
 import { gameOf } from './games/registry';
+import { FeedbackDoor } from './core/ui/feedback';
 import { JoinAsk } from './core/screens/JoinAsk';
 
 /** App-level screens first, then the game the route belongs to. */
@@ -10,6 +11,7 @@ function renderRoute(r: Route) {
   if (r.name === 'menu') return <MenuScreen />;
   if (r.name === 'games') return gamesPage.render(r);
   if (r.name === 'settings') return settingsPage.render(r);
+  if (r.name === 'news' || r.name === 'versions') return newsPage.render(r);
   return gameOf(r)?.render(r) ?? null;
 }
 
@@ -49,6 +51,7 @@ export function App() {
     <>
       {renderRoute(r)}
       <JoinAsk />
+      <FeedbackDoor />
       <Toasts />
     </>
   );

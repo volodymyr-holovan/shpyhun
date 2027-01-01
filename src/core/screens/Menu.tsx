@@ -28,6 +28,12 @@ export const gamesPage = lazyScreens('menu', () => import('./Games'));
 /** A backup and a reset are about every game, so they come with it. */
 export const settingsPage = lazyScreens('settings', async () => (await Promise.all([import('./Settings'), wakeAll()]))[0]);
 
+/** The patch notes: after an update from the menu, later from the settings. */
+export const newsPage = lazyScreens('news', () => import('../news/News'));
+/** The line about them, while there is something new to tell; main.tsx fetches it before the menu is drawn. */
+export const newsStrip: { view: ComponentType | null } = { view: null };
+export const News = () => newsStrip.view && <newsStrip.view />;
+
 /** The plain address, for someone who has no app yet. */
 export function shareApp(): void {
   void shareText(t('core.menu.gamesLabel'), `${t('core.menu.shareText')}\n${PUBLIC_ADDRESS}`).then((r) => {
@@ -165,6 +171,7 @@ export function MenuScreen() {
           </div>
         </header>
         <RoomDoor />
+        <News />
         {/* Empty unless something is wrong or new. */}
         <div class="menu__notices">
           <Notices />

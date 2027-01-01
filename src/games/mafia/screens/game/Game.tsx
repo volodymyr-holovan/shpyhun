@@ -27,6 +27,7 @@ import { PickGrid } from './Picks';
 import { HostTable } from './Table';
 import { nightOnAir } from './timeline';
 import { Vote } from './Vote';
+import { FeedbackItem } from '../../../../core/ui/feedback';
 
 const menuOpen = signal(false);
 
@@ -157,6 +158,7 @@ function Menu({ g, onRole, onTakeOver, onTable }: { g: MafiaGame; onRole: () => 
           {dealt && g.host === 'phone' && someoneOut && g.phase !== 'end' && <Button block onClick={go(onTakeOver)}>{t('mafia.game.more.takeover')}</Button>}
           <Button block onClick={go(() => setAsk('redeal'))}>{t('mafia.game.more.redeal')}</Button>
           <Button block onClick={go(() => setAsk('people'))}>{t('mafia.game.more.people')}</Button>
+          <FeedbackItem game="mafia" onClose={close} />
           <Button block onClick={go(() => resetTo({ name: 'mafia/home' }))}>{t('mafia.game.more.pause')}</Button>
           <Button block onClick={go(() => setAsk('quit'))}>{t('mafia.game.more.quit')}</Button>
         </div>

@@ -20,7 +20,7 @@ export const ONLINE_MAX = 16;
 export const SIDE_MIN = 2;
 
 /** The rules' version is in the tag: change it when a room of the last release could not be played on. */
-export const ROOM_TAG = 'codenames-1';
+export const ROOM_TAG = 'codenames-2';
 /** A room of ours; one of another version of the app; a room of another game. */
 export function roomKind(raw: unknown): 'ours' | 'other-version' | 'other-game' {
   const g = isObj(raw) ? own(raw, 'g') : undefined;

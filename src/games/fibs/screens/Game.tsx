@@ -21,6 +21,7 @@ import { canSwap, finish, gains, LIE_MAX, next, openingNow, openings, orderOf, p
 import type { Game } from '../logic/persist';
 import { game, kit, openNext, party, setup, startGame, step } from '../state/store';
 import { FactText, PackOf, PickPage, shownOf, useLie, Writing } from './Pages';
+import { FeedbackItem } from '../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -140,6 +141,7 @@ function Menu({ g }: { g: Game }) {
         <Button block onClick={() => (layer.value = 'people')}>
           {t('core.deal.people')}
         </Button>
+        <FeedbackItem game="fibs" onClose={close} />
         <Button block onClick={home}>
           {t('core.deal.exit')}
         </Button>
@@ -308,6 +310,7 @@ function Score({ g }: { g: Game }) {
 
 const End = ({ g }: { g: Game }) => (
   <EndPage
+    game="fibs"
     points={totals(g)}
     plus={gains(g)}
     nameOf={nameAt(g)}

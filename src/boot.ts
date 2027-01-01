@@ -11,6 +11,7 @@ import { bootRoster, resetRoster } from './core/state/roster';
 import { bootTable, resetTable } from './core/state/table';
 import { bootGames, resetGames } from './core/state/games';
 import { bootDropped, dropped, K_SESSION } from './core/state/dropped';
+import { bootNews, newsSeen } from './core/state/news';
 import { GAMES } from './games/registry';
 
 export async function bootApp(custom?: Backend): Promise<void> {
@@ -24,6 +25,7 @@ export async function bootApp(custom?: Backend): Promise<void> {
     bootDropped(raw.get(K_SESSION));
     for (const g of GAMES) g.boot(raw, read);
   });
+  bootNews(raw, read);
   // An unfinished game is marked on the menu from the first moment; the other games come after it.
   await Promise.all(GAMES.filter((g) => g.mayContinue(raw)).map((g) => g.wake().catch(() => {})));
   // The UI language follows the setting ('system' = the phone's language when supported).
@@ -42,5 +44,6 @@ export async function resetApp(): Promise<void> {
   dropped.value = null;
   for (const g of GAMES) g.reset();
   await wipeAll();
+  newsSeen();
   flush();
 }

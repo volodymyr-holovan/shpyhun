@@ -38,6 +38,7 @@ import { signal } from '@preact/signals';
 import { haptic, primeAudio, useClockSounds, useWakeLock } from '../../../../core/ui/device';
 import { formatClock, useNow } from '../../../../core/ui/clock';
 import { locale, t } from '../../../../core/i18n';
+import { askFeedback, FeedbackCorner } from '../../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -139,6 +140,14 @@ export function GameScreen() {
             onClick: () => {
               setLeave(null);
               setPeopleOpen(true);
+            },
+          },
+          {
+            label: t('core.feedback.button'),
+            kind: 'secondary',
+            onClick: () => {
+              setLeave(null);
+              askFeedback('spy');
             },
           },
           {
@@ -475,6 +484,7 @@ function Vote({ g, onMenu }: { g: GameState; onMenu: () => void }) {
         {done && <IconButton icon="back" label={t('spy.game.toHome')} class="band__start" onClick={() => leaveTo('spy/home')} />}
         <span class="band__meta" />
         {!done && <IconButton icon="more" label={t('spy.game.menu')} class="icon-btn--menu band__end" onClick={onMenu} />}
+        {done && <FeedbackCorner game="spy" />}
       </div>
 
       {/* The title keeps its place when the answers are open, so the cards never move under a finger. */}

@@ -19,6 +19,7 @@ import { words } from '../logic/words';
 import { game, goOn, kit, party, setup, step } from '../state/store';
 import { AnswerPage, BridgeOf, cleanHints, EndPage, GuessPage, Writing } from './Pages';
 import { begin } from './Setup';
+import { FeedbackCorner, FeedbackItem } from '../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -107,6 +108,7 @@ function Menu({ g }: { g: Game }) {
         <Button block onClick={() => (layer.value = 'people')}>
           {t('core.deal.people')}
         </Button>
+        <FeedbackItem game="justone" onClose={close} />
         <Button block onClick={home}>
           {t('core.deal.exit')}
         </Button>
@@ -257,6 +259,7 @@ function End({ g }: { g: Game }) {
           }
         >
           {canUndo(g) && <IconButton icon="undo" label={t('justone.menu.undo')} class="band__end" onClick={() => step(undo)} />}
+          <FeedbackCorner game="justone" />
         </TableBand>
       }
     >

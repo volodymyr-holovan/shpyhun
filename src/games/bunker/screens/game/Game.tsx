@@ -20,6 +20,7 @@ import { BoardSheet, Briefing, RoundStart, SeatPicks, Talk, WhoSheet } from './T
 import { Excluded, leaveVote, Tie, Vote } from './Vote';
 import { Finale, finaleDone } from './Finale';
 import { Band, called } from './parts';
+import { FeedbackItem } from '../../../../core/ui/feedback';
 
 /** Set by the back guard; the game screen shows the leave dialog from it. */
 const leaveAsk = signal(false);
@@ -187,6 +188,7 @@ export function GameScreen() {
           <Button block onClick={() => setMenu('people')}>
             {t('bunker.leave.people')}
           </Button>
+          <FeedbackItem game="bunker" onClose={close} />
           <Button block onClick={exit}>
             {t('bunker.leave.exit')}
           </Button>

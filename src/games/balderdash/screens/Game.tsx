@@ -21,6 +21,7 @@ import { playedWith, words } from '../logic/words';
 import { game, kit, openNext, party, setup, step } from '../state/store';
 import { RaftOf, shownOf, Word, Writing } from './Pages';
 import { begin } from './Setup';
+import { FeedbackItem } from '../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -128,6 +129,7 @@ function Menu({ g }: { g: Game }) {
         <Button block onClick={() => (layer.value = 'people')}>
           {t('core.deal.people')}
         </Button>
+        <FeedbackItem game="balderdash" onClose={close} />
         <Button block onClick={home}>
           {t('core.deal.exit')}
         </Button>
@@ -300,6 +302,7 @@ function Score({ g }: { g: Game }) {
 
 const End = ({ g }: { g: Game }) => (
   <EndPage
+    game="balderdash"
     points={totals(g)}
     plus={gains(g)}
     nameOf={nameAt(g)}

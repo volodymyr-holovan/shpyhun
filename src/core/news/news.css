@@ -1,0 +1,692 @@
+/*
+ * The patch notes (docs/concepts/25-clearer-play.md §8): dark letters on the light paper of the menu's top, and
+ * one coral dot that wanders through the pictures (scenes.tsx).
+ */
+:root.game-news {
+  --ground: #fbf0d9;
+  --tone: rgba(43, 26, 16, 0.1);
+  --pressed: rgba(43, 26, 16, 0.17);
+  --ink: #2b1a10;
+  --ink-2: #64503f;
+  --edge: #927d69;
+  --focus: #2b1a10;
+  --bg: #fbf0d9;
+}
+/* A sheet over it is the app's own. */
+:root.game-news .layer {
+  --ink: #fbf5e6;
+  --ink-2: #e9dfcd;
+  --tone: rgba(251, 245, 230, 0.18);
+  --pressed: rgba(251, 245, 230, 0.25);
+  --edge: #a8988a;
+  --focus: #fbf5e6;
+  color: var(--ink);
+}
+
+/* ───────────── The story of a version ───────────── */
+
+.screen.screen--news {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-width: none;
+  --pad: 20px;
+}
+.news {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.news__top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 4px 6px 0 var(--pad);
+}
+/* How many pages: the dots of the pictures in small. */
+.news__dots {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.news__dots > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 46% 54% 52% 48%;
+  background: var(--pressed);
+  transition: transform 200ms var(--spring), background-color 200ms;
+}
+.news__dots > .is-on {
+  background: var(--ink);
+  transform: scale(1.45);
+}
+.news__track {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.news__track::-webkit-scrollbar {
+  display: none;
+}
+.news__page {
+  flex: 0 0 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.news__pic {
+  flex: 1;
+  width: 100%;
+  max-width: 600px;
+  min-height: 0;
+  padding: 8px 0 4px;
+}
+.news__words {
+  flex: none;
+  width: 100%;
+  max-width: 600px;
+  /* Of one height on every page, so that the pictures do not jump. */
+  min-height: 13.6em;
+  padding: 10px var(--pad) 6px;
+}
+.news__words h1,
+.news__more h1 {
+  font: 900 clamp(1.75rem, 9.4vw, 2.625rem) / 1 var(--face-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.news__words p {
+  margin-top: 12px;
+  font-size: 1.1875rem;
+  line-height: 1.32;
+}
+.news__more {
+  width: 100%;
+  max-width: 600px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px var(--pad) 10px;
+}
+.news__list {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+/* The dot of the pictures once more, as a full stop before the line. */
+.news__list > li {
+  position: relative;
+  padding-left: 22px;
+}
+.news__list > li::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 46% 54% 52% 48%;
+  background: currentColor;
+}
+.news__dock {
+  flex: none;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 8px var(--pad) calc(14px + var(--safe-b));
+}
+.news__dock .pair > .btn {
+  min-height: var(--bar-tall);
+}
+@media (max-width: 359px), (max-height: 600px) {
+  .news__words {
+    min-height: 11.6em;
+  }
+  .news__words h1,
+  .news__more h1 {
+    font-size: 1.625rem;
+  }
+  .news__words p {
+    margin-top: 6px;
+    font-size: 1.0625rem;
+    line-height: 1.26;
+  }
+}
+/* A phone on its side: the picture on the left, the words and the button on the right. */
+@media (min-aspect-ratio: 13/10) and (max-height: 560px) {
+  .news__top,
+  .news__page,
+  .news__dock {
+    max-width: none;
+  }
+  .news__page {
+    flex-direction: row;
+    gap: 12px;
+  }
+  .news__pic {
+    flex: 0 0 46%;
+    height: 100%;
+    padding: 18px 0 8px var(--pad);
+    overflow-x: clip;
+  }
+  .news__words {
+    flex: 1;
+    align-self: flex-start;
+    min-height: 0;
+    padding-top: 4px;
+  }
+  .news__more {
+    max-width: none;
+    height: 100%;
+    padding-top: 4px;
+  }
+  .news__dock {
+    padding-left: calc(46% + 12px + var(--pad));
+    padding-bottom: calc(10px + var(--safe-b));
+  }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .news__pic {
+    padding-top: 30px;
+  }
+  .news__words {
+    min-height: 11em;
+    padding-bottom: 20px;
+  }
+  .news__words h1 {
+    font-size: 3rem;
+  }
+  .news__words p {
+    font-size: 1.3125rem;
+  }
+}
+
+/* ───────────── On the menu, and at the head of the list of versions ───────────── */
+
+.news-strip {
+  --times: 2;
+  position: relative;
+  background: #fbf0d9;
+}
+.news-field {
+  --ground: #fbf0d9;
+  --ink: #2b1a10;
+  --ink-2: #64503f;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 0 56px 12px calc(var(--pad) + var(--safe-l));
+  background: var(--ground);
+  color: var(--ink);
+  text-align: left;
+}
+.news-field__pic {
+  flex: none;
+  width: 116px;
+  height: 105px;
+}
+.news-field__words {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+  font-size: 1.125rem;
+}
+.news-field__words > b {
+  font: 900 1.4375rem/1.05 var(--face-display);
+}
+/* Where a finger goes: the one yolk thing on the menu while it is there. */
+.news-field__words > span {
+  padding: 3px 11px 5px;
+  border-radius: 6px 5px 7px 5px;
+  background: var(--act);
+  color: var(--on-act);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.news-field:focus-visible {
+  outline-color: #2b1a10;
+  outline-offset: -6px;
+}
+.news-strip__close {
+  position: absolute;
+  top: 0;
+  right: calc(6px + var(--safe-r));
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: #2b1a10;
+}
+.versions > .news-field {
+  --times: 2;
+  padding: 12px var(--pad) 14px;
+  border-radius: 0;
+}
+.versions {
+  padding-bottom: calc(28px + var(--safe-b));
+}
+.versions__one {
+  padding: 24px var(--pad) 0;
+}
+.versions__one > h2 {
+  font: 900 1.5625rem/1.1 var(--face-display);
+}
+.versions__one > h2 > span {
+  margin-right: 0.3em;
+  color: var(--ink-2);
+}
+.versions .news__list {
+  margin-top: 10px;
+  gap: 8px;
+  font-size: 1.125rem;
+}
+
+/* ───────────── The pictures ───────────── */
+
+.sc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--ink);
+}
+/* What is squeezed or falls stands on its own foot; the rest moves in the units of the drawing. */
+.sc-hop,
+.sc-i,
+.sc-u,
+.sc-falls,
+.sc-wins,
+.sc-up,
+.sc-ask,
+.sc-call {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.sc-red {
+  fill: var(--coral);
+}
+.sc-paper {
+  fill: #fffaf0;
+}
+.sc-dark {
+  fill: #64503f;
+}
+.sc-edge {
+  stroke: var(--ground);
+  stroke-width: 7;
+  paint-order: stroke;
+}
+.sc-tone {
+  fill: #fbf0d9;
+  opacity: 0.2;
+}
+.sc text {
+  font-family: var(--face-text);
+  font-weight: 900;
+  text-anchor: middle;
+}
+.sc-say {
+  font-size: 22px;
+}
+.sc-say--de {
+  opacity: 0.3;
+}
+.sc-no {
+  font-size: 44px;
+}
+.sc-no--under {
+  fill: #fbf0d9;
+}
+.sc-no--now {
+  font-size: 66px;
+  transform: translateY(8px);
+}
+.sc-code {
+  font-size: 46px;
+  opacity: 0;
+}
+.sc-up {
+  transform: scaleY(0);
+}
+.sc-lit,
+.sc-guess {
+  opacity: 0;
+}
+
+.is-here .sc * {
+  animation-duration: var(--turn, 7s);
+  animation-iteration-count: var(--times, infinite);
+  animation-timing-function: var(--ease);
+}
+
+/* «Ї» and «Ü» */
+.sc--dots {
+  --turn: 7s;
+}
+.is-here .sc-over--1 {
+  animation-name: sc-over-1;
+}
+.is-here .sc-over--2 {
+  animation-name: sc-over-2;
+}
+.is-here .sc-over--1 .sc-hop {
+  animation-name: sc-hop-1;
+}
+.is-here .sc-over--2 .sc-hop {
+  animation-name: sc-hop-2;
+}
+.is-here .sc-i {
+  animation-name: sc-i;
+}
+.is-here .sc-u {
+  animation-name: sc-u;
+}
+.is-here .sc-say--uk {
+  animation-name: sc-uk;
+}
+.is-here .sc-say--de {
+  animation-name: sc-de;
+}
+@keyframes sc-over-1 {
+  0%, 16% { transform: none; animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  26%, 62% { transform: translateX(147px); animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  72%, 100% { transform: none; }
+}
+@keyframes sc-over-2 {
+  0%, 12% { transform: none; animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  22%, 66% { transform: translateX(147px); animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  76%, 100% { transform: none; }
+}
+@keyframes sc-hop-1 {
+  0%, 13%, 30%, 59%, 76%, 100% { transform: none; }
+  16%, 62% { transform: scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); }
+  21%, 67% { transform: translateY(-34px) scale(0.95, 1.07); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  26%, 72% { transform: scale(1.16, 0.78); }
+}
+@keyframes sc-hop-2 {
+  0%, 9%, 26%, 63%, 80%, 100% { transform: none; }
+  12%, 66% { transform: scale(1.14, 0.8); animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); }
+  17%, 71% { transform: translateY(-34px) scale(0.95, 1.07); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  22%, 76% { transform: scale(1.16, 0.78); }
+}
+@keyframes sc-i {
+  0%, 9%, 22%, 70%, 82%, 100% { transform: none; }
+  13% { transform: scale(1.03, 0.95); }
+  17% { transform: scale(0.99, 1.02); }
+  74%, 77% { transform: scale(1.04, 0.94); }
+}
+@keyframes sc-u {
+  0%, 21%, 32%, 58%, 72%, 100% { transform: none; }
+  24%, 27% { transform: scale(1.03, 0.94); }
+  63% { transform: scale(1.02, 0.95); }
+  67% { transform: scale(0.99, 1.02); }
+}
+@keyframes sc-uk {
+  0%, 14%, 78%, 100% { opacity: 1; }
+  24%, 66% { opacity: 0.3; }
+}
+@keyframes sc-de {
+  0%, 14%, 78%, 100% { opacity: 0.3; }
+  24%, 66% { opacity: 1; }
+}
+
+/* The course of a game */
+.sc--course {
+  --turn: 10s;
+}
+.is-here .sc-strip {
+  animation-name: sc-strip;
+}
+.is-here .sc-round {
+  animation-name: sc-round;
+}
+.is-here .sc-round > .sc-hop {
+  animation-name: sc-five-hops;
+}
+@keyframes sc-strip {
+  0%, 10% { transform: none; }
+  15%, 27% { transform: translateX(-92px); }
+  32%, 44% { transform: translateX(-184px); }
+  49%, 61% { transform: translateX(-276px); }
+  66%, 82% { transform: translateX(-368px); }
+  91%, 100% { transform: none; }
+}
+@keyframes sc-round {
+  0%, 10% { transform: none; }
+  15%, 27% { transform: translateX(54px); }
+  32%, 44% { transform: translateX(108px); }
+  49%, 61% { transform: translateX(162px); }
+  66%, 82% { transform: translateX(216px); }
+  91%, 100% { transform: none; }
+}
+@keyframes sc-five-hops {
+  0%, 10%, 15%, 27%, 32%, 44%, 49%, 61%, 66%, 82%, 91%, 100% { transform: none; }
+  12%, 29%, 46%, 63% { transform: translateY(-15px); }
+  86% { transform: translateY(-19px); }
+}
+
+/* The phone goes on */
+.sc--phone {
+  --turn: 7s;
+}
+.is-here .sc-goes {
+  animation-name: sc-goes;
+}
+.is-here .sc-goes > .sc-hop {
+  animation-name: sc-carried;
+}
+.is-here .sc-lit {
+  animation-name: sc-lit;
+}
+.is-here .sc-guess {
+  animation-name: sc-guess;
+}
+@keyframes sc-goes {
+  0%, 16% { transform: none; }
+  25%, 42% { transform: translateX(114px); }
+  51%, 94% { transform: translateX(228px); }
+  100% { transform: none; }
+}
+@keyframes sc-carried {
+  0%, 15%, 26%, 41%, 52%, 94%, 100% { transform: none; }
+  5%, 31% { transform: rotate(-3deg); }
+  10%, 36% { transform: rotate(2.5deg); }
+  20%, 46% { transform: translateY(-26px) rotate(5deg); }
+  97% { transform: translateY(-20px); }
+}
+@keyframes sc-lit {
+  0%, 56% { opacity: 0; }
+  60%, 91% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+@keyframes sc-guess {
+  0%, 62% { opacity: 0; }
+  65%, 91% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+
+/* Fewer rounds */
+.sc--short {
+  --turn: 8s;
+}
+.is-here .sc-rolls {
+  animation-name: sc-rolls;
+}
+.is-here .sc-rolls > .sc-hop {
+  animation-name: sc-skips;
+}
+.sc-falls {
+  transform-origin: 100% 100%;
+}
+.is-here .sc-falls {
+  animation-name: sc-falls;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.is-here .sc-wins {
+  animation-name: sc-wins;
+}
+@keyframes sc-rolls {
+  0%, 6% { transform: none; }
+  11% { transform: translateX(26px); }
+  16% { transform: translateX(52px); }
+  21% { transform: translateX(78px); }
+  26% { transform: translateX(104px); }
+  31% { transform: translateX(130px); }
+  36%, 55% { transform: translateX(156px); }
+  62%, 93% { transform: translateX(78px); }
+  100% { transform: none; }
+}
+@keyframes sc-skips {
+  0%, 6%, 11%, 16%, 21%, 26%, 31%, 36%, 55% { transform: none; }
+  8%, 13%, 18%, 23%, 28%, 33% { transform: translateY(-13px); }
+  59% { transform: translateY(-58px); }
+  63%, 93% { transform: translateY(-37px); }
+  100% { transform: none; }
+}
+@keyframes sc-falls {
+  0%, 38% { transform: none; }
+  43%, 46% { transform: rotate(84deg); }
+  44.5% { transform: rotate(79deg); }
+  92% { transform: rotate(84deg); }
+  97%, 100% { transform: none; }
+}
+@keyframes sc-wins {
+  0%, 55% { transform: none; }
+  61% { transform: scaleY(1.66); }
+  64%, 93% { transform: scaleY(1.6); }
+  98%, 100% { transform: none; }
+}
+
+/* Into the room */
+.sc--room {
+  --turn: 7s;
+}
+.is-here .sc-code {
+  animation-name: sc-code;
+  animation-delay: calc(var(--i) * 190ms);
+}
+.is-here .sc-wall--l {
+  animation-name: sc-wall-l;
+}
+.is-here .sc-wall--r {
+  animation-name: sc-wall-r;
+}
+.is-here .sc-up {
+  animation-name: sc-up;
+}
+.is-here .sc-in--3 > .sc-up {
+  animation-delay: 190ms;
+}
+.is-here .sc-in--2 > .sc-up {
+  animation-delay: 420ms;
+}
+@keyframes sc-code {
+  0%, 4% { opacity: 0; transform: translateY(-9px); }
+  7%, 84% { opacity: 1; transform: none; }
+  88%, 100% { opacity: 0; transform: none; }
+}
+@keyframes sc-wall-l {
+  0%, 24%, 32%, 100% { transform: none; }
+  28% { transform: translateX(-9px); }
+}
+@keyframes sc-wall-r {
+  0%, 24%, 32%, 100% { transform: none; }
+  28% { transform: translateX(9px); }
+}
+@keyframes sc-up {
+  0%, 30% { transform: scaleY(0); }
+  35% { transform: scaleY(1.09); }
+  38%, 86% { transform: none; }
+  90%, 100% { transform: scaleY(0); }
+}
+
+/* «?» and «!» */
+.sc--say {
+  --turn: 5s;
+}
+.is-here .sc--say .sc-over {
+  animation-name: sc-aside;
+}
+.is-here .sc--say .sc-hop {
+  animation-name: sc-skip;
+}
+.is-here .sc-ask {
+  animation-name: sc-ask;
+}
+.is-here .sc-call {
+  animation-name: sc-call;
+}
+@keyframes sc-aside {
+  0%, 16% { transform: none; }
+  27%, 64% { transform: translateX(127px); }
+  75%, 100% { transform: none; }
+}
+@keyframes sc-skip {
+  0%, 16%, 27%, 31%, 64%, 75%, 79%, 100% { transform: none; }
+  21%, 69% { transform: translateY(-16px); }
+}
+@keyframes sc-ask {
+  0%, 14%, 73%, 84%, 100% { transform: none; }
+  22%, 64% { transform: rotate(-7deg); }
+  78% { transform: translateY(-9px); }
+}
+@keyframes sc-call {
+  0%, 24%, 36%, 62%, 100% { transform: rotate(5deg); }
+  28% { transform: translateY(-14px) rotate(-2deg); }
+  33%, 60% { transform: none; }
+}
+
+/* Standing still, a picture tells its end. */
+@media (prefers-reduced-motion: reduce) {
+  .is-here .sc * {
+    animation: none;
+  }
+  .sc-over--1,
+  .sc-over--2 {
+    transform: translateX(147px);
+  }
+  .sc-say--de,
+  .sc-code,
+  .sc-lit,
+  .sc-guess {
+    opacity: 1;
+  }
+  .sc-up {
+    transform: none;
+  }
+  .sc-goes {
+    transform: translateX(228px);
+  }
+  .sc-falls {
+    transform: rotate(84deg);
+  }
+  .sc-wins {
+    transform: scaleY(1.6);
+  }
+  .sc-rolls {
+    transform: translateX(78px);
+  }
+  .sc-rolls > .sc-hop {
+    transform: translateY(-37px);
+  }
+}

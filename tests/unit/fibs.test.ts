@@ -349,6 +349,6 @@ describe('a room', () => {
     expect(encodeMsg({ t: 'snap', from: P(0), ep: 99, rev: 99_999, hostNow: 1_800_000_000_000, state, view })!.length).toBeLessThan(MAX_BODY_BYTES - 1800);
   });
   it('knows its own rooms', () => {
-    expect([roomKind({ g: 'fibs-1' }), roomKind({ g: 'fibs-9' }), roomKind({ g: 'justone-1' }), roomKind(null)]).toEqual(['ours', 'other-version', 'other-game', 'other-game']);
+    expect([roomKind({ g: 'fibs-2' }), roomKind({ g: 'fibs-9' }), roomKind({ g: 'justone-1' }), roomKind(null)]).toEqual(['ours', 'other-version', 'other-game', 'other-game']);
   });
 });

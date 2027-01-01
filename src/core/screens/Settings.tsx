@@ -3,9 +3,12 @@ import { settings, patchSettings } from '../state/settings';
 import { makeBackup, readBackup, applyBackup, type Backup } from '../../backup';
 import { resetApp } from '../../boot';
 import { START_ROUTE } from '../../games/registry';
-import { Button, Choice, Dialog, Screen, Toggle, TopBar, toast } from '../ui/components';
+import { Button, Choice, Dialog, Row, Screen, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, nativeApi, phoneBrowser, pickTextFile, saveFile, type LinkState } from '../platform/platform';
-import { resetTo, stack } from '../ui/nav';
+import { askFeedback } from '../ui/feedback';
+import { PUBLIC_ADDRESS } from '../platform/address';
+import { shareApp } from './Menu';
+import { navigate, resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
 import type { GameScreens } from '../ui/lazy-game';
 import { UpdateSettings } from './UpdateCard';
@@ -102,6 +105,13 @@ function SettingsScreen() {
         </section>
 
         <LanguageSettings />
+
+        <section class="block">
+          <Row label={t('core.feedback.button')} onClick={() => askFeedback(openedFrom())} />
+          <Row label={t('core.news.title')} onClick={() => navigate({ name: 'versions' })} />
+          {PUBLIC_ADDRESS && <Row label={t('core.menu.share')} onClick={shareApp} />}
+        </section>
+
         <LinkSettings />
 
         <section class="block">

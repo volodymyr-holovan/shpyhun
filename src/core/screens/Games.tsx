@@ -19,7 +19,7 @@ import { favourites, lastPlayed, toggleFavourite, wanted } from '../state/games'
 import { PEOPLE_MAX, people, rememberPeople } from '../state/table';
 import { perLanguage, t, tn } from '../i18n';
 import type { GameScreens } from '../ui/lazy-game';
-import { ComingField, MenuTools, Notices, RoomDoor } from './Menu';
+import { ComingField, MenuTools, News, Notices, RoomDoor } from './Menu';
 import '../styles/games.css';
 
 /* ─────────────────────────── Search ─────────────────────────── */
@@ -260,6 +260,7 @@ export function GamesScreen() {
           </Chip>
         </div>
       </header>
+      {!inside && <News />}
       {!inside && (
         <div class="menu__notices">
           <Notices />

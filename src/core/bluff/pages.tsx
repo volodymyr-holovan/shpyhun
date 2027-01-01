@@ -8,6 +8,7 @@ import { TableBand } from '../ui/turn';
 import { t, tn } from '../i18n';
 import { table, type Line } from './logic';
 import './bluff.css';
+import { FeedbackCorner } from '../ui/feedback';
 
 /** The band, what one looks at, and the dock. */
 export function Page({ band, children, dock }: { band: ComponentChildren; children: ComponentChildren; dock: ComponentChildren }) {
@@ -222,7 +223,7 @@ export function ScorePage({ band, title, points, plus, nameOf, dock }: { band: C
 }
 
 /** The last page on one phone. */
-export function EndPage({ points, plus, nameOf, onHome, onPeople, onSetup, onAgain }: { points: readonly number[]; plus: readonly number[]; nameOf: (seat: number) => string; onHome: () => void; onPeople: () => void; onSetup: () => void; onAgain: () => void }) {
+export function EndPage({ game, points, plus, nameOf, onHome, onPeople, onSetup, onAgain }: { game: string; points: readonly number[]; plus: readonly number[]; nameOf: (seat: number) => string; onHome: () => void; onPeople: () => void; onSetup: () => void; onAgain: () => void }) {
   const armAt = useArmed();
   return (
     <ScorePage
@@ -230,7 +231,9 @@ export function EndPage({ points, plus, nameOf, onHome, onPeople, onSetup, onAga
       points={points}
       plus={plus}
       nameOf={nameOf}
-      band={<TableBand start={<IconButton icon="back" label={t('core.deal.toHome')} class="band__start" onClick={onHome} />} />}
+      band={<TableBand start={<IconButton icon="back" label={t('core.deal.toHome')} class="band__start" onClick={onHome} />}>
+          <FeedbackCorner game={game} />
+        </TableBand>}
       dock={
         <>
           <div class="pair">

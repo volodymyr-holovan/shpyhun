@@ -1,4 +1,5 @@
 /** The winner, everybody's role, and «Як усе було»: what each night and day really was. */
+import { FeedbackCorner } from '../../../../core/ui/feedback';
 import { useState } from 'preact/hooks';
 import { Button, IconButton, Sheet, toast } from '../../../../core/ui/components';
 import { NextButton } from '../../../../core/ui/deal';
@@ -33,6 +34,7 @@ export function End({ g }: { g: MafiaGame }) {
     <div class="play mg-end">
       <div class="band">
         <IconButton icon="back" label={t('mafia.game.toHome')} class="band__start" onClick={home} />
+        <FeedbackCorner game="mafia" />
       </div>
       {/* One scroll: on a short phone the headline makes room for the roles. */}
       <div class="mg-end__scroll">

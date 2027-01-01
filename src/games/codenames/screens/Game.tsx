@@ -16,6 +16,7 @@ import type { Game } from '../logic/persist';
 import { again, game, kit, startClock, startGame, step } from '../state/store';
 import { courseOf } from './course';
 import { Board, CountStepper, EndPage, feel, OpenDock, SayLine, sayOf, Score, sided, triesText, TurnClock } from './Pages';
+import { FeedbackCorner, FeedbackItem } from '../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -101,6 +102,7 @@ function Menu({ g }: { g: Game }) {
           <Button block onClick={() => (layer.value = 'fresh')}>
             {t('codenames.menu.fresh')}
           </Button>
+          <FeedbackItem game="codenames" onClose={close} />
           <Button block onClick={home}>
             {t('core.deal.exit')}
           </Button>
@@ -283,7 +285,9 @@ function End({ g }: { g: Game }) {
               }}
             />
           }
-        />
+        >
+          <FeedbackCorner game="codenames" />
+        </TableBand>
       }
     >
       <div class="pair">

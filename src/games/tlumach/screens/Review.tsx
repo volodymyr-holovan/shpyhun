@@ -12,6 +12,7 @@ import { FreeArt } from '../drawings';
 import { commit, inHat, lastTakers, NOBODY, teamNow, tied, turnTotal, unequal, winner, type Game, type Mark, type TurnWord } from '../logic/engine';
 import { playAgain, reopenList, retryWords, wordsState } from '../state/store';
 import { nameSize, Race, signed, useFontSize, type BandOf } from './parts';
+import { FeedbackCorner } from '../../../core/ui/feedback';
 
 const GUARD_MS = 700;
 
@@ -176,6 +177,7 @@ export function End({ g, onExit, onSetup }: { g: Game; onExit: () => void; onSet
       band={
         <div class="band">
           <IconButton icon="back" label={t('tlumach.menu.toMenu')} class="band__start" onClick={onExit} />
+          <FeedbackCorner game="tlumach" />
         </div>
       }
     >

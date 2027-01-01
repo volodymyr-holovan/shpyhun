@@ -17,8 +17,9 @@ import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
 import { inFrame, showFramed } from './core/platform/frame';
 import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
-import { gamesPage, settingsPage, shellNotice } from './core/screens/Menu';
+import { gamesPage, newsPage, newsStrip, settingsPage, shellNotice } from './core/screens/Menu';
 import { FIELDS_MAX } from './core/logic/shelf';
+import { newsWaits } from './core/state/news';
 import { warmFonts } from './core/ui/type';
 import { t } from './core/i18n';
 import { REVIEW } from './i18n/languages';
@@ -51,6 +52,8 @@ async function start(): Promise<void> {
   link ??= (await nativeApi()?.links((l) => void openRoomLink(l)).catch(() => null)) ?? null;
   if (link) await openRoomLink(link);
   if (gamesHere().length > FIELDS_MAX) await gamesPage.load(); // it is the menu
+  // Patch notes: the line on the menu is there from the first moment, or not at all.
+  if (newsWaits.value && !REVIEW) await import('./core/news/strip').then((m) => (newsStrip.view = m.NewsStrip)).catch(() => {});
   render(<App />, document.getElementById('app')!);
   if (REVIEW) (await import('./review-hook')).offer();
   void loadGames();
@@ -91,6 +94,7 @@ async function loadGames(): Promise<void> {
   await idle();
   await gamesPage.load();
   await settingsPage.load();
+  if (newsWaits.value) await newsPage.load();
 }
 
 /** Last resort: never leave a blank screen. Built with DOM APIs, no innerHTML. */

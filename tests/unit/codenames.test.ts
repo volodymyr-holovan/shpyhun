@@ -268,7 +268,7 @@ describe('a room', () => {
     for (const data of [null, 5, [], { step: t.r.step }, { step: t.r.step, i: 'x', count: -1, text: {}, who: 1e9, to: 'a', squads: [1, 2] }]) {
       for (const kind of ['name', 'settings', 'move', 'lead', 'mix', 'deal', 'clue', 'point', 'open', 'stop']) expect(() => codenamesRules.apply(t.r, { pid: P(2), seq: 1, kind: `codenames:${kind}`, data }, t.ctx(true))).not.toThrow();
     }
-    expect([roomKind({ g: 'codenames-1' }), roomKind({ g: 'codenames-9' }), roomKind({ g: 'justone-1' }), roomKind(null)]).toEqual(['ours', 'other-version', 'other-game', 'other-game']);
+    expect([roomKind({ g: 'codenames-2' }), roomKind({ g: 'codenames-9' }), roomKind({ g: 'justone-1' }), roomKind(null)]).toEqual(['ours', 'other-version', 'other-game', 'other-game']);
   });
   it('the largest table fits one message', () => {
     const t = table(16);

@@ -3,6 +3,7 @@
  * the threats with what the table has against them and who takes them on, and at the end everything
  * that was decided, as material for the story. No verdict at any step.
  */
+import { FeedbackCorner } from '../../../../core/ui/feedback';
 import type { ComponentChildren } from 'preact';
 import { NextButton } from '../../../../core/ui/deal';
 import { haptic } from '../../../../core/ui/device';
@@ -45,7 +46,7 @@ export function Finale({ s, onBoard, onPeople, onAgain, onHome }: { s: OfflineSt
   };
   return (
     <div class={`play bk-finale bk-finale--${at.k} ${at.k === 'in' || at.k === 'story' ? 'bk-top' : ''}`} key={g.finale?.step ?? 0}>
-      <Band meta={finaleMeta(g)} onBack={at.k === 'story' ? onHome : undefined} />
+      <Band meta={finaleMeta(g)} onBack={at.k === 'story' ? onHome : undefined} end={at.k === 'story' ? <FeedbackCorner game="bunker" /> : undefined} />
       <FinaleBody s={s} onTake={take} />
       <div class="dock bk-earth">
         {at.k === 'story' ? (

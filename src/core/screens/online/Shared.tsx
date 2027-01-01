@@ -23,6 +23,7 @@ import { t, tn } from '../../i18n';
 import { Ways } from '../../ui/ways';
 import './code-field.css';
 import './online.css';
+import { FeedbackItem } from '../../ui/feedback';
 
 /** What the shared screens need from a game's online store. */
 export interface OnlineShell<G = unknown> {
@@ -179,7 +180,9 @@ export function ConnSheet<G>({ shell, open, onClose, onLeave, children }: { shel
         {st.clockIssue && <li>{t('core.online.errors.clock')}</li>}
       </ul>
       {/* A game's own device settings (Mafia: «Звук на цьому телефоні»); Spy has none. */}
+      {/* A game's own device settings (Mafia: «Звук на цьому телефоні»); Spy has none. */}
       {children}
+      <FeedbackItem game="room" onClose={onClose} />
     </Sheet>
   );
 }

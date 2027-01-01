@@ -44,6 +44,7 @@ import { PENCILS } from '../logic/pencils';
 import { endGame, game, nameSeat, setup, step } from '../state/store';
 import { Paper, type Hand } from './Paper';
 import { deal, usePeople } from './Setup';
+import { FeedbackCorner, FeedbackItem } from '../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -172,6 +173,7 @@ function Menu({ g }: { g: Game }) {
         <Button block onClick={() => (layer.value = 'people')}>
           {t('artist.menu.people')}
         </Button>
+        <FeedbackItem game="artist" onClose={close} />
         <Button block onClick={() => resetTo({ name: 'artist/home' })}>
           {t('artist.menu.exit')}
         </Button>
@@ -439,6 +441,7 @@ function Vote({ g }: { g: Game }) {
           />
           <span class="band__meta">{g.theme}</span>
           <IconButton icon="refresh" label={t('artist.end.replay')} class="band__end" onClick={() => setReplay(replay + 1)} />
+          <FeedbackCorner game="artist" />
         </div>
       ) : (
         <Band text={g.theme} />

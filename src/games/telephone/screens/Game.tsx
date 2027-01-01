@@ -27,6 +27,7 @@ import { draftOf, endGame, game, nameSeat, patchDraft, played, setup, step } fro
 import { DrawWork, SayWork } from './Work';
 import { ShowEnd, ShowPage, type Shown } from './Show';
 import { begin, usePeople } from './Setup';
+import { FeedbackCorner, FeedbackItem } from '../../../core/ui/feedback';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
 
@@ -160,6 +161,7 @@ function Menu({ g }: { g: Game }) {
         <Button block onClick={() => (layer.value = 'people')}>
           {t('telephone.menu.people')}
         </Button>
+        <FeedbackItem game="telephone" onClose={close} />
         <Button block onClick={home}>
           {t('telephone.menu.exit')}
         </Button>
@@ -364,6 +366,7 @@ function End({ g }: { g: Game }) {
           />
           <span class="band__meta" />
           {g.links.length > 0 && <IconButton icon="refresh" label={t('telephone.show.replay')} class="band__end" onClick={() => step(showAgain)} />}
+          <FeedbackCorner game="telephone" />
         </div>
       }
     >
