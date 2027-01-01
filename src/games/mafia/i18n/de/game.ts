@@ -67,7 +67,7 @@ export const game = {
     redealt: 'Alles auf Anfang, los geht’s beim ersten Spieler.',
     redealFailed: 'Das Austeilen hat nicht geklappt.',
     quitTitle: 'Spiel beenden?',
-    quitBody: 'Die Stadt hat nicht alle gefunden. Also gewinnen die, die sie gesucht hat. Alle Rollen werden aufgedeckt.',
+    quitBody: 'Die Stadt hat nicht alle gefunden. Also gewinnen die Gesuchten. Alle Rollen werden aufgedeckt.',
     /** Before anybody has played: nothing to count. */
     quitDeal: 'Die Rollen sind dann weg.',
     quitYes: 'Beenden und aufdecken',

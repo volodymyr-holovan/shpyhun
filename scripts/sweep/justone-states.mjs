@@ -59,6 +59,8 @@ export const JUSTONE_STATES = [
   { id: 'jo-write-last', go: then(at('write(3)'), open) },
   { id: 'jo-menu', go: then(at('write(1)', { past: 3 }), open, click('Меню гри')) },
   { id: 'jo-menu-undo', go: then(at('', { past: 3 }), click('Меню гри')) },
+  { id: 'jo-course', go: then(at('write(99);g=e.toGuess(g)', { past: 5 }), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
+  { id: 'jo-course-many', go: then(at('write(99);g=e.toGuess(g)', { players: TWELVE, past: 9 }), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
   { id: 'jo-guess', go: at('write(99);g=e.toGuess(g)', { past: 5 }) },
   { id: 'jo-guess-many', go: at('write(99);g=e.toGuess(g)', { players: TWELVE }) },
   { id: 'jo-guess-nothing', go: at('write(99);for(let i=0;i<4;i++)if(!g.hints[i].out)g=e.toggle(g,i);g=e.toGuess(g)') },

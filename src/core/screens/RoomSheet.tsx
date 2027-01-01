@@ -128,7 +128,7 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
           t(said)
         ) : (
           <>
-            {t('core.online.privacy')} <RulesLink />
+            <RulesLink /> {t('core.online.privacy')}
           </>
         )}
       </p>

@@ -4,7 +4,7 @@ export const course = {
   /** The same strip with people: whom the phone goes round. */
   people: 'Mitspieler',
   /** Ends the game now and counts it as played out. */
-  finish: 'Beenden und zählen',
+  finish: 'Beenden und auswerten',
   end: 'Beenden',
   on: 'Weiterspielen',
 };

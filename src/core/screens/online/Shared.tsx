@@ -340,7 +340,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
           value={name}
           onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
         />
-        {privacy && <p class="note online__privacy">{t('core.online.privacy')} <RulesLink /></p>}
+        {privacy && <p class="note online__privacy"><RulesLink /> {t('core.online.privacy')}</p>}
       </div>
       <div class="dock">
         {toApp && complete && (

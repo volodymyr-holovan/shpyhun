@@ -56,6 +56,7 @@ const OFFLINE = [
   ['mafia-card-family', then(at('g={...g,dealIdx:1}'), pad)],
   ['mafia-handoff', at("g={...g,phase:'handoff',opens:[1,3,1,2,1,1,1,1,1]}")],
   ['mafia-day', at('begin()', { names: true })],
+  ['mafia-course', then(at('begin();vote()', { names: true }), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400))],
   ['mafia-menu', then(at('begin()'), tap('Меню гри'))],
   ['mafia-left', then(at('begin()', { names: true }), tap('Меню гри'), tap('Хтось пішов'))],
   ['mafia-myrole', then(at('begin()'), tap('Меню гри'), tap('Моя роль'))],

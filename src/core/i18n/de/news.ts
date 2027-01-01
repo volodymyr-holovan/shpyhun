@@ -14,9 +14,9 @@ export const news = {
 export const feedback = {
   button: 'Feedback',
   title: 'Feedback',
-  story: 'Vom Spiel erzählen',
-  storyHint: 'Ein paar Fragen: Was war gut, wo habt ihr gehangen, was fehlt?',
+  story: 'Meinung zum Spiel',
+  storyHint: 'Ein paar Fragen: Was war gut, wo seid ihr hängen geblieben, was fehlt?',
   bug: 'Fehler melden',
-  bugHint: 'Beschreib ihn und häng einen Screenshot oder ein Video an. Für Dateien verlangt Google eine Anmeldung.',
+  bugHint: 'Beschreib, was passiert ist, gern mit Screenshot oder Video. Für Dateien verlangt Google eine Anmeldung.',
   note: 'Im Browser öffnet sich ein Google-Formular. Version und Gerät stehen schon drin.',
 };

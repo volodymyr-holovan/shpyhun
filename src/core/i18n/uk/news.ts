@@ -11,7 +11,7 @@ export const news = {
   /** {version} */
   version: 'Версія {version}',
   /** Beside the picture with the two languages: the other one, in its own words. */
-  toGerman: 'Перейти на Deutsch',
+  toGerman: 'Auf Deutsch umstellen',
   toUkrainian: 'Українською',
 };
 export const feedback = {

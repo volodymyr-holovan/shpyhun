@@ -3,7 +3,11 @@ import { privacyPage } from '../platform/address';
 import { t } from '../i18n';
 
 export const RulesLink = () => (
-  <a class="text-link" href={privacyPage()} target="_blank" rel="noopener noreferrer">
-    {t('core.online.rules')}
-  </a>
+  <>
+    {t('core.online.accept')}{' '}
+    <a class="text-link" href={privacyPage()} target="_blank" rel="noopener noreferrer">
+      {t('core.online.rules')}
+    </a>
+    .
+  </>
 );

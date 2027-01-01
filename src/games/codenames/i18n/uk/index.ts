@@ -85,7 +85,7 @@ export const codenames = {
     all: { blue: 'Усі слова синіх відкрито.', red: 'Усі слова червоних відкрито.' },
     black: { blue: 'Сині відкрили чорне слово.', red: 'Червоні відкрили чорне слово.' },
     /** The game was ended before that; level, the side that began has opened one word more. */
-    less: { blue: 'Синім лишилося менше слів.', red: 'Червоним лишилося менше слів.' },
+    less: { blue: 'Сині були попереду.', red: 'Червоні були попереду.' },
     again: 'Ще раз',
     setup: 'Як граємо',
   },

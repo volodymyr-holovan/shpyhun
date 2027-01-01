@@ -91,6 +91,7 @@ export const FIBS_STATES = [
   { id: 'fi-open-rest', go: at("pick(1);write();vote();open('rest')", { players: FIVE.slice(0, 3) }) },
   { id: 'fi-score', go: at("pick(1);write();vote();open('')", { past: 1 }) },
   { id: 'fi-score-many', go: at("pick(1);write();vote();open('')", { players: TEN, past: 5 }) },
+  { id: 'fi-course', go: then(at("pick(1);write();vote();open('')", { players: TEN, past: 3 }), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
   { id: 'fi-end', go: at('', { past: 5 }) },
   { id: 'fi-end-many', go: at('', { players: TEN, past: 10 }) },
   { id: 'fi-on-lobby', go: online({ admin: true }) },

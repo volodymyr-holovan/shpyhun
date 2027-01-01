@@ -84,6 +84,7 @@ export const TLUMACH_STATES = [
   { id: 'tl-ready-split-later', go: at(`${LATER};g={...g,scores:[21,28,19,22,30,12]}`, SIX, '{}', 12), after: cleanup },
   { id: 'tl-ready-later', go: at(`${LATER};g={...g,scores:[31,28,19,22,30,12]}`), after: cleanup },
   { id: 'tl-ready-extra', go: at('g={...g,extra:true,round:7,order:[0,4],scores:[31,28,19,22,31,12]}'), after: cleanup },
+  { id: 'tl-course', go: then(at(`${LATER};g={...g,scores:[31,28,19,22,30,12]}`), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)), after: cleanup },
   { id: 'tl-count', go: then(at(), click('Почати хід')), after: cleanup },
   { id: 'tl-turn', go: at("g=e.start(g,()=>'кавун')"), after: cleanup },
   { id: 'tl-turn-long', go: at("g=e.start(g,()=>'працездатність')"), after: cleanup },

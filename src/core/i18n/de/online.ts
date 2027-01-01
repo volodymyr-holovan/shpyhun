@@ -7,7 +7,7 @@ export const online = {
   create: 'Raum erstellen',
   join: 'Beitreten',
   /** On the menu: back into the room this phone is or was in. */
-  backTo: 'Zurück in {code}, „{game}“',
+  backTo: 'Zurück in Raum {code}, „{game}“',
   codeLabel: 'Raumcode',
   /** Placeholder of the code field: what a code looks like. */
   codeHint: 'A7K3M',
@@ -120,6 +120,7 @@ export const online = {
   hostIs: 'Das Spiel läuft auf dem Gerät von {name}',
   hostIsMe: 'Das Spiel läuft auf deinem Gerät',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
-  rules: 'Regeln für Räume und Datenschutz',
+  accept: 'Mit dem Beitritt akzeptierst du die',
+  rules: 'Regeln für Räume',
   privacy: 'Die Geräte verbinden sich über fremde, öffentliche Server. Die können nicht mitlesen, sie sehen nur eure IP-Adressen.',
 };

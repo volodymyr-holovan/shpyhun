@@ -28,10 +28,10 @@ export function courseOf(g: Pick<MafiaGame, 'night' | 'phase' | 'rules' | 'log' 
     }
     if (n > Math.max(day, g.night)) break;
   }
-  return { steps: steps.slice(0, now + 1 + AHEAD), now, onFinish };
+  return { steps: steps.slice(0, now + 1 + AHEAD), now, list: 'plain', onFinish };
 }
 
 /** In a band, in the place of «Ніч 2». `still`: roles are open on the page. */
 export const Days = ({ g, said, still }: { g: MafiaGame; said: string; still?: boolean }) => (
-  <Course of={{ ...courseOf(g, () => step(finishNow)), finishNote: t('mafia.game.more.quitBody') }} said={said} still={still} />
+  <Course of={{ ...courseOf(g, () => step(finishNow)), finishLabel: t('mafia.game.more.quitYes'), finishNote: t('mafia.game.more.quitBody') }} said={said} still={still} />
 );

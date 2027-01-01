@@ -22,7 +22,7 @@ test.describe('«Кімната» on the menu', () => {
     await p.goto('/');
     await p.locator('.menu__room').click();
     const sheet = p.getByRole('dialog', { name: 'Код кімнати' });
-    await expect(sheet.getByRole('link', { name: 'Правила кімнат і приватність' })).toHaveAttribute('href', './privacy.html#uk');
+    await expect(sheet.getByRole('link', { name: 'правилами кімнат' })).toHaveAttribute('href', './privacy.html#uk');
 
     // A damaged code is said at once, one without a room after asking for it.
     await sheet.getByRole('textbox').fill('A7');
@@ -93,9 +93,9 @@ test('patch notes: a quiet line after an update, a story to swipe, and the other
   // All of it stays in the settings.
   await page.getByRole('button', { name: 'Налаштування' }).click();
   await page.getByRole('button', { name: 'Що нового' }).click();
-  await expect(page.getByRole('heading', { name: /1\.1\.?0?\b.*Оновлення/ }).or(page.getByText('Застосунок сам знаходить'))).not.toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /1\.1\.?0?\b.*Оновлення/ }).or(page.getByText('Про нову версію тепер дізнаєтеся'))).not.toHaveCount(0);
   await page.getByRole('button', { name: /Подивитися/ }).click();
-  await page.getByRole('button', { name: 'Перейти на Deutsch' }).click();
+  await page.getByRole('button', { name: 'Auf Deutsch umstellen' }).click();
   await expect(page.getByRole('heading', { name: 'Die App spricht jetzt Deutsch' })).toBeVisible();
 });
 

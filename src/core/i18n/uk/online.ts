@@ -7,7 +7,7 @@ export const online = {
   create: 'Створити кімнату',
   join: 'Приєднатися',
   /** On the menu: back into the room this phone is or was in. */
-  backTo: 'Повернутися до {code}, «{game}»',
+  backTo: 'До кімнати {code}, «{game}»',
   codeLabel: 'Код кімнати',
   /** Placeholder of the code field: what a code looks like. */
   codeHint: 'A7K3M',
@@ -121,6 +121,8 @@ export const online = {
   hostIsMe: 'Гра йде на твоєму пристрої',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
   /** A link after it. */
-  rules: 'Правила кімнат і приватність',
+  /** Followed by the link. */
+  accept: 'Заходячи, ти погоджуєшся з',
+  rules: 'правилами кімнат',
   privacy: 'Пристрої зв’язуються через чужі публічні сервери. Гру вони прочитати не можуть, бачать лише IP-адресу.',
 };

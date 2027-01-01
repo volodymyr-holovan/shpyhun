@@ -107,11 +107,23 @@
 .course__list .course__note {
   margin-left: auto;
 }
+.course__more {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ink-2);
+}
 .course__list .course__label {
   white-space: normal;
 }
+.course__here {
+  font-weight: 800;
+}
+.course__end {
+  grid-auto-flow: initial;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
+}
 .course__last {
-  margin-bottom: 10px;
+  margin-block: 6px 10px;
   color: var(--ink-2);
 }
 /* The points so far, the same rows without a number. */

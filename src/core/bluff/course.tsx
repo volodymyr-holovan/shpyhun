@@ -7,6 +7,7 @@ export function bluffCourse(g: Pick<Bluff, 'no' | 'total' | 'points'> & { phase:
   return {
     steps: Array.from({ length: g.total }, (_, k) => ({ label: labelOf(k) })),
     now: g.no,
+    list: 'now',
     // An unfinished round would not count: its points are given at the end of it.
     onFinish: played ? onFinish : undefined,
     more: played && (

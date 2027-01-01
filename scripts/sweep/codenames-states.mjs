@@ -54,6 +54,7 @@ export const CODENAMES_STATES = [
   { id: 'cn-key', go: then(at(''), open) },
   { id: 'cn-key-late', go: then(at('play(7)', { time: 120 }), open) },
   { id: 'cn-board', go: at('say(3)') },
+  { id: 'cn-course', go: then(at('play(5);say(2)'), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
   { id: 'cn-board-point', go: then(at('play(2);say(2)', { time: 60 }), async (p) => p.locator('.cn-place--wide button').first().click(), async (p) => p.waitForTimeout(300)) },
   { id: 'cn-board-on', go: at('play(5);say(2);opens(g.turn)', { time: 180 }) },
   { id: 'cn-board-zero', go: at('say(0)') },

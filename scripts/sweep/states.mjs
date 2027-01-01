@@ -106,6 +106,7 @@ const STATES = [
   { id: 'near-end', go: async (p) => p.evaluate(spyAt(`g={...g,location:'Швейна машина',near:'Пральна машина'};g=e.openAnswer(e.openAnswer(e.callVote(g,Date.now()),'spy'),'place')`, { mode: 'near' })), after: spyWords },
   { id: 'near-end-two', go: async (p) => p.evaluate(spyAt(`g={...g,location:'Веселка',near:'Світанок'};g=e.openAnswer(e.openAnswer(e.callVote(g,Date.now()),'spy'),'place')`, { mode: 'near', count: 12 })), after: spyWords },
   { id: 'round', go: async (p) => p.evaluate(spyAt('g=e.recordCheck(g,0)')) },
+  { id: 'round-course', go: async (p) => { await p.evaluate(spyAt('g=e.recordCheck(g,0)')); await p.waitForTimeout(400); await p.locator('.band .course').click(); await p.waitForTimeout(400); } },
   { id: 'round-clock', go: async (p) => p.evaluate(spyAt('g=e.resumeTimer(e.recordCheck(g,0),Date.now())', { timerWords: 420 })) },
   { id: 'round-clock-long', go: async (p) => p.evaluate(spyAt('g=e.resumeTimer(g,Date.now())', { timerWords: 2700 })) },
   { id: 'round-away', go: async (p) => p.evaluate(spyAt('g={...g,timerLeft:200000,timerEndsAt:null,awayEndsAt:Date.now()+65000}', { timerWords: 420 })) },

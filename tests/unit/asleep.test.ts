@@ -61,7 +61,8 @@ describe('a game that is asleep', () => {
     await wakeAll();
     data.set('mafia:setup', JSON.stringify({ count: 12 }));
     flush();
-    expect([...data.keys()]).toEqual(['mafia:setup']);
+    // The version this phone began with is kept at once (src/core/state/news.ts): it is no game's.
+    expect([...data.keys()].filter((k) => k !== 'news')).toEqual(['mafia:setup']);
     expect(JSON.parse(data.get('mafia:setup')!)).toEqual({ count: 12 });
   });
   it('is saved from its first change on', async () => {

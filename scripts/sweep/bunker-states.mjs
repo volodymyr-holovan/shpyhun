@@ -134,6 +134,7 @@ export const BUNKER_STATES = [
   { id: 'bk-picker', go: then(run(bunkerAt(6, J.cover2)), pad), after: cleanup },
   { id: 'bk-turn-hidden', go: run(bunkerAt(6, J.cover2 + ';s=o.turnOpen(s);s=o.turnHide(s)')), after: cleanup },
   { id: 'bk-public2', go: run(bunkerAt(6, J.public2)), after: cleanup },
+  { id: 'bk-course', go: then(run(bunkerAt(8, J.discussion1)), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)), after: cleanup },
   { id: 'bk-pager', go: run(bunkerAt(8, J.discussion1 + ';s=o.recheck(s,3)')), after: cleanup },
   { id: 'bk-pager-full', go: run(bunkerAt(6, J.discussion2 + ';voteOut(0);G(e.afterExclusion);circle()')), after: cleanup },
   { id: 'bk-board', go: then(run(bunkerAt(6, J.discussion2)), clickName('Що відкрито')), after: cleanup },

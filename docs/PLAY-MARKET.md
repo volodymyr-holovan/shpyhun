@@ -13,8 +13,8 @@ before the first upload, they change.
 | Target API | 36 (Android 16), the level Play has asked of new apps since 31 August 2026 ([rule](https://support.google.com/googleplay/android-developer/answer/11926878)). |
 | Permissions | `INTERNET`, `VIBRATE`. Nothing to declare. |
 | Native libraries | None, so the 16 KB page rule does not apply. |
-| Privacy policy | `public/privacy.html` in Ukrainian, German and English, at <https://volodymyr-holovan.github.io/shpyhun/privacy.html> once the release with it is out. In the app: *Settings → Приватність* and under the code field of every room. |
-| Rules for what players write | On the same page; entering a room accepts them, the line under the code field says so and links there. The admin removes a player for good, and «Відгук» in the room reports a breach. |
+| Privacy policy | `public/privacy.html` in Ukrainian, German and English, at <https://volodymyr-holovan.github.io/shpyhun/privacy.html> once the release with it is out. In the app: *Settings → Приватність* and under the code field. |
+| Rules for what players write | On the same page; entering a room accepts them: «Заходячи, ти погоджуєшся з правилами кімнат» stands under the code field until the first room has been entered, and in «Кімната» on the menu always. The admin removes a player for good, and «Відгук» in the room reports a breach. |
 | Store texts | `store/play/uk-UA` and `store/play/de-DE`: title (30), short (80) and full description (4000). |
 | Pictures | `store/play/graphics`: icon 512×512, feature graphic 1024×500, screenshots of phone and tablet. `node scripts/store-pictures.mjs` makes them anew from the running app. |
 
@@ -36,7 +36,13 @@ the one from Play without losing anything, both must be signed with the same key
 4. **Closed test.** A personal account opened after November 2023 needs 12 testers who stay for 14 days in a row
    before it may ask for production ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
    They must really play; one evening with friends is a good start.
-5. **Fill in the forms** with the answers below, upload the bundle, the texts and the pictures.
+   The key then also signs what is uploaded. If Google offers to register an upload key of its own, a new one is
+   safer, but `scripts/android-build.sh play` has to sign with it then (`keystore.properties`).
+5. **Fill in the forms** with the answers below, upload the bundle, the texts and the pictures. Under *App content*
+   Play also asks for the address of the privacy policy (it must be online by then, so release 1.12.0 first) and
+   whether the app uses an advertising ID: *No*.
+   Room links open the app only if `assetlinks.json` (`docs/RELEASING.md`) names the certificate Play signs with. With
+   step 3 done it is the one given there.
 6. **Registration of the package name.** Android checks developers worldwide from 2027
    ([dates](https://developer.android.com/developer-verification)): an app that nobody has registered is blocked at
    installation unless the user goes through a long detour. This concerns the **APK from GitHub as well**. Registering
@@ -50,7 +56,7 @@ The relays see an IP address, which the app neither reads nor uses. The Google f
 browser and is filled in by the player. Encrypted in transit: *yes*. Accounts: *none*.
 
 **Ads:** no. **App access:** everything is open without an account. For the reviewer: “Playing in a room needs two
-devices: open any game → Нова гра → На кількох → create a room, type its code on the other device.”
+devices: open any game → Нова гра → У кожного свій → create a room, type its code on the other device.”
 
 **Target audience:** 13–15, 16–17, 18 and over. Not for children: the Families rules would apply, and the words
 name alcohol, cigarettes and a few drugs.

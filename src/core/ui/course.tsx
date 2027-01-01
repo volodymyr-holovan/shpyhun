@@ -17,6 +17,10 @@ export interface CourseStep {
   note?: string;
   /** Won or lost, where that says it all. */
   mark?: 'good' | 'bad';
+  /** The name in the list of all, where the strip has room for a number only. */
+  full?: string;
+  /** Only in the list: the word that was guessed. */
+  more?: string;
 }
 export interface CourseOf {
   steps: readonly CourseStep[];
@@ -28,6 +32,8 @@ export interface CourseOf {
   finishLabel?: string;
   /** Said before it, where an unfinished round would be lost. */
   finishNote?: string;
+  /** `plain`: the names carry their numbers («Ніч 2»); `now`: nothing is known of the others but their number. */
+  list?: 'plain' | 'now';
   /** Under the list: the points so far. */
   more?: ComponentChildren;
   /** «Перебіг гри», unless it says something else. */
@@ -41,11 +47,12 @@ export const roundOf = (names: readonly string[], now: number): CourseOf => ({
   now,
 });
 
-const Said = ({ s }: { s: CourseStep }) => (
+const Said = ({ s, all }: { s: CourseStep; all?: boolean }) => (
   <>
-    <span class="course__label">{s.label}</span>
+    <span class="course__label">{(all && s.full) || s.label}</span>
     {s.mark && <Icon name={s.mark === 'good' ? 'check' : 'close'} size={17} />}
     {s.note && <b class="course__note">{s.note}</b>}
+    {all && s.more && <span class="course__more">{s.more}</span>}
   </>
 );
 const at = (i: number, now: number): string => (i < now ? 'is-past' : i === now ? 'is-now' : 'is-next');
@@ -98,7 +105,7 @@ export function CourseSheet({ open, onClose, of }: { open: boolean; onClose: () 
       footer={
         <>
           {onFinish && finishNote && <p class="course__last">{finishNote}</p>}
-          <div class={onFinish ? 'pair' : undefined}>
+          <div class={onFinish ? 'pair course__end' : undefined}>
             {onFinish && (
               <Button
                 block
@@ -117,14 +124,18 @@ export function CourseSheet({ open, onClose, of }: { open: boolean; onClose: () 
         </>
       }
     >
-      <ol class="course__list" ref={list}>
-        {steps.map((s, i) => (
-          <li key={i} class={at(i, now)} aria-current={i === now ? 'step' : undefined}>
-            <span class="course__no">{i + 1}</span>
-            <Said s={s} />
-          </li>
-        ))}
-      </ol>
+      {of.list === 'now' ? (
+        <p class="course__here">{steps[now]?.label}</p>
+      ) : (
+        <ol class="course__list" ref={list}>
+          {steps.map((s, i) => (
+            <li key={i} class={at(i, now)} aria-current={i === now ? 'step' : undefined}>
+              {!of.list && <span class="course__no">{i + 1}</span>}
+              <Said s={s} all />
+            </li>
+          ))}
+        </ol>
+      )}
       {more}
     </Sheet>
   );

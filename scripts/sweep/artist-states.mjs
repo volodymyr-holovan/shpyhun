@@ -83,6 +83,7 @@ export const ARTIST_STATES = [
   { id: 'art-deal-seen', go: at('g=e.recordOpen(g,0)'), after: cleanup },
   { id: 'art-draw-first', go: at('deal()'), after: cleanup },
   { id: 'art-draw', go: at('draw(6)'), after: cleanup },
+  { id: 'art-course', go: then(at('draw(6)', TWELVE), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)), after: cleanup },
   { id: 'art-draw-line', go: then(at('draw(3)', TWELVE), line), after: cleanup },
   { id: 'art-draw-last', go: then(at('draw(9)'), line), after: cleanup },
   { id: 'art-draw-long', go: at('draw(28)', TWELVE, '{laps:3}'), after: cleanup },

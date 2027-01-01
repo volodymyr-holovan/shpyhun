@@ -102,6 +102,7 @@ export const BALDERDASH_STATES = [
   { id: 'ba-open-rest-many', go: at("write();vote();open('rest')", { players: TEN }) },
   { id: 'ba-score', go: at("write();vote();open('')", { past: 1 }) },
   { id: 'ba-score-many', go: at("write();vote();open('')", { players: TEN, total: 8, past: 5 }) },
+  { id: 'ba-course', go: then(at("write();vote();open('')", { players: TEN, total: 8, past: 5 }), async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
   { id: 'ba-end', go: at('', { past: 3 }) },
   { id: 'ba-end-many', go: at('', { players: TEN, past: 3 }) },
   { id: 'ba-end-people', go: then(at('', { past: 3 }), async (p) => p.waitForTimeout(900), click('Хто грає')) },

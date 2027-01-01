@@ -71,6 +71,7 @@ export const justone = {
     again: 'Noch mal',
     people: 'Mitspieler',
     setup: 'Optionen',
+    gone: 'Wort verloren',
     bridge: 'Erraten {won}, verloren {lost}, noch offen {left}',
   },
 

@@ -327,7 +327,7 @@
 
 .mg-verdict {
   grid-auto-flow: initial;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(max-content, 2fr) minmax(0, 3fr);
 }
 .mg-verdict .btn {
   min-width: 0;
