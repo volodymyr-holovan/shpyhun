@@ -182,7 +182,7 @@ describe('translations', () => {
     expect(problems('uk', uk, uk)).toEqual([]);
   });
   it('a language that is only begun says everything outside the games, and its games stand in grey', async () => {
-    const inside = /^core\.(course|deal|home|people)\.\S+: missing$|^(?!core\.)\w+\.(?!(title|description):)\S+: missing$/;
+    const inside = /^core\.(course|deal|people)\.\S+: missing$|^(?!core\.)\w+\.(?!(title|description):)\S+: missing$/;
     for (const lang of STUBS) {
       expect(problems(lang, uk, await (SHELLS as Record<string, () => Promise<unknown>>)[lang]!()).filter((p) => !inside.test(p))).toEqual([]);
       expect(GAMES.filter((g) => g.languages.includes(lang))).toEqual([]);
