@@ -1,6 +1,6 @@
 # Languages: what is translated, what is written anew
 
-Status: v2, 28 December 2026. The owner's words: other languages (German, English, Russian) get **entirely different word lists and categories**, while the interface is **translated, and translated well**. No translation is made yet; this is the ground for it. The working manual is [`../I18N.md`](../I18N.md).
+Status: v2, 28 December 2026. The owner's words: other languages (German, English, Russian) get **entirely different word lists and categories**, while the interface is **translated, and translated well**. This is the ground for it; German is the first one built on it (`24-german.md`, in the app since 1.12.0). The working manual is [`../I18N.md`](../I18N.md).
 
 ## 1. Two kinds of text
 
@@ -33,7 +33,7 @@ A part that cannot be fetched (no network in the browser's first visit) leaves t
 
 ## 3. What a game says about its content
 
-`GameDefinition.languages`: in which languages the game can be played. A game with no words of its own (none so far) says `'all'`. The menu of a phone set to German shows only games that have German content. A room link still opens the others: in a room the words come from the host.
+`GameDefinition.languages`: in which languages the game can be played. A game with no words of its own (none so far) says `'all'`. The menu of a phone set to German shows a game without German content in grey, with «Noch in Arbeit», and does not open it (the owner's wish for 1.12). A room link still opens the others: in a room the words come from the host.
 
 ## 4. Rooms with several languages
 

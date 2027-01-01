@@ -200,9 +200,9 @@ export async function initNative(): Promise<void> {
   syncBars();
   new MutationObserver(syncBars).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-  // Updates from GitHub (Android only: iOS apps update through the App Store / TestFlight).
+  // Updates from GitHub: only the app from there has the plugin; Google Play, the App Store and TestFlight update theirs.
   // Never blocks the start: the network runs in the background.
-  if (platform === 'android') void installUpdater(updater).catch(() => {});
+  if (platform === 'android' && Capacitor.isPluginAvailable('Updater')) void installUpdater(updater).catch(() => {});
 
   // A window left awake by a previous page load (reload mid-round) must not stay awake forever.
   quiet(Device.setKeepAwake({ on: false }));

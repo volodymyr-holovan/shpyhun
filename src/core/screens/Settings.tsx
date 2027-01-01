@@ -6,7 +6,7 @@ import { START_ROUTE } from '../../games/registry';
 import { Button, Choice, Dialog, Row, Screen, Toggle, TopBar, toast } from '../ui/components';
 import { inNativeShell, nativeApi, phoneBrowser, pickTextFile, saveFile, type LinkState } from '../platform/platform';
 import { askFeedback } from '../ui/feedback';
-import { PUBLIC_ADDRESS } from '../platform/address';
+import { privacyPage, PUBLIC_ADDRESS } from '../platform/address';
 import { shareApp } from './Menu';
 import { navigate, resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
@@ -110,6 +110,7 @@ function SettingsScreen() {
           <Row label={t('core.feedback.button')} onClick={() => askFeedback(openedFrom())} />
           <Row label={t('core.news.title')} onClick={() => navigate({ name: 'versions' })} />
           {PUBLIC_ADDRESS && <Row label={t('core.menu.share')} onClick={shareApp} />}
+          <Row label={t('core.settings.privacy')} href={privacyPage()} />
         </section>
 
         <LinkSettings />

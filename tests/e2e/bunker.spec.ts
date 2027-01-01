@@ -84,7 +84,7 @@ async function passOn(page: Page): Promise<void> {
 async function dealAll(page: Page, n: number): Promise<string[][]> {
   const out: string[][] = [];
   for (let i = 0; i < n; i++) {
-    await expect(page.locator('.band__meta')).toHaveText(`${i + 1} із ${n}`);
+    await expect(page.locator('.course__said')).toContainText(`${i + 1} із ${n}`);
     const cards = await openDossier(page);
     expect(cards).toHaveLength(6);
     out.push(cards);
@@ -154,7 +154,7 @@ for (const n of [4, 6, 12]) {
     expect(new Set(dossiers.map((d) => d[0])).size).toBe(n);
     await expect(page.locator('.bk-roundstart')).toContainText('Цього разу без голосування.');
     // Four, six and twelve all get the short game.
-    await expect(page.locator('.band__meta')).toHaveText('Раунд 1 із 3');
+    await expect(page.locator('.course__said')).toContainText('Раунд 1 із 3');
     await primary(page, 'Почати коло');
     // Round 1: professions only, straight to public cards.
     await expect(page.getByText('Переконай усіх, що тебе варто взяти.')).toBeVisible();
@@ -208,7 +208,7 @@ test('deal: the opening tap cannot pass, a swipe opens nothing, a double tap can
     return armed;
   });
   expect(armedAtClick).toBe(false);
-  await expect(page.locator('.band__meta')).toHaveText('1 із 4');
+  await expect(page.locator('.course__said')).toContainText('1 із 4');
   await expect(page.locator('.bk-dossier')).toHaveCount(1);
   await expect(page.locator('.pass')).toHaveClass(/is-armed/);
   await page.evaluate(async () => {
@@ -220,7 +220,7 @@ test('deal: the opening tap cannot pass, a swipe opens nothing, a double tap can
     pad.dispatchEvent(new PointerEvent('pointerdown', at));
     pad.dispatchEvent(new PointerEvent('pointerup', at));
   });
-  await expect(page.locator('.band__meta')).toHaveText('2 із 4');
+  await expect(page.locator('.course__said')).toContainText('2 із 4');
   await page.waitForTimeout(250);
   await expect(page.locator('.bk-dossier')).toHaveCount(0);
 });
@@ -286,11 +286,11 @@ test('deal: leaving the app hides the dossier; a second look is public; a reload
   await page.locator('.game-tile--bunker').click();
   await expect(page.locator('.home__state')).toHaveText('Гру не завершено. Досьє подивилися 2 із 4.');
   await page.getByRole('button', { name: 'Продовжити' }).click();
-  await expect(page.locator('.band__meta')).toHaveText('2 із 4');
+  await expect(page.locator('.course__said')).toContainText('2 із 4');
   await expect(page.locator('.bk-dossier')).toHaveCount(0);
   await expect(page.getByText('Досьє сховано')).toBeVisible();
   await passOn(page);
-  await expect(page.locator('.band__meta')).toHaveText('3 із 4');
+  await expect(page.locator('.course__said')).toContainText('3 із 4');
   for (let i = 0; i < 2; i++) {
     await openDossier(page);
     await passOn(page);

@@ -8,6 +8,7 @@ import { backToRoom, inRoomNow, joinByCode, returnToRoom, roomGameTitle } from '
 import { dropped } from '../state/dropped';
 import { formatCode, isRoomCode, readCode, typedCode } from '../logic/room-code';
 import { Button, Sheet } from '../ui/components';
+import { RulesLink } from '../ui/rules-link';
 import { t, type TextKey } from '../i18n';
 import './online/code-field.css';
 
@@ -123,7 +124,13 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
         }}
       />
       <p class="online-code__said" role="status">
-        {search ? t(asking ? 'core.online.asking' : 'core.online.searching') : said ? t(said) : t('core.online.privacy')}
+        {search ? t(asking ? 'core.online.asking' : 'core.online.searching') : said ? (
+          t(said)
+        ) : (
+          <>
+            {t('core.online.privacy')} <RulesLink />
+          </>
+        )}
       </p>
     </Sheet>
   );

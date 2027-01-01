@@ -99,7 +99,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  // The one page beside the app.
+  if (req.mode === 'navigate' && !url.pathname.endsWith('/privacy.html')) {
     // The page comes from here, so the game opens at once and offline. `?v=…`: that page has found out
     // that the server has a newer one (core/ui/sw-register.ts).
     const own = () => caches.open(CACHE).then((cache) => cache.match('./').then((hit) => hit || fetch(req)));

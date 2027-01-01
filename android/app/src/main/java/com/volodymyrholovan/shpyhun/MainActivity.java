@@ -22,7 +22,7 @@ public class MainActivity extends BridgeActivity {
         boolean again = savedInstanceState != null || (intent != null && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0);
         if (again && intent != null && intent.getData() != null) setIntent(new Intent(intent).setData(null));
         registerPlugin(DevicePlugin.class);
-        registerPlugin(UpdaterPlugin.class);
+        Store.register(this);
         // super switches from the launch theme to the app theme; the window must not be built before that.
         super.onCreate(savedInstanceState);
         // Draw behind the system bars; the page pads itself with the safe-area insets.

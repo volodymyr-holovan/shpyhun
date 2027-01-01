@@ -24,7 +24,7 @@ async function start(page: Page, s: Setup = {}): Promise<void> {
   // The table size may come from another game: this setup's own count is what is dealt.
   await expect(page.locator('.stepper__value').first()).toHaveText(String(s.count ?? 5));
   await page.getByRole('button', { name: 'Роздати ролі' }).click();
-  await expect(page.locator('.deal__count')).toBeVisible();
+  await expect(page.locator('.course__said')).toBeVisible();
 }
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
@@ -34,7 +34,7 @@ const pick = (page: Page, seat: number) => page.locator('.pick', { hasText: new 
 async function dealAll(page: Page, n: number): Promise<string[]> {
   const roles: string[] = [];
   for (let i = 0; i < n; i++) {
-    await expect(page.locator('.deal__count')).toHaveText(`${i + 1} із ${n}`);
+    await expect(page.locator('.course__said')).toContainText(`${i + 1} із ${n}`);
     // Nothing of the card is in the page before the tap.
     await expect(page.locator(OPEN_CARD)).toHaveCount(0);
     await expect(page.locator('.role-card__title')).toHaveCount(0);
@@ -75,7 +75,7 @@ test('host mode: deal, hand-off, a quiet Day 1, a full night, the morning, the e
   await button(page, 'Почати').click();
 
   // Day 1: nobody leaves.
-  await expect(page.locator('.band__meta')).toHaveText('День 1');
+  await expect(page.locator('.course__said')).toContainText('День 1');
   await quietDay(page);
 
   // Night 1, read by the host: mafia, doctor, commissar. A pick and «Далі»; no window to wait out.
@@ -102,7 +102,7 @@ test('host mode: deal, hand-off, a quiet Day 1, a full night, the morning, the e
   await button(page, 'Останнє слово').click();
   await expect(page.locator('.timer__digits')).toHaveText(/0:(30|2\d)/);
   await button(page, 'Далі').click();
-  await expect(page.locator('.band__meta')).toHaveText('День 2');
+  await expect(page.locator('.course__said')).toContainText('День 2');
 
   // The town finds the mafioso: the verdict is read first, and only then the winner.
   await button(page, 'Голосуємо').click();
@@ -147,7 +147,7 @@ test('a reload in the middle of the deal never reopens a card, and everybody see
   await page.reload();
   await page.locator('.game-tile--mafia').click();
   await button(page, /Продовжити/).click();
-  await expect(page.locator('.deal__count')).toHaveText('1 із 5');
+  await expect(page.locator('.course__said')).toContainText('1 із 5');
   await expect(page.locator('.role-card__title')).toHaveCount(0);
   await expect(page.getByText('Роль сховано.', { exact: false })).toBeVisible();
   // A second look is counted, and the table reads it when the phone comes back.

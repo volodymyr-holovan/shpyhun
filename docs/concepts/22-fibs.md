@@ -23,7 +23,7 @@ It is the sister of «17%» (`21-balderdash.md`): there one invents what a word 
 
 | Screen | What is there |
 |---|---|
-| Setup | the number of players; clauses: how often everybody chooses, the names |
+| Setup | the number of players; clauses: how many facts (3, 5 or 8; until 1.12 how often everybody chooses, which made long games of many people), the names |
 | The category | «Обирає Оля», six slips, «Інші категорії» |
 | The fact | large, for everybody; «Інший факт», «Брешемо» |
 | Cover, writing | the fact, a field for up to 40 letters, «Передати» |
@@ -76,7 +76,7 @@ It is the sister of «17%» (`21-balderdash.md`): there one invents what a word 
 | Problem | Answer |
 |---|---|
 | v1 let everybody choose among all 26 categories | a list to scroll at the start of every round; six slips, and six others |
-| v1 gave a game a number of rounds | ten players and five rounds: half the table never chooses; the clause now says how often everybody does |
+| v1 gave a game a number of rounds | ten players and five rounds: half the table never chooses; the clause then said how often everybody does, and since 1.12 the number of facts again, for games had grown too long |
 | v1 let the app only compare with the answer | «Vader» for «Дарт Вейдер» came through; every fact carries the other ways to say it |
 | v1 warned while one was typing | whoever types slowly could feel for the truth letter by letter; the warning comes only with «Передати» |
 | v1 had a year or a number for an answer now and then | nobody can lie well about a number; at most six in a category, and only where its size is the wonder |

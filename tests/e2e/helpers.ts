@@ -68,7 +68,7 @@ export async function setPlayers(page: Page, n: number): Promise<void> {
 export async function dealAll(page: Page, n: number) {
   const cards = [];
   for (let i = 0; i < n; i++) {
-    await expect(page.locator('.deal__count')).toContainText(`${i + 1} із ${n}`);
+    await expect(page.locator('.course__said')).toContainText(`${i + 1} із ${n}`);
     cards.push(await tapAndRead(page));
     await passOn(page);
   }

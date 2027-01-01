@@ -1,6 +1,7 @@
 /** Ukrainian UI text: core.settings. */
 export const settings = {
   title: 'Налаштування',
+  privacy: 'Приватність',
 
   haptics: 'Вібрація',
   /** Shown in the browser only (not in the Android app). */

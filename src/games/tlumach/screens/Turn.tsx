@@ -130,6 +130,14 @@ export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
   // «Суперники в екран не дивляться» has no sense where everybody has a phone of their own.
   if (g.hat) rule = online && opening && g.hat.stage === 0 ? t('tlumach.online.hatRule') : t(`tlumach.hat.${opening ? 'rule' : 'again'}${g.hat.stage + 1}` as TextKey);
   const best = Math.max(...g.scores);
+  /** Where the game stands, when it is not simply going on. */
+  const standing = g.hat
+    ? tn('tlumach.hat.left', inHat(g).length, { stage: g.hat.stage + 1, stages: STAGES })
+    : g.extra
+      ? t('tlumach.ready.extra')
+      : reached(g)
+        ? tn('tlumach.ready.reached', best, { bare: true })
+        : null;
   const person = explainer(g);
   const [before, after] = (online?.who ?? t('tlumach.ready.explains')).split('{value}');
   const said =
@@ -144,15 +152,7 @@ export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
     );
   return (
     <div class={(g.hat ? opening : !g.back && first && g.pos === 0) ? 'play tl-ready is-start' : 'play tl-ready'}>
-      {band(
-        g.hat
-          ? tn('tlumach.hat.left', inHat(g).length, { stage: g.hat.stage + 1, stages: STAGES })
-          : g.extra
-            ? t('tlumach.ready.extra')
-            : reached(g)
-              ? tn('tlumach.ready.reached', best, { bare: true })
-              : '',
-      )}
+      {band('')}
       <div class="tl-main">
         <div class="tl-ready__who">
           <h1 class="tl-ready__h">
@@ -170,6 +170,7 @@ export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
               <p class="say say--plain tl-ready__person">{said}</p>
             ))}
           {person === null && (first || !g.hat) && <p class="lead tl-ready__take">{t(first ? 'tlumach.ready.take' : 'tlumach.ready.rotate')}</p>}
+          {standing && <p class="lead tl-ready__state">{standing}</p>}
           {rule && <p class={g.hat ? 'lead tl-ready__rule is-hat' : 'lead tl-ready__rule'}>{rule}</p>}
         </div>
         <Race g={g} next />

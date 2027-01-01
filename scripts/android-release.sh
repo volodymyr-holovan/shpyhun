@@ -37,7 +37,7 @@ echo "== Build $V"
 scripts/android-build.sh release >/dev/null
 mkdir -p release
 APK="release/Shpyhun-$V.apk"
-cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+cp android/app/build/outputs/apk/github/release/app-github-release.apk "$APK"
 source scripts/android-env.sh
 APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
 [ -f "$APKSIGNER.bat" ] && APKSIGNER="$APKSIGNER.bat"

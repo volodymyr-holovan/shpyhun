@@ -314,15 +314,18 @@ export function Row({
   onClick,
   icon,
   warn,
+  href,
 }: {
   label: ComponentChildren;
   value?: ComponentChildren;
-  onClick: () => void;
+  onClick?: () => void;
   icon?: IconName;
   warn?: ComponentChildren;
+  /** A page in the browser instead. */
+  href?: string;
 }) {
-  return (
-    <button type="button" class="row" onClick={onClick}>
+  const inside = (
+    <>
       {icon && <Icon name={icon} class="row__icon" />}
       <span class="row__main">
         <span class="row__label">{label}</span>
@@ -332,6 +335,15 @@ export function Row({
       <svg class="row__chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
+    </>
+  );
+  return href ? (
+    <a class="row" href={href} target="_blank" rel="noopener noreferrer">
+      {inside}
+    </a>
+  ) : (
+    <button type="button" class="row" onClick={onClick}>
+      {inside}
     </button>
   );
 }

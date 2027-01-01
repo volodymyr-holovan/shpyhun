@@ -41,8 +41,15 @@
   max-width: 100%;
   margin: 2px 0 0 calc(var(--pad) - 10px);
 }
+.tl-ready__state {
+  margin-top: 10px;
+  font-weight: 800;
+}
 .tl-ready__rule {
   margin-top: 10px;
+}
+.tl-ready__state + .tl-ready__rule {
+  margin-top: 2px;
 }
 /* The race stands on the button; what is left over goes between it and the name. */
 .tl-ready .dock,

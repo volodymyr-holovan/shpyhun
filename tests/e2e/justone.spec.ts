@@ -35,32 +35,24 @@ test('a word from the first hint to the verdict, and a slip of the finger taken 
   await uncover(page);
   await writeAndPass(page, 'високо');
 
-  // Everybody but the one who guesses: the two that are alike are out, and may come back.
-  await covered(page);
-  await expect(page.getByText('Усі разом')).toBeVisible();
-  await uncover(page);
-  await expect(page.locator('.jo-hint.is-out')).toHaveCount(2);
-  await page.getByRole('button', { name: 'синій: вибула' }).click();
-  await expect(page.locator('.jo-hint.is-out')).toHaveCount(1);
-  await expect(page.locator('.pass')).toHaveClass(/is-armed/);
-  await page.locator('.pass').click();
-  await expect(page.locator('.jo-hint')).toHaveCount(2);
+  // The phone goes straight to the one who guesses: nothing on it may give the word away, however it is held.
+  await expect(page.getByRole('heading', { name: 'Вгадує Гравець 1' })).toBeVisible();
+  await expect(page.locator('.jo-hint')).toHaveCount(1);
   const seen = await text(page);
-  expect(seen).toContain('Вибула 1 підказка');
-  expect(seen).not.toContain(other);
-  expect(seen).not.toContain('Синя');
+  expect(seen).toContain('Вибули 2 підказки');
+  for (const secret of [other, 'синій', 'Синя']) expect(seen).not.toContain(secret);
 
   await press(page, 'Показати слово');
   await expect(page.locator('.jo-word')).toContainText(other);
   await press(page, 'Не вгадано');
   await covered(page);
-  await expect(page.getByText(/Слово 3\sіз\s13/)).toBeVisible(); // the next one went with it
+  await expect(page.locator('.course__said')).toHaveText(/Слово 3\sіз\s7/); // the next one went with it
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Виправити попереднє слово' }).click();
   await expect(page.locator('.jo-word')).toContainText(other);
   await press(page, 'Вгадано');
   await covered(page);
-  await expect(page.getByText(/Слово 2\sіз\s13/)).toBeVisible();
+  await expect(page.locator('.course__said')).toHaveText(/Слово 2\sіз\s7/);
   expect((await game(page))!.past.map((p) => p.fate)).toEqual(['won']);
 });
 
@@ -96,9 +88,7 @@ test('a short game of three: two hints each, a pass, the end, once more', async 
       await uncover(page);
       await writeAndPass(page, `щось${'абвг'[w]}`, `інше${'абвг'[w]}`);
     }
-    await uncover(page);
-    await expect(page.locator('.pass')).toHaveClass(/is-armed/);
-    await page.locator('.pass').click();
+    await expect(page.locator('.jo-hint')).toHaveCount(4);
     if (k === 1) {
       await press(page, 'Пасую');
       await press(page, 'Далі');
@@ -114,7 +104,7 @@ test('a short game of three: two hints each, a pass, the end, once more', async 
   await expect(page.locator('.jo-said')).toHaveCount(2);
   await press(page, 'Ще раз');
   await covered(page);
-  await expect(page.getByText(/Слово 1\sіз\s7/)).toBeVisible();
+  await expect(page.locator('.course__said')).toHaveText(/Слово 1\sіз\s7/);
 });
 
 test.describe('a room', () => {
@@ -178,7 +168,7 @@ test.describe('a room', () => {
     await a.getByRole('button', { name: 'Закінчити гру' }).click();
     await breathe(a);
     await a.getByRole('alertdialog').getByRole('button', { name: 'Закінчити гру' }).click();
-    for (const p of phones) await expect(p.getByRole('heading', { name: /Вгадано 1\sіз\s13/ })).toBeVisible(SLOW);
+    for (const p of phones) await expect(p.getByRole('heading', { name: /Вгадано 1\sіз\s7/ })).toBeVisible(SLOW);
     await press(a, 'Ще раз', SLOW);
     await expect(b.getByRole('heading', { name: 'Вгадувати тобі' })).toBeVisible(SLOW);
   });

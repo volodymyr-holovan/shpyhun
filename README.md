@@ -32,7 +32,9 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 - **Difficulty per set** (easy / medium / hard), shown in the library and the picker; rate your own sets in the editor.
 - **Online rooms** in every game: a five-character code, no accounts and no server of ours, end-to-end encrypted. Whoever drops out comes back to their seat under the same name, and the app reminds them of the room ([rooms](docs/concepts/07-online.md), [each game online](docs/concepts/15-online-all.md)).
 - **Offline, private**: no accounts, no ads, no analytics. The network is used for the Android update check against this repository's releases and for online rooms, which players open themselves.
-- Ukrainian only so far; a German version is being checked on a page of its own ([concept](docs/concepts/24-german.md)), and the code is ready for more languages, English and Russian next ([docs/I18N.md](docs/I18N.md)), and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
+- **The course of the game** at the top of every page on one phone: who has played, whose turn it is, who comes; a tap shows all of it, and «Завершити й порахувати» ends the game there with winners ([concept](docs/concepts/25-clearer-play.md)).
+- **Patch notes** in the app after every update and in the settings; two Google forms for a story about a game or a fault, which the app only opens.
+- **Ukrainian and German.** The German words, sets and cards are chosen for German, not translated; «Брехалище» has none yet and stands grey in the German menu. A native speaker is still checking the texts ([concept](docs/concepts/24-german.md)). The code is ready for more languages, English and Russian next ([docs/I18N.md](docs/I18N.md)), and more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 
 ## Install
 

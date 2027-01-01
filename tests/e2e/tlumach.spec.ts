@@ -547,7 +547,7 @@ test('the hat is chosen in the setup and filled with new words; what is skipped 
   await page.locator('.sheet').getByRole('button', { name: 'Готово' }).click();
   await page.clock.runFor(500);
   await page.getByRole('button', { name: 'Поїхали' }).click();
-  await expect(page.locator('.band__meta')).toHaveText('1 із 3. У капелюсі 20 слів');
+  await expect(page.locator('.tl-ready__state')).toContainText('1 із 3. У капелюсі 20 слів');
   await expect(page.getByText('Пояснюйте словами. Саме слово, спільнокореневі й переклад казати не можна.')).toBeVisible();
 
   await begin(page);
@@ -568,7 +568,7 @@ test('the hat is chosen in the setup and filled with new words; what is skipped 
   await expect(page.locator('.slip__word').last()).toHaveText(late);
   await expect(page.locator('.tl-review__total')).toHaveText('+2');
   await page.getByRole('button', { name: /^Далі/ }).click();
-  await expect(page.locator('.band__meta')).toHaveText('1 із 3. У капелюсі 17 слів');
+  await expect(page.locator('.tl-ready__state')).toContainText('1 із 3. У капелюсі 17 слів');
   await expect(page.locator('.race__goal')).toHaveCount(0);
 });
 
@@ -598,7 +598,7 @@ test('the hat goes round three times: words, gestures, one word, and the best sc
   await expect(page.getByText('Капелюх порожній! Далі ті самі слова, але жестами.')).toBeVisible();
   await expect(page.locator('.tl-review__total')).toHaveText('+3');
   await next('Комети');
-  await expect(page.locator('.band__meta')).toHaveText('2 із 3. У капелюсі 3 слова');
+  await expect(page.locator('.tl-ready__state')).toContainText('2 із 3. У капелюсі 3 слова');
   await expect(page.getByText('Ті самі слова, тепер самими жестами. Ані звуку!')).toBeVisible();
   await begin(page);
   await guessAll(1);
@@ -615,7 +615,7 @@ test('the hat goes round three times: words, gestures, one word, and the best sc
   await page.clock.runFor(500);
   await guessAll(2);
   await next('Комети');
-  await expect(page.locator('.band__meta')).toHaveText('3 із 3. У капелюсі 3 слова');
+  await expect(page.locator('.tl-ready__state')).toContainText('3 із 3. У капелюсі 3 слова');
   await begin(page);
   await guessAll(3);
   await expect(page.getByText('Капелюх порожній!')).toBeVisible();
@@ -625,6 +625,6 @@ test('the hat goes round three times: words, gestures, one word, and the best sc
   await expect(page.locator('.tl-end__name')).toHaveText('Їжаки');
   await page.clock.runFor(800);
   await page.getByRole('button', { name: 'Ще гра' }).click();
-  await expect(page.locator('.band__meta')).toHaveText('1 із 3. У капелюсі 3 слова');
+  await expect(page.locator('.tl-ready__state')).toContainText('1 із 3. У капелюсі 3 слова');
   expect((await stored(page)).hat.words).not.toEqual(words);
 });

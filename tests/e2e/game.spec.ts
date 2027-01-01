@@ -26,7 +26,7 @@ test('full round: one spy, everyone else sees the same location, reveal matches'
   expect(end.location).toBe(civ[0]!.title);
   expect(end.spies).toBe(`Гравець ${cards.findIndex((c) => c.title === 'Шпигун') + 1}`);
   await page.getByRole('button', { name: 'Ще раунд' }).click();
-  await expect(page.locator('.deal__count')).toContainText('1 із 5');
+  await expect(page.locator('.course__said')).toContainText('1 із 5');
 });
 
 test('the vote: nothing is on the page before it is opened, and talking on is possible until then', async ({ page }) => {
@@ -76,7 +76,7 @@ test('the end: opening the answers moves nothing, and a second tap starts no new
   await expect(page.locator('.sheet')).toHaveCount(0);
   expect(await places()).toEqual(closed);
   await page.getByRole('button', { name: 'Ще раунд' }).click();
-  await expect(page.locator('.deal__count')).toContainText('1 із 4');
+  await expect(page.locator('.course__said')).toContainText('1 із 4');
 });
 
 test('the clock waits for a tap, pauses, and takes a minute more', async ({ page }) => {
@@ -142,7 +142,7 @@ test('the role stays until passed; the opening tap cannot pass; a swipe opens no
     return armed;
   });
   expect(armedAtClick).toBe(false);
-  await expect(page.locator('.deal__count')).toContainText('1 із 3');
+  await expect(page.locator('.course__said')).toContainText('1 із 3');
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(1);
   // Pass, then tap the next pad at once, in one step in the page (a double tap): inside the
   // hand-over guard nothing opens, however slow the runner is.
@@ -156,7 +156,7 @@ test('the role stays until passed; the opening tap cannot pass; a swipe opens no
     pad.dispatchEvent(new PointerEvent('pointerdown', at));
     pad.dispatchEvent(new PointerEvent('pointerup', at));
   });
-  await expect(page.locator('.deal__count')).toContainText('2 із 3');
+  await expect(page.locator('.course__said')).toContainText('2 із 3');
   await page.waitForTimeout(250);
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
 });
@@ -170,7 +170,7 @@ test('leaving the app hides an open role; the player can still pass, a second lo
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
   await expect(page.getByText(/^Роль сховано\. Якщо відкриєте ще раз/)).toBeVisible();
   await passOn(page);
-  await expect(page.locator('.deal__count')).toContainText('2 із 3');
+  await expect(page.locator('.course__said')).toContainText('2 із 3');
 });
 
 test('reload in the middle of the deal resumes on the hand-over screen, never on an open card', async ({ page }) => {
@@ -186,7 +186,7 @@ test('reload in the middle of the deal resumes on the hand-over screen, never on
   await openSpy(page);
   await expect(page.locator('.home__state')).toHaveText('Гру не завершено. Роль подивилися 2 із 4.');
   await page.getByRole('button', { name: 'Продовжити' }).click();
-  await expect(page.locator('.deal__count')).toContainText('2 із 4');
+  await expect(page.locator('.course__said')).toContainText('2 із 4');
   await expect(page.locator('.role-card:not(.role-card--cover)')).toHaveCount(0);
   await expect(page.getByText('Роль сховано')).toBeVisible();
 });

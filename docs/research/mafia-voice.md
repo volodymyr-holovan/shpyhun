@@ -138,3 +138,11 @@ Input tweaks: `win_draw` was synthesised from «У місті не залиши�
 | `win_maniac` | yes |  |
 | `win_draw` | yes | Whisper split «Нічия» into «ні чия» on 4 plain seeds; input «… нікого. Нічия́.» (stress mark U+0301) seed 12 matched |
 | `end_roles` | yes |  |
+
+## German (1.12.0)
+
+Recorded on 1 January 2027 with the same program, offline: `src/games/mafia/assets/voice/de/`, the same 73 names, the lines of `src/games/mafia/i18n/de/voice.ts`.
+
+- **A designed voice, nobody's own.** VoiceStudio made it from the description «male, very low pitch, middle-aged» (seed 23); that clip is the reference for all lines. Nobody was cloned.
+- **Checked by ear of a machine**: Whisper (large-v3, German) wrote down every file, and all 73 match their lines. `win_suicide` (seed 8) and `courtesan_choose` (seed 42) were taken again. No German speaker has listened to them yet.
+- The weights are the same as for Ukrainian, so the same condition holds: fine for a free app without ads, to be made anew for a commercial one.

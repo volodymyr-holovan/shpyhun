@@ -23,7 +23,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 test('a fact from its category to the points', async ({ page }) => {
   test.setTimeout(90_000);
   await openGame(page, 'fibs', 3);
-  await expect(page.getByRole('button', { name: 'Кожен обирає категорію двічі' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Граємо 3 факти' })).toBeVisible();
   await press(page, 'Почати');
   await expect(page.getByRole('heading', { name: 'Обирає Гравець 1' })).toBeVisible();
   const six = await page.locator('.fi-cat').allInnerTexts();
@@ -90,7 +90,7 @@ test('a fact from its category to the points', async ({ page }) => {
   // Another one chooses, and what has been played is not offered.
   await press(page, 'Далі');
   await expect(page.getByRole('heading', { name: 'Обирає Гравець 2' })).toBeVisible();
-  await expect(page.getByText(/Факт 2\sіз\s6/)).toBeVisible();
+  await expect(page.locator('.course__said')).toHaveText(/Факт 2\sіз\s3/);
   await page.reload();
   await page.locator('.game-tile--fibs').click();
   await page.getByRole('button', { name: 'Продовжити' }).click();
@@ -102,7 +102,7 @@ test('a fact from its category to the points', async ({ page }) => {
   await page.getByRole('button', { name: 'Закінчити гру' }).click();
   await expect(page.getByRole('heading', { name: 'Перемагає Гравець 3' })).toBeVisible();
   await press(page, 'Ще раз');
-  await expect(page.getByText(/Факт 1\sіз\s6/)).toBeVisible();
+  await expect(page.locator('.course__said')).toHaveText(/Факт 1\sіз\s3/);
 });
 
 test('a category that does not come says so, and another try works', async ({ page }) => {

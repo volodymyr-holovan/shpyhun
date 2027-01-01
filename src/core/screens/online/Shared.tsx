@@ -19,6 +19,7 @@ import { appIntent, roomLink } from '../../platform/link';
 import { CODE_LENGTH, formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
 import { joinCode } from '../../state/join';
 import { joinError, openOtherGame } from '../../../room-link';
+import { RulesLink } from '../../ui/rules-link';
 import { t, tn } from '../../i18n';
 import { Ways } from '../../ui/ways';
 import './code-field.css';
@@ -339,7 +340,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
           value={name}
           onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
         />
-        {privacy && <p class="note online__privacy">{t('core.online.privacy')}</p>}
+        {privacy && <p class="note online__privacy">{t('core.online.privacy')} <RulesLink /></p>}
       </div>
       <div class="dock">
         {toApp && complete && (

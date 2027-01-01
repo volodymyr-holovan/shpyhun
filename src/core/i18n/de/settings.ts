@@ -1,6 +1,7 @@
 /** German UI text: core.settings. */
 export const settings = {
   title: 'Einstellungen',
+  privacy: 'Datenschutz',
 
   haptics: 'Vibration',
   /** Shown in the browser only (not in the Android app). */

@@ -71,7 +71,7 @@ test('a whole game: the deal, nine lines, the talk, both answers, another round'
   // Before the first line nothing can be passed, and the subject is not on the page.
   await expect(page.getByText('Одна лінія, не відриваючи пальця')).toBeVisible();
   await expect(pass(page)).not.toHaveClass(/is-armed/);
-  await expect(page.locator('.band__meta')).toHaveText(`${g.theme}. Лінія 1 із 9`);
+  await expect(page.locator('.course__said')).toContainText(`${g.theme}. Лінія 1 із 9`);
   expect(await page.locator('body').innerText()).not.toContain(g.word);
   await expect(page.locator('.art__name')).toHaveText(g.players[g.first]!.replace(' ', '\u00a0'));
 
@@ -119,7 +119,7 @@ test('a whole game: the deal, nine lines, the talk, both answers, another round'
   await expect(page.locator('.paper.is-replay')).toBeVisible();
 
   await page.getByRole('button', { name: 'Ще раунд' }).click();
-  await expect(page.locator('.deal__count')).toContainText('1 із 3');
+  await expect(page.locator('.course__said')).toContainText('1 із 3');
   const next = (await stored(page))!;
   expect(next.word).not.toBe(g.word);
   expect(next.lines).toHaveLength(0);
@@ -176,10 +176,10 @@ test('the menu: a line back, a turn skipped, a second look that everybody sees',
   await expect(draft(page)).toHaveAttribute('d', '');
   await expect(pass(page)).not.toHaveClass(/is-armed/);
   await expect(page.locator('.toast')).toContainText('Лінію стерто');
-  await expect(page.locator('.band__meta')).toContainText('Лінія 2 із 9');
+  await expect(page.locator('.course__said')).toContainText('Лінія 2 із 9');
   await breathe(page);
   await menu(page, 'Пропустити чергу');
-  await expect(page.locator('.band__meta')).toContainText('Лінія 3 із 9');
+  await expect(page.locator('.course__said')).toContainText('Лінія 3 із 9');
   await breathe(page);
 
   await menu(page, 'Моя картка');
@@ -196,7 +196,7 @@ test('the menu: a line back, a turn skipped, a second look that everybody sees',
   // The last line may have been passed too soon as well.
   await menu(page, 'Стерти попередню лінію');
   await expect(page.locator('.paper--live')).toBeVisible();
-  await expect(page.locator('.band__meta')).toContainText('Лінія 9 із 9');
+  await expect(page.locator('.course__said')).toContainText('Лінія 9 із 9');
 });
 
 test('a drawing waits: after a reload, on the start screen and in the menu of games', async ({ page }) => {
@@ -216,7 +216,7 @@ test('a drawing waits: after a reload, on the start screen and in the menu of ga
   await page.locator('.sheet').getByRole('button', { name: 'Роздати ще раз' }).click();
   await breathe(page);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Роздати ще раз' }).click();
-  await expect(page.locator('.deal__count')).toContainText('1 із 3');
+  await expect(page.locator('.course__said')).toContainText('1 із 3');
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.locator('.sheet').getByRole('button', { name: 'Вийти з гри' }).click();
   await expect(page.locator('.home__state')).toContainText('Картку подивилися 0 із 3.');

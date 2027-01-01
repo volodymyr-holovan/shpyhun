@@ -112,7 +112,7 @@ The game runs on the route `bunker/game`, which is secret: screenshots are block
 
 - **Body:** the «Гравців» stepper (4–16), prefilled with the last count. Below it, four value rows, each opening one sheet:
   - «Імена — необов’язково ›» opens the shared roster.
-  - «Гра — швидка · 3 раунди ›» offers Швидка and Повна; the default follows N.
+  - «Гра — швидка · 3 раунди ›» offers Швидка and Повна; the default followed N until 1.12 and is now always Швидка.
   - «Таймери — без таймерів ›» sets the speech timer (off/30/45/60 s) and the discussion timer (off/1/2/3 min).
   - «Модулі — Базовий + 16+ ›». The value always names every active module, so 16+ is never hidden. The sheet holds the built-ins, the **16+ toggle** and imported modules (§ 5.3).
 - **Hint:** «Гравців багато — є швидка гра.» when it applies.

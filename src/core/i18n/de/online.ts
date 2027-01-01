@@ -120,5 +120,6 @@ export const online = {
   hostIs: 'Das Spiel läuft auf dem Gerät von {name}',
   hostIsMe: 'Das Spiel läuft auf deinem Gerät',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
+  rules: 'Regeln für Räume und Datenschutz',
   privacy: 'Die Geräte verbinden sich über fremde, öffentliche Server. Die können nicht mitlesen, sie sehen nur eure IP-Adressen.',
 };

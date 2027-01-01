@@ -1,6 +1,6 @@
 # German: the version and the page that lets a native speaker check it
 
-Status: v1, 1 January 2027. The owner asked for a German version that a German friend can **play** and **correct** before anything of it reaches players. The app itself stays Ukrainian: German exists only in builds made with `REVIEW=1` (`__DE__` in `vite.config.ts`), and `READY` in `src/i18n/languages.ts` names it in those builds only. «Брехалище» stays out of the German version for now.
+Status: v1, 1 January 2027. The owner asked for a German version that a German friend can **play** and **correct** before anything of it reaches players. The same day the owner decided that German goes into the app at once, with the texts as they are, and that the friend's corrections follow in a later version: since 1.12.0 `READY` in `src/i18n/languages.ts` names German in every build, and `REVIEW=1` only adds the hooks of the reviewer's page. «Брехалище» stays out of the German version for now.
 
 ## 1. What the friend gets
 
@@ -106,7 +106,7 @@ The commit builds that very page again, byte for byte, as long as `review/places
 
 So that nothing breaks meanwhile:
 
-- **New work on the app starts from `main`**, not from `german`. From time to time `main` is merged into `german`. `tests/unit/german.test.ts` then lists the messages German lacks; it does not see a Ukrainian text that changed under the same key. For those: `git diff german-review-1 -- 'src/**/uk/**' 'src/**/uk.ts'`.
+- **New work on the app is done on `main`**; `german` was merged into it for 1.12.0. New Ukrainian messages get their German in the same commit: `tests/unit/german.test.ts` lists the messages German lacks; it does not see a Ukrainian text that changed under the same key. For those: `git diff german-review-1 -- 'src/**/uk/**' 'src/**/uk.ts'`.
 - **Keys of messages and words of the content are the reviewer's addresses.** Renaming a key or replacing a word is allowed, but the correction must then be carried over by hand; `git diff german-review-1` shows what became of it.
 - **No second page without a plan for the first one's work.** The page keeps an approval as «this key is fine», without the wording it was given for. Opened with the old `zwischenstand.json`, a newer page would count changed texts as approved and drop approvals of words that are gone. Take in `korrekturen.json` first, or teach the page to compare with the texts of the tag.
 
@@ -114,4 +114,4 @@ So that nothing breaks meanwhile:
 
 Every correction is compared before it goes in: `vorher` is what the reviewer saw. Is it still the text of today, `jetzt` goes in. Is it not, somebody has changed the text since, and both are looked at. An approval («unverändert») holds only for the wording in `vorher`. An `id` that is gone is looked for with the tag. Texts that are newer than the tag nobody has checked: they go to the reviewer in the next round.
 
-`korrekturen.json` names every text by the key of its message (`mafia.roles.don.name`) or by its game and the line (`justone#Leuchtturm`), what stood there (`vorher`) and what shall stand there (`jetzt`). Nothing else may be touched: what is not in the file has not been looked at. A role's name also stands in Mafia's rules, stories and voice lines: another name must be changed there too. Then the owner decides whether German goes to players; recorded German voices for «Mafia» and «Брехалище» are still missing. On the review page the browser's own German voice, if the computer has one, reads the narrator's lines (`aloud` in `src/games/mafia/voice.ts`); the phones of the bots keep silent.
+`korrekturen.json` names every text by the key of its message (`mafia.roles.don.name`) or by its game and the line (`justone#Leuchtturm`), what stood there (`vorher`) and what shall stand there (`jetzt`). Nothing else may be touched: what is not in the file has not been looked at. A role's name also stands in Mafia's rules, stories and voice lines: another name must be changed there too. A line of the narrator that changes has to be recorded anew (`docs/research/mafia-voice.md`, «German»); a voice for «Брехалище» comes with its German facts. The page of `german-review-1` was made before the recordings: there the browser's own German voice reads the narrator's lines, if the computer has one (`aloud` in `src/games/mafia/voice.ts`).

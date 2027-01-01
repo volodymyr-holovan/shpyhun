@@ -120,5 +120,7 @@ export const online = {
   hostIs: 'Гра йде на пристрої гравця {name}',
   hostIsMe: 'Гра йде на твоєму пристрої',
   /** Privacy line shown once at the online entry (CLAUDE.md rule 5). */
+  /** A link after it. */
+  rules: 'Правила кімнат і приватність',
   privacy: 'Пристрої зв’язуються через чужі публічні сервери. Гру вони прочитати не можуть, бачать лише IP-адресу.',
 };

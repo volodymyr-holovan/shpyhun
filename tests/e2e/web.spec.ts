@@ -180,7 +180,7 @@ test('a link never interrupts an unfinished round without asking', async ({ page
   await expect(ask).toContainText('Приєднатися до кімнати?');
   await expect(ask).toContainText('незавершена гра «Шпигун»');
   await expectStripped(page);
-  await expect(page.locator('.deal__count')).toBeVisible();
+  await expect(page.locator('.course__said')).toBeVisible();
   await ask.getByRole('button', { name: 'Повернутися до гри' }).click();
   await expect(page.locator('.reveal-pad')).toBeVisible();
 

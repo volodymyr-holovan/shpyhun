@@ -68,14 +68,14 @@ test('a word from the first look to the points', async ({ page }) => {
   await press(page, 'До балів');
   await expect(page.locator('.bl-table li').first()).toHaveAttribute('aria-label', /Гравець 3.*2 бали/);
   await press(page, 'Наступне слово');
-  await expect(page.getByText(/Слово 2\sіз\s3/)).toBeVisible();
+  await expect(page.locator('.course__said')).toHaveText(/Слово 2\sіз\s3/);
 
   // The end in the middle, and the same table once more.
   await page.getByRole('button', { name: 'Меню гри' }).click();
   await page.getByRole('button', { name: 'Закінчити гру' }).click();
   await expect(page.getByRole('heading', { name: 'Перемагає Гравець 3' })).toBeVisible();
   await press(page, 'Ще раз');
-  await expect(page.getByText(/Слово 1\sіз\s3/)).toBeVisible();
+  await expect(page.locator('.course__said')).toHaveText(/Слово 1\sіз\s3/);
 });
 
 test('what is written waits under the cover; a turn is passed over; another word asks first', async ({ page }) => {

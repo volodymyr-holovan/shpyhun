@@ -1,6 +1,6 @@
 # 1.12: play that explains itself, rooms from the menu, German
 
-Status: v1, 1 January 2027, before any code. The owner's request after 1.11.0, built on what real groups ran into. Work is on `main`; the German version (`24-german.md`) is merged in.
+Status: built as 1.12.0; where the building changed the plan, see §11. The owner's request after 1.11.0, built on what real groups ran into. Work is on `main`; the German version (`24-german.md`) is merged in.
 
 ## 1. The phone never shows what its taker must not see
 
@@ -51,7 +51,7 @@ Not slate any more: warm paper, dark letters, the yolk only where one acts. The 
 - After an update the menu shows one quiet strip: what is new in this version, with «Подивитися» and ×. It never opens by itself over anything and is gone after one of the two.
 - **1.12**: pages to swipe, each novelty shown moving and told in a sentence or two. Its hero is the language: words in two languages changing places, cut of paper like everything else; no animals. Under `prefers-reduced-motion` the pages stand still.
 - All versions are in the settings, «Що нового»; the older ones as plain lists.
-- From now on a release without its notes does not build (`scripts/check-content.mjs`).
+- From now on a version without its notes in every language does not pass the tests (`tests/unit/news.test.ts`), so it cannot be released.
 
 ## 9. Play Market
 
@@ -60,3 +60,14 @@ Made ready, not sent: an `.aab` of its own flavour **without the updater** (Goog
 ## 10. Order of work
 
 1. German on, grey games. 2. §1. 3. §2. 4. §4 and §5. 5. §3. 6. §7. 7. §8. 8. §9. 9. Critics, sweeps in both languages, device tests, release 1.12.0.
+
+## 11. As built
+
+- **The strip** is on every page of a game on one phone; rooms have it in the band of the table, except Mafia, Bunker and Spy: there each player's own phone already says what to do, and the band has no room for more. On the cover and the card of a deal the strip is the list of people. In Alias the line under the team's name says where the game stands (the hat, an extra circle) when there is something to say.
+- **Early end.** Every game on one phone ends with winners from the strip, from ⋯ and, in «17%» and «Брехалище», beside «Далі» on the page of points. In rooms the admin may now also end Codenames and «Зайвий художник»; Mafia ended after the deal has a winner.
+- **Lengths.** «17%» 3 words (5, 8), Just One 7 (5, 13), «Брехалище» 3 facts (5, 8) instead of circles, «Бункер» always three rounds unless five are chosen. Alias, «Зіпсований телефон», «Зайвий художник» and Codenames keep theirs: one game of them is already short.
+- **Rooms.** «Кімната» beside the search. A code is asked through «Шпигун», which learns which game's room it is and leads there. × on the notice of the menu only hides it; «Кімната» still leads back.
+- **The top of the menu** is the warm paper of the cuttings, and on light paper the action is a dark cut with yolk letters, as on the bright grounds of the games (`tests/unit/palette.test.ts`).
+- **German for those who already play.** The app used to speak Ukrainian on every phone. An update does not change that: whoever had the app before 1.12.0 stays with Ukrainian, and the notes offer the switch. Only a new installation follows the phone.
+- **Patch notes.** The hero of 1.12 are the two dots that jump from «Ї» to «Ü». The pictures are letters cut of paper, move three times and rest.
+- **Feedback** is in the settings, in ⋯ of every game, on the last page of a game and in the sheet of a room's connection.

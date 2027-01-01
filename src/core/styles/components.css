@@ -659,10 +659,18 @@ button.say:active {
   display: grid;
   gap: 10px;
 }
-.ways-out > .row {
-  padding-bottom: 14px;
+a.row {
   color: inherit;
   text-decoration: none;
+}
+.ways-out > .row {
+  padding-bottom: 14px;
+}
+/* A link inside a sentence. */
+.text-link {
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
 }
 .ways-out__note {
   margin-top: 14px;
