@@ -85,6 +85,7 @@ src/
       The four keep their state with core/state/kit.ts and draw a turn with core/ui/turn.tsx; each has online/ (logic, store, screens).
 android/              Capacitor Android project + local plugins (DevicePlugin, UpdaterPlugin)
 ios/                  Capacitor iOS project + DevicePlugin.swift (prepared, not released)
+review/               the page on which a native speaker plays and corrects the German version (docs/concepts/24-german.md); no part of the app
 scripts/              build, release, device tests, asset rendering, content checks
 tests/                unit (Vitest), e2e (Playwright)
 ```

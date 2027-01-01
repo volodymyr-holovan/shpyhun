@@ -1,0 +1,33 @@
+{
+  "id": "de-orte-stadt",
+  "name": "Mitten in der Stadt",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "Apotheke",
+    "Waschsalon",
+    "Aufzug",
+    "Tiefgarage",
+    "Friseursalon",
+    "Postfiliale",
+    "Wochenmarkt",
+    "Autowerkstatt",
+    "Tankstelle",
+    "Café",
+    "Bäckerei",
+    "Blumenladen",
+    "Bushaltestelle",
+    "U-Bahn-Station",
+    "Spielplatz",
+    "Kaufhaus",
+    "Bank",
+    "Treppenhaus",
+    "Tierarztpraxis",
+    "Zahnarztpraxis",
+    "Eisdiele",
+    "Baustelle",
+    "Kiosk",
+    "Fußgängerzone"
+  ]
+}

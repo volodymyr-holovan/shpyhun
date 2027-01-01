@@ -1,0 +1,33 @@
+{
+  "id": "de-orte-abenteuer",
+  "name": "Abenteuer",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "U-Boot",
+    "Leuchtturm",
+    "Polarstation",
+    "Einsame Insel",
+    "Dschungel",
+    "Wüste",
+    "Vulkan",
+    "Höhle",
+    "Heißluftballon",
+    "Spukschloss",
+    "Pharaonengrab",
+    "Altes Rom",
+    "Sternwarte",
+    "Ritterburg",
+    "Berggipfel",
+    "Goldmine",
+    "Moor",
+    "Geheimlabor",
+    "Hängebrücke",
+    "Baumhaus",
+    "Wasserfall",
+    "Wilder Westen",
+    "Irrgarten",
+    "Piratenschiff"
+  ]
+}

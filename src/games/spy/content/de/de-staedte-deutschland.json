@@ -1,0 +1,33 @@
+{
+  "id": "de-staedte-deutschland",
+  "name": "Deutsche Städte",
+  "description": "",
+  "tag": "країни",
+  "difficulty": 2,
+  "locations": [
+    "Berlin",
+    "Hamburg",
+    "München",
+    "Köln",
+    "Frankfurt",
+    "Stuttgart",
+    "Düsseldorf",
+    "Dresden",
+    "Leipzig",
+    "Bremen",
+    "Hannover",
+    "Nürnberg",
+    "Heidelberg",
+    "Rostock",
+    "Kiel",
+    "Lübeck",
+    "Mainz",
+    "Münster",
+    "Freiburg",
+    "Wolfsburg",
+    "Bonn",
+    "Bielefeld",
+    "Wuppertal",
+    "Trier"
+  ]
+}

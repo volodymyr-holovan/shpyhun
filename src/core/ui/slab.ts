@@ -44,8 +44,14 @@ const LONG_WORD = 14;
 const VOWELS = 'аеєиіїоуюяАЕЄИІЇОУЮЯaeiouyAEIOUY';
 const NO_START = "ьЬйЙ’'ʼ-";
 
+/** A syllable of a word in Latin letters begins with one consonant, and some are written with two or three: «Weihnachts-markt», «Meerschwein-chen». */
+const LATIN = /^[a-zäöüß]+$/i;
+const SYLLABLE = /^(sch|ch|ph|th|qu|[b-df-hj-np-tv-xz])[aeiouyäöü]/i;
+const ONE_SOUND = /^(s(?=ch)|c(?=[hk])|[pt](?=h)|q(?=u))/i;
+
 /** A decent place to hyphenate between chars[k-1] and chars[k] (rough Ukrainian syllable rule). */
 function goodBreak(chars: string[], k: number): boolean {
+  if (LATIN.test(chars.join(''))) return SYLLABLE.test(chars.slice(k).join('')) && !ONE_SOUND.test(chars.slice(k - 1).join(''));
   const a = chars[k - 1]!;
   const b = chars[k]!;
   if (NO_START.includes(b)) return false;

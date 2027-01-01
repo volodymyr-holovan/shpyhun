@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { compareText, perLanguage, t, type TextKey } from '../../../core/i18n';
+import { GERMAN } from '../../../i18n/languages';
 import { uk } from '../content/uk';
 import type { Difficulty } from '../logic/modules';
 
@@ -41,11 +42,11 @@ export const builtins = signal<readonly BuiltinModule[]>([]);
 export const startWith = signal<readonly string[]>([]);
 export const nearPairs = signal<SpyContent['pairs']>([]);
 
-void perLanguage<SpyContent>({ uk }, (c) => {
+void perLanguage<SpyContent>({ uk, ...(GERMAN ? { de: () => import('../content/de').then((m) => m.de) } : {}) }, (c) => {
   builtins.value = sorted(c);
   startWith.value = c.start;
   nearPairs.value = c.pairs;
-}).load();
+}, 'spy').load();
 
 /** Ids of built-in sets in languages other than Ukrainian: kept in what is stored while their language is not in use. */
 export const foreignId = (id: string): boolean => /^(?:de|en|ru)-/.test(id);

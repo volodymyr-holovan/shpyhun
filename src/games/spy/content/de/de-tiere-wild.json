@@ -1,0 +1,33 @@
+{
+  "id": "de-tiere-wild",
+  "name": "Wilde Tiere",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Löwe",
+    "Tiger",
+    "Elefant",
+    "Giraffe",
+    "Zebra",
+    "Braunbär",
+    "Panda",
+    "Wolf",
+    "Fuchs",
+    "Hase",
+    "Känguru",
+    "Gorilla",
+    "Krokodil",
+    "Nilpferd",
+    "Nashorn",
+    "Igel",
+    "Eichhörnchen",
+    "Reh",
+    "Wildschwein",
+    "Biber",
+    "Koala",
+    "Faultier",
+    "Waschbär",
+    "Maulwurf"
+  ]
+}

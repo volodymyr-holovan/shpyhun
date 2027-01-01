@@ -7,7 +7,7 @@ import { BottomBar, Button, Choice, Say, Screen, Segmented, Sheet, Stepper, Togg
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
 import { navigate } from '../../../core/ui/nav';
-import { t, tn, type TextKey } from '../../../core/i18n';
+import { inSentence, t, tn, type TextKey } from '../../../core/i18n';
 import { daySecondsFor, patchSetup, players, setCount, setHost, setup, SetupError, startGame, table, TIMER_AUTO, toggleRole, type MafiaSetup } from '../state/store';
 import { autoDayMinutes, COMFORT_PLAYERS, lineup, mafiaFor, maxMafia, MAX_PLAYERS, MIN_PLAYERS, type Unavailable } from '../logic/setup';
 import { OPTIONAL_ROLES, type RoleId } from '../logic/roles';
@@ -23,8 +23,6 @@ export function mafiaInWords(n: number, maniac: boolean): string {
   return maniac ? t('mafia.setup.andManiac', { mafia }) : mafia;
 }
 
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
 /** Role or player names: a few of them, and how many more. */
 export function listSome(names: readonly string[], show: number): string {
   // One more name is as long as «та ще 1».
@@ -33,7 +31,7 @@ export function listSome(names: readonly string[], show: number): string {
   return cut ? t('mafia.setup.listMore', { names: head, n: names.length - show }) : head;
 }
 
-export const roleList = (roles: readonly RoleId[], show = 3): string => listSome(roles.map((r) => lower(t(`mafia.roles.${r}.name`))), show);
+export const roleList = (roles: readonly RoleId[], show = 3): string => listSome(roles.map((r) => inSentence(t(`mafia.roles.${r}.name`))), show);
 
 export function whyText(w: Unavailable, n: number): string {
   switch (w.why) {

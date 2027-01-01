@@ -3,13 +3,14 @@
  * Concept: docs/concepts/19-just-one.md.
  */
 import type { GameDefinition } from '../types';
+import { WITH_GERMAN } from '../../i18n/languages';
 import { lazyGame } from '../../core/ui/lazy-game';
 import { GoatsTile } from './drawings';
 import './styles/theme.css';
 
 export const justoneGame: GameDefinition = {
   id: 'justone',
-  languages: ['uk'],
+  languages: WITH_GERMAN,
   titleKey: 'justone.title',
   descriptionKey: 'justone.description',
   kind: 'words',

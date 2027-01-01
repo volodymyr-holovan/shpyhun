@@ -31,7 +31,10 @@ function insetsFor(vp) {
   if (land) return vp.width >= 800 ? { t: 0, b: 21, l: 59, r: 59 } : { t: 0, b: 0, l: 32, r: 0 };
   return vp.height >= 800 ? { t: 59, b: 34, l: 0, r: 0 } : { t: 24, b: 16, l: 0, r: 0 };
 }
-/** `lang=qps`: every message a third longer (docs/I18N.md), as German will be. */
+/**
+ * `lang=qps`: every message a third longer (docs/I18N.md). `lang=de`: German, on a dev server started with REVIEW=1;
+ * the states press buttons by their Ukrainian names, so each is set up in Ukrainian and then switched.
+ */
 const LANG = list('lang')?.[0];
 const BASE = list('base')?.[0] ?? 'http://localhost:5173/';
 mkdirSync(OUT, { recursive: true });
@@ -99,6 +102,20 @@ function audit([mustFit, ins]) {
     }
     const r = e.getBoundingClientRect();
     if (r.right > vw + 1 ) out.push(`off-screen right "${e.textContent.trim().slice(0, 30)}" (${e.className || e.tagName}) by ${Math.round(r.right - vw)}px`);
+  }
+  // A word torn in two without a hyphen («Empfohle|n»): its box is too narrow for it. What players wrote may break.
+  const texts = document.createTreeWalker(scope === document ? document.body : scope, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const node = texts.currentNode;
+    const e = node.parentElement;
+    if (!e || !visible(e) || e.closest('script, style, noscript, .visually-hidden, [aria-hidden="true"]') || getComputedStyle(e).hyphens === 'auto') continue;
+    for (const m of node.data.matchAll(/[\p{L}\p{N}’]{4,}/gu)) {
+      const r = document.createRange();
+      r.setStart(node, m.index);
+      r.setEnd(node, m.index + m[0].length);
+      const tops = [...r.getClientRects()].filter((x) => x.width > 1).map((x) => x.top);
+      if (tops.length && Math.max(...tops) - Math.min(...tops) > 6) out.push(`torn word "${m[0]}" (${e.className || e.tagName})`);
+    }
   }
   // The controls at the bottom keep the margin of the page.
   for (const dock of scope.querySelectorAll('.dock')) {
@@ -255,7 +272,9 @@ const worker = async () => {
     await p.goto(BASE, { timeout: 30_000 }); // the dev server may still be building the page
     await p.waitForSelector('main.screen');
     await p.waitForFunction(() => !!window.__shpyhun);
-    if (LANG) await p.evaluate((l) => window.__shpyhun.i18n.setLanguage(l), LANG);
+    const speak = (l) => p.evaluate((x) => window.__shpyhun.i18n.setLanguage(x), l);
+    const turn = LANG === 'de';
+    if (LANG) await speak(LANG);
     const ins = INSETS ? insetsFor(vp) : null;
     /** A reload of the dev server takes the pretended insets away: put them back before every state. */
     const pretend = async () => {
@@ -273,13 +292,19 @@ const worker = async () => {
         if (STILL) await p.evaluate(() => window.__still());
         // The same screen again is not opened anew: it would stay where the last state has scrolled it.
         await p.evaluate(() => scrollTo(0, 0));
+        if (turn) await speak('uk');
         await st.go(p);
+        if (turn) {
+          await p.waitForTimeout(260);
+          await speak('de');
+        }
         await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
         issues = await p.evaluate(audit, [MUST_FIT.has(st.id), ins]);
         const restless = await p.evaluate(unrest);
         if (restless) issues.push(`never comes to rest: ${restless}`);
         await p.screenshot({ path: `${OUT}/${key}.png` });
         if (st.release) await p.mouse.up();
+        if (turn) await speak('uk');
         await st.after?.(p);
         // Close any layer before the next state.
         for (let i = 0; i < 3; i++) {

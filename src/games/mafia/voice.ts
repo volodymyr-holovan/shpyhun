@@ -9,6 +9,7 @@
  * silent clip, and later lines reuse it by swapping `src`.
  */
 import { locale, t, type TextKey } from '../../core/i18n';
+import { GERMAN } from '../../i18n/languages';
 import silence from './assets/silence.m4a?url';
 
 const files = import.meta.glob<string>('./assets/voice/*/*.m4a', { eager: true, query: '?url', import: 'default' });
@@ -68,6 +69,7 @@ export function unlockVoice(): void {
 export function stopVoice(): void {
   token++;
   el?.pause();
+  if (GERMAN) window.speechSynthesis?.cancel();
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -80,11 +82,31 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/**
+ * German has no recordings yet: on the page of its reviewer (docs/concepts/24-german.md) the browser's own voice
+ * stands in for them, if it has one that speaks German.
+ */
+function aloud(id: VoiceId, signal?: AbortSignal): Promise<void> {
+  const speech = window.speechSynthesis as SpeechSynthesis | undefined;
+  const voice = speech?.getVoices().find((v) => v.lang.startsWith('de') && v.localService) ?? speech?.getVoices().find((v) => v.lang.startsWith('de'));
+  if (!speech || !voice) return wait(estimateMs(id), signal);
+  return new Promise((resolve) => {
+    const line = new SpeechSynthesisUtterance(lineText(id));
+    line.voice = voice;
+    line.lang = voice.lang;
+    line.onend = line.onerror = () => resolve();
+    signal?.addEventListener('abort', () => (speech.cancel(), resolve()));
+    setTimeout(resolve, estimateMs(id) + 6000);
+    speech.speak(line);
+  });
+}
+
 /** Speak one line; resolves when it ends (or after its estimated length without sound). */
 export async function say(id: VoiceId, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return;
   const url = files[`./assets/voice/${locale.peek()}/${id}.m4a`];
   const a = element();
+  if (GERMAN && enabled && !url) return aloud(id, signal);
   if (!enabled || !url || !a) return wait(estimateMs(id), signal);
   const mine = ++token;
   a.pause();

@@ -1,0 +1,33 @@
+{
+  "id": "de-tiere-hof",
+  "name": "Haus und Hof",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Katze",
+    "Hund",
+    "Hamster",
+    "Wellensittich",
+    "Kaninchen",
+    "Meerschweinchen",
+    "Goldfisch",
+    "Schildkröte",
+    "Pony",
+    "Papagei",
+    "Huhn",
+    "Hahn",
+    "Kuh",
+    "Pferd",
+    "Schwein",
+    "Schaf",
+    "Ziege",
+    "Esel",
+    "Alpaka",
+    "Ente",
+    "Gans",
+    "Truthahn",
+    "Taube",
+    "Maus"
+  ]
+}

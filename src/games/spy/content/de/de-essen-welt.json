@@ -1,0 +1,33 @@
+{
+  "id": "de-essen-welt",
+  "name": "Küchen der Welt",
+  "description": "",
+  "tag": "їжа",
+  "difficulty": 2,
+  "locations": [
+    "Pizza",
+    "Lasagne",
+    "Sushi",
+    "Spaghetti Carbonara",
+    "Hamburger",
+    "Hotdog",
+    "Tacos",
+    "Falafel",
+    "Gyros",
+    "Paella",
+    "Ramen",
+    "Pekingente",
+    "Ratatouille",
+    "Gulasch",
+    "Käsefondue",
+    "Fish and Chips",
+    "Griechischer Salat",
+    "Indisches Curry",
+    "Chili con Carne",
+    "Frühlingsrolle",
+    "Borschtsch",
+    "Köttbullar",
+    "Wiener Schnitzel",
+    "Couscous"
+  ]
+}

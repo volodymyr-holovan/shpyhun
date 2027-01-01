@@ -1,0 +1,33 @@
+{
+  "id": "de-tiere-klein",
+  "name": "Flügel und Krabbelbeine",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Eule",
+    "Adler",
+    "Pinguin",
+    "Flamingo",
+    "Storch",
+    "Rabe",
+    "Spatz",
+    "Specht",
+    "Kuckuck",
+    "Pfau",
+    "Strauß",
+    "Schwan",
+    "Möwe",
+    "Biene",
+    "Schmetterling",
+    "Ameise",
+    "Mücke",
+    "Marienkäfer",
+    "Libelle",
+    "Grille",
+    "Glühwürmchen",
+    "Kreuzspinne",
+    "Maikäfer",
+    "Kakerlake"
+  ]
+}

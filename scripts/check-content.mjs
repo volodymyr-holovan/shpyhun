@@ -428,7 +428,9 @@ const near = await import('../src/games/spy/content/near-lint.ts');
 
 // The rules above are for Ukrainian. Content in another language comes with rules of its own
 // (docs/I18N.md, «Content»); until this script knows them, it must not pass unchecked.
-const CHECKED = new Set(['uk']);
+const CHECKED = new Set(['uk', 'de']);
+const { checkGerman } = await import('./check-content-de.mjs');
+await checkGerman(err, warn);
 const games = new URL('../src/games/', import.meta.url);
 for (const game of readdirSync(games, { withFileTypes: true }).filter((d) => d.isDirectory())) {
   let langs = [];

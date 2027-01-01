@@ -1,0 +1,33 @@
+{
+  "id": "de-maerchen",
+  "name": "Märchen und Sagen",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Aschenputtel",
+    "Schneewittchen",
+    "Rotkäppchen",
+    "Hänsel und Gretel",
+    "Rapunzel",
+    "Dornröschen",
+    "Rumpelstilzchen",
+    "Frau Holle",
+    "Bremer Stadtmusikanten",
+    "Froschkönig",
+    "Der gestiefelte Kater",
+    "Das tapfere Schneiderlein",
+    "Die sieben Geißlein",
+    "Hans im Glück",
+    "Sterntaler",
+    "Hase und Igel",
+    "Rattenfänger von Hameln",
+    "Baron Münchhausen",
+    "Pinocchio",
+    "Aladin",
+    "Die kleine Meerjungfrau",
+    "Die Schneekönigin",
+    "Trojanisches Pferd",
+    "Robin Hood"
+  ]
+}

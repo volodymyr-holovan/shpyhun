@@ -18,6 +18,7 @@ import { isFiltered, matches, NO_FILTER, offered, seats, shelves, type Filter, t
 import { favourites, lastPlayed, toggleFavourite, wanted } from '../state/games';
 import { PEOPLE_MAX, people, rememberPeople } from '../state/table';
 import { perLanguage, t, tn } from '../i18n';
+import { GERMAN } from '../../i18n/languages';
 import type { GameScreens } from '../ui/lazy-game';
 import { MenuTools, Notices } from './Menu';
 import '../styles/games.css';
@@ -25,7 +26,7 @@ import '../styles/games.css';
 /* ─────────────────────────── Search ─────────────────────────── */
 
 const words = signal<{ language: FindLanguage; texts: Readonly<Record<string, FindTexts>> } | null>(null);
-const part = perLanguage({ uk: () => import('../../i18n/find/uk') }, (m) => {
+const part = perLanguage<typeof import('../../i18n/find/uk')>({ uk: () => import('../../i18n/find/uk'), ...(GERMAN ? { de: () => import('../../i18n/find/de') } : {}) }, (m) => {
   words.value = m;
 });
 const NO_TEXTS: FindTexts = { other: '', about: '', look: '', does: '' };

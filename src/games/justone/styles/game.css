@@ -110,6 +110,8 @@
   min-width: 0;
   font: 900 1.625rem/1.1 var(--face-text);
   overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .jo-hint__by {
   min-width: 0;

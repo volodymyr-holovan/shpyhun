@@ -1,0 +1,33 @@
+{
+  "id": "de-orte-europa",
+  "name": "Quer durch Europa",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 2,
+  "locations": [
+    "Eiffelturm",
+    "Big Ben",
+    "Kolosseum",
+    "Schiefer Turm von Pisa",
+    "Akropolis",
+    "Sagrada Família",
+    "Stonehenge",
+    "Matterhorn",
+    "Gotthardtunnel",
+    "Norwegische Fjorde",
+    "Lappland",
+    "Toskana",
+    "Gardasee",
+    "Mallorca",
+    "Côte d’Azur",
+    "Santorin",
+    "Amsterdamer Grachten",
+    "Karlsbrücke",
+    "Wiener Prater",
+    "Loch Ness",
+    "Isländische Geysire",
+    "Canal Grande",
+    "Jakobsweg",
+    "Schloss Versailles"
+  ]
+}

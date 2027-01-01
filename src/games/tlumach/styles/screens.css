@@ -23,6 +23,15 @@
   font: 900 1.375rem/1.05 var(--face-display);
   text-align: left;
   overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+}
+/* «Schnarchnasen» in half of the smallest phone. */
+@media (max-width: 359px) {
+  .squad__name {
+    padding-inline: 11px;
+    font-size: 1.1875rem;
+  }
 }
 .squad__name:active {
   background: var(--pressed);

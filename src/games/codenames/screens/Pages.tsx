@@ -16,7 +16,7 @@ const SIDES = ['blue', 'red'] as const;
 /** A sentence about a side: `codenames.<key>.blue` or `.red`. */
 export const sided = (key: string, s: Side): string => t(`codenames.${key}.${SIDES[s]}` as TextKey);
 const ownerKey = (o: Owner) => (o === BLACK ? 'black' : o === NOBODY ? 'nobody' : SIDES[o]);
-export const quoted = (word: string): string => `«${word}»`;
+export const quoted = (word: string): string => t('codenames.quoted', { word });
 
 /* ─────────────────────────── The board ─────────────────────────── */
 

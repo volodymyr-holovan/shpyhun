@@ -13,6 +13,7 @@ import { presentNames, roster } from '../../../core/state/roster';
 import { playersFor, rememberPeople } from '../../../core/state/table';
 import { randomId } from '../../../core/logic/random';
 import { inSentence, perLanguage, t, tn } from '../../../core/i18n';
+import { GERMAN } from '../../../i18n/languages';
 import {
   DEFAULT_SETUP,
   KEYS,
@@ -105,7 +106,10 @@ export function resetBunker(): void {
 
 /** The cards, written anew for each language. */
 const cards = perLanguage(
-  { uk: () => Promise.all([import('../content/uk/base.json'), import('../content/uk/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]) },
+  {
+    uk: () => Promise.all([import('../content/uk/base.json'), import('../content/uk/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]),
+    ...(GERMAN ? { de: () => Promise.all([import('../content/de/base.json'), import('../content/de/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]) } : {}),
+  },
   ([b, a]) => {
     const base = sanitizeModule(b, { id: 'base' })?.module;
     const adult = sanitizeModule(a, { id: 'adult' })?.module;
@@ -113,6 +117,7 @@ const cards = perLanguage(
     builtins.value = [base, adult];
     void activePool.value; // sorted now, while the start screen is being read, and not under the tap on «Нова гра»
   },
+  'bunker',
 );
 
 /** Load the built-in modules once (a separate chunk). */

@@ -1,0 +1,211 @@
+# The German words of «17%» (src/games/balderdash/content/de/words.txt) and where each was looked up.
+# Form: word — source(s): what the source says, shortened and in our own words.
+# Every word has at least one dictionary; Wikipedia stands beside it where it gives a detail used in the meaning.
+#   Wiktionary             de.wiktionary.org
+#   Wiktionary (en)        en.wiktionary.org, the German section of the page
+#   Meyers                 Meyers Großes Konversationslexikon (woerterbuchnetz.de)
+#   Grimm                  Deutsches Wörterbuch by Jacob and Wilhelm Grimm (woerterbuchnetz.de)
+#   Mecklenburgisches Wb., Pfälzisches Wb.   regional dictionaries (woerterbuchnetz.de)
+#   Wikipedia              de.wikipedia.org
+# Looked up on 2027-01-01. DWDS and Duden were not used: their robots.txt shuts automated readers out.
+
+Aftermieter — Wiktionary: mietet sich bei einem Mieter ein
+Ameisenlöwe — Wiktionary, Wikipedia: Larve der Ameisenjungfern
+Angster — Wiktionary, Wikipedia: Trinkgefäß mit umeinander gewundenen engen Hälsen
+Arschleder — Meyers, Wikipedia: am Gürtel befestigter Lederlappen zum Schutz beim Sitzen und Rutschen
+Aufhocker — Wiktionary (en), Wikipedia: koboldartiger Geist, der Wanderer anspringt
+Ausgedinge — Wiktionary: bäuerlicher Unterhalt auf Lebenszeit
+ausgeizen — Wiktionary: Triebe zwischen Haupttrieb und Blattstiel entfernen
+bähen — Wiktionary: Brot toasten, rösten
+barmen — Wiktionary: weinerlich beklagen, lamentieren
+Bierzipfel — Wiktionary: Anhänger von Verbindungsstudenten für die Taschenuhr
+Biestmilch — Wiktionary (en): erste Milch der Kuh nach dem Kalben
+Bilch — Wiktionary (en), Wikipedia: Schlafmaus
+blatten — Wiktionary: mit einem Pflanzenblatt die Stimme der Ricke nachahmen
+Bleuel — Wiktionary: hölzerner Schlägel zum Wäscheklopfen
+Bodmerei — Wiktionary: Verpfändung von Schiff und Ladung für einen Kredit
+Bönhase — Wiktionary: Handwerker außerhalb der Zunft
+bramarbasieren — Wiktionary: aufschneiden, prahlen
+Bratenrock — Wiktionary: scherzhaft für ein festliches Herrenkleidungsstück
+Brodem — Wiktionary: Luft voller Dunst und Gerüche
+Bülte — Wiktionary: bewachsener Erdhaufen in feuchter Umgebung
+Dachreiter — Wiktionary: schlanker Turm auf dem First
+Dost — Wiktionary: Origanum vulgare
+Dreimännerwein — Grimm: untrinkbarer Wein; einer trinkt, einer hält ihn, einer gießt ein
+Drempel — Wiktionary: Kniestock, halbhohe Außenwand bis zum Dach
+Düker — Wiktionary, Wikipedia: Leitung unter einem Hindernis hindurch
+Eidam — Wiktionary: Ehemann der Tochter
+Elwetritsch — Pfälzisches Wb. (Elbentrütsch), Wikipedia: Fabeltier, gewöhnlich in Vogelgestalt
+Engelsüß — Meyers, Wikipedia: Tüpfelfarn mit süß schmeckendem Wurzelstock
+Erdrauch — Wiktionary (en), Wikipedia: Pflanze mit rötlichen bis purpurnen Blüten
+Eselshaupt — Meyers, Wikipedia: Verbindungsteil zwischen Mast und Stenge
+Etmal — Wiktionary: Zeit von Mittag zu Mittag; die in dieser Zeit gefahrene Strecke
+Etter — Wiktionary: das Dorf umgrenzender Zaun
+Fähe — Wiktionary: weibliches Tier kleiner Raubtiere
+Fahrnis — Wiktionary: bewegliche Sachen
+falb — Wiktionary: blassgelb bis gelblich grau
+Fant — Wiktionary: junge Person mit wenig Erfahrung
+Felleisen — Wiktionary: Rucksack, Ranzen, Reisesack
+Fex — Wiktionary: begeisterter Anhänger von etwas
+Fidibus — Wiktionary: Holzspan oder Papierstreifen zum Anzünden
+firn — Wiktionary: alt, vom Wein
+Firste — Meyers, Wikipedia: Decke eines Grubenbaus
+Fliegenkopf — Wiktionary: versehentlich kopfüber eingesetzte Letter
+Fontange — Meyers, Wikipedia: hoher Kopfputz der Damen auf einem Drahtgestell
+fünsch — Wiktionary: durch Ärger erregt
+fürbass — Wiktionary: weiter, vorwärts
+gautschen — Wiktionary: Lehrling im Druckgewerbe mit Wasser taufen
+Gelichter — Wiktionary: zweifelhafte Leute
+Gespons — Wiktionary: Ehepartner
+Gewaff — Wiktionary: Eckzähne des Wildschweins
+Gezähe — Wiktionary: Handwerkszeug des Bergmanns
+Gilbhart — Wiktionary: veraltet für Oktober
+Glasen — Meyers, Wikipedia: Zeitzeichen mit der Schiffsglocke, jede halbe Stunde ein Schlag mehr
+Glast — Wiktionary: Glanz, Schimmer, Leuchten eines Naturelements
+Gleisner — Wiktionary: wer eine Einstellung nur vortäuscht
+Glumse — Wiktionary (en), Wikipedia: regional, Preußen, für Quark
+Göpel — Wiktionary: Antrieb durch im Kreis gehende Tiere
+Gottespfennig — Meyers, Wikipedia: kleiner Betrag zur Besiegelung eines Vertrags
+Gugel — Meyers, Wikipedia: Kapuze mit Schulterkragen
+Gumpe — Wiktionary: Vertiefung in einem Wasserlauf
+Günsel — Wiktionary (en), Grimm, Wikipedia: Heilkraut (Ajuga), Lippenblütler mit blauen bis violetten Blüten
+Habergeiß — Wiktionary: sagenhafte Schreckgestalt als Ziege oder Vogel
+Hagestolz — Wiktionary: älterer, unverheirateter Mann
+hantig — Wiktionary: von stark bitterem Geschmack
+Häs — Wiktionary: traditionelle Verkleidung der Narren
+Hasenbrot — Wiktionary: nicht gegessenes, heimgebrachtes Pausenbrot
+Hausenblase — Meyers, Wikipedia: Fischleim aus der Schwimmblase von Stören
+Hecketaler — Grimm (Heckethaler): Taler, der andere heckt
+Hillebille — Wiktionary: hölzernes Schlaginstrument für Nachrichten
+Hippe — Wiktionary: Messer mit sichelförmiger Klinge
+Hirschzunge — Wiktionary, Wikipedia: Farn mit ungefiederten Blättern
+hudern — Wiktionary: Jungvögel unter die Fittiche nehmen
+Hühnergott — Wiktionary: Stein mit natürlichem Loch, Talisman
+Hungertuch — Wiktionary: Vorhang in der Kirche zur Fastenzeit
+Huthaus — Meyers, Wikipedia: Haus an der Grube für Geräte, Versammlung und Lohnzahlung, Verwaltungsgebäude
+Kalkant — Meyers, Wikipedia: Bälgetreter bei der Orgel
+Kaltmamsell — Wiktionary: Angestellte für die kalten Speisen einer Gaststätte
+Kaplaken — Meyers, Wikipedia: Sondervergütung für den Schiffer neben der Fracht
+Katzensilber — Meyers, Wikipedia: Glimmer
+Kieke — Meyers, Wikipedia: Behälter für glühende Kohlen zum Wärmen der Füße
+Kielschwein — Wiktionary: Balken im Rumpf, an dem der Kiel befestigt ist
+Killefit — Wiktionary: nutzloses Zeug, Kleinkram
+Kimm — Wiktionary: Grenzlinie auf See zwischen Wasser und Luft
+Klappertopf — Wiktionary, Wikipedia: Halbschmarotzer, dessen Samen in der Frucht klappern
+Klaubauf — Grimm: Kinderschreck, Knecht des heiligen Nikolaus
+Klüse — Wiktionary: Öffnung in der Schiffswand für Ankerkette und Taue
+Kofent — Meyers, Wikipedia: Dünnbier, Nachbier
+Krippenreiter — Grimm, Wikipedia: Spottname eines armen Edelmanns, der reihum bei anderen speist
+krüsch — Wiktionary: wählerisch, vor allem beim Essen
+Kunkel — Wiktionary: Stab mit dem Vorrat der zu spinnenden Fasern
+Kuppelpelz — Wiktionary: Belohnung für die Vermittlung einer Heirat
+kuranzen — Wiktionary: jemanden schlecht behandeln
+Kussel — Grimm, Wikipedia: einzeln stehender verkümmerter junger Baum, besonders Kiefer
+Kux — Meyers, Wikipedia: ideeller Anteil an einem Bergwerk
+Ladenschwengel — Wiktionary: abwertend für einen jungen Verkäufer
+Lebzelter — Wiktionary: Hersteller von Lebkuchen
+Leikauf — Wiktionary: Trunk zur Bestätigung eines Vertrags
+Leuwagen — Mecklenburgisches Wb., Wikipedia: Schrubber, Scheuerbürste am langen Stiel
+lismen — Wiktionary: schweizerisch für stricken
+Liwanze — Wiktionary: kleiner, süßer Fladen aus Germteig
+Lorke — Wiktionary: dünner, schlechter Kaffee
+Luch — Wiktionary: Moorlandschaft, vor allem in Brandenburg
+Mannstreu — Wiktionary: distelähnliche Pflanze
+Markscheider — Wiktionary: Vermessungsingenieur im Bergbau
+Maulaffe — Wiktionary: kopfförmiger Halter für Kienspäne
+Moderlieschen — Wiktionary, Wikipedia: Kleinfisch stehender Gewässer
+Mulus — Meyers, Wikipedia: Abiturient, der noch nicht Student ist
+Mumme — Wiktionary: Malzbier nach Braunschweiger Art
+Nadelgeld — Wiktionary: regelmäßiger Betrag für Ehefrau oder Tochter
+Nagelfluh — Wiktionary, Wikipedia: Konglomeratgestein der Voralpen
+Nonnenfürzle — Wiktionary: kleine Kugeln aus Schmalzgebäck
+Nösel — Meyers, Wikipedia: früheres Flüssigkeitsmaß, je nach Ort 0,47 bis 0,6 Liter
+Nubbel — Wiktionary: Strohpuppe im rheinischen Karneval
+Ohrenbläser — Wiktionary (en): Zuträger, Flüsterer
+Ortscheit — Wiktionary: Querbalken im Gespann
+Osterluzei — Wiktionary, Wikipedia: Blüten fangen Insekten zur Bestäubung
+Pallawatsch — Wiktionary (en): österreichisch und bairisch für Durcheinander
+Pelzmärtel — Wiktionary, Wikipedia: fränkische Variante des Nikolaus
+Perpendikel — Wiktionary: sichtbares Pendel einer Uhr
+Petermännchen — Wiktionary, Wikipedia: Grundfisch mit giftigen Flossenstacheln
+Pfahlbürger — Wiktionary: hatte das Stadtrecht, wohnte aber außerhalb der Mauern
+Pflastertreter — Grimm: müßiger junger Mann, der auf den Straßen umhergeht
+Pfühl — Wiktionary: großes, weiches Kissen
+Pickelhering — Wiktionary: Narrenfigur des Lustspiels im 17. Jahrhundert
+Pinge — Wiktionary: Mulde über einem eingestürzten Stollen
+Plünnen — Wiktionary: norddeutsch für alte Kleidungsstücke
+Pogge — Wiktionary: Frosch oder Kröte
+Posamentier — Wiktionary: Kunsthandwerker für Borten, Kordeln, Quasten
+Pracker — Wiktionary: österreichisch für Teppichklopfer
+Pricke — Wiktionary: Bäumchen im Watt, das die Fahrrinne markiert
+Quandel — Wiktionary: zentraler Raum eines Kohlenmeilers
+Quatember — Wiktionary: vierteljährliche Fastentage
+räß — Wiktionary: sehr scharf, würzig, salzig
+Ranft — Wiktionary (en): Kruste oder Endstück des Brotes
+Raubank — Wiktionary: Handhobel von mindestens 40 Zentimetern
+resch — Wiktionary: mit harter, leicht platzender Kruste
+Ribisel — Wiktionary: österreichisch für Johannisbeere
+Ridikül — Wiktionary: beutelartige, gehäkelte Handtasche
+Rossbreiten — Wiktionary: windstille Zone zwischen Passat- und Westwinden
+Rummelpott — Mecklenburgisches Wb., Wikipedia: Lärmgerät aus Topf und Schweinsblase
+salbadern — Wiktionary: salbungsvoll und langatmig reden
+Schapel — Wiktionary: reifenförmiger Kopfschmuck
+Scharteke — Wiktionary: abwertend für ein altes Buch
+Schlafapfel — Wiktionary: Auswuchs an Rosen durch die Gallwespe
+schlampampen — Wiktionary: genießerisch, gierig, üppig essen
+Schmetten — Wiktionary: ostmitteldeutsch, schlesisch für Sahne
+Schmollis — Wiktionary: studentischer Trinkgruß
+Schmutztitel — Meyers, Wikipedia: erstes Blatt mit dem kurzen Titel, schützt das Titelblatt
+Schnapphahn — Wiktionary (en), Wikipedia: berittener Wegelagerer
+Schnurre — Wiktionary: unterhaltsame Erzählung
+Schnüsch — Wiktionary, Wikipedia: Gemüseeintopf mit Milch aus Schleswig-Holstein
+Schusterkugel — Meyers, Wikipedia: mit Wasser gefüllte Glaskugel, die das Lampenlicht sammelt
+Schwindling — Wiktionary (en), Wikipedia: Pilzgattung mit kleinen, dünnfleischigen Fruchtkörpern
+Schwirrholz — Wiktionary (en), Wikipedia: Schwirrgerät
+schwoien — Wiktionary: sich vor Anker liegend bewegen
+seiger — Wiktionary: senkrecht, lotrecht (Bergbau)
+selbander — Wiktionary: zu zweit
+sintemal — Wiktionary: veraltete Konjunktion für weil, da
+Speierling — Wiktionary, Wikipedia: Wildobstbaum, Saft für Apfelwein
+Speigatt — Wiktionary: Abflussöffnung auf dem Deck
+Springwurzel — Meyers, Grimm: Alraune, der man nachsagte, dass sie Schlösser öffnet
+Stanitzel — Wiktionary: trichterförmiger Behälter aus Papier
+Stegreif — Wiktionary: veraltet für Steigbügel
+Steinschmätzer — Wiktionary: kleiner Vogel felsiger Gegenden
+strählen — Wiktionary (en): mundartlich für kämmen, bürsten
+Strazze — Wiktionary: Geschäftsbuch für die täglichen Vorfälle
+Tachinierer — Wiktionary (en): österreichisch für einen, der sich vor der Arbeit drückt
+Tatzelwurm — Meyers (Tazzelwurm), Wikipedia: fabelhaftes dickes Tier der Alpen
+Teufelsabbiss — Wiktionary, Wikipedia: Wurzelstock wirkt am Ende wie abgebissen
+Totenuhr — Wiktionary: Holz zerstörender Käfer, klopft mit dem Kopf
+Traktandum — Wiktionary: schweizerisch für Tagesordnungspunkt
+Trauermantel — Wiktionary: Tagfalter mit braunschwarzen, hell geränderten Flügeln
+Triel — Wiktionary: Vogel mit gelber Iris und tarnfarbenem Gefieder
+Trippe — Grimm, Wikipedia: Unterschuh, Holzsandale
+Trockenwohner — Grimm, Wikipedia: wohnte in Neubauten, bis die Feuchtigkeit verschwunden war
+Truchsess — Wiktionary: Leiter der Hofhaltung, Aufsicht über die Tafel
+Trumscheit — Wiktionary, Meyers: langes, schmales Streichinstrument, meist mit einer Saite
+Überhälter — Meyers, Wikipedia: Stamm, der beim Abholzen stehen bleibt
+überzwerch — Wiktionary: quer, verkehrt herum
+Ukelei — Wiktionary, Wikipedia: kleiner Karpfenfisch, lieferte Fischsilber für künstliche Perlen
+Unschlitt — Wiktionary, Wikipedia: festes Körperfett von Wiederkäuern, Talg
+urassen — Wiktionary: österreichisch für verschwenden
+Urfehde — Wiktionary: beeideter Verzicht auf Rache
+Verklicker — Grimm, Wikipedia: Windanzeiger am Mast
+Vernehmlassung — Wiktionary, Wikipedia: Stellungnahme von Kantonen und Parteien zu einer Vorlage
+Wachtelweizen — Wiktionary, Wikipedia: Halbschmarotzer
+Waschzettel — Meyers, Wikipedia: vom Verleger selbst verfasste Besprechung oder Beilage zu einem Buch
+Wau — Wiktionary, Wikipedia: Reseda, liefert gelben Farbstoff
+Wimmerholz — Grimm: Gitarre, Geige
+Windsbraut — Wiktionary: dichterisch für Wirbelwind
+Wispel — Wiktionary: altes norddeutsches Raummaß für Getreide
+Wrasen — Wiktionary: Dampf beim Kochen oder Waschen
+wriggen — Wiktionary: ein Boot mit einem Ruder am Heck fortbewegen
+Wuhne — Wiktionary: künstlich ins Eis gehauenes Loch
+Zähre — Wiktionary: poetisch für Träne
+Zelter — Wiktionary: auf Passgang dressiertes Pferd, besonders für Damen
+zergen — Wiktionary: zum Zorn reizen
+Zibebe — Wiktionary: große getrocknete Weinbeere
+Ziegenmelker — Wiktionary: Nachtschwalbe mit rindenartig gemustertem Gefieder
+Zwerchhaus — Wiktionary: geschosshoher Aufbau quer zum First
+Zwiebelfisch — Wiktionary: in falscher Schrift gesetzter Buchstabe

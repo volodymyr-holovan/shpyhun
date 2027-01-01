@@ -1,0 +1,33 @@
+{
+  "id": "de-weltall",
+  "name": "Weltall",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 2,
+  "locations": [
+    "Sonne",
+    "Mond",
+    "Erde",
+    "Mars",
+    "Venus",
+    "Saturn",
+    "Pluto",
+    "Komet",
+    "Meteorit",
+    "Schwarzes Loch",
+    "Milchstraße",
+    "Großer Wagen",
+    "Polarlicht",
+    "Sonnenfinsternis",
+    "Rakete",
+    "Mondlandung",
+    "Raumstation",
+    "Satellit",
+    "Teleskop",
+    "Astronaut",
+    "Raumanzug",
+    "Schwerelosigkeit",
+    "Essen aus der Tube",
+    "Außerirdischer"
+  ]
+}

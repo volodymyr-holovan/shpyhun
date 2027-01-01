@@ -1,0 +1,33 @@
+{
+  "id": "de-tiere-wasser",
+  "name": "Unter Wasser",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Hai",
+    "Delfin",
+    "Blauwal",
+    "Krake",
+    "Qualle",
+    "Seestern",
+    "Krebs",
+    "Seepferdchen",
+    "Seehund",
+    "Rochen",
+    "Clownfisch",
+    "Garnele",
+    "Miesmuschel",
+    "Seeigel",
+    "Hering",
+    "Schwertfisch",
+    "Kugelfisch",
+    "Koralle",
+    "Lachs",
+    "Hecht",
+    "Karpfen",
+    "Piranha",
+    "Aal",
+    "Fischotter"
+  ]
+}

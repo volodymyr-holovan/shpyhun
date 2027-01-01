@@ -1,0 +1,33 @@
+{
+  "id": "de-staedte-welt",
+  "name": "Weltstädte",
+  "description": "",
+  "tag": "країни",
+  "difficulty": 2,
+  "locations": [
+    "Paris",
+    "London",
+    "Rom",
+    "Venedig",
+    "Barcelona",
+    "Amsterdam",
+    "Prag",
+    "Wien",
+    "Athen",
+    "Istanbul",
+    "Stockholm",
+    "New York",
+    "Los Angeles",
+    "San Francisco",
+    "Havanna",
+    "Rio de Janeiro",
+    "Kairo",
+    "Kapstadt",
+    "Las Vegas",
+    "Dubai",
+    "Tokio",
+    "Peking",
+    "Bangkok",
+    "Sydney"
+  ]
+}

@@ -1,6 +1,7 @@
 /** The words of «Codenames», a line each (content/<lang>/words.txt), and how a board is laid from them. */
 import { signal } from '@preact/signals';
 import { perLanguage } from '../../../core/i18n';
+import { GERMAN } from '../../../i18n/languages';
 import { drawIndex, type Deck } from '../../../core/logic/deck';
 import { cryptoU32, shuffle, type U32Source } from '../../../core/logic/random';
 import { listOfLines } from '../../../core/logic/lines';
@@ -9,7 +10,7 @@ import uk from '../content/uk/words.txt?raw';
 import { BLACK, BOARD, FIRST_WORDS, NOBODY, SECOND_WORDS, other, type Card, type Owner, type Side } from './game';
 
 export const words = signal<readonly string[]>(listOfLines(uk));
-void perLanguage<string>({ uk }, (text) => (words.value = listOfLines(text))).load();
+void perLanguage<string>({ uk, ...(GERMAN ? { de: () => import('../content/de/words.txt?raw').then((m) => m.default) } : {}) }, (text) => (words.value = listOfLines(text)), 'codenames').load();
 
 /**
  * On a phone upright the board has four columns, and three places are twice as wide: the first, the middle

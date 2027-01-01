@@ -1,0 +1,155 @@
+/** German UI text of «Stille Post» (namespace `telephone`). «ihr» for the table, «du» for whoever holds the phone. */
+import { shell } from './shell';
+
+export const telephone = {
+  ...shell,
+
+  home: {
+    rules: 'Regeln',
+    resumeTurn: 'Zug {current}\u00a0von\u00a0{total}.',
+    resumeShow: 'Fehlt nur noch die Auflösung.',
+  },
+
+  setup: {
+    title: 'Neues Spiel',
+    sayTime: 'Pro Zug gibt es {value}',
+    noLimit: 'Zeit ohne Ende',
+    sayNoNames: 'Wir spielen {value}',
+    sayNoNamesValue: 'ohne Namen',
+    sayNames: 'Es spielen {value}',
+    sayOneName: 'Es spielt {value}',
+    listJoin: ', ',
+    listMore: '{names} und noch {n}',
+    tooFew: 'Hakt mindestens {min} Leute an, die heute mitspielen.',
+    addNames: 'Tragt Namen ein: Ihr braucht mindestens {min}.',
+    start: 'Starten',
+    done: 'Fertig',
+
+    timeTitle: 'Zeit pro Zug',
+    timeOff: 'Ohne Uhr',
+    timeSec: '{n}\u00a0s',
+    timeHint: 'Ist die Zeit um, geht es mit dem weiter, was da ist.',
+  },
+
+  cover: {
+    open: 'Aufdecken',
+    again: 'Weitermachen',
+    chain: 'Zug {n} von {total}',
+  },
+
+  turn: {
+    count: '{name}, {n}\u00a0von\u00a0{total}',
+    hint: 'Zeichne das, aber schreib nichts',
+    swap: 'Andere Aufgabe',
+    swapped: 'Hier, eine andere.',
+    ask: 'Was ist hier zu sehen?',
+    undo: 'Strich zurücknehmen',
+    thin: 'Dünner Strich',
+    thick: 'Dicker Strich',
+    tools: 'Stifte',
+    pens: { black: 'Schwarz', red: 'Rot', orange: 'Orange', green: 'Grün', blue: 'Blau', brown: 'Braun', rubber: 'Radierer' },
+    coming: 'Bild ist unterwegs\u00a0…',
+    full: 'Das Blatt ist voll',
+    timeUp: 'Zeit um',
+    pass: 'Weitergeben',
+    passSub: 'an {name}',
+    passAria: 'Verdecken und weitergeben. Als Nächstes {name}',
+    finish: 'Fertig',
+    finishSub: 'und Handy hinlegen',
+    sheet: 'Zeichnung, {lines}',
+    sheetEmpty: 'Leeres Blatt',
+    lines: { one: '{n} Strich', other: '{n} Striche' },
+  },
+
+  show: {
+    tableTitle: 'Alle waren dran',
+    tableText: 'Legt das Handy so hin, dass alle es sehen.',
+    open: 'Auflösung zeigen',
+    task: 'Aufgabe',
+    draws: '{name} zeichnet',
+    says: '{name} sieht',
+    next: 'Weiter',
+    was: 'Vorher',
+    became: 'Nachher',
+    nothing: 'Niemand hat etwas gezeichnet',
+    enlarge: 'Vergrößern. {name} zeichnet: {words}',
+    again: 'Neue Runde',
+    replay: 'Noch mal zeigen',
+    people: 'Mitspieler',
+    setup: 'Optionen',
+    toHome: 'Zum Start',
+  },
+
+  menu: {
+    title: 'Spielmenü',
+    ended: 'Spiel beendet',
+    toHome: 'Zum Start',
+    startOver: 'Zeichnung neu anfangen',
+    skip: 'Zug überspringen',
+    redo: 'Neue Aufgabe für alle',
+    redoTitle: 'Von vorn anfangen?',
+    redoText: 'Neue Aufgabe, und alles Gezeichnete ist weg.',
+    redone: 'Neue Aufgabe. {name} fängt an.',
+    cancel: 'Abbrechen',
+    people: 'Spieler ändern',
+    exit: 'Spiel verlassen',
+  },
+
+  online: {
+    player: 'Spieler {n}',
+    shareText: 'Raumcode für „Stille Post“: {code}',
+    needPlayers: 'Es müssen {min} bis {max} Spieler verbunden sein.',
+    count: 'Zug {n} von {total}',
+    draw: 'Zeichne',
+    say: 'Schreib, was du siehst',
+    ready: 'Fertig: {n} von {total}',
+    go: 'Nicht mehr warten',
+    everybody: 'Alles fertig',
+    together: 'Jetzt seht ihr gemeinsam, was aus jeder Aufgabe geworden ist.',
+    chain: 'Kette {n} von {total}',
+    nextChain: 'Nächste Kette',
+    toLeaf: 'Vorführung beenden',
+    leafBack: 'Vorige Kette',
+    leafOn: 'Nächste Kette',
+    all: 'Jetzt blättert jeder selbst',
+    stopTitle: 'Runde beenden?',
+    stopBody: 'Ihr seht, was schon da ist. Weiterspielen geht dann nicht mehr.',
+    toLobby: 'Zum Raum',
+    toLobbyTitle: 'Runde beenden?',
+    toLobbyBody: 'Die Zeichnungen verschwinden, alle bleiben im Raum.',
+  },
+
+  rules: {
+    title: 'Regeln',
+    sections: {
+      gist: {
+        h: 'Worum es geht',
+        p: 'Die erste Person bekommt eine Aufgabe und zeichnet sie. Die nächste sieht nur die Zeichnung und schreibt, was drauf ist. Die übernächste sieht nur diesen Satz und zeichnet ihn. So geht es bis zum Schluss, und dann schaut ihr, was daraus geworden ist.',
+      },
+      turn: {
+        h: 'Du bist dran',
+        p: 'Tipp erst auf „Aufdecken“, wenn niemand mitliest. Steht da ein Satz, zeichne ihn. Ist da ein Bild, schreib, was du siehst. Dann „Weitergeben“.',
+      },
+      draw: {
+        h: 'Wie zeichnen',
+        p: 'Ohne Buchstaben und Zahlen, und vorsagen gilt nicht. Zeichnen können musst du nicht: je schlechter, desto lustiger.',
+      },
+      say: {
+        h: 'Wie schreiben',
+        p: 'Ein Satz über das, was du wirklich siehst. Rate nicht, was es mal war.',
+      },
+      time: {
+        h: 'Zeit',
+        p: 'Gibt es ohne Ende. Soll es flotter gehen, stellt vor dem Spiel 60, 90 oder 120 Sekunden pro Zug ein.',
+      },
+      show: {
+        h: 'Auflösung',
+        p: 'Waren alle dran, legt das Handy auf den Tisch und tippt auf „Weiter“. Gewinnen kann hier niemand.',
+      },
+      online: {
+        h: 'Auf mehreren Geräten',
+        p: 'Alle zeichnen und schreiben gleichzeitig, es gibt also so viele Ketten wie Spieler. Am Ende schaut ihr sie euch nacheinander an.',
+      },
+    },
+  },
+};

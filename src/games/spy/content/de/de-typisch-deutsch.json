@@ -1,0 +1,33 @@
+{
+  "id": "de-typisch-deutsch",
+  "name": "Typisch deutsch",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Gartenzwerg",
+    "Pfandflasche",
+    "Mülltrennung",
+    "Stoßlüften",
+    "Abendbrot",
+    "Tatort",
+    "Bausparvertrag",
+    "Strandkorb",
+    "Kaffee und Kuchen",
+    "Stammtisch",
+    "Schultüte",
+    "Adventskalender",
+    "Kuckucksuhr",
+    "Lederhose",
+    "Autobahn",
+    "Steuererklärung",
+    "Schlager",
+    "Jägerzaun",
+    "Hausordnung",
+    "Sonntagsruhe",
+    "Raufasertapete",
+    "Socken in Sandalen",
+    "Zugverspätung",
+    "Dinner for One"
+  ]
+}

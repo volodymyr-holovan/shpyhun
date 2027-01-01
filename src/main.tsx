@@ -21,9 +21,11 @@ import { gamesPage, settingsPage, shellNotice } from './core/screens/Menu';
 import { FIELDS_MAX } from './core/logic/shelf';
 import { warmFonts } from './core/ui/type';
 import { t } from './core/i18n';
+import { GERMAN } from './i18n/languages';
 
 async function start(): Promise<void> {
-  if (inFrame()) return showFramed();
+  // The page for the German review is made of frames (docs/concepts/24-german.md).
+  if (inFrame() && !GERMAN) return showFramed();
   // The web version opens from its own copy; is there a newer one on the server?
   const newest = newestVersion(location.hash);
   // First of all: the room code must not stay in the address bar or the history.
@@ -50,6 +52,7 @@ async function start(): Promise<void> {
   if (link) await openRoomLink(link);
   if (gamesHere().length > FIELDS_MAX) await gamesPage.load(); // it is the menu
   render(<App />, document.getElementById('app')!);
+  if (GERMAN) (await import('./review-hook')).offer();
   void loadGames();
   if (import.meta.env.DEV) {
     await Promise.all(GAMES.map((g) => g.load()));

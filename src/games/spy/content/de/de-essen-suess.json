@@ -1,0 +1,33 @@
+{
+  "id": "de-essen-suess",
+  "name": "Süßkram",
+  "description": "",
+  "tag": "їжа",
+  "difficulty": 1,
+  "locations": [
+    "Spaghettieis",
+    "Schokolade",
+    "Käsekuchen",
+    "Tiramisu",
+    "Schwarzwälder Kirschtorte",
+    "Krapfen",
+    "Lebkuchen",
+    "Waffel",
+    "Wackelpudding",
+    "Schokokuss",
+    "Gummibärchen",
+    "Marzipan",
+    "Butterkeks",
+    "Lutscher",
+    "Zuckerwatte",
+    "Kaugummi",
+    "Christstollen",
+    "Baumkuchen",
+    "Bienenstich",
+    "Gebrannte Mandeln",
+    "Karamellbonbon",
+    "Apfelstrudel",
+    "Lakritz",
+    "Kaiserschmarrn"
+  ]
+}

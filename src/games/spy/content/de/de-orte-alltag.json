@@ -1,0 +1,33 @@
+{
+  "id": "de-orte-alltag",
+  "name": "Gleich um die Ecke",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "Schrebergarten",
+    "Baumarkt",
+    "Wertstoffhof",
+    "TÜV",
+    "Bürgeramt",
+    "Raststätte",
+    "Biergarten",
+    "Weihnachtsmarkt",
+    "Volksfest",
+    "Sauna",
+    "Wartezimmer",
+    "Jugendherberge",
+    "Fahrschule",
+    "Kurklinik",
+    "Flohmarkt",
+    "Vereinsheim",
+    "Dönerbude",
+    "Kneipe",
+    "Waschstraße",
+    "Kita",
+    "Möbelhaus",
+    "Bauernhof",
+    "Minigolfplatz",
+    "Fundbüro"
+  ]
+}

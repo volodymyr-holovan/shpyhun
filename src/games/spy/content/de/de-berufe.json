@@ -1,0 +1,33 @@
+{
+  "id": "de-berufe",
+  "name": "Berufe",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Arzt",
+    "Lehrer",
+    "Feuerwehrmann",
+    "Polizist",
+    "Koch",
+    "Pilot",
+    "Programmierer",
+    "Maurer",
+    "Landwirt",
+    "Dolmetscher",
+    "Journalist",
+    "Schauspieler",
+    "Tätowierer",
+    "Taxifahrer",
+    "Briefträger",
+    "Klempner",
+    "Architekt",
+    "Kellner",
+    "Detektiv",
+    "Imker",
+    "Schornsteinfeger",
+    "Steuerberater",
+    "Influencer",
+    "Förster"
+  ]
+}

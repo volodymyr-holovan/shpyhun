@@ -4,13 +4,14 @@
  * in. Concept: docs/concepts/09-bunker.md (offline on one phone, or online by a room code).
  */
 import type { GameDefinition } from '../types';
+import { WITH_GERMAN } from '../../i18n/languages';
 import { lazyGame } from '../../core/ui/lazy-game';
 import { BurrowTile } from './drawings';
 import './styles/theme.css';
 
 export const bunkerGame: GameDefinition = {
   id: 'bunker',
-  languages: ['uk'],
+  languages: WITH_GERMAN,
   titleKey: 'bunker.title',
   descriptionKey: 'bunker.description',
   kind: 'talk',

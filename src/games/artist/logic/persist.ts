@@ -14,7 +14,7 @@ export const KEYS = { setup: 'artist:setup', game: 'artist:game', history: 'arti
 /** A drawing from this morning is not offered in the evening. */
 const GAME_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const WORD_MAX = 40;
-const THEME_ID = /^[a-z]{1,20}$/;
+const THEME_ID = /^[a-z-]{1,24}$/;
 const MAX_THEMES = 60;
 /** «Оля 2»: a repeated name gets a number. */
 const PERSON_MAX = NAME_MAX + 4;

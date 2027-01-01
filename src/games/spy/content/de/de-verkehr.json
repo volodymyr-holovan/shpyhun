@@ -1,0 +1,33 @@
+{
+  "id": "de-verkehr",
+  "name": "Bitte einsteigen",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Straßenbahn",
+    "ICE",
+    "Nachtzug",
+    "Reisebus",
+    "Flugzeug",
+    "Hubschrauber",
+    "Zeppelin",
+    "Feuerwehrauto",
+    "Krankenwagen",
+    "Abschleppwagen",
+    "Müllwagen",
+    "Lkw",
+    "Traktor",
+    "Bagger",
+    "Limousine",
+    "Motorrad",
+    "Fahrrad",
+    "E-Scooter",
+    "Kutsche",
+    "Wohnmobil",
+    "Seilbahn",
+    "Frachtschiff",
+    "Fähre",
+    "Tretboot"
+  ]
+}

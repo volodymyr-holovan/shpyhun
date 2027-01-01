@@ -7,6 +7,9 @@ import { shell } from './shell';
 export const codenames = {
   ...shell,
 
+  /** A word of the board in a line of text. */
+  quoted: '«{word}»',
+
   side: { blue: 'Сині', red: 'Червоні' },
   /** Where the game is: after «Незавершена гра.». */
   turn: { blue: 'Хід синіх', red: 'Хід червоних' },

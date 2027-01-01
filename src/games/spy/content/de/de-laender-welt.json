@@ -1,0 +1,33 @@
+{
+  "id": "de-laender-welt",
+  "name": "Einmal um die Welt",
+  "description": "",
+  "tag": "країни",
+  "difficulty": 2,
+  "locations": [
+    "Japan",
+    "China",
+    "Indien",
+    "Thailand",
+    "Südkorea",
+    "Vietnam",
+    "Mongolei",
+    "Türkei",
+    "Ägypten",
+    "Kenia",
+    "Marokko",
+    "Madagaskar",
+    "Südafrika",
+    "Saudi-Arabien",
+    "USA",
+    "Kanada",
+    "Mexiko",
+    "Kuba",
+    "Jamaika",
+    "Brasilien",
+    "Argentinien",
+    "Peru",
+    "Australien",
+    "Neuseeland"
+  ]
+}

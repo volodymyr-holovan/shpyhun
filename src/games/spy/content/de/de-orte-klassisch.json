@@ -1,0 +1,33 @@
+{
+  "id": "de-orte-klassisch",
+  "name": "Klassiker",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "Schule",
+    "Krankenhaus",
+    "Bahnhof",
+    "Flughafen",
+    "Restaurant",
+    "Kino",
+    "Theater",
+    "Supermarkt",
+    "Strand",
+    "Bibliothek",
+    "Museum",
+    "Zoo",
+    "Hotel",
+    "Stadion",
+    "Universität",
+    "Fitnessstudio",
+    "Zirkus",
+    "Feuerwache",
+    "Büro",
+    "Freizeitpark",
+    "Freibad",
+    "Campingplatz",
+    "Skipiste",
+    "Kirche"
+  ]
+}

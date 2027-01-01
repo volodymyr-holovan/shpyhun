@@ -1,0 +1,33 @@
+{
+  "id": "de-orte-deutschland",
+  "name": "Quer durch Deutschland",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 2,
+  "locations": [
+    "Nordsee",
+    "Sylt",
+    "Rügen",
+    "Hamburger Hafen",
+    "Reeperbahn",
+    "Lüneburger Heide",
+    "Brandenburger Tor",
+    "Berliner Mauer",
+    "Berliner Fernsehturm",
+    "Spreewald",
+    "Sächsische Schweiz",
+    "Dresdner Frauenkirche",
+    "Wartburg",
+    "Harz",
+    "Ruhrgebiet",
+    "Kölner Dom",
+    "Loreley",
+    "Nürburgring",
+    "Schwarzwald",
+    "Bodensee",
+    "Heidelberger Schloss",
+    "Schloss Neuschwanstein",
+    "Zugspitze",
+    "Oktoberfest"
+  ]
+}

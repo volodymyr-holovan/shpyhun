@@ -1,0 +1,33 @@
+{
+  "id": "de-feste",
+  "name": "Feste und Anlässe",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Silvester",
+    "Heiligabend",
+    "Ostern",
+    "Halloween",
+    "Sankt Martin",
+    "Nikolaustag",
+    "Valentinstag",
+    "Kindergeburtstag",
+    "Hochzeit",
+    "Polterabend",
+    "Klassentreffen",
+    "Einzugsparty",
+    "Abiball",
+    "Einschulung",
+    "Elternabend",
+    "Klassenfahrt",
+    "Firmenfeier",
+    "Grillabend",
+    "Rockkonzert",
+    "Karneval",
+    "Olympische Spiele",
+    "Castingshow",
+    "Frühjahrsputz",
+    "Umzug"
+  ]
+}

@@ -3,6 +3,7 @@
  * because the shared last word asks «Хто вгадав?» with one button per team.
  */
 import { perLanguage } from '../../../core/i18n';
+import { GERMAN } from '../../../i18n/languages';
 import { cleanLine } from '../../../core/logic/text';
 import { sample, type U32Source } from '../../../core/logic/random';
 import { TEAMS as uk } from '../content/uk/teams';
@@ -12,7 +13,7 @@ export const TEAM_NAME_MAX = 14;
 
 /** The names we give, in the language in use. */
 let teamNames: readonly string[] = [];
-void perLanguage<readonly string[]>({ uk }, (list) => void (teamNames = list)).load();
+void perLanguage<readonly string[]>({ uk, ...(GERMAN ? { de: () => import('../content/de/teams').then((m) => m.TEAMS) } : {}) }, (list) => void (teamNames = list), 'tlumach').load();
 
 const lower = (s: string): string => s.toLowerCase();
 

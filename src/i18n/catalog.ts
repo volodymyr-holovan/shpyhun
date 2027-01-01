@@ -8,6 +8,7 @@
  */
 import type { Sources, Translation } from '../core/i18n';
 import { core } from '../core/i18n/uk';
+import { GERMAN } from './languages';
 import type { bluff } from '../core/bluff/i18n/uk';
 import type { spy } from '../games/spy/i18n/uk';
 import type { mafia } from '../games/mafia/i18n/uk';
@@ -37,4 +38,4 @@ export type Catalog = { core: typeof core; bluff: typeof bluff; spy: typeof spy;
 export const uk = { core, spy: spyShell, mafia: mafiaShell, bunker: bunkerShell, tlumach: tlumachShell, artist: artistShell, telephone: telephoneShell, justone: justoneShell, codenames: codenamesShell, balderdash: balderdashShell, fibs: fibsShell };
 
 /** The same for the other languages, fetched when one is chosen: `de: () => import('./de').then((m) => m.shell)`. */
-export const SHELLS: Sources<Translation<typeof uk>> = { uk };
+export const SHELLS: Sources<Translation<typeof uk>> = { uk, ...(GERMAN ? { de: () => import('./de').then((m) => m.shell) } : {}) };

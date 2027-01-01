@@ -1,0 +1,33 @@
+{
+  "id": "de-essen-deutsch",
+  "name": "Deutsche Küche",
+  "description": "",
+  "tag": "їжа",
+  "difficulty": 1,
+  "locations": [
+    "Currywurst",
+    "Weißwurst",
+    "Sauerkraut",
+    "Kartoffelsalat",
+    "Käsespätzle",
+    "Maultaschen",
+    "Schweinshaxe",
+    "Rinderroulade",
+    "Sauerbraten",
+    "Kartoffelpuffer",
+    "Linseneintopf",
+    "Grünkohl",
+    "Spargel",
+    "Brezel",
+    "Leberkäse",
+    "Mettbrötchen",
+    "Fischbrötchen",
+    "Königsberger Klopse",
+    "Bratkartoffeln",
+    "Frikadelle",
+    "Döner",
+    "Flammkuchen",
+    "Toast Hawaii",
+    "Grießbrei"
+  ]
+}

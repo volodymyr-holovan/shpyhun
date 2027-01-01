@@ -15,7 +15,7 @@
  */
 import { batch, signal } from '@preact/signals';
 import { SHELLS, uk, type Catalog } from '../../i18n/catalog';
-import { FALLBACK_LANGUAGE, PSEUDO, READY } from '../../i18n/languages';
+import { FALLBACK_LANGUAGE, GERMAN, PSEUDO, READY } from '../../i18n/languages';
 import { pseudoOf } from './pseudo';
 
 /** A plural message: CLDR categories. Ukrainian uses one / few / many (+ other for fractions), German one / other. */
@@ -67,6 +67,9 @@ export interface Part {
 }
 
 interface Kept {
+  area: string | undefined;
+  /** Take the same value once more: the reviewer has changed something in it. */
+  again(): void;
   /** Fetch for a language about to be switched to; resolves to what applies it. Null when this part has nothing to change. */
   fetch(lang: string): Promise<() => void> | null;
 }
@@ -75,20 +78,25 @@ const coming = new Set<Promise<void>>();
 
 /**
  * Texts, word lists, cards: whatever differs by language. `take` gets the value at the first `load()` and
- * again each time the language changes, together with everything else (setLanguage).
+ * again each time the language changes, together with everything else (setLanguage). `area`: the game whose
+ * content it is, for the corrections of a reviewer.
  */
-export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: string) => void): Part {
+export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: string) => void, area?: string): Part {
   let taken: string | null = null;
+  let last: T;
   let wanted = false;
   let running: Promise<void> | null = null;
   const source = (lang: string) => (Object.hasOwn(sources, lang) ? sources[lang] : DEV && lang === PSEUDO ? sources[FALLBACK_LANGUAGE] : undefined);
   const read = async (s: T | (() => Promise<T>)): Promise<T> => (typeof s === 'function' ? (s as () => Promise<T>)() : s);
   const accept = (value: T, lang: string) => {
     taken = lang;
-    take(value, lang);
+    if (GERMAN) last = value;
+    take(GERMAN && area ? corrected(value, area) : value, lang);
   };
 
   parts.add({
+    area,
+    again: () => taken !== null && accept(last, taken),
     fetch(lang) {
       const s = source(lang);
       if (!wanted || taken === lang || s === undefined) return null;
@@ -124,6 +132,36 @@ export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: strin
     },
   };
   return part;
+}
+
+/* ─────────────────────────── For the reviewer of a translation (docs/concepts/24-german.md) ─────────────────────────── */
+
+/** Everything that is being said, as it is said: where a text stands is found out from it. */
+export const review: { said: ((key: string, params: Params | undefined, text: string) => void) | null } = { said: null };
+const revision = signal(0);
+/** Corrected content by game: the line as it is in the files → as the reviewer wants it. */
+const lines = new Map<string, ReadonlyMap<string, string>>();
+
+function corrected<T>(value: T, area: string): T {
+  const by = lines.get(area);
+  if (!by?.size) return value;
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string') return v.includes('\n') ? v.split('\n').map((l) => by.get(l) ?? l).join('\n') : (by.get(v) ?? v);
+    if (Array.isArray(v)) return v.map(walk);
+    return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  };
+  return walk(value) as T;
+}
+/** Another wording for a message of the language in use; seen at once. */
+export function reword(key: string, value: string | Plural): void {
+  const path = key.split('.');
+  const set = (node: unknown, i: number): unknown => (i === path.length ? value : { ...(node as object), [path[i]!]: set((node as Record<string, unknown> | undefined)?.[path[i]!], i + 1) });
+  catalogs.set(locale.peek(), set(catalogs.get(locale.peek()), 0) as Record<string, unknown>);
+  revision.value++;
+}
+export function correctContent(area: string, by: ReadonlyMap<string, string>): void {
+  lines.set(area, by);
+  batch(() => parts.forEach((p) => p.area === area && p.again()));
 }
 
 /** Where something of one language is stored: Ukrainian under the plain key, as before there were others. */
@@ -163,7 +201,7 @@ export function resolveLanguage(setting: string, preferred: readonly string[], s
     const base = p.toLowerCase().split('-')[0]!;
     if (has(base)) return base;
   }
-  return FALLBACK_LANGUAGE;
+  return has(FALLBACK_LANGUAGE) ? FALLBACK_LANGUAGE : supported[0]!;
 }
 
 /** Bumped by every switch, so that of two quick ones the later wins. */
@@ -210,6 +248,7 @@ function find(key: string): unknown {
 /** The message and the language it was found in (a missing key falls back to Ukrainian). */
 function findWithLang(key: string): { value: unknown; lang: string } {
   const lang = locale.value; // tracked: re-render on language change
+  if (GERMAN) void revision.value;
   if (DEV && lang === PSEUDO) return { value: pseudoOf(lookup(FALLBACK_LANGUAGE, key)), lang: FALLBACK_LANGUAGE };
   const v = lookup(lang, key);
   return v !== undefined ? { value: v, lang } : { value: lookup(FALLBACK_LANGUAGE, key), lang: FALLBACK_LANGUAGE };
@@ -231,7 +270,9 @@ function missing(key: string): void {
 export function t(key: TextKey, params?: Params): string {
   const v = find(key);
   if (v === undefined) missing(key);
-  return typeof v === 'string' ? interpolate(v, params) : key;
+  const text = typeof v === 'string' ? interpolate(v, params) : key;
+  if (GERMAN) review.said?.(key, params, text);
+  return text;
 }
 
 const rulesCache = new Map<string, Intl.PluralRules | null>();
@@ -273,8 +314,9 @@ export function tn(key: PluralKey, n: number, params?: { [name: string]: string 
   const vars: Params = { n };
   for (const [k, v] of Object.entries(rest)) if (typeof v === 'string' || typeof v === 'number') vars[k] = v;
   const text = interpolate(form, vars);
-  if (bare || form.includes('{n}')) return text;
-  return `${n} ${text}`;
+  const whole = bare || form.includes('{n}') ? text : `${n} ${text}`;
+  if (GERMAN) review.said?.(key, { ...vars, ...(bare ? { bare: 1 } : {}) }, whole);
+  return whole;
 }
 
 /* ─────────────────────────── What else a language decides ─────────────────────────── */

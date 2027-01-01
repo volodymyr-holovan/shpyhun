@@ -22,6 +22,8 @@ export interface FindTexts {
 export interface FindLanguage {
   /** Letters people mix up; the first is read as the second. */
   same: Readonly<Record<string, string>>;
+  /** Several letters that are heard as one, looked at before `same`: «sch». */
+  sounds?: readonly (readonly [string, string])[];
   /** Endings to cut, in folded letters; the longest that leaves a root goes. */
   endings: string;
   /** Words that say nothing about a game. */
@@ -103,6 +105,8 @@ const GUESS = 0.85;
 const APOSTROPHES = /['’ʼ`´‘]/g;
 /** «17%» is one word: a number with its sign is a name, never a number of people. */
 const WORD = /\p{N}+%|[\p{L}\p{N}]+/gu;
+/** «17 %» as it is written in German. */
+const PERCENT = /(\d)\s+%/g;
 const list = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 
 /* ─────────────────────────── How near two words are ─────────────────────────── */
@@ -229,7 +233,7 @@ export class Finder {
     const at = new Map<string, Root>();
     games.forEach((g, i) => {
       const add = (text: string, weight: number) => {
-        for (const word of text.replace(APOSTROPHES, '’').match(/\p{N}+%|[\p{L}\p{N}’]+/gu) ?? []) {
+        for (const word of text.replace(APOSTROPHES, '’').replace(PERCENT, '$1%').match(/\p{N}+%|[\p{L}\p{N}’]+/gu) ?? []) {
           const f = this.fold(word);
           if (this.silent.has(f) && weight < WEIGHT.other) continue;
           const root = this.root(f);
@@ -282,12 +286,14 @@ export class Finder {
 
   private fold(s: string): string {
     let out = '';
-    for (const c of s.toLowerCase().replace(APOSTROPHES, '')) out += this.lang.same[c] ?? c;
+    let low = s.toLowerCase().replace(APOSTROPHES, '');
+    for (const [from, to] of this.lang.sounds ?? []) low = low.replaceAll(from, to);
+    for (const c of low) out += this.lang.same[c] ?? c;
     return out;
   }
 
   private tokens(s: string): string[] {
-    return this.fold(s.normalize('NFC')).replace(/(\d)\s+%/g, '$1%').match(WORD) ?? [];
+    return this.fold(s.normalize('NFC')).replace(PERCENT, '$1%').match(WORD) ?? [];
   }
 
   private root(word: string): string {

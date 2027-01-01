@@ -21,6 +21,12 @@
   user-select: none;
   transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
+/* Two side by side on the smallest phone: a word of nine letters keeps to one line. */
+@media (max-width: 359px) {
+  .btn {
+    padding-inline: 9px;
+  }
+}
 .btn .icon {
   width: 22px;
   height: 22px;

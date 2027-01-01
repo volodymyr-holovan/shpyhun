@@ -1,0 +1,33 @@
+{
+  "id": "de-sport-hobby",
+  "name": "Sport und Hobby",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Fußball",
+    "Handball",
+    "Tischtennis",
+    "Schwimmen",
+    "Boxen",
+    "Eishockey",
+    "Turnen",
+    "Surfen",
+    "Klettern",
+    "Fechten",
+    "Bogenschießen",
+    "Skispringen",
+    "Kegeln",
+    "Wandern",
+    "Schach",
+    "Skat",
+    "Yoga",
+    "Angeln",
+    "Stricken",
+    "Fotografieren",
+    "Modelleisenbahn",
+    "Puzzeln",
+    "Tanzen",
+    "Töpfern"
+  ]
+}

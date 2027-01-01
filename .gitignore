@@ -25,3 +25,7 @@ scripts/android-env.local.sh
 
 # Self-signed certificate for npm run dev:phones.
 .dev-cert/
+
+# The page for the German review (scripts/build-review.mjs)
+review-dist/
+review/places.json
