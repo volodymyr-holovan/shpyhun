@@ -62,7 +62,6 @@ export const bunker = {
     done: 'Fertig',
 
     planTitle: 'Wie viele Runden?',
-    planAuto: 'Üblich: {n}',
     planQuick: 'Drei Runden',
     planFull: 'Fünf Runden',
     planQuickHint: 'Ab der zweiten Runde deckt jeder zwei Karten auf, und wir stimmen ab.',

@@ -19,7 +19,7 @@ import { OnlineScreen } from './Online';
 export interface PreviewState {
   admin?: boolean;
   players?: number;
-  circles?: number;
+  total?: number;
   /** Facts that are over. */
   past?: number;
   guest?: boolean;
@@ -40,7 +40,7 @@ const NAMES = ['Олена', 'Тарас', 'Марія-Анастасія Дов
 export function showFibsOnline(o: PreviewState): void {
   const n = o.players ?? 5;
   const at = o.at ?? 'lobby';
-  const circles = o.circles ?? 1;
+  const total = o.total ?? 5;
   const pids = Array.from({ length: n }, (_, i) => stillPid(i));
   const roster = o.guest ? [...pids, stillPid(n)] : pids;
   let room: FibsRoom = EMPTY_ROOM;
@@ -49,10 +49,10 @@ export function showFibsOnline(o: PreviewState): void {
     room = fibsRules.apply(room, { pid, seq: 1, kind: `fibs:${kind}`, data: { step: room.step, ...data } }, c);
   };
   pids.forEach((p, i) => act(p, 'name', { name: NAMES[i % NAMES.length]! }));
-  act(pids[0]!, 'settings', { settings: { circles } });
+  act(pids[0]!, 'settings', { settings: { total } });
   if (at !== 'lobby') {
     const g = () => room.game!;
-    act(pids[0]!, 'deal', { game: { id: 'r1', players: pids.map((_, i) => i), circles, mix: 5 } });
+    act(pids[0]!, 'deal', { game: { id: 'r1', players: pids.map((_, i) => i), total, mix: 5 } });
     const pick = (fact = o.pack[g().no % o.pack.length]!) => act(pids[0]!, 'pick', { fact });
     const writeAll = (k = n) => pids.slice(0, k).forEach((p, i) => act(p, 'give', { text: o.made[(i + g().no) % o.made.length]! }));
     const voteAll = (k = n) => pids.slice(0, k).forEach((p, i) => act(p, 'vote', { line: g().lines.findIndex((l, x) => !l.by.includes(i) && x >= (i % 3)) }));
@@ -63,7 +63,7 @@ export function showFibsOnline(o: PreviewState): void {
         act(pids[0]!, 'open');
       }
     };
-    for (let i = 0; i < (at === 'end' ? circles * n : (o.past ?? 0)); i++) {
+    for (let i = 0; i < (at === 'end' ? total : (o.past ?? 0)); i++) {
       pick();
       writeAll();
       voteAll();

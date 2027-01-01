@@ -128,7 +128,7 @@ export const online = {
     skip: 'Überspringen',
     endGame: 'Spiel beenden',
     endConfirm: 'Spiel beenden?',
-    endBody: 'Dann sehen alle alle Rollen.',
+    endBody: 'Die Stadt hat nicht alle gefunden. Also gewinnen die, die sie gesucht hat. Alle sehen alle Rollen.',
     remove: 'Rausnehmen',
     removeConfirm: 'Spielt {name} nicht mehr mit?',
     removeBody: 'Das Gerät bleibt zum Zuschauen im Raum.',

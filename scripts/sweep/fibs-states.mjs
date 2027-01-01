@@ -23,11 +23,11 @@ const MADE = [
 ];
 
 /** Put a game on screen: `past` words are over, then `steps` (JS over g = the game, e = the rules). */
-const at = (steps = '', { players = FIVE, circles = 1, fact = 'g.no', past = 0, then = '' } = {}) => async (p) => {
+const at = (steps = '', { players = FIVE, total = 5, fact = 'g.no', past = 0, then = '' } = {}) => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.fstore, null, { timeout: 15000 });
   await p.evaluate(`(async()=>{const H=window.__shpyhun;const st=H.fstore,e=H.fgame,nav=H.nav;
     const made=${JSON.stringify(MADE)},players=${JSON.stringify(players)};
-    let g={v:1,id:'t1',createdAt:Date.now(),players,...e.createRound({n:players.length,first:0,circles:${circles},mix:5})},pack=${JSON.stringify(PACK)};
+    let g={v:1,id:'t1',createdAt:Date.now(),players,...e.createRound({n:players.length,first:0,total:${total},mix:5})},pack=${JSON.stringify(PACK)};
     const pick=(i=g.no)=>{g=e.pick(g,pack[i%pack.length])};
     const write=(k=99)=>{g=e.toWrite(g);for(let i=0;i<k&&g.phase==='write';i++){const s=e.writerNow(g);g=e.write(g,s,made[(s+g.no)%made.length])}};
     const vote=(k=99)=>{g=e.toVote(g);for(let i=0;i<k&&e.voterNow(g)>=0;i++){const s=e.voterNow(g);g=e.vote(g,s,g.lines.findIndex((l,x)=>!l.by.includes(s)&&x>=s%3))}};
@@ -39,7 +39,7 @@ const at = (steps = '', { players = FIVE, circles = 1, fact = 'g.no', past = 0, 
 };
 const nav = (route, setup = '{}') => async (p) => {
   await p.waitForFunction(() => window.__shpyhun?.fstore, null, { timeout: 15000 });
-  await p.evaluate(`(()=>{const H=window.__shpyhun;H.fstore.kit.end();H.fstore.kit.patchSetup({count:6,circles:0,useNames:false,...${setup}});H.nav.resetTo({name:'fibs/home'});${route ? `H.nav.navigate({name:'${route}'})` : ''}})()`);
+  await p.evaluate(`(()=>{const H=window.__shpyhun;H.fstore.kit.end();H.fstore.kit.patchSetup({count:6,total:3,useNames:false,...${setup}});H.nav.resetTo({name:'fibs/home'});${route ? `H.nav.navigate({name:'${route}'})` : ''}})()`);
   await p.waitForTimeout(350);
 };
 const click = (name) => async (p) => {
@@ -66,7 +66,7 @@ export const FIBS_STATES = [
   { id: 'fi-home-resume', go: then(at('', { past: 1 }), async (p) => p.evaluate("window.__shpyhun.nav.resetTo({name:'fibs/home'})")) },
   { id: 'fi-rules', go: nav('fibs/rules') },
   { id: 'fi-setup', go: nav('fibs/setup') },
-  { id: 'fi-setup-circles', go: then(nav('fibs/setup', '{circles:3}'), click(/^Кожен обирає/)) },
+  { id: 'fi-setup-total', go: then(nav('fibs/setup', '{total:8}'), click(/^Граємо/)) },
   { id: 'fi-pick', go: at('') },
   { id: 'fi-pick-other', go: then(at('', { players: TEN, past: 4 }), async (p) => p.waitForTimeout(900), click('Інші категорії')) },
   { id: 'fi-fact', go: at('pick(0)') },

@@ -1,6 +1,7 @@
 /** «Зайвий художник» (docs/concepts/13-artist.md): the rules, the line, the pencils and what is stored. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  finish as finishDrawing, mayFinish, 
   addLine,
   autoLaps,
   autoOdd,
@@ -63,6 +64,19 @@ const drawn = (g: Game): Game => {
   while (g.phase === 'draw') g = addLine(g, LINE);
   return g;
 };
+
+describe('the talk before the last line', () => {
+  it('everybody has drawn one, and a line can still be taken back', () => {
+    let g: Game = { ...make(4).game, phase: 'draw' };
+    for (let k = 0; k < 4; k++) {
+      expect([mayFinish(g), finishDrawing(g)]).toEqual([false, g]);
+      g = addLine(g, [[1, 1], [2, 2]] as never);
+    }
+    const talk = finishDrawing(g);
+    expect(talk).toMatchObject({ phase: 'talk', lines: g.lines });
+    expect(takeBack(talk)).toMatchObject({ phase: 'draw', lines: g.lines.slice(0, -1) });
+  });
+});
 
 describe('the numbers', () => {
   it('those who know are at least two to one, and a small table draws more', () => {

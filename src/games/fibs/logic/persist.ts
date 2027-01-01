@@ -1,23 +1,23 @@
 /** Parsers for every stored value of «Брехалище»: a clean value built only from own, known fields, or null. */
-import { isObj, own } from '../../../core/state/data';
+import { isObj, oneOf, own } from '../../../core/state/data';
 import { startedAt } from '../../../core/state/kit';
 import { parseParty, parsePlayers, type PartySetup } from '../../../core/state/party';
 import { cleanLine } from '../../../core/logic/text';
 import { BLANK, type Fact } from './facts';
-import { APP, CIRCLES, LIE_MAX, LINES_MIN, MAX_PLAYERS, MIN_PLAYERS, TRUTH, type Line, type Phase, type Round } from './game';
+import { APP, LENGTHS, LIE_MAX, LINES_MIN, MAX_PLAYERS, MIN_PLAYERS, TOTAL_MAX, TRUTH, type Line, type Phase, type Round } from './game';
 
 const FACT_MAX = 200;
 const LIST_MAX = 100_000;
 const CAT = /^[a-z]{2,16}$/;
 
 export interface FibsSetup extends PartySetup {
-  /** How many times everybody chooses; 0: as suits the table. */
-  circles: number;
+  /** How many facts. */
+  total: number;
 }
-export const DEFAULT_SETUP: FibsSetup = { useNames: false, count: 5, first: 0, circles: 0 };
+export const DEFAULT_SETUP: FibsSetup = { useNames: false, count: 5, first: 0, total: 3 };
 
-export const readCircles = (raw: unknown): number => ((CIRCLES as readonly unknown[]).includes(raw) ? (raw as number) : 0);
-export const parseSetup = (raw: unknown): FibsSetup | null => (isObj(raw) ? { ...parseParty(raw, DEFAULT_SETUP, MIN_PLAYERS, MAX_PLAYERS), circles: readCircles(own(raw, 'circles')) } : null);
+export const readTotal = (raw: unknown): number => oneOf<number>(raw, LENGTHS, DEFAULT_SETUP.total);
+export const parseSetup = (raw: unknown): FibsSetup | null => (isObj(raw) ? { ...parseParty(raw, DEFAULT_SETUP, MIN_PLAYERS, MAX_PLAYERS), total: readTotal(own(raw, 'total')) } : null);
 
 /** A game on one phone. */
 export interface Game extends Round {
@@ -67,7 +67,7 @@ export function readRound(raw: Record<string, unknown>, n: number): Round | null
   const given = seats(own(raw, 'given'), n);
   const texts = listOf(own(raw, 'texts'), n, n, (v) => cleanLine(v, LIE_MAX));
   const points = ints(own(raw, 'points'), n, 0, 10_000);
-  const cats = listOf(own(raw, 'cats'), 0, MAX_PLAYERS * CIRCLES.length, (v) => (typeof v === 'string' && CAT.test(v) ? v : null));
+  const cats = listOf(own(raw, 'cats'), 0, TOTAL_MAX, (v) => (typeof v === 'string' && CAT.test(v) ? v : null));
   const lines = listOf(own(raw, 'lines'), 0, Math.max(LINES_MIN, n + 1), (v): Line | null => {
     if (!isObj(v)) return null;
     const text = cleanLine(own(v, 'text'), LIE_MAX);
@@ -77,7 +77,7 @@ export function readRound(raw: Record<string, unknown>, n: number): Round | null
   });
   if (!phase || mix === null || !given || !texts || !points || !cats || !lines || (factRaw && !fact)) return null;
   const votes = ints(own(raw, 'votes'), n, -2, Math.max(-1, lines.length - 1));
-  if (!votes || !isInt(total, 1, MAX_PLAYERS * CIRCLES.length) || !isInt(first, 0, n - 1) || !isInt(no, 0, total - 1) || !isInt(swaps, 0, 100_000) || !isInt(shown, 0, 40)) return null;
+  if (!votes || !isInt(total, 1, TOTAL_MAX) || !isInt(first, 0, n - 1) || !isInt(no, 0, total - 1) || !isInt(swaps, 0, 100_000) || !isInt(shown, 0, 40)) return null;
   // Before a category is chosen there is no fact, and after that there is none without one.
   if (phase === 'pick' ? fact : !fact && phase !== 'end') return null;
   // From the reading on there is a table, and the truth lies on it.

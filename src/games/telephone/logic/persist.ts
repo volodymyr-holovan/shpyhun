@@ -92,8 +92,8 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   const phase = oneOf<Phase | ''>(own(raw, 'phase'), PHASES, '');
   if (!isInt(first, 0, n - 1) || !isInt(step, 0, n) || !task || !links || !phase) return null;
   if (!Array.isArray(at) || at.length !== 2 || !at.every((v) => isInt(v, 0, LIST_MAX))) return null;
-  // The phase has to agree with the chain.
-  if (links.length > step || (phase === 'turn' ? step >= n : step !== n)) return null;
+  // The phase has to agree with the chain; the show may have begun before everybody's turn.
+  if (links.length > step || (phase === 'turn' ? step >= n : step !== n && links.length < 2)) return null;
   if (phase !== 'turn' && phase !== 'end' && !links.length) return null;
   if (!isInt(shown, 0, links.length) || (phase === 'show' && shown < 1)) return null;
   const id = own(raw, 'id');

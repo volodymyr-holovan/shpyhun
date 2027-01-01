@@ -13,8 +13,8 @@ import { keptNames, parseNames, renamed, ROSTER_MAX, rosterOf } from '../../../c
 import type { GameCtx, GameRules, Intent, Pid } from '../../../core/net/types';
 import { t } from '../../../core/i18n';
 import type { Fact } from '../logic/facts';
-import { canSwap, closeIf, createRound, finish, gains, LIE_MAX, MAX_PLAYERS, MIN_PLAYERS, next, pick, pickerNow, reveal, seat as seatThem, swapFact, toOpen, totals, toVote, vote, write, type Line, type Phase, type Round } from '../logic/game';
-import { readCircles, readFact, readMix, readRound } from '../logic/persist';
+import { canSwap, closeIf, createRound, finish, gains, LENGTHS, LIE_MAX, MAX_PLAYERS, MIN_PLAYERS, next, pick, pickerNow, reveal, seat as seatThem, swapFact, toOpen, totals, toVote, vote, write, type Line, type Phase, type Round } from '../logic/game';
+import { readTotal, readFact, readMix, readRound } from '../logic/persist';
 
 export const ONLINE_MIN = MIN_PLAYERS;
 export const ONLINE_MAX = MAX_PLAYERS;
@@ -35,7 +35,7 @@ export interface RoomGame extends Round {
 }
 export interface FibsSettings {
   /** How many times everybody chooses; 0: as suits the table. */
-  circles: number;
+  total: number;
 }
 export interface FibsRoom {
   g: typeof ROOM_TAG;
@@ -60,7 +60,7 @@ export const seatOf = (r: FibsRoom, pid: Pid, roster: readonly Pid[]): number =>
 
 /* ─────────────────────────── Host side: the rules ─────────────────────────── */
 
-export const parseSettings = (raw: unknown): FibsSettings | null => (isObj(raw) ? { circles: readCircles(own(raw, 'circles')) } : null);
+export const parseSettings = (raw: unknown): FibsSettings | null => (isObj(raw) ? { total: readTotal(own(raw, 'total')) } : null);
 
 const isInt = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
 /** Whose game it is: its id and its players. */
@@ -80,10 +80,10 @@ function applyDeal(r: FibsRoom, d: Record<string, unknown>, c: GameCtx): FibsRoo
   const raw = own(d, 'game');
   if (!isObj(raw)) return r;
   const table = readTable(raw);
-  const circles = readCircles(own(raw, 'circles'));
+  const total = own(raw, 'total');
   const mix = readMix(own(raw, 'mix'));
-  if (!table || !circles || mix === null) return r;
-  const game: RoomGame = { ...table, ...createRound({ n: table.players.length, first: r.no, circles, mix }) };
+  if (!table || !(LENGTHS as readonly unknown[]).includes(total) || mix === null) return r;
+  const game: RoomGame = { ...table, ...createRound({ n: table.players.length, first: r.no, total: total as number, mix }) };
   if (!game.players.every((_, s) => isHere(game, s, c))) return r;
   return { ...r, no: r.no + 1, names: keptNames(r.names, c), game };
 }
@@ -126,7 +126,7 @@ function applyIntent(r: FibsRoom, i: Intent, c: GameCtx): FibsRoom {
   }
   if (i.kind === 'fibs:settings') {
     const settings = c.admin ? parseSettings(own(d, 'settings')) : null;
-    return settings && settings.circles !== r.settings?.circles ? { ...r, settings } : r;
+    return settings && settings.total !== r.settings?.total ? { ...r, settings } : r;
   }
   if (own(d, 'step') !== r.step) return r;
   if (i.kind === 'fibs:deal') return c.admin ? applyDeal(r, d, c) : r;

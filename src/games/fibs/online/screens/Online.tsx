@@ -22,9 +22,9 @@ import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import { bluffCourse } from '../../../../core/bluff/course';
 import { HeadCut, OneBeast } from '../../drawings';
-import { circlesFor, LIE_MAX, openingNow, openings } from '../../logic/game';
+import { LIE_MAX, openingNow, openings } from '../../logic/game';
 import { kit, setup } from '../../state/store';
-import { CirclesSaid, CirclesSheet } from '../../screens/Setup';
+import { TotalSaid, TotalSheet } from '../../screens/Setup';
 import { FactText, PackOf, PickPage, shownOf, useLie, Writing } from '../../screens/Pages';
 import { ONLINE_MAX, ONLINE_MIN, type FibsView } from '../logic';
 import { openFibsOnline, type FibsOnline } from '../store';
@@ -65,15 +65,14 @@ function Lobby({ a, v, doors }: Props & { doors: RoomDoors }) {
   const [sheet, setSheet] = useState(false);
   const [person, setPerson] = useState<Member | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
-  const n = Math.max(ONLINE_MIN, a.present.value);
 
   // The admin's setup is the room's settings: push every change.
-  const { circles } = setup.value;
+  const { total } = setup.value;
   const pushed = useRef<number | null>(null);
   useEffect(() => {
-    if (admin && pushed.current !== null && pushed.current !== circles) a.pushSettings();
-    pushed.current = circles;
-  }, [circles, admin]);
+    if (admin && pushed.current !== null && pushed.current !== total) a.pushSettings();
+    pushed.current = total;
+  }, [total, admin]);
 
   return (
     <div class="play online-lobby">
@@ -83,14 +82,14 @@ function Lobby({ a, v, doors }: Props & { doors: RoomDoors }) {
         <PeopleList shell={a.shell} admin={admin} onMe={() => setNameOpen(true)} onPerson={setPerson} />
         {v.settings && (
           <div class="says">
-            <CirclesSaid circles={circlesFor(n, v.settings.circles)} onOpen={admin ? () => setSheet(true) : undefined} />
+            <TotalSaid total={v.settings.total} onOpen={admin ? () => setSheet(true) : undefined} />
           </div>
         )}
       </div>
       <div class="dock">
         <DealButton a={a} v={v} label={t('bluff.online.start')} />
       </div>
-      <CirclesSheet open={sheet} onClose={() => setSheet(false)} circles={circlesFor(n, circles)} n={n} onCircles={(x) => kit.patchSetup({ circles: x })} />
+      <TotalSheet open={sheet} onClose={() => setSheet(false)} total={total} onTotal={(x) => kit.patchSetup({ total: x })} />
       <PersonSheet shell={a.shell} member={person} onClose={() => setPerson(null)} />
       <NameSheet shell={a.shell} open={nameOpen} onClose={() => setNameOpen(false)} doneLabel={t('fibs.setup.done')} />
     </div>

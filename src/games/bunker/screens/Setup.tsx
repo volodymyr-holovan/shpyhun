@@ -10,7 +10,7 @@ import { Ways } from '../../../core/ui/ways';
 import { navigate, useKept } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { DISCUSSION_OPTIONS, SPEECH_OPTIONS } from '../logic/persist';
-import { defaultPlan, isLong, MAX_PLAYERS, MIN_PLAYERS, ROUNDS, type PlanKind } from '../logic/rules';
+import { isLong, MAX_PLAYERS, MIN_PLAYERS, type PlanKind } from '../logic/rules';
 import {
   activePool,
   loadBuiltins,
@@ -157,13 +157,11 @@ const Done = ({ onClose }: { onClose: () => void }) => (
 /** `count`: the table size (online: the room). */
 export function PlanSheet({ open, onClose, count }: { open: boolean; onClose: () => void; count: number }) {
   const plan = setup.value.plan;
-  const auto = defaultPlan(Math.max(MIN_PLAYERS, count));
   const hint = (k: PlanKind) => t(k === 'quick' ? 'bunker.setup.planQuickHint' : 'bunker.setup.planFullHint');
   return (
     <Sheet open={open} onClose={onClose} title={t('bunker.setup.planTitle')} footer={<Done onClose={onClose} />}>
       <div class="choices" role="radiogroup" aria-label={t('bunker.setup.planTitle')}>
-        <Choice on={plan === 'auto'} title={t('bunker.setup.planAuto', { n: ROUNDS[auto] })} onPick={() => patchSetup({ plan: 'auto' })} />
-        <Choice on={plan === 'quick'} title={t('bunker.setup.planQuick')} hint={hint('quick')} onPick={() => patchSetup({ plan: 'quick' })} />
+        <Choice on={plan !== 'full'} title={t('bunker.setup.planQuick')} hint={hint('quick')} onPick={() => patchSetup({ plan: 'quick' })} />
         <Choice on={plan === 'full'} title={t('bunker.setup.planFull')} hint={isLong(count, 'full') ? t('bunker.setup.sayPlanLong') : hint('full')} onPick={() => patchSetup({ plan: 'full' })} />
       </div>
     </Sheet>

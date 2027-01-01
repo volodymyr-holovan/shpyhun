@@ -2,7 +2,7 @@
 import { isObj, own, oneOf } from '../../../core/state/data';
 import { startedAt } from '../../../core/state/kit';
 import { cleanLine } from '../../../core/logic/text';
-import { BLACK, BOARD, CLUES_MAX, COUNT_MAX, FIRST_WORDS, left, SECOND_WORDS, other, type Card, type Clue, type Phase, type Round, type Side } from './game';
+import { ahead, BLACK, BOARD, CLUES_MAX, COUNT_MAX, FIRST_WORDS, left, SECOND_WORDS, other, type Card, type Clue, type Phase, type Round, type Side } from './game';
 
 export const WORD_MAX = 20;
 export const CLUE_MAX = 24;
@@ -73,7 +73,8 @@ export function readRound(raw: Record<string, unknown>): Round | null {
   const g: Round = { cards, first, turn, phase, clues, opened, last, won: phase === 'end' && isSide(won) ? won : null };
   // The end is what the board says, not what the file says.
   const over = left(g, 0) === 0 || left(g, 1) === 0 || cards.some((c) => c.owner === BLACK && c.open);
-  return over === (phase === 'end') && over === (g.won !== null) ? g : null;
+  if (phase !== 'end') return over || g.won !== null ? null : g;
+  return over ? (g.won !== null ? g : null) : g.won === ahead(g) ? g : null;
 }
 
 /** Null also for a game that is too old: it is dropped quietly (core/state/kit.ts). */

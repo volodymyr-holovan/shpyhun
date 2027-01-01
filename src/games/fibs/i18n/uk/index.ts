@@ -44,13 +44,10 @@ export const fibs = {
 
   setup: {
     title: 'Нова гра',
-    /** {value}: «двічі», underlined; opens a sheet. */
-    sayCircles: 'Кожен обирає категорію {value}',
-    once: 'раз',
-    twice: 'двічі',
-    thrice: 'тричі',
-    circlesTitle: 'Скільки разів обирає кожен',
-    circlesHint: 'Скільки виборів, стільки й фактів. Для вас це {facts}.',
+    /** {value}: «3 факти», underlined; opens a sheet. */
+    sayTotal: 'Граємо {value}',
+    totalTitle: 'Скільки фактів',
+    totalHint: 'Категорію обирають по черзі, до кожного факту кожен вигадує брехню.',
     facts: { one: '{n} факт', few: '{n} факти', many: '{n} фактів', other: '{n} факту' },
     start: 'Почати',
     done: 'Готово',

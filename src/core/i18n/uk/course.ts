@@ -5,5 +5,7 @@ export const course = {
   people: 'Гравці',
   /** Ends the game now and counts it as played out. */
   finish: 'Завершити й порахувати',
+  /** The same beside «Наступне слово», where the points stand on the page. */
+  end: 'Завершити',
   on: 'Грати далі',
 };

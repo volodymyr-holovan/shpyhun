@@ -3,7 +3,7 @@ import { isObj, own, oneOf } from '../../../core/state/data';
 import { startedAt } from '../../../core/state/kit';
 import { parseParty, parsePlayers, type PartySetup } from '../../../core/state/party';
 import { cleanLine } from '../../../core/logic/text';
-import { guesserOf, HINT_MAX, hintsEach, KNOWN_LENGTHS, LENGTHS, MAX_PLAYERS, MIN_PLAYERS, SPARE, type Fate, type Hint, type Past, type Phase, type Round, type Word } from './game';
+import { guesserOf, HINT_MAX, hintsEach, KNOWN_LENGTHS, LENGTHS, MAX_PLAYERS, MIN_PLAYERS, SPARE, toGuess, type Fate, type Hint, type Past, type Phase, type Round, type Word } from './game';
 
 export const WORD_MAX = 30;
 const LIST_MAX = 100_000;
@@ -86,7 +86,9 @@ export function parseGame(raw: unknown, now = Date.now()): Game | null {
   if (!isObj(raw) || own(raw, 'v') !== 1) return null;
   const players = parsePlayers(own(raw, 'players'), MIN_PLAYERS, MAX_PLAYERS);
   const createdAt = startedAt(own(raw, 'createdAt'), now);
-  const round = players && readRound(raw, players.length);
+  const read = players && readRound(raw, players.length);
   const id = own(raw, 'id');
-  return round && createdAt !== null ? { v: 1, id: typeof id === 'string' && id ? id.slice(0, 40) : 'j', createdAt, players, ...round } : null;
+  // Until 1.12 the hints were looked through before the guessing on one phone too.
+  const round = read?.phase === 'check' ? toGuess(read) : read;
+  return players && round && createdAt !== null ? { v: 1, id: typeof id === 'string' && id ? id.slice(0, 40) : 'j', createdAt, players, ...round } : null;
 }

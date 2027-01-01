@@ -406,7 +406,7 @@ export function finish(g: Game): Game {
   if (g.phase === 'end') return g;
   const c = g.phase === 'review' ? commit(g) : g;
   if (c.phase === 'end') return c;
-  return { ...c, phase: 'end', turn: null, early: true, who: 0, pos: 0, order: leaders({ ...c, order: c.teams.map((_, i) => i) }), unequal: c.pos !== 0 && !c.hat };
+  return { ...c, phase: 'end', turn: null, early: true, who: 0, pos: 0, order: leaders({ ...c, order: c.teams.map((_, i) => i) }), ...(c.pos !== 0 && !c.hat ? { unequal: true } : {}) };
 }
 
 /** Did some teams have fewer turns when the game was ended by hand? */

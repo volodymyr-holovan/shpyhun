@@ -7,6 +7,7 @@ import { bootApp, resetApp } from '../../src/boot';
 import { warHits } from '../../src/games/bunker/content/policy';
 import { addStroke, CODE_MAX, isFull, PENS, readSketch, RUBBER, undoStroke, widthOf } from '../../src/games/telephone/logic/sketch';
 import {
+  finish, mayFinish,
   chainFor,
   createGame,
   drawingsOf,
@@ -41,6 +42,16 @@ const played = (g: Game): Game => {
 };
 /** A line that wanders all over the sheet. */
 const scribble = (points: number, seed = 1): number[] => Array.from({ length: points * 2 }, (_, i) => Math.round(500 + 499 * Math.sin((i + seed) * (i % 2 ? 1.7 : 2.3))));
+
+describe('the show before everybody has had the phone', () => {
+  it('needs something to compare, and then it is the same show', () => {
+    const one = passOn(make(), PIC);
+    expect([mayFinish(make()), mayFinish(one), finish(one)]).toEqual([false, false, one]);
+    const two = passOn(one, 'слон');
+    expect(finish(two)).toMatchObject({ phase: 'table', links: two.links });
+    expect(parseGame(JSON.parse(JSON.stringify(finish(two))), NOW)).toEqual(finish(two));
+  });
+});
 
 describe('a drawing as a string', () => {
   it('keeps every stroke: its pencil, its width and its place', () => {

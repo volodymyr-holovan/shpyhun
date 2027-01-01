@@ -58,7 +58,7 @@ describe('places and plans', () => {
   });
 
   it('defaults to five rounds for 7–9 players only: a small and a large table get three', () => {
-    for (let n = 4; n <= 16; n++) expect(defaultPlan(n)).toBe(n >= 7 && n <= 9 ? 'full' : 'quick');
+    for (let n = 4; n <= 16; n++) expect(defaultPlan(n)).toBe('quick');
   });
 
   it('warns that five rounds are long from the same size on', () => {

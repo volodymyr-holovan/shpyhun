@@ -26,8 +26,8 @@ export const exclusionsTotal = (n: number): number => n - places(n);
 /** From this many players on, five rounds take too long: every speech is multiplied by the table. */
 export const LONG_TABLE = 10;
 
-/** The plan by the table size: five rounds only for 7–9 players, three for a small or a large table. */
-export const defaultPlan = (n: number): PlanKind => (n <= 6 || n >= LONG_TABLE ? 'quick' : 'full');
+/** Three rounds for everybody: with five a table sits for an hour, and that is for those who ask for it. */
+export const defaultPlan = (_n: number): PlanKind => 'quick';
 
 /** A large table that chose the full game by hand is told that it will be long. */
 export const isLong = (n: number, kind: PlanKind): boolean => kind === 'full' && n >= LONG_TABLE;

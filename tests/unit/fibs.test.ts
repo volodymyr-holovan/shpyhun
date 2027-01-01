@@ -7,14 +7,14 @@ import { NAME_MAX } from '../../src/core/state/roster';
 import { tooClose, type Known } from '../../src/games/fibs/logic/close';
 import { BLANK, CATEGORIES, drawFact, factsOf, readFacts, type Fact } from '../../src/games/fibs/logic/facts';
 import {
-  APP, canSwap, circlesFor, createRound, finish, gains, isReal, LIE_MAX, LINES_MIN, MAX_PLAYERS, neat, next, OFFER, offers, orderOf, pick, pickerNow, reveal, swapFact, toOpen, totals, toVote, toWrite, TRUTH, turnOf, vote, voterNow, write, writerNow,
+  APP, canSwap, createRound, finish, gains, isReal, LIE_MAX, LINES_MIN, MAX_PLAYERS, neat, next, OFFER, offers, orderOf, pick, pickerNow, reveal, swapFact, toOpen, totals, toVote, toWrite, TRUTH, turnOf, vote, voterNow, write, writerNow,
   type Round,
 } from '../../src/games/fibs/logic/game';
 import { parseGame, parseSetup, readFact } from '../../src/games/fibs/logic/persist';
 import { EMPTY_ROOM, fibsRules, parseFibsRoom, roomKind, viewFor, type FibsRoom, type RoomGame } from '../../src/games/fibs/online/logic';
 
 const fact = (i = 0, cat = 'animals'): Fact => ({ cat, at: i, of: 90, text: `Факт ${i} про ${BLANK}`, answer: `справжнє слово ${i}`, also: ['слово'], lies: ['кіт', 'пес', 'лис', 'їжак'] });
-const round = (n = 5, circles = 1, first = 0, mix = 7): Round => createRound({ n, first, circles, mix });
+const round = (n = 5, circles = 1, first = 0, mix = 7): Round => createRound({ n, first, total: circles * n, mix });
 const written = (g: Round, text = (s: number) => `Вигадка ${s}`): Round => {
   if (g.phase === 'pick') g = pick(g, fact(g.no, CATEGORIES[g.no % CATEGORIES.length]));
   g = toWrite(g);
@@ -49,8 +49,6 @@ describe('the rules', () => {
     expect(pickers).toEqual([3, 0, 1, 2, 3, 0, 1, 2]);
     expect(turns).toEqual([...turns].sort((a, b) => a - b));
     expect(totals(g)).toEqual([16, 16, 16, 16]);
-    expect([3, 4, 5, 10].map((n) => circlesFor(n))).toEqual([2, 2, 1, 1]);
-    expect(circlesFor(10, 3)).toBe(3);
   });
   it('offers six at a time, without what has been played while there is anything else', () => {
     let g = round(10, 2);
@@ -190,7 +188,7 @@ describe('what is stored', () => {
     for (const bad of junk) {
       expect(parseGame(bad)).toBeNull();
       const s = parseSetup(bad);
-      if (s) expect([s.count, s.circles]).toEqual([5, 0]);
+      if (s) expect([s.count, s.total]).toEqual([5, 3]);
     }
     expect(parseGame({ ...game(round(4)), createdAt: Date.now() - 13 * 3600_000 })).toBeNull();
   });
@@ -222,8 +220,8 @@ class Table {
   get g(): RoomGame {
     return this.r.game!;
   }
-  deal(circles = 1): this {
-    expect(this.act(0, 'deal', { game: { id: 'r1', players: this.members.map((m) => this.roster.indexOf(m)), circles, mix: 7 } })).toBe(true);
+  deal(total = 3): this {
+    expect(this.act(0, 'deal', { game: { id: 'r1', players: this.members.map((m) => this.roster.indexOf(m)), total, mix: 7 } })).toBe(true);
     return this;
   }
   pick(i = pickerNow(this.g)): this {
@@ -243,7 +241,7 @@ class Table {
 describe('a room', () => {
   it('one chooses, all write at once and vote at once, the admin leads on, and another one chooses', () => {
     const t = new Table(4).deal();
-    expect([t.g.phase, t.g.total, t.view(0).picker]).toEqual(['pick', 4, 0]);
+    expect([t.g.phase, t.g.total, t.view(0).picker]).toEqual(['pick', 3, 0]);
     expect(t.act(2, 'pick', { fact: fact() })).toBe(false);
     t.pick();
     expect(t.g.phase).toBe('write');
@@ -327,7 +325,7 @@ describe('a room', () => {
     for (let i = 0; i < 6000; i++) {
       const kind = kinds[rnd(kinds.length)]!;
       if ((kind === 'finish' || kind === 'swap') && rnd(12)) continue;
-      const data = kind === 'deal' ? { game: { id: `r${i}`, players: [0, 1, 2, 3, 4, 5], circles: 1, mix: i } } : { fact: fact(rnd(80)), text: ['гриб', 'Гора.', '', 5, 'кіт'][rnd(5)], line: rnd(9) - 1 };
+      const data = kind === 'deal' ? { game: { id: `r${i}`, players: [0, 1, 2, 3, 4, 5], total: 3, mix: i } } : { fact: fact(rnd(80)), text: ['гриб', 'Гора.', '', 5, 'кіт'][rnd(5)], line: rnd(9) - 1 };
       if (t.act(rnd(6), kind, data)) moves.add(kind);
     }
     expect([...moves].sort()).toEqual(kinds.filter((k) => k !== 'nonsense').sort());

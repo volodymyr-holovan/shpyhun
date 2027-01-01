@@ -291,9 +291,16 @@ function Score({ g }: { g: Game }) {
       plus={gains(g)}
       nameOf={nameAt(g)}
       dock={
-        <GuardedButton armAt={armAt} class="btn btn--primary btn--block" onTap={() => step((x) => next(x))}>
-          {t('fibs.score.next')}
-        </GuardedButton>
+        <div class="pair">
+          {g.no + 1 < g.total && (
+            <GuardedButton armAt={armAt} class="btn btn--secondary" onTap={() => step(finish)}>
+              {t('core.course.end')}
+            </GuardedButton>
+          )}
+          <GuardedButton armAt={armAt} class="btn btn--primary" onTap={() => step((x) => next(x))}>
+            {t('fibs.score.next')}
+          </GuardedButton>
+        </div>
       }
     />
   );

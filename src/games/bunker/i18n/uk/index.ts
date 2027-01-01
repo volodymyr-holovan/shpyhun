@@ -62,7 +62,6 @@ export const bunker = {
     done: 'Готово',
 
     planTitle: 'Скільки раундів',
-    planAuto: 'Радимо: {n}',
     planQuick: 'Три раунди',
     planFull: 'П’ять раундів',
     planQuickHint: 'З другого раунду кожен відкриває по дві картки, і починаємо голосувати.',

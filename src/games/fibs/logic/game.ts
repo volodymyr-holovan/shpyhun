@@ -12,9 +12,10 @@ export { LINES_MIN, neat, orderOf, seat, voterNow, writerNow, type Line } from '
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 10;
-/** How many times everybody chooses a category; 0: as suits the table. */
-export const CIRCLES = [1, 2, 3] as const;
-export const circlesFor = (n: number, chosen = 0): number => chosen || (n < 5 ? 2 : 1);
+/** How many facts a game has; each is chosen by the next one at the table. */
+export const LENGTHS = [3, 5, 8] as const;
+/** The longest saved game: before 1.12 everybody chose up to three times. */
+export const TOTAL_MAX = MAX_PLAYERS * 3;
 /** So many categories are offered at once. */
 export const OFFER = 6;
 export const LIE_MAX = 40;
@@ -52,8 +53,8 @@ export function offers(g: Pick<Round, 'mix' | 'no' | 'cats'>, all: readonly stri
   return [...order.filter((c) => !g.cats.includes(c)), ...order.filter((c) => g.cats.includes(c))];
 }
 
-export function createRound({ n, first, circles, mix }: Pick<Round, 'n' | 'first' | 'mix'> & { circles: number }): Round {
-  return { n, first: first % n, total: circles * n, mix, no: 0, phase: 'pick', fact: null, cats: [], swaps: 0, ...blank(n), points: Array<number>(n).fill(0) };
+export function createRound({ n, first, total, mix }: Pick<Round, 'n' | 'first' | 'total' | 'mix'>): Round {
+  return { n, first: first % n, total, mix, no: 0, phase: 'pick', fact: null, cats: [], swaps: 0, ...blank(n), points: Array<number>(n).fill(0) };
 }
 
 /** The truth, what was written, and prepared lies up to five lines. */

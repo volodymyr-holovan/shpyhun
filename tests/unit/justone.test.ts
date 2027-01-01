@@ -120,7 +120,8 @@ describe('what is stored', () => {
       if (!g.fate) at(verdict(g, g.past.length % 2 ? 'wrong' : 'won'));
       at(next(g));
     }
-    for (const s of states.map(game)) expect(parseGame(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    // The check is for rooms: a game saved in it before 1.12 goes on with the guessing.
+    for (const s of states.map(game)) expect(parseGame(JSON.parse(JSON.stringify(s)))).toEqual(s.phase === 'check' ? toGuess(s) : s);
   });
   it('nothing damaged gets in, and nothing throws', () => {
     const good = JSON.parse(JSON.stringify(game(next(verdict(toGuess(all(round(4, 7))), 'won'))))) as Record<string, unknown>;
@@ -305,9 +306,9 @@ describe('a room', () => {
   it('the largest table fits one message', () => {
     const t = new Table(MAX_PLAYERS);
     t.roster.forEach((_, i) => t.act(i, 'name', { name: `${i}`.padEnd(NAME_MAX, 'Ї') }));
-    const long = Array.from({ length: 21 + SPARE }, (_, i) => ({ text: `${i}`.padEnd(WORD_MAX, 'Ї'), at: 900 }));
-    t.act(0, 'deal', { game: { id: 'r'.repeat(40), players: t.roster.map((_, i) => i), total: 21, pack: long } });
-    while (t.g.past.length < 20) {
+    const long = Array.from({ length: 13 + SPARE }, (_, i) => ({ text: `${i}`.padEnd(WORD_MAX, 'Ї'), at: 900 }));
+    t.act(0, 'deal', { game: { id: 'r'.repeat(40), players: t.roster.map((_, i) => i), total: 13, pack: long } });
+    while (t.g.past.length < 12) {
       for (const s of writersOf(t.g)) t.act(s, 'give', { lines: [`${s}`.padEnd(HINT_MAX, 'Ї')] });
       t.act(writersOf(t.g)[0]!, 'show');
       t.act(writersOf(t.g)[0]!, 'verdict', { won: true });

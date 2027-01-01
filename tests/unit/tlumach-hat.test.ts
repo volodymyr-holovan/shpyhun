@@ -115,14 +115,14 @@ describe('the hat', () => {
     expect(commit(g).hat!.left).toHaveLength(4);
   });
 
-  it('a shared lead is a draw, and an end by hand names nobody', () => {
+  it('a shared lead is a draw, and an end by hand has a winner too', () => {
     let g = hat(['а', 'б']);
     for (let i = 0; i < 6; i++) g = commit(round(g, 1));
     expect(g).toMatchObject({ phase: 'end', scores: [3, 3], order: [0, 1], early: false });
     expect([winner(g), tied(g)]).toEqual([null, true]);
     expect(parseGame(copy(g))).toEqual(g);
     const e = finish(commit(round(hat(), 2)));
-    expect([e.early, winner(e), tied(e), unequal(e)]).toEqual([true, null, false, false]);
+    expect([e.early, winner(e), tied(e), unequal(e)]).toEqual([true, 0, false, false]);
   });
 
   it('another game needs other words', () => {

@@ -28,6 +28,7 @@ import {
   turnWords,
   uncommit,
   uncover,
+  tied,
   unequal,
   winner,
   type Config,
@@ -280,13 +281,14 @@ describe('the end', () => {
     expect(winner(g)).toBe(1);
   });
 
-  it('«Завершити зараз» works from every phase and never names a winner', () => {
+  it('«Завершити зараз» works from every phase and counts as an end, with a winner', () => {
     const w = maker();
     const ready = turn(game(), 3);
     const running = answer(start(ready, w), 'ok', 50_000, w);
     const last = timeUp(running, 5000);
     const review = takeLast(last, 1);
     expect(finish(game())).toMatchObject({ phase: 'end', early: true, scores: [0, 0] });
+    expect([winner(finish(game())), tied(finish(game()))]).toEqual([null, false]);
     for (const [g, scores] of [
       [ready, [3, 0]],
       [running, [3, 0]],
@@ -294,8 +296,10 @@ describe('the end', () => {
     ] as const) {
       const e = finish(g);
       expect(e).toMatchObject({ phase: 'end', early: true, turn: null, scores });
-      expect(winner(e)).toBeNull();
+      // Who leads has won, and the table hears that not everybody has had as many turns.
+      expect(winner(e)).toBe(0);
       expect(unequal(e)).toBe(true);
+      expect(parseGame(JSON.parse(JSON.stringify(e)))).toEqual(e);
       expect(finish(e)).toBe(e);
     }
     const e = finish(review);

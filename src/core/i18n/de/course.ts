@@ -5,5 +5,6 @@ export const course = {
   people: 'Mitspieler',
   /** Ends the game now and counts it as played out. */
   finish: 'Beenden und zählen',
+  end: 'Beenden',
   on: 'Weiterspielen',
 };

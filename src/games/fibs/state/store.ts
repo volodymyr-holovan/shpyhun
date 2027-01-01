@@ -3,7 +3,7 @@ import { batch } from '@preact/signals';
 import { cryptoU32, randomId } from '../../../core/logic/random';
 import { createKit } from '../../../core/state/kit';
 import { createParty } from '../../../core/state/party';
-import { circlesFor, createRound, LIE_MAX, MAX_PLAYERS, MIN_PLAYERS, reveal, turnOf } from '../logic/game';
+import { createRound, LIE_MAX, MAX_PLAYERS, MIN_PLAYERS, reveal, turnOf } from '../logic/game';
 import { DEFAULT_SETUP, parseGame, parseSetup, type FibsSetup, type Game } from '../logic/persist';
 
 export const kit = createKit<FibsSetup, Game>({
@@ -22,8 +22,8 @@ export const party = createParty(kit, MIN_PLAYERS, MAX_PLAYERS);
 export function startGame(): boolean {
   const players = party.players.value;
   if (players.length < MIN_PLAYERS) return false;
-  const { first, circles } = setup.value;
-  kit.begin({ v: 1, id: randomId('f'), createdAt: Date.now(), players, ...createRound({ n: players.length, first, circles: circlesFor(players.length, circles), mix: cryptoU32() }) });
+  const { first, total } = setup.value;
+  kit.begin({ v: 1, id: randomId('f'), createdAt: Date.now(), players, ...createRound({ n: players.length, first, total, mix: cryptoU32() }) });
   return true;
 }
 

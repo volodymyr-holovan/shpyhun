@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newDeck, markUsed } from '../../src/core/logic/deck';
 import type { GameCtx, Pid, RoomState, View } from '../../src/core/net/types';
 import { encodeMsg, MAX_BODY_BYTES } from '../../src/core/net/protocol';
-import { BLACK, BOARD, clue, createRound, left, mayStop, NOBODY, open, other, passOn, skip, triesLeft, type Card, type Round } from '../../src/games/codenames/logic/game';
+import { BLACK, BOARD, clue, createRound, finish, left, mayStop, NOBODY, open, other, passOn, skip, triesLeft, type Card, type Round } from '../../src/games/codenames/logic/game';
 import { parseGame, parseSetup, type Game } from '../../src/games/codenames/logic/persist';
 import { drawBoard, LONG, WIDE, words } from '../../src/games/codenames/logic/words';
 import { codenamesRules, EMPTY_ROOM, enough, opensWords, parseCodenamesRoom, roomKind, viewFor, type CodenamesRoom } from '../../src/games/codenames/online/logic';
@@ -81,6 +81,13 @@ describe('the board', () => {
 
 describe('what is stored', () => {
   const now = Date.now();
+  it('an end before the last word has a winner: fewer words to go, and level the one that began', () => {
+    expect(finish(round())).toEqual(round());
+    const begun = clue(round(), 1);
+    expect(finish(begun)).toMatchObject({ phase: 'end', won: 1 });
+    expect(finish(open(begun, 0))).toMatchObject({ phase: 'end', won: 0 });
+    for (const g of [finish(begun), finish(open(begun, 0))]) expect(parseGame(JSON.parse(JSON.stringify(game(g))), now)).toEqual(game(g));
+  });
   const game = (g: Round): Game => ({ v: 1, id: 'c1', createdAt: now - 1000, time: 60, since: now - 500, ...g });
   it('comes back as it was, at every step', () => {
     let g = round();

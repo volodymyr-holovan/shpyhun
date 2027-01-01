@@ -31,6 +31,7 @@ import {
   DEFAULT_RULES,
   eliminateByVote,
   finishIfWon,
+  finishNow,
   inGame,
   isAlive,
   kamikazePick,
@@ -861,7 +862,9 @@ function applyIntent(r: MafiaRoom, i: Intent, c: Ctx): MafiaRoom {
     }
     case 'mafia:end': {
       if (!c.admin || !r.pub || phase === 'end' || own(d, 'gid') !== r.gid) return r;
-      return enter(r, r.secret!.game, 'end', c.now, null, { stopped: true, vote: null, speakers: [], speaker: 0 });
+      // Before anybody has played there is nothing to count; after that it is an end like any other, with a winner.
+      if (phase === 'deal') return enter(r, r.secret!.game, 'end', c.now, null, { stopped: true, vote: null, speakers: [], speaker: 0 });
+      return enter(r, finishNow(r.secret!.game), 'end', c.now, null, { vote: null, speakers: [], speaker: 0 });
     }
     case 'mafia:remove': {
       const seat = own(d, 'seat');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoMafia, lineup, maxMafia, mafiaFor } from '../../src/games/mafia/logic/setup';
 import {
+  finishNow,
   abstentions,
   advanceVote,
   dayNumber,
@@ -38,6 +39,18 @@ function table(roles: RoleId[], rules: Partial<Rules> = {}, host: 'host' | 'phon
 }
 
 const kill = (g: MafiaGame, by: number, to: number) => choose(g, { kind: 'kill', role: 'mafia' }, by, to);
+
+describe('the table stops before the end', () => {
+  const at = (roles: RoleId[], out: number[] = []) => {
+    const g = createGame(roles.map((_, i) => `${i}`), roles, 'phone', DEFAULT_RULES, 0, () => 0);
+    return finishNow({ ...g, players: roles.map((role, i) => ({ name: `${i}`, role, alive: !out.includes(i) })), phase: 'day' });
+  };
+  it('those the town was looking for have won', () => {
+    expect(at(['mafia', 'civilian', 'civilian', 'civilian'])).toMatchObject({ phase: 'end', winner: 'mafia' });
+    expect(at(['mafia', 'maniac', 'civilian', 'civilian', 'civilian'], [0]).winner).toBe('maniac');
+    expect(at(['mafia', 'civilian', 'civilian', 'civilian'], [0]).winner).toBe('town');
+  });
+});
 
 describe('setup', () => {
   it('recommends the research table', () => {

@@ -6,7 +6,6 @@ import { shellFor, stepped } from '../../../core/net/shell';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { t } from '../../../core/i18n';
 import { drawFact, factsOf, type Fact } from '../logic/facts';
-import { circlesFor } from '../logic/game';
 import { kit, setup } from '../state/store';
 import { EMPTY_ROOM, fibsRules, nameOf, ONLINE_MAX, ONLINE_MIN, parseFibsRoom, roomKind, viewFor, type FibsRoom, type FibsView } from './logic';
 
@@ -118,14 +117,14 @@ export async function build(opts: Partial<NetStoreOptions<FibsRoom>>): Promise<F
       return net.amAdmin.value && (phase === 'lobby' || phase === 'end') && present.value.length >= ONLINE_MIN && present.value.length <= ONLINE_MAX;
     }),
     pushSettings() {
-      if (net.amAdmin.value) net.act('fibs:settings', { settings: { circles: setup.value.circles } });
+      if (net.amAdmin.value) net.act('fibs:settings', { settings: { total: setup.value.total } });
     },
     deal() {
       const room = net.room.value;
       if (!room || !o.canDeal.value) return;
-      const { circles } = setup.value;
-      net.act('fibs:settings', { settings: { circles } });
-      act('deal', { game: { id: randomId('r'), players: present.value.map((p) => room.members.indexOf(p)), circles: circlesFor(present.value.length, circles), mix: cryptoU32() } });
+      const { total } = setup.value;
+      net.act('fibs:settings', { settings: { total } });
+      act('deal', { game: { id: randomId('r'), players: present.value.map((p) => room.members.indexOf(p)), total, mix: cryptoU32() } });
     },
     pick(fact) {
       if (told.value?.phase === 'pick') act('pick', { fact });

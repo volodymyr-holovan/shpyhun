@@ -10,6 +10,7 @@ import { compareText, formatNumber, inSentence, locale, partsHere, perLanguage, 
 import { pseudo } from '../../src/core/i18n/pseudo';
 import { SHELLS, uk } from '../../src/i18n/catalog';
 import { LANGUAGES, READY } from '../../src/i18n/languages';
+import { GAMES } from '../../src/games/registry';
 
 const src = fileURLToPath(new URL('../../src/', import.meta.url));
 function* files(dir: string): Generator<string> {
@@ -161,7 +162,8 @@ describe('translations', () => {
       const shell = (SHELLS as Record<string, unknown>)[lang];
       expect(typeof shell, `${LANGUAGES[lang]}: src/i18n/${lang}.ts`).toBe('function');
       expect(problems(lang, uk, await (shell as () => Promise<unknown>)())).toEqual([]);
-      for (const game of Object.keys(uk).filter((k) => k !== 'core')) {
+      // A game that is not in this language yet stands in the menu in grey, with its name and its line only (in the shell).
+      for (const game of GAMES.filter((g) => g.languages.includes(lang)).map((g) => g.id)) {
         const [from, to] = await Promise.all(['uk', lang].map((l) => import(`../../src/games/${game}/i18n/${l}/index.ts`).then((m: Record<string, unknown>) => m[game])));
         expect(problems(lang, from, to, game)).toEqual([]);
       }
