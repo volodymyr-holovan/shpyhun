@@ -1,0 +1,15 @@
+{
+  "telephone.title": { "alt": ["Flüsterpost", "Stille Malpost"], "why": "Stille Post mit Bildern statt Flüstern." },
+  "telephone.description": { "alt": ["Einer zeichnet, der Nächste schreibt, was er sieht, der Dritte zeichnet das. Und am Ende erkennt es keiner wieder."] },
+  "telephone.setup.noLimit": { "alt": ["so viel Zeit wie nötig", "alle Zeit der Welt"], "why": "Satz: „Pro Zug gibt es …“" },
+  "telephone.turn.swap": { "alt": ["Was anderes", "Andere Idee"] },
+  "telephone.turn.ask": { "alt": ["Was soll das sein?", "Was siehst du hier?"] },
+  "telephone.show.tableTitle": { "alt": ["Alle fertig", "Das war der Letzte"] },
+  "telephone.show.open": { "alt": ["Ergebnis ansehen", "Was ist draus geworden?"] },
+  "telephone.show.task": { "alt": ["Auftrag", "Am Anfang"] },
+  "telephone.show.was": { "alt": ["Am Anfang", "Es war mal"], "why": "Paar mit „Nachher“: erster Satz und letztes Bild." },
+  "telephone.show.became": { "alt": ["Am Ende", "Daraus wurde"] },
+  "telephone.online.go": { "alt": ["Ohne den Rest weiter"] },
+  "telephone.rules.sections.show.p": { "alt": ["Waren alle dran, legt das Handy auf den Tisch und tippt auf „Weiter“. Gewinnen kann hier niemand, lachen schon."] },
+  "telephone.turn.hint": { "alt": ["Zeichne das. Ohne Buchstaben und Zahlen", "Zeichne das, ganz ohne Schrift"] }
+}

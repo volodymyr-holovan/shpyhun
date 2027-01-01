@@ -1,0 +1,122 @@
+{
+  "artist.title": {
+    "alt": [
+      "Der falsche Künstler",
+      "Falscher Pinsel"
+    ],
+    "why": "Einer malt mit und weiß nicht, was."
+  },
+  "artist.description": {
+    "alt": [
+      "Alle zeichnen zusammen ein Bild, Strich für Strich. Einer tut nur so.",
+      "Ein Bild, viele Hände, und einer hat keine Ahnung."
+    ]
+  },
+  "artist.setup.sayOdd": {
+    "alt": [
+      "Gesucht: {value}"
+    ],
+    "why": "Danach steht zum Beispiel „einen Fälscher“."
+  },
+  "artist.setup.sayAnyValue": {
+    "alt": [
+      "alles, was geht",
+      "querbeet"
+    ]
+  },
+  "artist.setup.deal": {
+    "alt": [
+      "Karten verteilen"
+    ]
+  },
+  "artist.card.odd": {
+    "alt": [
+      "Du fälschst",
+      "Ahnungslos"
+    ],
+    "why": "Steht groß auf der Karte statt des Motivs."
+  },
+  "artist.card.hintKnows": {
+    "alt": [
+      "Zeichne einen Strich, der den anderen alles sagt und dem Fälscher nichts."
+    ]
+  },
+  "artist.card.hintOdd": {
+    "alt": [
+      "Du weißt nicht, was alle zeichnen. Zeichne so, als wüsstest du es."
+    ]
+  },
+  "artist.draw.erase": {
+    "alt": [
+      "Radieren",
+      "Noch mal"
+    ]
+  },
+  "artist.talk.title": {
+    "alt": [
+      "Wer ist der Fälscher?",
+      "Wer hat hier gefälscht?"
+    ]
+  },
+  "artist.vote.title": {
+    "alt": [
+      "Auf drei: Wer war’s?",
+      "Eins, zwei, drei: Wer ist der Fälscher?"
+    ]
+  },
+  "artist.vote.word": {
+    "alt": [
+      "Das Wort",
+      "Lösung"
+    ],
+    "why": "Das, was alle zeichnen sollten."
+  },
+  "artist.vote.openOdd": {
+    "alt": [
+      "Fälscher enttarnen",
+      "Fälscher entlarven"
+    ]
+  },
+  "artist.vote.back": {
+    "alt": [
+      "Noch mal beraten"
+    ]
+  },
+  "artist.end.title": {
+    "alt": [
+      "Die falschen Striche",
+      "Das war der Fälscher"
+    ],
+    "why": "Nur die Striche des Fälschers sind farbig."
+  },
+  "artist.end.titleMany": {
+    "alt": [
+      "Hier wurde kräftig gefälscht",
+      "Die falschen Striche"
+    ]
+  },
+  "artist.end.replay": {
+    "alt": [
+      "Entstehung ansehen"
+    ]
+  },
+  "artist.draw.who": {
+    "alt": [
+      "Es zeichnet",
+      "Dran ist"
+    ],
+    "why": "Steht über dem Namen der Person, die zeichnet."
+  },
+  "artist.talk.titleMany": {
+    "alt": [
+      "Wer sind die Fälscher?"
+    ]
+  },
+  "artist.setup.auto": {
+    "alt": [
+      "Tipp: {n}",
+      "Empfohlen: {n}"
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  }
+}

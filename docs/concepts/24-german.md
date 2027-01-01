@@ -80,7 +80,7 @@ Other tools on the phone's frame: size (320, 360, 390, 430, tablet, on its side)
 | `src/games/<id>/content/de/` | the content: the same files and shapes as in `uk/`, ids begin with `de-` |
 | `review/variants/<area>.json` | other good wordings: `{ "spy.title": { "alt": ["Undercover"], "why": "…" } }`; `why` is German, at most twelve words, and may be missing. A plural message has alternatives of its own shape (`{ "one": …, "other": … }`) |
 | `review/originals/<game>.json` | for content that was taken over and not made anew: `{ "Flughafen": "Аеропорт" }` |
-| `review/dictionary.txt` | every Ukrainian word form of the interface with its stress and its meanings |
+| `review/dictionary.txt` | every Ukrainian word form of the interface and of the originals above, with its stress and its meanings (written by Claude, not taken from a printed dictionary) |
 | `review/` | the page itself; `scripts/build-review.mjs` puts everything into one file |
 
 Commands:
@@ -96,4 +96,4 @@ npm run check:content                     the rules for the German content too (
 
 ## 5. After the review
 
-`korrekturen.json` names every text by the key of its message (`mafia.roles.don.name`) or by its game and the line (`justone#Leuchtturm`), what stood there (`vorher`) and what shall stand there (`jetzt`). Nothing else may be touched: what is not in the file has not been looked at. A role's name also stands in Mafia's rules, stories and voice lines: another name must be changed there too. Then the owner decides whether German goes to players; recorded German voices for «Mafia» and «Брехалище» are still missing.
+`korrekturen.json` names every text by the key of its message (`mafia.roles.don.name`) or by its game and the line (`justone#Leuchtturm`), what stood there (`vorher`) and what shall stand there (`jetzt`). Nothing else may be touched: what is not in the file has not been looked at. A role's name also stands in Mafia's rules, stories and voice lines: another name must be changed there too. Then the owner decides whether German goes to players; recorded German voices for «Mafia» and «Брехалище» are still missing. On the review page the browser's own German voice, if the computer has one, reads the narrator's lines (`aloud` in `src/games/mafia/voice.ts`); the phones of the bots keep silent.

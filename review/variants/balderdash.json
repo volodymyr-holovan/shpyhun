@@ -1,0 +1,9 @@
+{
+  "balderdash.title": { "alt": ["Nie gehört", "Wörterschwindel"], "why": "So hat der Erfinder der App das Spiel genannt." },
+  "balderdash.description": { "alt": ["Ein Wort, das keiner kennt. Wer erklärt es am überzeugendsten falsch?"] },
+  "balderdash.word.ask": { "alt": ["Kennt jemand das Wort? Dann nehmt ein anderes."] },
+  "balderdash.word.start": { "alt": ["Los, erfinden", "Jetzt schwindeln"] },
+  "balderdash.write.field": { "alt": ["Was soll das sein?"] },
+  "balderdash.open.real": { "alt": ["Die Wahrheit", "Wirklich wahr"] },
+  "balderdash.online.which": { "alt": ["Welche stimmt?", "Was ist wahr?"] }
+}

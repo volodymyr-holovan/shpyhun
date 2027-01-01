@@ -1,0 +1,330 @@
+{
+  "spy.title": {
+    "alt": [
+      "Undercover",
+      "Der Maulwurf"
+    ],
+    "why": "Name des Spiels und der App"
+  },
+  "spy.description": {
+    "alt": [
+      "Alle wissen, wo sie sind, nur der Spion nicht. Hoffentlich merkt es keiner.",
+      "Jeder kennt den Ort, nur einer tut bloß so."
+    ]
+  },
+  "spy.logic.card.spyTitle": {
+    "alt": [
+      "Du bist der Spion",
+      "Du bist der Maulwurf"
+    ],
+    "why": "gilt auch, wenn es mehrere Spione gibt"
+  },
+  "spy.logic.card.near": {
+    "alt": [
+      "Jemand hat ein etwas anderes Wort",
+      "Ein Wort tanzt aus der Reihe"
+    ]
+  },
+  "spy.logic.tags.other": {
+    "alt": [
+      "Verschiedenes",
+      "Dies und das",
+      "Allerlei"
+    ]
+  },
+  "spy.setup.saySpies": {
+    "alt": [
+      "Unter uns: {value}",
+      "Wir jagen {value}"
+    ],
+    "why": "dahinter steht „einen Spion“ oder „zwei Spione“"
+  },
+  "spy.setup.sayWordsValue": {
+    "alt": [
+      "Assoziationen",
+      "Hinweise"
+    ],
+    "why": "steht hinter „Wir geben“"
+  },
+  "spy.setup.modeWords": {
+    "alt": [
+      "Assoziationen",
+      "Ein Wort"
+    ],
+    "why": "Spielart: Jeder sagt ein Wort zum Ort"
+  },
+  "spy.setup.modeNear": {
+    "alt": [
+      "Fast dasselbe",
+      "Falsches Wort"
+    ]
+  },
+  "spy.setup.modeLabel": {
+    "alt": [
+      "Spielmodus",
+      "Modus"
+    ]
+  },
+  "spy.setup.modeSheetTitle": {
+    "alt": [
+      "Wie wir spielen",
+      "Spielregeln"
+    ]
+  },
+  "spy.setup.extraRules": {
+    "alt": [
+      "Absprachen",
+      "Extraregeln"
+    ]
+  },
+  "spy.setup.dealButton": {
+    "alt": [
+      "Rollen austeilen",
+      "Rollen verteilen"
+    ]
+  },
+  "spy.setup.dealButtonNear": {
+    "alt": [
+      "Austeilen",
+      "Wörter verteilen"
+    ]
+  },
+  "spy.setup.sayNoCheckValue": {
+    "alt": [
+      "gibt’s nur einmal zu sehen",
+      "zeigt sich nur einmal"
+    ]
+  },
+  "spy.setup.spiesAuto": {
+    "alt": [
+      "Tipp: {n}",
+      "Empfohlen: {n}"
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  },
+  "spy.setup.fewLocations": {
+    "alt": [
+      "Nur {locations}: Das wird ein Kinderspiel für den Spion."
+    ]
+  },
+  "spy.setup.modulesSheetTitle": {
+    "alt": [
+      "Woraus wir spielen",
+      "Sets auswählen"
+    ]
+  },
+  "spy.game.leave.redeal": {
+    "alt": [
+      "Noch mal austeilen",
+      "Neue Rollen"
+    ]
+  },
+  "spy.game.deal.again": {
+    "alt": [
+      "Noch mal aufdecken",
+      "Noch mal gucken"
+    ]
+  },
+  "spy.game.round.starterWords": {
+    "alt": [
+      "Los geht’s mit",
+      "Den Anfang macht"
+    ]
+  },
+  "spy.game.round.ruleWords": {
+    "alt": [
+      "Jeder sagt ein Wort zum Ort, immer reihum."
+    ]
+  },
+  "spy.game.round.ruleNear": {
+    "alt": [
+      "Jeder sagt ein Wort zu seinem, immer reihum."
+    ]
+  },
+  "spy.game.round.ruleQuestions": {
+    "alt": [
+      "Wer geantwortet hat, fragt weiter. Zurückfragen gilt nicht."
+    ]
+  },
+  "spy.game.round.timeUpTitle": {
+    "alt": [
+      "Zeit ist um",
+      "Schluss, die Zeit ist um"
+    ]
+  },
+  "spy.game.round.locationsNote": {
+    "alt": [
+      "Einer davon ist der richtige.",
+      "An einem davon seid ihr."
+    ]
+  },
+  "spy.game.vote.title": {
+    "alt": [
+      "Eins, zwei, drei: Wer ist der Spion?",
+      "Hand aufs Herz: Wer ist der Spion?"
+    ]
+  },
+  "spy.game.vote.pointAll": {
+    "alt": [
+      "Alle zeigen gleichzeitig.",
+      "Und jetzt alle Finger gleichzeitig."
+    ]
+  },
+  "spy.game.vote.canGuess": {
+    "alt": [
+      "Letzte Chance, Spion: Welcher Ort ist es?",
+      "Spion, welcher Ort ist es?"
+    ]
+  },
+  "spy.game.vote.back": {
+    "alt": [
+      "Noch mal beraten",
+      "Weiterreden"
+    ]
+  },
+  "spy.game.reveal.again": {
+    "alt": [
+      "Noch eine Runde",
+      "Nächste Runde"
+    ]
+  },
+  "spy.game.reveal.setup": {
+    "alt": [
+      "Anpassen",
+      "So spielen wir",
+      "Einstellungen"
+    ]
+  },
+  "spy.game.card.hintSpy": {
+    "alt": [
+      "Pokerface! Hör gut zu und errate, wovon alle reden.",
+      "Bloß nicht auffallen. Hör zu und errate, wovon alle reden."
+    ]
+  },
+  "spy.game.card.hintCivilian": {
+    "alt": [
+      "Das wissen alle außer dem Spion. Rede durch die Blume.",
+      "Das wissen alle außer dem Spion. Mach nur Andeutungen."
+    ]
+  },
+  "spy.game.card.hintNear": {
+    "alt": [
+      "Vielleicht ja du. Sprich in Andeutungen."
+    ]
+  },
+  "spy.library.list.title": {
+    "alt": [
+      "Pakete",
+      "Orte-Sets"
+    ],
+    "why": "eine Sammlung von etwa 24 Orten"
+  },
+  "spy.library.list.restore": {
+    "alt": [
+      "Wieder zeigen",
+      "Einblenden"
+    ]
+  },
+  "spy.library.builtin.hide": {
+    "alt": [
+      "Set ausblenden",
+      "Ausblenden"
+    ]
+  },
+  "spy.library.difficulty.unrated": {
+    "alt": [
+      "Keine Angabe",
+      "Egal"
+    ]
+  },
+  "spy.library.paste.modeAdd": {
+    "alt": [
+      "Hinzufügen",
+      "Anhängen"
+    ]
+  },
+  "spy.online.startRound": {
+    "alt": [
+      "Nicht länger warten",
+      "Jetzt schon starten"
+    ]
+  },
+  "spy.online.closeVote": {
+    "alt": [
+      "Auszählen",
+      "Abstimmung schließen"
+    ]
+  },
+  "spy.online.resultsTie": {
+    "alt": [
+      "Unentschieden",
+      "Patt"
+    ]
+  },
+  "spy.online.revealButton": {
+    "alt": [
+      "Alles aufdecken",
+      "Auflösung zeigen"
+    ]
+  },
+  "spy.online.guessButton": {
+    "alt": [
+      "Ich hab den Ort",
+      "Ich weiß, wo wir sind"
+    ]
+  },
+  "spy.online.guessRight": {
+    "alt": [
+      "{name}: „{location}“. Volltreffer!",
+      "{name}: „{location}“. Stimmt!"
+    ]
+  },
+  "spy.online.guessWrong": {
+    "alt": [
+      "{name}: „{location}“. Knapp daneben ist auch vorbei.",
+      "{name}: „{location}“. Falsch."
+    ]
+  },
+  "spy.rules.gistTitle": {
+    "alt": [
+      "Kurz gesagt",
+      "Darum geht’s"
+    ]
+  },
+  "spy.rules.wordsTitle": {
+    "alt": [
+      "Wenn ihr Stichworte gebt",
+      "Spielart „Stichworte“"
+    ]
+  },
+  "spy.rules.questionsTitle": {
+    "alt": [
+      "Wenn ihr Fragen stellt",
+      "Spielart „Fragen“"
+    ]
+  },
+  "spy.rules.nearTitle": {
+    "alt": [
+      "Wenn der Spion ein ähnliches Wort hat",
+      "Spielart „Ähnliches Wort“"
+    ]
+  },
+  "spy.rules.vote2": {
+    "alt": [
+      "Gleichstand? Redet noch eine Minute, dann Stechen: Jetzt zählen nur noch die mit den meisten Stimmen. Steht es wieder gleich, ist der Spion über alle Berge."
+    ]
+  },
+  "spy.rules.fairnessTitle": {
+    "alt": [
+      "Alles fair?",
+      "Wird hier gemogelt?"
+    ]
+  },
+  "spy.setup.timerAuto": {
+    "alt": [
+      "Tipp: {n} Min.",
+      "Empfohlen: {n} Min."
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  }
+}

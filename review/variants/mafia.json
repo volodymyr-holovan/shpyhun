@@ -1,0 +1,413 @@
+{
+  "mafia.description": {
+    "alt": [
+      "Stadt gegen Mafia. Nachts wird gemordet, tagsüber abgestimmt."
+    ]
+  },
+  "mafia.teams.alone": {
+    "alt": [
+      "Einzelgänger",
+      "Spielt allein"
+    ],
+    "why": "Serienmörder und Narr spielen für niemanden außer sich."
+  },
+  "mafia.roles.civilian.name": {
+    "alt": [
+      "Braver Bürger",
+      "Stadtbewohner",
+      "Dorfbewohner"
+    ],
+    "why": "„Dorfbewohner“ kennt man vom Werwolf-Spiel, hier ist es eine Stadt."
+  },
+  "mafia.roles.mafia.name": {
+    "alt": [
+      "Mafioso",
+      "Mafiosi"
+    ]
+  },
+  "mafia.roles.mafia.short": {
+    "alt": [
+      "Nachts wählt ihr zusammen ein Opfer. Tagsüber spielt ihr brave Bürger."
+    ],
+    "why": "Ist „Unschuld vom Lande“ sofort klar?"
+  },
+  "mafia.roles.don.name": {
+    "alt": [
+      "Don",
+      "Mafiaboss"
+    ],
+    "why": "Gilt dann auch in Regeln, Ansagen und Verlauf."
+  },
+  "mafia.roles.doctor.name": {
+    "alt": [
+      "Doktor",
+      "Notarzt"
+    ]
+  },
+  "mafia.roles.commissar.name": {
+    "alt": [
+      "Detektiv",
+      "Ermittler",
+      "Sheriff"
+    ],
+    "why": "In vielen Mafia-Runden heißt die Rolle Detektiv."
+  },
+  "mafia.roles.courtesan.name": {
+    "alt": [
+      "Kurtisane",
+      "Bardame",
+      "Nachtschwärmerin"
+    ],
+    "why": "Holt nachts jemanden zu sich und gibt ein Alibi."
+  },
+  "mafia.roles.maniac.name": {
+    "alt": [
+      "Serienkiller",
+      "Killer"
+    ],
+    "why": "„Killer“ ist am kürzesten."
+  },
+  "mafia.roles.suicide.name": {
+    "alt": [
+      "Gerber",
+      "Provokateur",
+      "Unruhestifter"
+    ],
+    "why": "„Gerber“ heißt diese Rolle bei manchen Werwolf-Spielen."
+  },
+  "mafia.roles.suicide.short": {
+    "alt": [
+      "Dein Ziel: Lass dich von der Stadt rauswerfen."
+    ]
+  },
+  "mafia.roles.cupid.short": {
+    "alt": [
+      "Am Anfang verkuppelst du zwei: Stirbt einer, stirbt auch der andere."
+    ]
+  },
+  "mafia.roles.bodyguard.name": {
+    "alt": [
+      "Bodyguard",
+      "Beschützer"
+    ]
+  },
+  "mafia.roles.kamikaze.name": {
+    "alt": [
+      "Jäger",
+      "Kamikaze"
+    ],
+    "why": "Der Jäger bei Werwolf macht dasselbe; das Bild zeigt einen Flieger."
+  },
+  "mafia.roles.kamikaze.short": {
+    "alt": [
+      "Wenn du draufgehst, geht noch jemand mit."
+    ],
+    "why": "Wortspiel mit „draufgehen“."
+  },
+  "mafia.roles.sergeant.name": {
+    "alt": [
+      "Assistent",
+      "Hilfssheriff",
+      "Kommissaranwärter"
+    ],
+    "why": "Hilft dem Kommissar und wird sein Nachfolger."
+  },
+  "mafia.roles.journalist.name": {
+    "alt": [
+      "Journalist",
+      "Klatschreporter"
+    ]
+  },
+  "mafia.setup.sayRoles": {
+    "alt": [
+      "Im Spiel: {value}"
+    ]
+  },
+  "mafia.setup.comfort": {
+    "alt": [
+      "Je mehr ihr seid, desto spannender."
+    ]
+  },
+  "mafia.setup.hostHost": {
+    "alt": [
+      "Spielleiter",
+      "Erzähler"
+    ],
+    "why": "„Spielleitung“ passt für alle, ist aber etwas steif."
+  },
+  "mafia.setup.hostPhone": {
+    "alt": [
+      "Telefon",
+      "Smartphone"
+    ]
+  },
+  "mafia.setup.mafiaManual": {
+    "alt": [
+      "Manuell",
+      "Eigene Zahl"
+    ]
+  },
+  "mafia.setup.firstNightKill": {
+    "alt": [
+      "Tote schon in Nacht 1"
+    ]
+  },
+  "mafia.setup.closed": {
+    "alt": [
+      "Geheime Rollen",
+      "Verdecktes Spiel"
+    ]
+  },
+  "mafia.setup.lastWord": {
+    "alt": [
+      "Das letzte Wort",
+      "Abschiedsworte"
+    ]
+  },
+  "mafia.rules.howTitle": {
+    "alt": [
+      "Spielablauf",
+      "So wird gespielt"
+    ]
+  },
+  "mafia.rules.faqTitle": {
+    "alt": [
+      "Fragen und Antworten",
+      "Wenn es Streit gibt"
+    ]
+  },
+  "mafia.game.card.shooterYou": {
+    "alt": [
+      "Das Opfer bestimmst du.",
+      "Du tippst das Opfer an."
+    ],
+    "why": "Einer zeigt für die ganze Mafia auf das Opfer."
+  },
+  "mafia.game.card.shooterIs": {
+    "alt": [
+      "Das Opfer bestimmt {name}."
+    ]
+  },
+  "mafia.game.card.loverIs": {
+    "alt": [
+      "Deine große Liebe: {name}.",
+      "Verliebt bist du in {name}."
+    ]
+  },
+  "mafia.game.deal.hintOthers": {
+    "alt": [
+      "Alle anderen: nicht gucken."
+    ]
+  },
+  "mafia.game.deal.again": {
+    "alt": [
+      "Noch mal ansehen",
+      "Noch mal gucken"
+    ],
+    "why": "„Gucken“ ist lockerer, „schauen“ versteht man überall."
+  },
+  "mafia.game.more.pause": {
+    "alt": [
+      "Raus, das Spiel wartet",
+      "Pause machen"
+    ]
+  },
+  "mafia.game.table.title": {
+    "alt": [
+      "Notizen der Spielleitung",
+      "Alle Rollen"
+    ]
+  },
+  "mafia.game.night.begin": {
+    "alt": [
+      "Nacht starten",
+      "Licht aus"
+    ]
+  },
+  "mafia.game.night.notMafia": {
+    "alt": [
+      "Keine Mafia",
+      "Sauber"
+    ]
+  },
+  "mafia.game.night.sameTeam": {
+    "alt": [
+      "Gleiches Team"
+    ]
+  },
+  "mafia.game.night.diffTeam": {
+    "alt": [
+      "Verschiedene Teams"
+    ]
+  },
+  "mafia.game.night.ask.kill": {
+    "alt": [
+      "Wen bringt ihr um?",
+      "Wer ist euer Opfer?"
+    ]
+  },
+  "mafia.game.night.ask.heal": {
+    "alt": [
+      "Wen behandelst du?",
+      "Wem hilfst du?"
+    ]
+  },
+  "mafia.game.night.ask.link": {
+    "alt": [
+      "Wen verkuppelst du?",
+      "Wen trifft dein Pfeil?"
+    ]
+  },
+  "mafia.game.morning.died": {
+    "alt": [
+      "Diese Nacht stirbt",
+      "Die Nacht nicht überlebt hat"
+    ],
+    "why": "Darunter steht groß der Name."
+  },
+  "mafia.game.morning.diedMany": {
+    "alt": [
+      "Diese Nacht sterben",
+      "Die Nacht nicht überlebt haben"
+    ],
+    "why": "Darunter stehen groß die Namen."
+  },
+  "mafia.game.morning.lovers": {
+    "alt": [
+      "Ein gebrochenes Herz hält nicht lange."
+    ]
+  },
+  "mafia.game.day.question": {
+    "alt": [
+      "Wer ist hier die Mafia?",
+      "Wer von euch ist Mafia?"
+    ]
+  },
+  "mafia.game.vote.title": {
+    "alt": [
+      "Wer fliegt raus?",
+      "Wen verbannt die Stadt?"
+    ]
+  },
+  "mafia.game.vote.revote": {
+    "alt": [
+      "Stichwahl"
+    ],
+    "why": "Kurz und bekannt, klingt aber nach Politik."
+  },
+  "mafia.game.end.again": {
+    "alt": [
+      "Noch ein Spiel",
+      "Revanche"
+    ]
+  },
+  "mafia.game.end.story": {
+    "alt": [
+      "Was wirklich geschah",
+      "Die ganze Wahrheit"
+    ]
+  },
+  "mafia.game.end.draw": {
+    "alt": [
+      "Unentschieden: Niemand lebt"
+    ]
+  },
+  "mafia.game.story.out.lover": {
+    "alt": [
+      "Am gebrochenen Herzen gestorben: {name}"
+    ]
+  },
+  "mafia.online.lobby.sayNoVoice": {
+    "alt": [
+      "Die Stimme {value}"
+    ]
+  },
+  "mafia.online.card.hint": {
+    "alt": [
+      "Halt das Display zu dir.",
+      "Pass auf, dass niemand mitliest."
+    ]
+  },
+  "mafia.online.day.title": {
+    "alt": [
+      "Wen beschuldigst du?",
+      "Wen nominierst du?"
+    ],
+    "why": "Nur über diese Personen wird abgestimmt."
+  },
+  "mafia.voice.night_start": {
+    "alt": [
+      "Die Nacht bricht herein. Die Stadt schläft ein.",
+      "Es ist Nacht in der Stadt. Alle schlafen ein."
+    ]
+  },
+  "mafia.voice.day_start": {
+    "alt": [
+      "Der Hahn kräht. Die Stadt erwacht.",
+      "Es wird Tag. Die Stadt erwacht."
+    ]
+  },
+  "mafia.voice.mafia_meet": {
+    "alt": [
+      "Die Mafia erwacht. Lernt euch kennen – ohne ein Wort."
+    ]
+  },
+  "mafia.voice.mafia_choose": {
+    "alt": [
+      "Die Mafia wählt ihr Opfer.",
+      "Auf wen hat es die Mafia heute abgesehen?"
+    ]
+  },
+  "mafia.voice.mafia_sleep": {
+    "alt": [
+      "Die Mafia schläft ein."
+    ],
+    "why": "Kürzer; gilt dann für alle Rollen."
+  },
+  "mafia.voice.doctor_choose": {
+    "alt": [
+      "Arzt, wen behandelst du?",
+      "Herr Doktor, wen retten Sie?"
+    ]
+  },
+  "mafia.voice.cupid_choose": {
+    "alt": [
+      "Amor, wähle zwei Verliebte."
+    ]
+  },
+  "mafia.voice.discussion_start": {
+    "alt": [
+      "Die Diskussion ist eröffnet.",
+      "Jetzt redet die Stadt."
+    ]
+  },
+  "mafia.voice.vote_candidate": {
+    "alt": [
+      "Wer will diese Person rauswerfen?"
+    ]
+  },
+  "mafia.voice.lastWord_end": {
+    "alt": [
+      "Danke. Eine Person verlässt das Spiel."
+    ]
+  },
+  "mafia.voice.win_mafia": {
+    "alt": [
+      "Die Stadt ist in der Hand der Mafia. Die Mafia gewinnt!"
+    ]
+  },
+  "mafia.setup.mafiaAuto": {
+    "alt": [
+      "Tipp: {n}",
+      "Empfohlen: {n}"
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  },
+  "mafia.setup.timerAuto": {
+    "alt": [
+      "Tipp: {n} Min.",
+      "Empfohlen: {n} Min."
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  }
+}

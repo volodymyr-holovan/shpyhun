@@ -1,0 +1,13 @@
+{
+  "justone.title": { "alt": ["Nur ein Wort", "Einer rät"], "why": "Das Brettspiel heißt auch bei uns „Just One“." },
+  "justone.description": { "alt": ["Alle geben einen Hinweis, einer rät. Was doppelt ist, fliegt raus."] },
+  "justone.write.ask": { "alt": ["Dein Hinweis, ein Wort", "Ein Wort als Tipp"] },
+  "justone.check.title": { "alt": ["Doppelte sind raus", "Ähnliche sind raus"] },
+  "justone.check.titleNone": { "alt": ["Keine Doppelten", "Alle verschieden"] },
+  "justone.guess.pass": { "alt": ["Ich passe", "Keine Ahnung"] },
+  "justone.answer.won": { "alt": ["Richtig", "Gewusst"] },
+  "justone.answer.lost": { "alt": ["Falsch: Das nächste Wort ist auch futsch"] },
+  "justone.online.youGuess": { "alt": ["Du bist mit Raten dran"] },
+  "justone.online.sayIt": { "alt": ["Sag dein Wort laut"] },
+  "justone.rules.sections.gist.p": { "alt": ["Einer rät, alle anderen kennen das Wort und schreiben je einen Hinweis dazu. Ihr spielt zusammen: alle gegen den Wörterstapel."] }
+}

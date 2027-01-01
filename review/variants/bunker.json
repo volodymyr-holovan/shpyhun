@@ -1,0 +1,204 @@
+{
+  "bunker.description": {
+    "alt": [
+      "Der Bunker reicht nur für die Hälfte. Warum gerade du?"
+    ],
+    "why": "Redet eine Person an, der Rest der Startseite nicht."
+  },
+  "bunker.cats.body": {
+    "alt": [
+      "Alter und Körper",
+      "Person"
+    ],
+    "why": "Darunter: Geschlecht, Alter und ein Merkmal."
+  },
+  "bunker.cats.baggage": {
+    "alt": [
+      "Im Koffer",
+      "Mitbringsel"
+    ]
+  },
+  "bunker.cats.fact": {
+    "alt": [
+      "Besonderes",
+      "Außerdem"
+    ],
+    "why": "Eine Eigenart oder etwas aus dem Leben."
+  },
+  "bunker.cats.feature": {
+    "alt": [
+      "Einrichtung",
+      "Im Bunker"
+    ]
+  },
+  "bunker.cats.threat": {
+    "alt": [
+      "Problem",
+      "Krise",
+      "Ernstfall"
+    ],
+    "why": "Etwas geht im Bunker schief, jemand muss helfen."
+  },
+  "bunker.modules.base": {
+    "alt": [
+      "Grundset",
+      "Standard"
+    ]
+  },
+  "bunker.modules.adult": {
+    "alt": [
+      "16+"
+    ]
+  },
+  "bunker.setup.sayDiscussion": {
+    "alt": [
+      "Danach diskutieren wir {value}"
+    ]
+  },
+  "bunker.setup.adultHint": {
+    "alt": [
+      "Schlechte Angewohnheiten, kriminelle Vergangenheit, schwarzer Humor."
+    ]
+  },
+  "bunker.setup.adultYes": {
+    "alt": [
+      "Her damit",
+      "Ja"
+    ]
+  },
+  "bunker.briefing.years": {
+    "alt": [
+      "{years} unter der Erde.",
+      "Erst in {years} geht die Tür wieder auf."
+    ]
+  },
+  "bunker.briefing.aim": {
+    "alt": [
+      "Überzeugt die anderen, dass ihr gebraucht werdet.",
+      "Überzeugt die anderen, dass es ohne euch nicht geht."
+    ]
+  },
+  "bunker.briefing.deal": {
+    "alt": [
+      "Akten austeilen",
+      "Karten austeilen"
+    ],
+    "why": "Heißen die Karten einer Person Steckbrief oder Akte?"
+  },
+  "bunker.deal.open": {
+    "alt": [
+      "Akte aufdecken",
+      "Steckbrief ansehen"
+    ]
+  },
+  "bunker.round.found": {
+    "alt": [
+      "Im Bunker entdeckt",
+      "Der Bunker hat"
+    ]
+  },
+  "bunker.turn.first": {
+    "alt": [
+      "Überzeug alle, dass sie dich brauchen."
+    ]
+  },
+  "bunker.turn.toDiscussion": {
+    "alt": [
+      "Jetzt streiten",
+      "Alle reden"
+    ]
+  },
+  "bunker.vote.title": {
+    "alt": [
+      "Wen lassen wir draußen?",
+      "Wer kommt nicht mit?"
+    ],
+    "why": "Anspielung auf „Wir müssen draußen bleiben“."
+  },
+  "bunker.vote.revote": {
+    "alt": [
+      "Stichwahl"
+    ],
+    "why": "Kurz und bekannt, klingt aber nach Politik."
+  },
+  "bunker.vote.pick": {
+    "alt": [
+      "Auf wen zeigen die meisten?"
+    ]
+  },
+  "bunker.vote.back": {
+    "alt": [
+      "Noch mal reden"
+    ]
+  },
+  "bunker.tie.title": {
+    "alt": [
+      "Unentschieden"
+    ]
+  },
+  "bunker.excluded.goes": {
+    "alt": [
+      "muss draußen bleiben",
+      "ist raus"
+    ],
+    "why": "Steht groß unter dem Namen."
+  },
+  "bunker.excluded.out": {
+    "alt": [
+      "Vor der Tür",
+      "Nicht im Bunker"
+    ]
+  },
+  "bunker.finale.takes": {
+    "alt": [
+      "Wer übernimmt das?",
+      "Wer packt das an?"
+    ]
+  },
+  "bunker.finale.toStory": {
+    "alt": [
+      "Was danach geschah",
+      "Wie ging es weiter?"
+    ]
+  },
+  "bunker.finale.story": {
+    "alt": [
+      "Wie habt ihr da unten gelebt?"
+    ]
+  },
+  "bunker.finale.outside": {
+    "alt": [
+      "Und ihr Draußengebliebenen? Überlebt?"
+    ]
+  },
+  "bunker.finale.again": {
+    "alt": [
+      "Noch ein Spiel",
+      "Nächster Weltuntergang"
+    ]
+  },
+  "bunker.online.finale.take": {
+    "alt": [
+      "Ich übernehme",
+      "Das mache ich"
+    ]
+  },
+  "bunker.online.finale.takeBack": {
+    "alt": [
+      "Lieber nicht"
+    ]
+  },
+  "bunker.rules.sections.fair.h": {
+    "alt": [
+      "Ist das fair?",
+      "Alles fair?"
+    ]
+  },
+  "bunker.setup.planAuto": {
+    "alt": [
+      "Tipp: {n}",
+      "Empfohlen: {n}"
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  }
+}

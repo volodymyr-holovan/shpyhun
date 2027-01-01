@@ -1,0 +1,163 @@
+{
+  "tlumach.title": {
+    "alt": [
+      "Sag’s anders",
+      "Umschreibung"
+    ],
+    "why": "Alias kennen viele als Spiel, die anderen Namen sind deutsch."
+  },
+  "tlumach.description": {
+    "alt": [
+      "Umschreibt Wörter, bis euer Team sie errät. Die Uhr läuft.",
+      "Erklären, was das Zeug hält, nur das Wort nicht sagen. Auf Zeit."
+    ]
+  },
+  "tlumach.levels.hardHint": {
+    "alt": [
+      "Gefühle, Eigenschaften, Redewendungen."
+    ],
+    "why": "„Macken“ ist lockerer, „Eigenschaften“ genauer."
+  },
+  "tlumach.setup.sayMode": {
+    "alt": [
+      "Gespielt wird {value}"
+    ]
+  },
+  "tlumach.setup.modeHat": {
+    "alt": [
+      "Zettelspiel",
+      "Mit Hut"
+    ],
+    "why": "Wie heißt das Spiel bei dir?"
+  },
+  "tlumach.setup.sayTarget": {
+    "alt": [
+      "Wir spielen bis {value}",
+      "Ziel sind {value}"
+    ]
+  },
+  "tlumach.setup.sayLastOff": {
+    "alt": [
+      "zählt nicht mehr",
+      "fällt weg"
+    ]
+  },
+  "tlumach.setup.otherNames": {
+    "alt": [
+      "Neue Namen",
+      "Umbenennen"
+    ]
+  },
+  "tlumach.setup.next": {
+    "alt": [
+      "Auf geht’s",
+      "Los"
+    ]
+  },
+  "tlumach.setup.loading": {
+    "alt": [
+      "Wir blättern im Wörterbuch …",
+      "Wörter werden geholt …"
+    ],
+    "why": "Duden ist ein Markenname, aber jeder kennt ihn."
+  },
+  "tlumach.ready.turnOf": {
+    "alt": [
+      "Jetzt dran",
+      "An der Reihe ist"
+    ],
+    "why": "Steht über dem Namen des Teams."
+  },
+  "tlumach.ready.rule": {
+    "alt": [
+      "Verboten: das Wort, Teile davon, Verwandte und Übersetzungen. Jemand vom Gegner sitzt daneben und passt auf."
+    ]
+  },
+  "tlumach.ready.start": {
+    "alt": [
+      "Uhr starten",
+      "Los!"
+    ]
+  },
+  "tlumach.hat.rule2": {
+    "alt": [
+      "Dieselben Wörter, jetzt als Pantomime. Kein Ton!",
+      "Dieselben Wörter, jetzt nur vorspielen. Mucksmäuschenstill!"
+    ]
+  },
+  "tlumach.hat.rule3": {
+    "alt": [
+      "Dieselben Wörter, aber pro Wort dürft ihr nur ein einziges sagen. Ohne Gesten."
+    ]
+  },
+  "tlumach.turn.ok": {
+    "alt": [
+      "Richtig",
+      "Gewusst"
+    ],
+    "why": "Großer Knopf, wenn das Team das Wort gesagt hat."
+  },
+  "tlumach.turn.skip": {
+    "alt": [
+      "Weiter",
+      "Auslassen",
+      "Nächstes"
+    ],
+    "why": "Knopf zum Überspringen. Steht auch in den Regeln."
+  },
+  "tlumach.last.whoOwn": {
+    "alt": [
+      "Hat’s noch geklappt?",
+      "Gerade noch erraten?"
+    ]
+  },
+  "tlumach.end.win": {
+    "alt": [
+      "Sieg!",
+      "Gewonnen hat"
+    ],
+    "why": "Steht groß beim Namen des Siegerteams."
+  },
+  "tlumach.end.again": {
+    "alt": [
+      "Noch ein Spiel",
+      "Revanche"
+    ]
+  },
+  "tlumach.end.setup": {
+    "alt": [
+      "Einstellungen",
+      "Spiel anpassen"
+    ],
+    "why": "Führt zurück zu den Einstellungen des Spiels."
+  },
+  "tlumach.online.needPlayers": {
+    "alt": [
+      "Dafür braucht es mindestens vier Leute."
+    ]
+  },
+  "tlumach.online.listen": {
+    "alt": [
+      "Spitz die Ohren: Sagt da jemand was Verbotenes?"
+    ]
+  },
+  "tlumach.rules.sections.forbidden.h": {
+    "alt": [
+      "Was verboten ist",
+      "Das geht nicht"
+    ]
+  },
+  "tlumach.last.who": {
+    "alt": [
+      "Wer hat’s erraten?",
+      "Wer war’s?"
+    ]
+  },
+  "tlumach.setup.targetAuto": {
+    "alt": [
+      "Tipp: {n}",
+      "Empfohlen: {n}"
+    ],
+    "why": "„Empfohlen“ passt auf kleinen Handys nicht in den Knopf"
+  }
+}

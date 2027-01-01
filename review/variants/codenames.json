@@ -1,0 +1,17 @@
+{
+  "codenames.title": { "alt": ["Decknamen"], "why": "Das Brettspiel heißt auch bei uns „Codenames“." },
+  "codenames.description": { "alt": ["Zwei Teams, fünfundzwanzig Wörter. Ein Hinweis vom Kapitän führt zu mehreren auf einmal."] },
+  "codenames.turn.blue": { "alt": ["Team Blau ist dran"] },
+  "codenames.turn.red": { "alt": ["Team Rot ist dran"] },
+  "codenames.setup.first.any": { "alt": ["das ausgeloste Team", "ein Team per Los"], "why": "Satz: „Es beginnt …“" },
+  "codenames.cover.hint": { "alt": ["Alle anderen schauen weg: Hier liegt der Schlüssel.", "Alle anderen schauen weg: Hier steht die Lösung."], "why": "Der Schlüssel zeigt, welches Wort wem gehört." },
+  "codenames.cover.open": { "alt": ["Lösung zeigen", "Plan zeigen"] },
+  "codenames.board.stop": { "alt": ["Reicht", "Zug beenden"], "why": "Das Team hört freiwillig auf." },
+  "codenames.board.endless": { "alt": ["beliebig viele Versuche"] },
+  "codenames.was.nobody": { "alt": ["{word}: gehört niemandem", "{word}: gehört keinem"] },
+  "codenames.end.black.blue": { "alt": ["Blau ist aufs schwarze Wort reingefallen."] },
+  "codenames.end.black.red": { "alt": ["Rot ist aufs schwarze Wort reingefallen."] },
+  "codenames.online.thinks.blue": { "alt": ["Kapitän Blau überlegt"] },
+  "codenames.online.thinks.red": { "alt": ["Kapitän Rot überlegt"] },
+  "codenames.rules.sections.wrong.h": { "alt": ["Danebengetippt", "Fehler"] }
+}
