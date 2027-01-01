@@ -32,6 +32,11 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
     setSearch(null);
   }, [open]);
 
+  // The menu is gone, and nobody is pulled into a room out of the game they have opened since.
+  const going = useRef(search);
+  going.current = search;
+  useEffect(() => () => void (run.current++, going.current?.cancel()), []);
+
   // The room answers, or nobody does.
   useEffect(() => {
     if (!search) return;

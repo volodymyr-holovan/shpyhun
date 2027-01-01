@@ -231,8 +231,8 @@ test('hands: equal votes, two defences, and a second round among them', async ({
 });
 
 test('an alibi is said when somebody raises a hand, not before', async ({ page }) => {
-  await start(page, { count: 6, roles: ['courtesan'] });
-  const roles = await dealAll(page, 6);
+  await start(page, { count: 8, roles: ['courtesan'] });
+  const roles = await dealAll(page, 8);
   const [a, b] = roles.flatMap((r, i) => (r === 'Мирний житель' ? [i + 1] : []));
   await button(page, 'Почати').click();
   await quietDay(page);
@@ -248,9 +248,9 @@ test('an alibi is said when somebody raises a hand, not before', async ({ page }
   await button(page, 'Далі').click();
   await button(page, 'Голосуємо').click();
   await button(page, 'Порахувати руки').click();
-  await expect(page.locator('.mg-hands li')).toHaveCount(5);
+  await expect(page.locator('.mg-hands li')).toHaveCount(7);
   await expect(page.locator('.mg-hands')).not.toContainText('алібі');
-  await expect(page.locator('.mg-hands .icon-btn')).toHaveCount(10);
+  await expect(page.locator('.mg-hands .icon-btn')).toHaveCount(14);
   await button(page, `Більше: Руки за № ${b}`).click();
   await expect(page.locator('.mg-hands li', { hasText: 'алібі' })).toContainText(`№ ${b}`);
   await expect(button(page, 'Ніхто не вибуває')).toBeVisible();

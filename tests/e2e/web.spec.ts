@@ -285,7 +285,10 @@ test('a room link in an Android browser offers the installed app', async ({ page
 test('the menu shares the plain address', async ({ page }) => {
   await fakeShare(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Поділитися іграми' }).click();
+  const share = page.getByRole('button', { name: 'Поділитися іграми' });
+  // On a phone the top of the menu has no room for it: there it is in the settings.
+  if (!(await share.isVisible())) await page.getByRole('button', { name: 'Налаштування' }).click();
+  await share.click();
   expect(await shared(page)).toMatch(/:\nhttps:\/\/games\.example\/shpyhun\/$/);
 });
 
@@ -320,10 +323,13 @@ test('inside a frame there is no game, only a link out', async ({ page, baseURL 
 /** The host gets a new release: another build of the same files, with a word in its title to tell it by. */
 function release(host: Host, name: string, build: number): void {
   host.patch.set('sw.js', (s) => s.replace(/const VERSION = '\w+'/, `const VERSION = '${name}'`).replace(/const BUILD = \d+/, `const BUILD = ${build}`));
-  host.patch.set('index.html', (s) => s.replace('</title>', ` · ${name}</title>`).replace(/name="build" content="\d+"/, `name="build" content="${build}"`));
+  host.patch.set('index.html', (s) => s.replace(/name="build" content="\d+"/, `name="build" content="${build}"`));
   host.patch.set('version.json', (s) => s.replace(/"build":\d+/, `"build":${build}`));
 }
 const LATER = Date.now() + 1e9;
+/** Which build the page is (the title is in the words of the language, set by the app). */
+const build = (page: Page) => page.locator('meta[name="build"]');
+const LATER_ONE = new RegExp(`^(${LATER}|${LATER + 1})$`);
 
 test('from a subfolder: plays offline, and a start after a new release shows the new version at once', async ({ browser }, info) => {
   test.skip(info.project.name === 'iphone-webkit', 'Playwright’s WebKit has no service workers');
@@ -346,7 +352,7 @@ test('from a subfolder: plays offline, and a start after a new release shows the
 
   release(host, 'next', LATER);
   await page.goto(host.url);
-  await expect(page).toHaveTitle(/next/);
+  await expect(build(page)).toHaveAttribute('content', String(LATER));
   // Nobody is asked anything, the address is clean, and the new copy takes over from the old one.
   await expect(page.locator('.menu__games')).toBeVisible();
   expect(page.url()).toBe(host.url);
@@ -357,7 +363,7 @@ test('from a subfolder: plays offline, and a start after a new release shows the
   expect(host.log.filter((l) => l.includes('.m4a')).length).toBeLessThan(90);
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveTitle(/next/);
+  await expect(build(page)).toHaveAttribute('content', String(LATER));
   await openSpy(page);
   await context.close();
   host.close();
@@ -374,7 +380,7 @@ test('a new release: a room link keeps its code on the way to the new version', 
   release(host, 'next', LATER);
   page = await context.newPage();
   await page.goto(`${host.url}#r=A7K3M&g=bunker`);
-  await expect(page).toHaveTitle(/next/);
+  await expect(build(page)).toHaveAttribute('content', String(LATER));
   await expect(page.locator('#online-code')).toHaveValue('A7K3M');
   expect(page.url()).toBe(host.url);
   expect(host.log.some((l) => l.includes('A7K3M'))).toBe(false);
@@ -398,7 +404,7 @@ test('a new release never interrupts: a player who has started stays, the page o
   // The new copy is complete, and waits.
   await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), { timeout: 20_000 }).toBe(true);
   await page.waitForTimeout(1500);
-  expect(await page.title()).not.toContain('next');
+  await expect(build(page)).not.toHaveAttribute('content', LATER_ONE);
   const hide = (hidden: boolean) =>
     page.evaluate((h) => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
@@ -407,13 +413,13 @@ test('a new release never interrupts: a player who has started stays, the page o
   await hide(true);
   await page.waitForTimeout(500);
   await hide(false);
-  expect(await page.title()).not.toContain('next');
+  await expect(build(page)).not.toHaveAttribute('content', LATER_ONE);
   await expect(page.locator('.home--spy')).toBeVisible();
   // On the menu nothing is lost.
   await page.goBack();
   await expect(page.locator('.menu__games')).toBeVisible();
   await hide(true);
-  await expect(page).toHaveTitle(/next/, { timeout: 10_000 });
+  await expect(build(page)).toHaveAttribute('content', String(LATER), { timeout: 10_000 });
   await context.close();
   host.close();
 });
@@ -436,12 +442,12 @@ test('a server that contradicts itself, or a line that breaks, never sends a pag
   expect(loads).toBe(1);
   // The new page is there, but its script does not arrive.
   release(host, 'next', LATER + 1);
-  host.patch.set('index.html', (s) => s.replace('</title>', ' · next</title>').replace(/name="build" content="\d+"/, `name="build" content="${LATER + 1}"`).replace(/assets\/index-[\w-]+\.js/, 'assets/index-gone.js'));
+  host.patch.set('index.html', (s) => s.replace(/name="build" content="\d+"/, `name="build" content="${LATER + 1}"`).replace(/assets\/index-[\w-]+\.js/, 'assets/index-gone.js'));
   await page.reload();
   await expect(page.locator('.menu__games')).toBeVisible();
   await page.waitForTimeout(1500);
   expect(loads).toBe(2);
-  expect(await page.title()).not.toContain('next');
+  await expect(build(page)).not.toHaveAttribute('content', LATER_ONE);
   await context.close();
   host.close();
 });

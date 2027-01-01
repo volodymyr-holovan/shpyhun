@@ -5,6 +5,7 @@
  * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
 import type { ComponentType } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { gamesHere, playable, wakeAll } from '../../games/registry';
 import type { GameDefinition } from '../../games/types';
@@ -111,6 +112,8 @@ function openRoomSheet(): void {
 /** Its sheet, outside the paper of the top. */
 export function RoomDoor() {
   const View = roomSheet.value;
+  // A game opened by a second finger takes the menu away: the sheet must not wait for its return.
+  useEffect(() => () => void (roomOpen.value = false), []);
   return View && <View open={roomOpen.value} onClose={() => (roomOpen.value = false)} />;
 }
 
