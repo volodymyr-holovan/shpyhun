@@ -138,7 +138,8 @@ input:focus-visible + .checkbox {
   flex-direction: column;
   padding: 6px 0 12px;
 }
-/* On a phone lying on its side the number and the button stand on the left, all the clauses on the right. */
+/* On a phone lying on its side the number and the button stand on the left, all the clauses on the right; one
+   phone or a phone for each is beside the title, where nobody has to look for it. */
 @media (orientation: landscape) and (max-height: 560px) {
   .screen--setup {
     display: grid;
@@ -147,12 +148,27 @@ input:focus-visible + .checkbox {
     max-width: 900px;
   }
   .screen--setup > .topbar {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    grid-row: 1;
   }
   .screen--setup > .setup {
     display: contents;
   }
-  .screen--setup .people-count {
+  .screen--setup > .setup > .ways {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    align-items: center;
+    min-height: calc(var(--topbar-h) + var(--safe-t));
+    margin: 0;
+    padding-top: var(--safe-t);
+    background: var(--ground);
+  }
+  .screen--setup .people-count,
+  .screen--setup .setup > .lead {
     grid-column: 1;
     grid-row: 2;
   }

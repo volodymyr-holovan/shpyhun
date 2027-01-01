@@ -32,7 +32,7 @@ export function SetupScreen() {
   const close = () => setSheet(null);
   const { first, time } = setup.value;
   return (
-    <Screen name="codenames-setup" game="codenames">
+    <Screen name="codenames-setup" game="codenames" class="screen--setup">
       <TopBar title={t('codenames.setup.title')} />
       <div class="setup">
         <Ways game="codenames" />

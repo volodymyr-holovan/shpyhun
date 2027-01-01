@@ -302,7 +302,7 @@ export function Finale({ p, onBoard }: { p: SceneProps; onBoard: () => void }) {
       <FinaleBody s={s} onTake={p.admin ? b.took : undefined} />
       <div class="dock bk-earth">
         {end && (
-          <div class="pair">
+          <div class="pair pair--rows">
             {p.admin && (
               <NextButton kind="secondary" onTap={b.toLobby}>
                 {t('bunker.online.admin.toLobby')}

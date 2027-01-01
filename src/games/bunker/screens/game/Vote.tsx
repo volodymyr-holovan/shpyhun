@@ -134,7 +134,7 @@ export function Vote({ s, onMenu }: { s: OfflineState; onMenu: () => void }) {
       </div>
       <div class="dock">
         {stage === 'pick' ? (
-          <div class="pair">
+          <div class="pair pair--fit">
             <NextButton kind="secondary" onTap={count}>
               {t('bunker.vote.recount')}
             </NextButton>

@@ -429,6 +429,9 @@
   .tel-end__side h2 {
     font-size: 1.25rem;
   }
+  .tel-end > .big {
+    --big: 1.5rem;
+  }
   .play.tel--draw > .tel-slip {
     height: 76px;
   }

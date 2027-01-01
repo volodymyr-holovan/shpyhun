@@ -36,7 +36,7 @@ export function SetupScreen() {
   const close = () => setSheet(null);
   const blocker = tooFew(people);
   return (
-    <Screen name="fibs-setup" game="fibs">
+    <Screen name="fibs-setup" game="fibs" class="screen--setup">
       <TopBar title={t('fibs.setup.title')} />
       <div class="setup">
         <Ways game="fibs" />

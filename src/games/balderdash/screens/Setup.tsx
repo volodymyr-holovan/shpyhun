@@ -41,7 +41,7 @@ export function SetupScreen() {
   const close = () => setSheet(null);
   const blocker = tooFew(people);
   return (
-    <Screen name="balderdash-setup" game="balderdash">
+    <Screen name="balderdash-setup" game="balderdash" class="screen--setup">
       <TopBar title={t('balderdash.setup.title')} />
       <div class="setup">
         <Ways game="balderdash" />

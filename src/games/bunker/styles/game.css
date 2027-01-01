@@ -964,6 +964,10 @@
 /* ───────────── Landscape phones ───────────── */
 
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Three seats in a row of a sheet: «Дресирувальник» keeps to one line. */
+  .sheet .bk-seat__prof {
+    font-size: 0.9375rem;
+  }
   [data-game='bunker'][data-stage] > .play {
     max-width: 940px;
   }

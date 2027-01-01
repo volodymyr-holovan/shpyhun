@@ -59,7 +59,7 @@ export function SetupScreen() {
   const close = () => setSheet(null);
   const blocker = n < MIN_PLAYERS ? t(roster.value.length < MIN_PLAYERS ? 'telephone.setup.addNames' : 'telephone.setup.tooFew', { min: MIN_PLAYERS }) : '';
   return (
-    <Screen name="telephone-setup" game="telephone">
+    <Screen name="telephone-setup" game="telephone" class="screen--setup">
       <TopBar title={t('telephone.setup.title')} />
       <div class="setup">
         <Ways game="telephone" />

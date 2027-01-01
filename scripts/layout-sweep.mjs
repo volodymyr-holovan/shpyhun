@@ -316,6 +316,7 @@ const worker = async () => {
       } catch (e) {
         issues = [`ERROR ${String(e.message).split('\n')[0]}`];
         await p.mouse.up().catch(() => {});
+        await p.screenshot({ path: `${OUT}/${key}.png` }).catch(() => {});
       }
       if (errors.length) issues.push(...errors.splice(0).map((m) => `page error: ${m}`));
       if (issues.length) report.push({ key, issues });

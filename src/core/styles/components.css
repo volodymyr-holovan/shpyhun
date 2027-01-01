@@ -21,8 +21,8 @@
   user-select: none;
   transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
-/* Two side by side on the smallest phone: a word of nine letters keeps to one line. */
-@media (max-width: 359px) {
+/* Two side by side on the smallest phone, or in the side column of one that lies: a word of nine letters keeps to one line. */
+@media (max-width: 359px), (orientation: landscape) and (max-height: 400px) and (max-width: 759px) {
   .btn {
     padding-inline: 9px;
   }
@@ -229,6 +229,14 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
+}
+/* Each as wide as its longest word asks: «Ще раз» leaves the room to „Gleichstand“. */
+.pair--fit {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
+.pair--fit .btn__label {
+  min-width: min-content;
+  overflow-wrap: break-word;
 }
 /* Three short words in a row, also at 320 px. */
 .pair--three > .btn {

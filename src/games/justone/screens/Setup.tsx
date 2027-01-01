@@ -41,7 +41,7 @@ export function SetupScreen() {
   const close = () => setSheet(null);
   const blocker = tooFew(people);
   return (
-    <Screen name="justone-setup" game="justone">
+    <Screen name="justone-setup" game="justone" class="screen--setup">
       <TopBar title={t('justone.setup.title')} />
       <div class="setup">
         <Ways game="justone" />

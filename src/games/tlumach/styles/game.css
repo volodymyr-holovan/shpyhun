@@ -16,7 +16,8 @@
   flex-direction: column;
   min-height: 0;
 }
-.tl-main > :not(.race) {
+.tl-main > :not(.race),
+.tl-end__say > * {
   flex: none;
 }
 
@@ -502,6 +503,10 @@
 .tl-end__name {
   display: block;
 }
+/* Who has won and what there is to say of it: parts of the column, and one block beside the race. */
+.tl-end__say {
+  display: contents;
+}
 /* ───────────── The menu, the end signal ───────────── */
 
 /* The time is up: the whole screen turns to paper for a moment, for a table that cannot hear it. */
@@ -639,9 +644,11 @@
     grid-row: 3;
     margin-bottom: max(14px, var(--safe-b));
   }
+  .tl-end .tl-end__say {
+    display: block;
+  }
   .tl-ready:not(.is-start) .tl-ready__who,
-  .tl-end .tl-end__h,
-  .tl-end .big {
+  .tl-end .tl-end__say {
     grid-column: 2;
     grid-row: 2 / 4;
     align-self: start;
@@ -657,12 +664,11 @@
   .tl-ready:not(.is-start) .lead {
     padding: 0;
   }
-  .tl-end .lead {
-    grid-column: 2;
-    grid-row: 2 / 4;
-    align-self: start;
-    margin-top: calc(clamp(2rem, 13vh, 3.25rem) + 4px);
-    padding-left: 8px;
+  .tl-end .tl-end__say > * {
+    padding-left: 0;
+  }
+  .tl-end .tl-end__say > .lead {
+    padding-top: 4px;
   }
   .tl-ready:not(.is-start) .dock,
   .tl-end .dock {

@@ -51,7 +51,7 @@ export function Finale({ s, onBoard, onPeople, onAgain, onHome }: { s: OfflineSt
       <div class="dock bk-earth">
         {at.k === 'story' ? (
           <>
-            <div class="pair">
+            <div class="pair pair--rows">
               <NextButton kind="secondary" onTap={onPeople}>
                 {t('bunker.finale.people')}
               </NextButton>

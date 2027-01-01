@@ -210,22 +210,24 @@ export function Finale({ g, band, children }: { g: Game; band: ComponentChildren
     <div class={g.teams.length > 3 ? 'play tl-end is-many' : 'play tl-end'}>
       {band}
       <div class="tl-main">
-        {win === null ? (
-          <h1 class="big">{t(tied(g) ? 'tlumach.end.tie' : 'tlumach.end.score')}</h1>
-        ) : (
-          <>
-            <div class="tl-end__art">
-              <FreeArt />
-            </div>
+        {win !== null && (
+          <div class="tl-end__art">
+            <FreeArt />
+          </div>
+        )}
+        <div class="tl-end__say">
+          {win === null ? (
+            <h1 class="big">{t(tied(g) ? 'tlumach.end.tie' : 'tlumach.end.score')}</h1>
+          ) : (
             <h1 class="tl-end__h">
               {t('tlumach.end.win')}{' '}
               <span class="tl-end__name">
                 <FitText text={g.teams[win]!} max={size} min={34} />
               </span>
             </h1>
-          </>
-        )}
-        {unequal(g) && <p class="lead">{t('tlumach.end.unequal')}</p>}
+          )}
+          {unequal(g) && <p class="lead">{t('tlumach.end.unequal')}</p>}
+        </div>
         <Race g={g} won={win} />
       </div>
       <div class="dock">{children}</div>

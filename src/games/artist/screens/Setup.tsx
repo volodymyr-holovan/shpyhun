@@ -69,7 +69,7 @@ export function SetupScreen() {
   const blocker = n < MIN_PLAYERS ? t(roster.value.length < MIN_PLAYERS ? 'artist.setup.addNames' : 'artist.setup.tooFew', { min: MIN_PLAYERS }) : '';
 
   return (
-    <Screen name="artist-setup" game="artist">
+    <Screen name="artist-setup" game="artist" class="screen--setup">
       <TopBar title={t('artist.setup.title')} />
       <div class="setup">
         <Ways game="artist" />
