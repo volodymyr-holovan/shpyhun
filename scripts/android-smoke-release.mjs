@@ -104,6 +104,9 @@ check('leaving the game returns home', !!find('Нова гра'));
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 await sleep(800);
 await tapText('Налаштування');
+// The copy is below the fold of a phone.
+adb('shell', 'input', 'swipe', '540', '1700', '540', '300', '250');
+await sleep(900);
 await tapText('Зберегти копію');
 await sleep(2000);
 const x = dump();
