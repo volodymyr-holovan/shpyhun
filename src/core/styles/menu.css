@@ -21,6 +21,9 @@
   --pressed: rgba(43, 26, 16, 0.17);
   --edge: #927d69;
   --focus: #2b1a10;
+  --act: #2b1a10;
+  --act-press: #4c3a30;
+  --on-act: #f6b92c;
   color: var(--ink);
 }
 /* The search and the app's own buttons: in the same place on both pages, under the status bar. */
@@ -74,6 +77,15 @@
   --rooms-on: #2b1a10;
   width: 36px;
   height: 24px;
+}
+/* The narrowest phones: the word says it alone, and the search keeps its own. */
+@media (max-width: 350px) {
+  .menu__room .btn--rooms__art {
+    display: none;
+  }
+  .menu__room {
+    padding-left: 14px;
+  }
 }
 /* Sharing the app is in the settings too; here only where there is room for it. */
 @media (max-width: 479px) {

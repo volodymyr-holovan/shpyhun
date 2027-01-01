@@ -3,9 +3,9 @@
  * to. The offline path reads only these few fields of the saved session; everything else in it belongs
  * to src/core/net/store.ts, which keeps this up to date while online play is loaded.
  */
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { readCode } from '../logic/room-code';
-import { isObj, own } from './data';
+import { isObj, own, type Reader } from './data';
 import { schedule } from './storage';
 
 export const K_SESSION = 'net:session';
@@ -51,8 +51,25 @@ export function bootDropped(raw: string | undefined): void {
   dropped.value = d && d.stage !== 'over' ? d : null;
 }
 
-/** «×»: the player does not want to go back. The room's key goes with it; its code still opens the door. */
-export function forgetDropped(): void {
-  dropped.value = null;
-  schedule(K_SESSION, () => undefined, 0);
+/** The code of the room whose notice was closed: nothing asks about it again, but «Кімната» still leads back. */
+const K_HUSHED = 'net:hushed';
+export const hushed = signal('');
+
+/** «×» on the notice of the menu. */
+export function hushDropped(): void {
+  const code = dropped.peek()?.code;
+  if (!code) return;
+  hushed.value = code;
+  schedule(K_HUSHED, () => ({ code }), 0);
 }
+/** After `bootDropped`. */
+export function bootHushed(read: Reader): void {
+  const code = read(K_HUSHED, (v) => (isObj(v) ? readCode(String(own(v, 'code') ?? '')) : null));
+  if (code && code === dropped.peek()?.code) hushed.value = code;
+}
+// Back in a room: if the phone falls out of it again, that is news.
+effect(() => {
+  if (dropped.value || !hushed.peek()) return;
+  hushed.value = '';
+  schedule(K_HUSHED, () => undefined, 0);
+});

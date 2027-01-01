@@ -10,6 +10,9 @@
   --ink-2: #64503f;
   --edge: #927d69;
   --focus: #2b1a10;
+  --act: #2b1a10;
+  --act-press: #4c3a30;
+  --on-act: #f6b92c;
   --bg: #fbf0d9;
 }
 /* A sheet over it is the app's own. */
@@ -20,6 +23,9 @@
   --pressed: rgba(251, 245, 230, 0.25);
   --edge: #a8988a;
   --focus: #fbf5e6;
+  --act: #f6b92c;
+  --act-press: #dd9f12;
+  --on-act: #231203;
   color: var(--ink);
 }
 
@@ -230,11 +236,14 @@
   --ground: #fbf0d9;
   --ink: #2b1a10;
   --ink-2: #64503f;
+  --act: #2b1a10;
+  --act-press: #4c3a30;
+  --on-act: #f6b92c;
   display: flex;
   align-items: center;
   gap: 16px;
-  width: 100%;
-  padding: 0 56px 12px calc(var(--pad) + var(--safe-l));
+  width: calc(100% - 56px - var(--safe-r));
+  padding: 0 0 12px calc(var(--pad) + var(--safe-l));
   background: var(--ground);
   color: var(--ink);
   text-align: left;
@@ -254,12 +263,12 @@
 .news-field__words > b {
   font: 900 1.4375rem/1.05 var(--face-display);
 }
-/* Where a finger goes: the one yolk thing on the menu while it is there. */
+/* Where a finger goes: on light paper a dark cut with yolk letters, as everywhere (the bright grounds). */
 .news-field__words > span {
   padding: 3px 11px 5px;
   border-radius: 6px 5px 7px 5px;
-  background: var(--act);
-  color: var(--on-act);
+  background: #2b1a10;
+  color: #f6b92c;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -279,6 +288,7 @@
 }
 .versions > .news-field {
   --times: 2;
+  width: 100%;
   padding: 12px var(--pad) 14px;
   border-radius: 0;
 }
@@ -375,7 +385,7 @@
 
 .is-here .sc * {
   animation-duration: var(--turn, 7s);
-  animation-iteration-count: var(--times, infinite);
+  animation-iteration-count: var(--times, 3);
   animation-timing-function: var(--ease);
 }
 

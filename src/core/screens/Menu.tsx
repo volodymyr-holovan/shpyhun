@@ -13,7 +13,7 @@ import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { storageIssue } from '../state/data';
 import { linkError, liveRoom } from '../state/join';
-import { dropped, forgetDropped } from '../state/dropped';
+import { dropped, hushDropped, hushed } from '../state/dropped';
 import { formatCode } from '../logic/room-code';
 import { returnToRoom, roomGameTitle } from '../../room-link';
 import { shareText } from '../platform/platform';
@@ -46,7 +46,7 @@ function WayBack() {
   const d = dropped.value;
   const title = d && roomGameTitle(d.game);
   // In a room already (the menu opened over it): the game's own field leads back.
-  if (!d || !title || liveRoom()) return null;
+  if (!d || !title || d.code === hushed.value || liveRoom()) return null;
   const values = { game: t(title), code: formatCode(d.code) };
   return (
     <div class="notice notice--back">
@@ -54,7 +54,7 @@ function WayBack() {
       <Button kind="primary" onClick={() => returnToRoom(d)}>
         {t('core.online.droppedBack')}
       </Button>
-      <button type="button" class="notice__close" aria-label={t('core.menu.close')} onClick={forgetDropped}>
+      <button type="button" class="notice__close" aria-label={t('core.menu.close')} onClick={hushDropped}>
         <Icon name="close" size={18} />
       </button>
     </div>

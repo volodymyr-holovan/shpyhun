@@ -40,7 +40,7 @@ export const notes: readonly Note[] = [
       '„Neues Spiel“ fragt, ob ihr ein Handy habt oder jeder sein eigenes.',
       'Das Menü ist hell geworden.',
       'Bei Codenames und „Kunstfälscher“ lässt sich auch ein Spiel im Raum früher beenden.',
-      '„Bunker“ empfiehlt jeder Runde drei Spielrunden.',
+      '„Bunker“ empfiehlt jeder Gruppe drei Runden.',
       'Was in jeder Version neu ist, steht jetzt in den Einstellungen.',
     ],
   },
@@ -59,7 +59,7 @@ export const notes: readonly Note[] = [
     title: 'Drei neue Spiele',
     lines: [
       'Just One: Alle außer einer Person kennen das Wort und schreiben je einen Hinweis. Gleiche fallen weg.',
-      'Codenames: 25 Wörter, zwei Teams, zwei Teamchefs und ein schwarzes Wort.',
+      'Codenames: 25 Wörter, zwei Teams, zwei Kapitäne und ein schwarzes Wort.',
       '„17%“: Erfindet die Bedeutung eines seltenen Wortes und findet die echte.',
       '„Zurück“ führt an die Stelle, an der du warst.',
       'Ein voller Raum sagt das sofort.',

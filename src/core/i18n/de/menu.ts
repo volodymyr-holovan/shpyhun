@@ -1,5 +1,6 @@
 /** The game menu and the app-wide notices shown on it. */
 export const menu = {
+  pageTitle: 'Spion, Mafia, Bunker, Alias und mehr Partyspiele',
   gamesLabel: 'Spiele',
   settings: 'Einstellungen',
   share: 'Spiele teilen',

@@ -7,7 +7,7 @@ import { formatCode, readCode } from './core/logic/room-code';
 import { parseRoomLink, type RoomLink } from './core/platform/link';
 import { dropEntry, navigate, resetTo, route } from './core/ui/nav';
 import { joinAsk, joinCode, linkError, liveRoom } from './core/state/join';
-import { dropped, type Dropped } from './core/state/dropped';
+import { dropped, hushed, type Dropped } from './core/state/dropped';
 import { toast } from './core/ui/components';
 import { t, type TextKey } from './core/i18n';
 import { GAMES } from './games/registry';
@@ -193,7 +193,7 @@ function unfinished(target: GameDefinition, code: string | null): { game: GameDe
   const liveGame = live && GAMES.find((g) => g.id === live.game);
   if (liveGame) return { game: liveGame, room: live.room.code.value ?? '' };
   const saved = dropped.value;
-  const savedGame = saved && !saved.left && GAMES.find((g) => g.id === saved.game);
+  const savedGame = saved && !saved.left && saved.code !== hushed.value && GAMES.find((g) => g.id === saved.game);
   if (savedGame && savedGame.online && !(savedGame === target && saved.code === code)) return { game: savedGame, room: formatCode(saved.code) };
   const offline = GAMES.find((g) => g.hasUnfinished());
   return offline ? { game: offline, room: null } : null;

@@ -50,6 +50,10 @@ for (const id of ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'j
   palettes.push([`${id}, deep`, deep], [`${id}, bright`, { ...deep, ...block(css, `:root.game-${id}.is-bright`) }]);
 }
 
+// Light paper, as the bright grounds of the games; a sheet over it wears the app's own colours.
+palettes.push(['news, bright', { ...root, ...block(read('src/core/news/news.css'), ':root.game-news {') }]);
+palettes.push(['top of the menu, bright', { ...root, ...block(read('src/core/styles/menu.css'), '.games-top {') }]);
+
 describe.each(palettes)('palette: %s', (name, p) => {
   const solid = (key: string, under: Rgb = [0, 0, 0]) => over(p[key]!, under);
   const ground = solid('ground');

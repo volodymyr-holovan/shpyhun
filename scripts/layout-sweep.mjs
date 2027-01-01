@@ -32,7 +32,7 @@ function insetsFor(vp) {
   return vp.height >= 800 ? { t: 59, b: 34, l: 0, r: 0 } : { t: 24, b: 16, l: 0, r: 0 };
 }
 /**
- * `lang=qps`: every message a third longer (docs/I18N.md). `lang=de`: German, on a dev server started with REVIEW=1;
+ * `lang=qps`: every message a third longer (docs/I18N.md). `lang=de`: German;
  * the states press buttons by their Ukrainian names, so each is set up in Ukrainian and then switched.
  */
 const LANG = list('lang')?.[0];
@@ -214,7 +214,7 @@ function audit([mustFit, ins]) {
 
 /** Text that keeps changing its place or size while nobody touches anything; a clock moves far less often. */
 async function unrest() {
-  const things = [...document.querySelectorAll('main *, .layer *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const things = [...document.querySelectorAll('main *, .layer *')].filter((e) => !e.closest('.sc') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
   const moves = new Map();
   let last = null;
   for (let i = 0; i < 12; i++) {

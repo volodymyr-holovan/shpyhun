@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fakeRelay, until } from './fake-relay';
 import { createNetStore, parseStoredSession, type NetStore, type NetStoreOptions } from '../../src/core/net/store';
 import { EMPTY_ROOM, parseSpyRoom, spyRules, type SpyRoom } from '../../src/games/spy/online/logic';
-import { bootDropped, dropped, forgetDropped, parseDropped, SESSION_MAX_AGE } from '../../src/core/state/dropped';
+import { bootDropped, bootHushed, dropped, hushDropped, hushed, parseDropped, SESSION_MAX_AGE } from '../../src/core/state/dropped';
 
 const cleanup: (() => unknown)[] = [];
 afterEach(async () => {
@@ -170,8 +170,16 @@ describe('net store', () => {
     expect(dropped.value).toBeNull();
     bootDropped(raw({ stage: 'lobby' }));
     expect(dropped.value?.stage).toBe('lobby');
-    forgetDropped();
-    expect(dropped.value).toBeNull();
+    // «×» hides the notice, not the way: «Кімната» still leads back, until the phone is in a room again.
+    hushDropped();
+    expect([dropped.value?.code, hushed.value]).toEqual(['A7K3M', 'A7K3M']);
+    dropped.value = null;
+    expect(hushed.value).toBe('');
+    bootDropped(raw({}));
+    bootHushed((_, parse) => parse({ code: 'A7K3M' }));
+    expect(hushed.value).toBe('A7K3M');
+    bootHushed((_, parse) => parse({ code: 5 }));
+    dropped.value = null;
   });
 
   it('rejects a malformed code and gives up on a room that does not exist', async () => {

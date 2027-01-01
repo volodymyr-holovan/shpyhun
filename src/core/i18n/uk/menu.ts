@@ -1,5 +1,7 @@
 /** The game menu and the app-wide notices shown on it. */
 export const menu = {
+  /** The name of the browser's tab. */
+  pageTitle: 'Шпигун, Мафія, Бункер, Alias та інші ігри для компанії',
   gamesLabel: 'Ігри',
   settings: 'Налаштування',
   share: 'Поділитися іграми',

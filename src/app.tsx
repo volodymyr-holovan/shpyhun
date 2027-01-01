@@ -5,6 +5,7 @@ import { gamesPage, MenuScreen, newsPage, settingsPage } from './core/screens/Me
 import { gameOf } from './games/registry';
 import { FeedbackDoor } from './core/ui/feedback';
 import { JoinAsk } from './core/screens/JoinAsk';
+import { t } from './core/i18n';
 
 /** App-level screens first, then the game the route belongs to. */
 function renderRoute(r: Route) {
@@ -18,13 +19,16 @@ function renderRoute(r: Route) {
 export function App() {
   const r = route.value;
 
+  const title = t('core.menu.pageTitle');
+  useEffect(() => void (document.title = title), [title]);
+
   // Escape = back on desktop (sheets/dialogs handle Escape first and stop it).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
+      const on = e.target as HTMLElement | null;
       // Escape inside a text field belongs to the field (e.g. cancel a row edit).
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && !document.documentElement.classList.contains('has-layer')) return;
+      if (on && (on.tagName === 'INPUT' || on.tagName === 'TEXTAREA') && !document.documentElement.classList.contains('has-layer')) return;
       goBack(); // closes the top sheet/dialog first, then the screen
     };
     window.addEventListener('keydown', onKey);

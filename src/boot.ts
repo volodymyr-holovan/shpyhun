@@ -10,7 +10,7 @@ import { setLanguage } from './core/i18n';
 import { bootRoster, resetRoster } from './core/state/roster';
 import { bootTable, resetTable } from './core/state/table';
 import { bootGames, resetGames } from './core/state/games';
-import { bootDropped, dropped, K_SESSION } from './core/state/dropped';
+import { bootDropped, bootHushed, dropped, K_SESSION } from './core/state/dropped';
 import { bootNews, newsSeen } from './core/state/news';
 import { GAMES } from './games/registry';
 
@@ -23,6 +23,7 @@ export async function bootApp(custom?: Backend): Promise<void> {
     bootTable(read);
     bootGames(read);
     bootDropped(raw.get(K_SESSION));
+    bootHushed(read);
     for (const g of GAMES) g.boot(raw, read);
   });
   bootNews(raw, read);

@@ -28,7 +28,9 @@ const ANSWERS: Record<string, string> = {
 /** «1.12.0, app, Android 14, 390×844»: what somebody who repairs a fault asks first, and nothing about the person. */
 export function deviceLine(ua = navigator.userAgent, native = inNativeShell()): string {
   const system = /Android [\d.]+/.exec(ua)?.[0] ?? /(?:iPhone|CPU) OS [\d_]+/.exec(ua)?.[0].replace(/.*OS /, 'iOS ').replace(/_/g, '.') ?? /Windows|Mac OS X|CrOS|Linux/.exec(ua)?.[0] ?? '';
-  const browser = native ? 'app' : /(?:Firefox|Edg|SamsungBrowser|CriOS|Chrome|Version)\/\d+/.exec(ua)?.[0].replace('Version', 'Safari').replace('/', ' ') ?? 'browser';
+  // Most browsers also name the one they are made of: the first of this list that is there is the one.
+  const named = ['Firefox', 'Edg', 'SamsungBrowser', 'CriOS', 'Chrome', 'Version'].find((b) => ua.includes(`${b}/`));
+  const browser = native ? 'app' : named ? `${named === 'Version' ? 'Safari' : named} ${parseInt(ua.slice(ua.indexOf(`${named}/`) + named.length + 1), 10)}` : 'browser';
   return [currentVersion.value, browser, system, `${window.innerWidth}×${window.innerHeight}`].filter(Boolean).join(', ');
 }
 

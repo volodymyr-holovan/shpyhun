@@ -2,7 +2,7 @@
 // looks at them, the stress test (scripts/monkey.mjs) starts from them. The dev server exposes the app's
 // own modules as window.__shpyhun (src/main.tsx).
 /** Screens that must fit without vertical scrolling (the rest may scroll; the menu does, with nine games on the smallest phones). */
-export const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'card-long', 'round', 'round-clock', 'round-clock-long', 'round-away', 'round-over', 'vote', 'vote-spy', 'reveal', 'reveal-two', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-reveal', 'online-next']);
+export const MUST_FIT = new Set(['home', 'home-resume', 'deal', 'card', 'card-long', 'round', 'round-clock', 'round-clock-long', 'round-away', 'round-over', 'vote', 'vote-spy', 'reveal', 'reveal-two', 'online-deal', 'online-card', 'online-wait', 'online-round', 'online-round-player', 'online-reveal', 'online-next', 'news-1', 'news-2', 'news-3', 'news-4', 'news-5', 'news-6']);
 
 // In-page helpers reach the app's own modules through the dev server (same instances).
 // The app's own module instances, exposed by src/main.tsx in dev builds (a fresh import() could
