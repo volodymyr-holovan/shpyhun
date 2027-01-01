@@ -59,7 +59,7 @@ async function boot(
   vi.resetModules();
   const builtins = opts.builtins ?? FAKE_BUILTINS;
   if (builtins === 'real') vi.doUnmock('../../src/games/spy/data/builtin');
-  else vi.doMock('../../src/games/spy/data/builtin', () => ({ builtins: signal(freezeBuiltins(builtins)), startWith: signal(['places-classic', 'places-city']), nearPairs: signal([]), foreignId: (id: string) => /^(de|en|ru)-/.test(id), OWN_TAG: 'свої' }));
+  else vi.doMock('../../src/games/spy/data/builtin', () => ({ builtins: signal(freezeBuiltins(builtins)), startWith: signal(['places-classic', 'places-city']), nearPairs: signal([]), foreignId: (id: string) => /^(de|en|ru)-/.test(id), builtinId: (id: string) => /^(de|en|ru)-/.test(id) || builtins.some((m) => m.id === id), OWN_TAG: 'свої' }));
   const storage = await import('../../src/core/state/storage');
   const store = await import('../../src/games/spy/state/store');
   const backend = opts.backend && opts.backend !== 'none' ? opts.backend : storage.memoryBackend(seed instanceof Map ? seed : seedOf(seed));

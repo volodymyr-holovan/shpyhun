@@ -9,7 +9,7 @@ import { roster, parseRoster, presentNames, bootRoster, type Person } from '../.
 import { seatNames, written, writeSeat } from '../../../core/state/seats';
 import { playersFor, rememberPeople } from '../../../core/state/table';
 import { locale, t, tn } from '../../../core/i18n';
-import { builtins, foreignId, nearPairs, OWN_TAG, startWith, type BuiltinModule } from '../data/builtin';
+import { builtinId, builtins, foreignId, nearPairs, OWN_TAG, startWith, type BuiltinModule } from '../data/builtin';
 import { buildPool, sortWords, type PoolModule } from '../logic/pool';
 import {
   autoSpies,
@@ -105,7 +105,6 @@ const GAME_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 /* ──────────────────────── Parsers (defensive) ───────────────────── */
 
 const ID_RE = /^[a-z0-9-]{1,64}$/;
-const isBuiltin = (id: string): boolean => foreignId(id) || builtins.value.some((m) => m.id === id);
 
 function parseRules(raw: unknown): Rules {
   if (!isObj(raw)) return DEFAULT_RULES;
@@ -139,7 +138,7 @@ export function parseSetup(raw: unknown): Setup | null {
 export function parseUserModule(raw: unknown): UserModule | null {
   if (!isObj(raw)) return null;
   const id = own(raw, 'id');
-  if (typeof id !== 'string' || !ID_RE.test(id) || isBuiltin(id)) return null;
+  if (typeof id !== 'string' || !ID_RE.test(id) || builtinId(id)) return null;
   const locs = own(raw, 'locations');
   if (!Array.isArray(locs)) return null;
   const { items } = cleanList(strArr(locs, LIMITS.locationsPerModule * 2));
@@ -161,7 +160,7 @@ export function parseBuiltinPrefs(raw: unknown): BuiltinPref[] | null {
   for (const p of raw.slice(0, 500)) {
     if (!isObj(p)) continue;
     const id = own(p, 'id');
-    if (typeof id !== 'string' || !ID_RE.test(id) || !isBuiltin(id) || out.some((o) => o.id === id)) continue;
+    if (typeof id !== 'string' || !ID_RE.test(id) || !builtinId(id) || out.some((o) => o.id === id)) continue;
     out.push({ id, hidden: bool(own(p, 'hidden'), false), disabled: strArr(own(p, 'disabled'), 2000).map((k) => k.slice(0, 200)) });
   }
   return out;
@@ -672,7 +671,7 @@ export function startGame(): Game {
     game.value = g;
     // Drop ids of modules that no longer exist. Another language's stay: they come back with it.
     const mine = new Set(userModules.value.map((m) => m.id));
-    const gone = (id: string) => !mine.has(id) && !isBuiltin(id);
+    const gone = (id: string) => !mine.has(id) && !builtinId(id);
     if (locale.value === 'uk' && s.moduleIds.some(gone)) setup.value = { ...s, moduleIds: s.moduleIds.filter((id) => !gone(id)) };
   });
   flush();

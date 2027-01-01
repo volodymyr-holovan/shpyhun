@@ -41,6 +41,13 @@ describe('a game that is asleep', () => {
     const { setup: now } = await import('../../src/games/mafia/state/store');
     expect(now.value.count).toBe(9);
   });
+  it('keeps what was chosen about the Ukrainian sets while the app speaks German', async () => {
+    const prefs = [{ id: 'places-classic', hidden: true, disabled: [] }, { id: 'places-city', hidden: false, disabled: ['банк'] }];
+    const { data, wakeAll, flush } = await start({ settings: { language: 'de' }, builtinPrefs: prefs });
+    await wakeAll();
+    flush();
+    expect(JSON.parse(data.get('builtinPrefs')!)).toEqual(prefs);
+  });
   it('finds what another window has saved in the meantime, and leaves it there', async () => {
     const { data, wakeAll, flush, game } = await start({ 'mafia:setup': { count: 9 } });
     const other = await start();

@@ -2,6 +2,7 @@
 import { Course, type CourseOf, type CourseStep } from '../../../../core/ui/course';
 import { t } from '../../../../core/i18n';
 import { dayNumber, finishNow, type MafiaGame } from '../../logic/engine';
+import { goOn } from '../../logic/story';
 import { step } from './Day';
 
 const AHEAD = 3;
@@ -33,5 +34,6 @@ export function courseOf(g: Pick<MafiaGame, 'night' | 'phase' | 'rules' | 'log' 
 
 /** In a band, in the place of «Ніч 2». `still`: roles are open on the page. */
 export const Days = ({ g, said, still }: { g: MafiaGame; said: string; still?: boolean }) => (
-  <Course of={{ ...courseOf(g, () => step(finishNow)), finishLabel: t('mafia.game.more.quitYes'), finishNote: t('mafia.game.more.quitBody') }} said={said} still={still} />
+  // With the news that decided the game on the page it is over already: the same button leads to its end.
+  <Course of={{ ...courseOf(g, () => step(g.phase === 'end' ? goOn : finishNow)), finishLabel: t('mafia.game.more.quitYes'), finishNote: g.phase === 'end' ? undefined : t('mafia.game.more.quitBody') }} said={said} still={still} />
 );

@@ -62,6 +62,18 @@ export function hushDropped(): void {
   hushed.value = code;
   schedule(K_HUSHED, () => ({ code }), 0);
 }
+/** Trying a code makes the store forget what was offered: `back()` offers it again when nothing came of the try. */
+export function keepDropped(code: string): () => void {
+  const was = dropped.peek();
+  const quiet = hushed.peek();
+  return () => {
+    if (!was || was.code === code) return; // the very room that was tried: the store knows better by now
+    dropped.value = was;
+    if (!quiet) return;
+    hushed.value = quiet;
+    schedule(K_HUSHED, () => ({ code: quiet }), 0);
+  };
+}
 /** After `bootDropped`. */
 export function bootHushed(read: Reader): void {
   const code = read(K_HUSHED, (v) => (isObj(v) ? readCode(String(own(v, 'code') ?? '')) : null));

@@ -208,6 +208,7 @@ export function resolveLanguage(setting: string, preferred: readonly string[], s
 
 /** Bumped by every switch, so that of two quick ones the later wins. */
 let switches = 0;
+const toFetch = (lang: string) => [...parts].map((p) => p.fetch(lang)).filter((x) => x !== null);
 
 /**
  * Switch the language: everything the app has asked for so far is fetched first and then changes in one
@@ -220,7 +221,7 @@ export async function setLanguage(setting: string): Promise<boolean> {
   if (lang !== locale.peek()) {
     let apply: (() => void)[];
     try {
-      apply = await Promise.all([...parts].map((p) => p.fetch(lang)).filter((x) => x !== null));
+      apply = await Promise.all(toFetch(lang));
     } catch {
       return false;
     }
@@ -229,6 +230,16 @@ export async function setLanguage(setting: string): Promise<boolean> {
       for (const a of apply) a();
       locale.value = lang;
     });
+  }
+  // A game that came while the rest was being fetched has taken the old language: it changes now.
+  try {
+    for (let late = toFetch(lang); late.length; late = toFetch(lang)) {
+      const apply = await Promise.all(late);
+      if (mine !== switches) return true;
+      batch(() => apply.forEach((a) => a()));
+    }
+  } catch {
+    // no network just now: that game goes on in Ukrainian
   }
   if (typeof document !== 'undefined') document.documentElement.lang = lang === PSEUDO ? FALLBACK_LANGUAGE : lang;
   return true;

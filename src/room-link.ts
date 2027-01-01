@@ -7,7 +7,7 @@ import { formatCode, readCode } from './core/logic/room-code';
 import { parseRoomLink, type RoomLink } from './core/platform/link';
 import { dropEntry, navigate, resetTo, route } from './core/ui/nav';
 import { joinAsk, joinCode, linkError, liveRoom } from './core/state/join';
-import { dropped, hushed, type Dropped } from './core/state/dropped';
+import { dropped, hushed, keepDropped, type Dropped } from './core/state/dropped';
 import { toast } from './core/ui/components';
 import { t, type TextKey } from './core/i18n';
 import { GAMES } from './games/registry';
@@ -124,6 +124,13 @@ export async function joinByCode(code: string): Promise<{ state: ReadonlySignal<
     backToRoom();
     return { state: signal('there' as const), cancel() {} };
   }
+  // This phone has a seat there, perhaps the host's: it goes back to it instead of asking as somebody new.
+  const mine = dropped.peek();
+  if (mine?.code === code && roomGameTitle(mine.game)) {
+    returnToRoom(mine);
+    return { state: signal('there' as const), cancel() {} };
+  }
+  const back = keepDropped(code);
   const { openSpyOnline } = await import('./games/spy/online/store');
   const spy = await openSpyOnline();
   const { net } = spy;
@@ -135,6 +142,7 @@ export async function joinByCode(code: string): Promise<{ state: ReadonlySignal<
   let over = false;
   const done = (end: 'there' | TextKey) => {
     over = true;
+    if (end !== 'there') back();
     state.value = end;
     queueMicrotask(stop);
   };
@@ -146,6 +154,7 @@ export async function joinByCode(code: string): Promise<{ state: ReadonlySignal<
       net.strayed.value = null;
       net.phase.value = 'idle';
       net.error.value = null;
+      net.code.value = null;
       done(openOtherGame(strayed.game, strayed.code, true) ? 'there' : 'core.online.errors.otherVersion');
     } else if (phase === 'joined') {
       open(GAMES.find((g) => g.id === 'spy')!, null);
@@ -163,7 +172,7 @@ export async function joinByCode(code: string): Promise<{ state: ReadonlySignal<
       if (over) return;
       over = true;
       stop();
-      void net.leave().catch(() => {});
+      void net.leave().catch(() => {}).then(back);
     },
   };
 }

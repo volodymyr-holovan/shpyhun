@@ -50,6 +50,9 @@ void perLanguage<SpyContent>({ uk, de: () => import('../content/de').then((m) =>
 /** Ids of built-in sets in languages other than Ukrainian: kept in what is stored while their language is not in use. */
 export const foreignId = (id: string): boolean => /^(?:de|en|ru)-/.test(id);
 
+/** A set that came with the app, in whatever language: what is stored about it stays while another one is in use. */
+export const builtinId = (id: string): boolean => foreignId(id) || uk.modules.some((m) => m.id === id);
+
 /**
  * Content tag → message key. Tags ('місця', 'свої' …) are data ids stored in the content
  * files and in the library (not translated); only their labels come from the catalog.

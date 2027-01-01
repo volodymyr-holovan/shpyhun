@@ -88,8 +88,10 @@ export const skip = <G extends Round>(g: G): G => (g.phase === 'end' ? g : { ...
 
 /** The side with fewer words to go. Level, it is the one that began, for it had one more. */
 export const ahead = (g: Pick<Round, 'cards' | 'first'>): Side => (left(g, other(g.first)) < left(g, g.first) ? other(g.first) : g.first);
+/** With no word open nobody is ahead: the side that began only has one more to find. */
+export const mayFinish = (g: Pick<Round, 'cards'>): boolean => g.cards.some((c) => c.open);
 /** The table stops here: the side that is ahead has won. */
-export const finish = <G extends Round>(g: G): G => (g.phase === 'end' || !g.clues.length ? g : { ...g, phase: 'end', last: -1, opened: 0, won: ahead(g) });
+export const finish = <G extends Round>(g: G): G => (g.phase === 'end' || !mayFinish(g) ? g : { ...g, phase: 'end', last: -1, opened: 0, won: ahead(g) });
 
 /** Grows with every turn. */
 export const turnOf = (g: Round): number => g.clues.length;

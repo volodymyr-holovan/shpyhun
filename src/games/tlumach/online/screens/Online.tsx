@@ -261,7 +261,7 @@ function Play({ a, v, g, doors }: PlayProps & { doors: RoomDoors }) {
     else doors.onConn();
   };
   const menuLabel = admin ? t('tlumach.menu.title') : undefined;
-  const band: BandOf = (meta) => <Band shell={a.shell} meta={meta} course={v.phase === 'end' ? undefined : courseOf(g, admin ? a.finish : undefined)} onConn={onConn} menu={menuLabel} />;
+  const band: BandOf = (meta) => <Band shell={a.shell} meta={meta} course={v.phase === 'end' ? undefined : courseOf(g, admin ? a.finish : undefined, v.phase === 'turn' || v.phase === 'last' ? t('tlumach.menu.finishBodyTurn') : undefined)} onConn={onConn} menu={menuLabel} />;
   const corner = <ConnBadge shell={a.shell} onClick={onConn} menu={menuLabel} />;
 
   let body: ComponentChildren;

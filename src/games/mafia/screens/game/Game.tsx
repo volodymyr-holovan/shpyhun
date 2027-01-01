@@ -12,7 +12,7 @@ import { resetTo, route } from '../../../../core/ui/nav';
 import { t } from '../../../../core/i18n';
 import type { MafiaGame } from '../../logic/engine';
 import { finishNow } from '../../logic/engine';
-import { begin, leaveGame } from '../../logic/story';
+import { begin, goOn, leaveGame } from '../../logic/story';
 import { endGame, game, isOver, SetupError, startGame, undo, undoStack } from '../../state/store';
 import { Town } from '../../town';
 import { stopVoice } from '../../voice';
@@ -187,7 +187,7 @@ function Menu({ g, onRole, onTakeOver, onTable }: { g: MafiaGame; onRole: () => 
             kind: dealt ? 'primary' : 'danger',
             onClick: () => {
               setAsk(null);
-              if (dealt) return step(finishNow);
+              if (dealt) return step(g.phase === 'end' ? goOn : finishNow);
               endGame();
               resetTo({ name: 'mafia/home' });
             },
@@ -195,7 +195,7 @@ function Menu({ g, onRole, onTakeOver, onTable }: { g: MafiaGame; onRole: () => 
           { label: t('mafia.game.more.no'), kind: 'secondary', onClick: () => setAsk(null) },
         ]}
       >
-        <p>{t(dealt ? 'mafia.game.more.quitBody' : 'mafia.game.more.quitDeal')}</p>
+        {g.phase !== 'end' && <p>{t(dealt ? 'mafia.game.more.quitBody' : 'mafia.game.more.quitDeal')}</p>}
       </Dialog>
     </>
   );

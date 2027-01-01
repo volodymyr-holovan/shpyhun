@@ -647,8 +647,12 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     }
     if (room && kind !== 'ours') {
       const other = kind === 'other-game' ? roomGame(room.game) : null;
-      if (other && code) s.strayed.value = { game: other, code };
-      fail(kind === 'other-game' ? 'wrong-game' : 'other-version');
+      const at = code;
+      // In one step: whoever hears of the other room first tidies up after the error.
+      batch(() => {
+        fail(kind === 'other-game' ? 'wrong-game' : 'other-version');
+        if (other && at) s.strayed.value = { game: other, code: at };
+      });
       return;
     }
     const view = node.view;

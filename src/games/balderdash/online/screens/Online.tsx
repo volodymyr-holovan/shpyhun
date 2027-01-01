@@ -118,7 +118,7 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
     else doors.onConn();
   };
   // One button in the corner, with the room's code on it: the admin's opens the game's menu.
-  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('balderdash.count', { n: v.no + 1, total: v.total })} course={v.phase === 'end' ? undefined : bluffCourse(v, v.seats.map((s) => s.name), (k) => (k === v.no ? t('balderdash.count', { n: k + 1, total: v.total }) : String(k + 1)), admin ? a.finish : undefined)} onConn={openMenu} menu={admin ? t('bluff.menu.title') : undefined} />;
+  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('balderdash.count', { n: v.no + 1, total: v.total })} course={v.phase === 'end' ? undefined : bluffCourse(v, v.phase === 'score' ? v.points : v.points.map((p, seat) => p - (v.plus[seat] ?? 0)), v.seats.map((s) => s.name), (k) => (k === v.no ? t('balderdash.count', { n: k + 1, total: v.total }) : String(k + 1)), admin ? a.finish : undefined)} onConn={openMenu} menu={admin ? t('bluff.menu.title') : undefined} />;
   const page: RoomPage = { a, v, band };
   return (
     <>

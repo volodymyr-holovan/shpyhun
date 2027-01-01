@@ -18,6 +18,9 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [said, setSaid] = useState<TextKey | null>(null);
   const [search, setSearch] = useState<Awaited<ReturnType<typeof joinByCode>> | null>(null);
   const [asking, setAsking] = useState(false);
+  /** The tap has been taken, the search is not there yet: making a key takes an old phone a second. */
+  const [setting, setSetting] = useState(false);
+  const run = useRef(0);
   const complete = isRoomCode(code);
   const live = inRoomNow();
   const d = dropped.value;
@@ -43,7 +46,7 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }, [search]);
 
   const join = async () => {
-    if (search) return;
+    if (search || setting) return;
     if (!complete) {
       if (code) setSaid('core.online.errors.badCode');
       field.current?.focus();
@@ -51,17 +54,28 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
     }
     field.current?.blur();
     setSaid(null);
+    setSetting(true);
+    const mine = ++run.current;
     try {
-      setSearch(await joinByCode(code));
+      const found = await joinByCode(code);
+      if (mine !== run.current) return found.cancel(); // given up meanwhile
+      setSearch(found);
     } catch {
-      setSaid('core.online.loadFailed');
+      if (mine === run.current) setSaid('core.online.loadFailed');
     }
+    if (mine === run.current) setSetting(false);
   };
-  const close = () => {
+  const cancel = () => {
+    run.current++;
+    setSetting(false);
     search?.cancel();
     setSearch(null);
+  };
+  const close = () => {
+    cancel();
     onClose();
   };
+  const busy = setting || !!search;
 
   return (
     <Sheet
@@ -69,14 +83,8 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
       onClose={close}
       title={t('core.online.codeLabel')}
       footer={
-        search ? (
-          <Button
-            block
-            onClick={() => {
-              search.cancel();
-              setSearch(null);
-            }}
-          >
+        busy ? (
+          <Button block onClick={cancel}>
             {t('core.common.cancel')}
           </Button>
         ) : (
@@ -110,7 +118,7 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
         enterKeyHint="go"
         spellcheck={false}
         placeholder={t('core.online.codeHint')}
-        readOnly={!!search}
+        readOnly={busy}
         value={formatCode(code)}
         onInput={(e) => {
           const el = e.currentTarget as HTMLInputElement;
@@ -124,7 +132,7 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
         }}
       />
       <p class="online-code__said" role="status">
-        {search ? t(asking ? 'core.online.asking' : 'core.online.searching') : said ? (
+        {busy ? t(asking ? 'core.online.asking' : 'core.online.searching') : said ? (
           t(said)
         ) : (
           <>

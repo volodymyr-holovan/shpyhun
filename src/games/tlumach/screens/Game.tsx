@@ -94,7 +94,7 @@ export function GameScreen() {
   };
   const band: BandOf = (meta) => (
     <div class="band">
-      <Course of={courseOf(g, finishGame)} said={meta} />
+      <Course of={courseOf(g, finishGame, g.phase === 'turn' ? t('tlumach.menu.finishBodyTurn') : undefined)} said={meta} />
       <IconButton icon="more" label={t('tlumach.menu.open')} class="band__end tl-band__end" onClick={() => setMenu('menu')} />
     </div>
   );

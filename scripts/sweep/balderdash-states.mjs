@@ -122,6 +122,9 @@ export const BALDERDASH_STATES = [
   { id: 'ba-on-open-told', go: online({ at: 'open', opening: 'told' }) },
   { id: 'ba-on-open-real', go: online({ at: 'open', opening: 'real' }) },
   { id: 'ba-on-score', go: online({ at: 'score', past: 1, admin: true }) },
+  // Before the lines are open the sheet has the points of the round before; then those on the page.
+  { id: 'ba-on-open-course', go: online({ at: 'open', past: 1, admin: true }, async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
+  { id: 'ba-on-score-course', go: online({ at: 'score', past: 1, admin: true }, async (p) => p.locator('.band .course').click(), async (p) => p.waitForTimeout(400)) },
   { id: 'ba-on-lost', go: online({ at: 'vote', given: 2, line: 'lost' }) },
   { id: 'ba-on-end', go: online({ at: 'end', admin: true }) },
   { id: 'ba-on-end-guest', go: online({ at: 'end', players: 10 }) },

@@ -150,7 +150,7 @@ function Menu({ g }: { g: Game }) {
   );
 }
 
-const Band = ({ g }: { g: Game }) => <TableBand text={t('fibs.count', { n: g.no + 1, total: g.total })} course={bluffCourse(g, g.players, (k) => (k === g.no ? t('fibs.count', { n: k + 1, total: g.total }) : String(k + 1)), () => step(finish))} onMenu={openMenu} />;
+const Band = ({ g }: { g: Game }) => <TableBand text={t('fibs.count', { n: g.no + 1, total: g.total })} course={bluffCourse(g, g.phase === 'score' ? totals(g) : g.points, g.players, (k) => (k === g.no ? t('fibs.count', { n: k + 1, total: g.total }) : String(k + 1)), () => step(finish))} onMenu={openMenu} />;
 const nameAt = (g: Game) => (seat: number) => g.players[seat]!;
 
 /** Another one of the same category; from a cover back to the table, for everybody has to see it. */

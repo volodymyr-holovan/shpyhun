@@ -19,7 +19,7 @@ import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import { courseOf } from '../../screens/course';
 import { HareCut, HareHead } from '../../drawings';
-import { mayStop, other, type Side } from '../../logic/game';
+import { mayFinish, mayStop, other, type Side } from '../../logic/game';
 import { CLUE_MAX } from '../../logic/persist';
 import { kit, setup } from '../../state/store';
 import { TimeSaid, TimeSheet } from '../../screens/Setup';
@@ -235,7 +235,7 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
           note={(m) => (v.squads.flat().find((p) => p.pid === m.pid)?.captain ? t('codenames.online.captain') : '')}
           items={[
             !over && { label: t('codenames.online.skip'), run: a.skip },
-            !over && v.clues.length > 0 && { label: t('core.course.finish'), run: a.finish },
+            !over && mayFinish(v.round!) && { label: t('core.course.finish'), run: a.finish },
             { label: t('codenames.online.toLobby'), run: a.toLobby, ask: over ? undefined : { title: t('codenames.online.finishTitle'), body: t('codenames.online.finishBody'), yes: t('codenames.online.toLobby') } },
           ]}
         />

@@ -11,7 +11,7 @@ import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
 import { HareCut } from '../drawings';
-import { clue, finish, left, mayStop, open, passOn, turnOf } from '../logic/game';
+import { clue, finish, left, mayFinish, mayStop, open, passOn, turnOf } from '../logic/game';
 import type { Game } from '../logic/persist';
 import { again, game, kit, startClock, startGame, step } from '../state/store';
 import { courseOf } from './course';
@@ -87,7 +87,7 @@ function Menu({ g }: { g: Game }) {
               {t('codenames.menu.peek')}
             </Button>
           )}
-          {g.clues.length > 0 && (
+          {mayFinish(g) && (
             <Button
               block
               onClick={() => {

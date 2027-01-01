@@ -138,7 +138,7 @@ function Menu({ g }: { g: Game }) {
   );
 }
 
-const Band = ({ g }: { g: Game }) => <TableBand text={t('balderdash.count', { n: g.no + 1, total: g.total })} course={bluffCourse(g, g.players, (k) => (k === g.no ? t('balderdash.count', { n: k + 1, total: g.total }) : String(k + 1)), () => step(finish))} onMenu={openMenu} />;
+const Band = ({ g }: { g: Game }) => <TableBand text={t('balderdash.count', { n: g.no + 1, total: g.total })} course={bluffCourse(g, g.phase === 'score' ? totals(g) : g.points, g.players, (k) => (k === g.no ? t('balderdash.count', { n: k + 1, total: g.total }) : String(k + 1)), () => step(finish))} onMenu={openMenu} />;
 const nameAt = (g: Game) => (seat: number) => g.players[seat]!;
 
 function swap(g: Game): void {

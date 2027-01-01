@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { alive, createGame, DEFAULT_RULES, choose, script, setCount, type MafiaGame, type Rules } from '../../src/games/mafia/logic/engine';
+import { alive, createGame, DEFAULT_RULES, choose, finishNow, script, setCount, type MafiaGame, type Rules } from '../../src/games/mafia/logic/engine';
 import { addMinute, AWAY_MS, clockWaits, comeBack, goAway, holdClock, isRunning, openClock, pauseClock, releaseClock, runClock, timeLeft } from '../../src/games/mafia/logic/clock';
 import { begin, countHands, dawn, goOn, leaveGame, LOG_MAX, openVote, passOn, takeAlong, takeOver, talkOn, verdict } from '../../src/games/mafia/logic/story';
 import type { RoleId } from '../../src/games/mafia/logic/roles';
@@ -200,6 +200,13 @@ const old = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
 });
 
 describe('saved games', () => {
+  it('finishing while the news that decided the game is on the page leads to its end, with its real winner', () => {
+    const told = verdict(openVote(day({}, ['mafia', 'civilian', 'civilian', 'civilian', 'civilian']), T0), 0);
+    expect(told).toMatchObject({ phase: 'end', news: true, winner: 'town' });
+    expect(finishNow(told)).toBe(told); // over already: the button only turns the page (screens/game/course.tsx)
+    expect(goOn(told, T0)).toMatchObject({ phase: 'end', winner: 'town' });
+    expect(goOn(told, T0).news).toBeUndefined();
+  });
   it('a day of version 1.5.0 loads with a standing clock and can be finished', () => {
     const g = parseSaved(old(), T0 + 1000)!;
     expect(g.clock).toEqual({ left: 120_000, ends: null });

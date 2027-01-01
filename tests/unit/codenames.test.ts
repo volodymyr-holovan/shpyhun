@@ -84,9 +84,10 @@ describe('what is stored', () => {
   it('an end before the last word has a winner: fewer words to go, and level the one that began', () => {
     expect(finish(round())).toEqual(round());
     const begun = clue(round(), 1);
-    expect(finish(begun)).toMatchObject({ phase: 'end', won: 1 });
+    expect(finish(begun)).toEqual(begun); // nothing open yet: the head start of the second side is no lead
+    expect(finish(open(begun, FREE))).toMatchObject({ phase: 'end', won: 1 });
     expect(finish(open(begun, 0))).toMatchObject({ phase: 'end', won: 0 });
-    for (const g of [finish(begun), finish(open(begun, 0))]) expect(parseGame(JSON.parse(JSON.stringify(game(g))), now)).toEqual(game(g));
+    for (const g of [finish(open(begun, FREE)), finish(open(begun, 0))]) expect(parseGame(JSON.parse(JSON.stringify(game(g))), now)).toEqual(game(g));
   });
   const game = (g: Round): Game => ({ v: 1, id: 'c1', createdAt: now - 1000, time: 60, since: now - 500, ...g });
   it('comes back as it was, at every step', () => {
