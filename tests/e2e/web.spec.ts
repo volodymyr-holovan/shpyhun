@@ -360,7 +360,8 @@ test('from a subfolder: plays offline, and a start after a new release shows the
   await expect.poll(() => page.evaluate(() => caches.keys()), { timeout: 20_000 }).toEqual(['shpyhun-next']);
   // It has everything the old one had, without fetching it again.
   expect(await media()).toBeGreaterThan(90);
-  expect(host.log.filter((l) => l.includes('.m4a')).length).toBeLessThan(90);
+  const recordings = host.log.map((l) => l.split(' ')[1]!).filter((x) => x.endsWith('.m4a'));
+  expect(recordings).toHaveLength(new Set(recordings).size);
   await context.setOffline(true);
   await page.reload();
   await expect(build(page)).toHaveAttribute('content', String(LATER));
