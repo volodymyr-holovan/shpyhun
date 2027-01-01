@@ -6,6 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, FitText, IconButton, Say } from './components';
+import { Course, type CourseOf } from './course';
 import { HANDOVER_GUARD_MS, PASS_AFTER_RELEASE_MS, PASS_MIN_VIEW_MS, RevealPad, useReveal } from './deal';
 import { useKeyboardRoom } from './keyboard';
 import { NameSheet } from './pass-round';
@@ -23,13 +24,17 @@ export interface Opened {
 }
 
 /** The top of every page of a game on one phone: a quiet line, and ⋯ in the corner. */
-export function TableBand({ text, onMenu, start, children }: { text?: ComponentChildren; onMenu?: () => void; start?: ComponentChildren; children?: ComponentChildren }) {
+export function TableBand({ text, course, still, onMenu, start, children }: { text?: ComponentChildren; /** Instead of the line: the course of the game, with the line for those who hear it. */ course?: CourseOf; still?: boolean; onMenu?: () => void; start?: ComponentChildren; children?: ComponentChildren }) {
   return (
     <div class="band">
       {start}
-      <span class="band__meta" dir="auto">
-        {text}
-      </span>
+      {course ? (
+        <Course of={course} said={text} still={still} />
+      ) : (
+        <span class="band__meta" dir="auto">
+          {text}
+        </span>
+      )}
       {children}
       {onMenu && <IconButton icon="more" label={t('core.deal.menu')} class="icon-btn--menu band__end" onClick={onMenu} />}
     </div>

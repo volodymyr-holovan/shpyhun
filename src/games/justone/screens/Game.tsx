@@ -8,15 +8,16 @@ import { Button, IconButton, Screen, Sheet, toast } from '../../../core/ui/compo
 import { GuardedButton, HANDOVER_GUARD_MS, PassButton } from '../../../core/ui/deal';
 import { PeopleSheet } from '../../../core/ui/people';
 import { coverUp, CoverTurn, EndedPage, TableBand, tooFew, type Opened } from '../../../core/ui/turn';
+import type { CourseOf } from '../../../core/ui/course';
 import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
 import { GoatCut } from '../drawings';
-import { canSwap, canUndo, finish, guesserOf, hintsEach, openWord, swapWord, toggle, toGuess, turnOf, undo, verdict, wordNow, write, writerNow } from '../logic/game';
+import { canSwap, canUndo, finish, guesserOf, hintsEach, openWord, swapWord, toGuess, turnOf, undo, verdict, wordNow, write, writerNow } from '../logic/game';
 import type { Game } from '../logic/persist';
 import { words } from '../logic/words';
 import { game, goOn, kit, party, setup, step } from '../state/store';
-import { AnswerPage, BridgeOf, CheckPage, cleanHints, EndPage, GuessPage, Writing } from './Pages';
+import { AnswerPage, BridgeOf, cleanHints, EndPage, GuessPage, Writing } from './Pages';
 import { begin } from './Setup';
 
 /* ─────────────────────────── Shell ─────────────────────────── */
@@ -70,11 +71,10 @@ export function GameScreen() {
     close();
     if (!begin()) toast(tooFew(party.props()));
   };
-  const secret = g.phase === 'write' || g.phase === 'check';
+  const secret = g.phase === 'write';
   return (
     <Screen name="justone-game" game="justone" stage bright={!secret} class="screen--fixed">
       {g.phase === 'write' && <Turn g={g} key={`${g.id}-${turnOf(g)}`} />}
-      {g.phase === 'check' && <Check g={g} key={`${g.id}-${g.at}-check`} />}
       {g.phase === 'guess' && <Guess g={g} key={`${g.id}-${g.at}-guess`} />}
       {g.phase === 'answer' && <TheWord g={g} key={`${g.id}-${g.at}-word`} />}
       {g.phase === 'end' && <End g={g} />}
@@ -101,7 +101,7 @@ function Menu({ g }: { g: Game }) {
     <Sheet open={layer.value === 'menu'} onClose={close} title={t('justone.menu.title')}>
       <div class="menu-list">
         {canUndo(g) && item(t('justone.menu.undo'), () => step(undo))}
-        {g.phase === 'write' && item(t('justone.menu.skip'), () => step((x) => write(x, writerNow(x), [])))}
+        {g.phase === 'write' && item(t('justone.menu.skip'), () => step((x) => pass(x, writerNow(x), [])))}
         {canSwap(g) && g.given.length > 0 && item(t('justone.menu.swap'), () => swap(g))}
         {item(t('justone.menu.finish'), () => (g.past.length ? step(finish) : setUp()))}
         <Button block onClick={() => (layer.value = 'people')}>
@@ -115,9 +115,24 @@ function Menu({ g }: { g: Game }) {
   );
 }
 
-const Band = ({ g }: { g: Game }) => <TableBand text={t('justone.count', { n: g.past.length + 1, total: g.total })} onMenu={openMenu} />;
+/** Who guessed what, who guesses now and who will. */
+const courseOf = (g: Game): CourseOf => ({
+  steps: [
+    ...g.past.map((p) => ({ label: p.fate === 'gone' ? '–' : g.players[p.who]!, mark: p.fate === 'won' ? ('good' as const) : ('bad' as const) })),
+    ...Array.from({ length: g.total - g.past.length }, (_, k) => ({ label: g.players[(guesserOf(g) + k) % g.n]! })),
+  ],
+  now: g.past.length,
+  onFinish: g.past.length ? () => step(finish) : undefined,
+});
+const Band = ({ g }: { g: Game }) => <TableBand text={t('justone.count', { n: g.past.length + 1, total: g.total })} course={courseOf(g)} onMenu={openMenu} />;
 
 /* ─────────────────────────── The hints ─────────────────────────── */
+
+/**
+ * With the last writer the phone goes straight to the one who guesses. Alike hints are out already; nobody is shown
+ * all of them first, for a phone that goes «to everybody» is turned to the table and the guesser reads along.
+ */
+const pass = (g: Game, seat: number, lines: readonly string[]): Game => toGuess(write(g, seat, lines));
 
 function swap(g: Game): void {
   seen(g);
@@ -155,55 +170,18 @@ function Turn({ g }: { g: Game }) {
               <PassButton
                 armAt={ready.length ? armAt : null}
                 word={t('justone.write.pass')}
-                sub={last ? t('justone.write.lastSub') : t('justone.write.passSub', { name: next })}
-                aria={last ? `${t('justone.write.pass')}, ${t('justone.write.lastSub')}` : t('justone.write.passAria', { name: next })}
+                sub={last ? t('justone.write.lastSub', { name: guesser }) : t('justone.write.passSub', { name: next })}
+                aria={last ? `${t('justone.write.pass')}, ${t('justone.write.lastSub', { name: guesser })}` : t('justone.write.passAria', { name: next })}
                 onPass={() => {
                   hide(); // synchronous: the word goes before the next frame
                   haptic(8);
-                  step((x) => write(x, seat, ready));
+                  step((x) => pass(x, seat, ready));
                 }}
               />
             }
           />
         );
       }}
-    </CoverTurn>
-  );
-}
-
-function Check({ g }: { g: Game }) {
-  const guesser = g.players[guesserOf(g)]!;
-  return (
-    <CoverTurn
-      band={<Band g={g} />}
-      above={<BridgeOf past={g.past} total={g.total} />}
-      name={t('justone.check.all')}
-      hint={t('justone.check.hint', { name: guesser })}
-      art={<GoatCut />}
-      word={t('justone.check.open')}
-    >
-      {({ armAt, hide }: Opened) => (
-        <CheckPage
-          band={<TableBand text={t('justone.write.forWhom', { name: guesser })} onMenu={openMenu} />}
-          word={wordNow(g)}
-          hints={g.hints}
-          nameOf={(i) => g.players[i]!}
-          onTap={(i) => step((x) => toggle(x, i))}
-          dock={
-            <PassButton
-              armAt={armAt}
-              word={t('justone.check.show')}
-              sub={t('justone.check.showSub', { name: guesser })}
-              aria={t('justone.check.showAria', { name: guesser })}
-              onPass={() => {
-                hide();
-                haptic(8);
-                step(toGuess);
-              }}
-            />
-          }
-        />
-      )}
     </CoverTurn>
   );
 }

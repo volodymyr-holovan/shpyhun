@@ -1,4 +1,5 @@
 import { common } from './common';
+import { course } from './course';
 import { deal } from './deal';
 import { home } from './home';
 import { menu } from './menu';
@@ -9,4 +10,4 @@ import { units } from './units';
 import { update } from './update';
 
 /** German text of the app shell (namespace `core`). */
-export const core = { common, deal, home, menu, online, people, settings, units, update };
+export const core = { common, course, deal, home, menu, online, people, settings, units, update };

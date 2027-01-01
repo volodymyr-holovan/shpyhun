@@ -32,7 +32,7 @@ export const justone = {
     pass: 'Weitergeben',
     passSub: 'an {name}',
     passAria: 'Verdecken und weitergeben. Als Nächstes {name}',
-    lastSub: 'dann schauen alle hin',
+    lastSub: '{name} rät',
   },
 
   check: {
@@ -123,8 +123,8 @@ export const justone = {
         p: 'Bevor geraten wird, vergleicht ihr die Hinweise. Gleiche Wörter und ihre Formen, etwa „Stern“ und „Sterne“, fliegen alle raus. Schreibt also etwas, worauf am Tisch sonst niemand kommt.',
       },
       check: {
-        h: 'Kontrolle',
-        p: 'Die App sortiert Doppelte selbst aus, aber ihr entscheidet: Tippt auf einen Hinweis, um ihn rauszuwerfen oder zurückzuholen.',
+        h: 'Doppelte',
+        p: 'Die App sortiert Doppelte selbst aus, und das Handy geht direkt an die Person, die rät. Im Raum seht ihr anderen vorher alle Hinweise und entscheidet selbst: Tippt auf einen, um ihn rauszuwerfen oder zurückzuholen.',
       },
       guess: {
         h: 'Raten',

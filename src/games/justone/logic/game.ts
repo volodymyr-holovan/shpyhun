@@ -8,7 +8,9 @@ import { alike, holds } from './alike';
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 12;
 /** How many words a game may have. */
-export const LENGTHS = [7, 13, 21] as const;
+export const LENGTHS = [5, 7, 13] as const;
+/** The lengths a saved game may have: 21 was there before 1.12. */
+export const KNOWN_LENGTHS: readonly number[] = [...LENGTHS, 21];
 /** Words over what is needed: for «Інше слово». */
 export const SPARE = 12;
 export const HINT_MAX = 24;

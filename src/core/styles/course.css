@@ -1,0 +1,102 @@
+/* The course of a game (core/ui/course.tsx): slips in a row in the place of the band's words. */
+.course {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+.course__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 24px 4px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+  touch-action: pan-x;
+}
+.course__row::-webkit-scrollbar {
+  display: none;
+}
+.course__it {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 11em;
+  min-height: 34px;
+  padding: 2px 10px 4px;
+  border-radius: 8px 7px 9px 7px;
+  font: 800 1rem/1.1 var(--face-text);
+  white-space: nowrap;
+}
+.course__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.course__it.is-past {
+  background: var(--tone);
+}
+.course__it.is-now {
+  min-height: 40px;
+  padding-inline: 14px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 1.1875rem;
+  font-weight: 900;
+}
+.course__it.is-next {
+  padding-inline: 6px;
+  color: var(--ink-2);
+}
+.course .icon,
+.course__list .icon {
+  flex: none;
+}
+.course__note {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+/* All of it, one under another. */
+.course__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.course__list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 6px;
+  border-radius: 8px 7px 9px 7px;
+  font-weight: 800;
+}
+.course__list > .is-now {
+  background: var(--ink);
+  color: var(--raised);
+}
+.course__list > .is-next {
+  color: var(--ink-2);
+}
+.course__no {
+  min-width: 1.5em;
+  font-variant-numeric: tabular-nums;
+}
+.course__list .course__note {
+  margin-left: auto;
+}
+.course__list .course__label {
+  white-space: normal;
+}
+.course__last {
+  margin-bottom: 10px;
+  color: var(--ink-2);
+}

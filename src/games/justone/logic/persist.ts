@@ -3,7 +3,7 @@ import { isObj, own, oneOf } from '../../../core/state/data';
 import { startedAt } from '../../../core/state/kit';
 import { parseParty, parsePlayers, type PartySetup } from '../../../core/state/party';
 import { cleanLine } from '../../../core/logic/text';
-import { guesserOf, HINT_MAX, hintsEach, LENGTHS, MAX_PLAYERS, MIN_PLAYERS, SPARE, type Fate, type Hint, type Past, type Phase, type Round, type Word } from './game';
+import { guesserOf, HINT_MAX, hintsEach, KNOWN_LENGTHS, LENGTHS, MAX_PLAYERS, MIN_PLAYERS, SPARE, type Fate, type Hint, type Past, type Phase, type Round, type Word } from './game';
 
 export const WORD_MAX = 30;
 const LIST_MAX = 100_000;
@@ -12,7 +12,7 @@ export interface JustoneSetup extends PartySetup {
   /** How many words. */
   total: number;
 }
-export const DEFAULT_SETUP: JustoneSetup = { useNames: false, count: 5, first: 0, total: 13 };
+export const DEFAULT_SETUP: JustoneSetup = { useNames: false, count: 5, first: 0, total: 7 };
 
 export const parseSetup = (raw: unknown): JustoneSetup | null =>
   isObj(raw) ? { ...parseParty(raw, DEFAULT_SETUP, MIN_PLAYERS, MAX_PLAYERS), total: oneOf<number>(own(raw, 'total'), LENGTHS, DEFAULT_SETUP.total) } : null;
@@ -54,7 +54,7 @@ const readFate = (raw: unknown): Fate | null => FATES.find((f) => f === raw) ?? 
 /** The rules' part of a game, of one phone or of a room. */
 export function readRound(raw: Record<string, unknown>, n: number): Round | null {
   const total = own(raw, 'total');
-  if (!(LENGTHS as readonly unknown[]).includes(total)) return null;
+  if (!KNOWN_LENGTHS.includes(total as number)) return null;
   const most = total as number;
   const pack = readPack(own(raw, 'pack'), most);
   const [first, at, turn, given] = [own(raw, 'first'), own(raw, 'at'), own(raw, 'turn'), own(raw, 'given')];
@@ -79,6 +79,7 @@ export function readRound(raw: Record<string, unknown>, n: number): Round | null
   const g: Round = { n, first, total: most, pack, at, turn, phase, given: given as number[], hints, fate: phase === 'answer' ? readFate(own(raw, 'fate')) : null, past, last };
   return g.given.includes(guesserOf(g)) || g.hints.some((x) => x.by === guesserOf(g)) ? null : g;
 }
+
 
 /** Null also for a game that is too old: it is dropped quietly (core/state/kit.ts). */
 export function parseGame(raw: unknown, now = Date.now()): Game | null {
