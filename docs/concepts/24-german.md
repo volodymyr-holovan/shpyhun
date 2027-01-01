@@ -94,6 +94,24 @@ node scripts/review-flow.mjs              the reviewer's way: change, approve, c
 npm run check:content                     the rules for the German content too (scripts/check-content-de.mjs)
 ```
 
-## 5. After the review
+## 5. While the review goes on
+
+The page the reviewer has is frozen; the app is not. What was given away, and from what:
+
+| Page | Given | App | Commit | Tag |
+|---|---|---|---|---|
+| 1 | 1 January 2027 | 1.11.0 (`9345162`) and the German version | `63f8f6b` | `german-review-1` (local, not pushed) |
+
+The commit builds that very page again, byte for byte, as long as `review/places.json` is the one of that day. It is not in git; a copy lies with the page's zip in `review-dist/given/2027-01-01-v1.11.0-63f8f6b/`, on the owner's computer only. `korrekturen.json` names the app's version (`1.11.0`), not the page: every new page gets a row here and a tag.
+
+So that nothing breaks meanwhile:
+
+- **New work on the app starts from `main`**, not from `german`. From time to time `main` is merged into `german`. `tests/unit/german.test.ts` then lists the messages German lacks; it does not see a Ukrainian text that changed under the same key. For those: `git diff german-review-1 -- 'src/**/uk/**' 'src/**/uk.ts'`.
+- **Keys of messages and words of the content are the reviewer's addresses.** Renaming a key or replacing a word is allowed, but the correction must then be carried over by hand; `git diff german-review-1` shows what became of it.
+- **No second page without a plan for the first one's work.** The page keeps an approval as «this key is fine», without the wording it was given for. Opened with the old `zwischenstand.json`, a newer page would count changed texts as approved and drop approvals of words that are gone. Take in `korrekturen.json` first, or teach the page to compare with the texts of the tag.
+
+## 6. After the review
+
+Every correction is compared before it goes in: `vorher` is what the reviewer saw. Is it still the text of today, `jetzt` goes in. Is it not, somebody has changed the text since, and both are looked at. An approval («unverändert») holds only for the wording in `vorher`. An `id` that is gone is looked for with the tag. Texts that are newer than the tag nobody has checked: they go to the reviewer in the next round.
 
 `korrekturen.json` names every text by the key of its message (`mafia.roles.don.name`) or by its game and the line (`justone#Leuchtturm`), what stood there (`vorher`) and what shall stand there (`jetzt`). Nothing else may be touched: what is not in the file has not been looked at. A role's name also stands in Mafia's rules, stories and voice lines: another name must be changed there too. Then the owner decides whether German goes to players; recorded German voices for «Mafia» and «Брехалище» are still missing. On the review page the browser's own German voice, if the computer has one, reads the narrator's lines (`aloud` in `src/games/mafia/voice.ts`); the phones of the bots keep silent.
