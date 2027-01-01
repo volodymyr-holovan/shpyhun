@@ -12,6 +12,8 @@ export const menu = {
   playersRange: '{min}–{max} {noun}',
   /** The page of games. The field of the search, and the name of the button that leads there. */
   find: 'Знайти гру',
+  /** The same on the menu, where the buttons stand beside it. */
+  findShort: 'Пошук',
   howMany: 'Скільки нас?',
   us: 'Нас {min}',
   usRange: 'Нас {min}–{max}',

@@ -1,8 +1,8 @@
 /*
  * «Звіринець» (docs/concepts/12-redesign.md). Every game owns a colour and it fills the screen;
  * the palettes live in src/games/<id>/styles/theme.css, scoped to :root.game-<id>, and are checked
- * for contrast by tests/unit/palette.test.ts. What follows is the app's own: slate, for the
- * settings and anything outside a game.
+ * for contrast by tests/unit/palette.test.ts. What follows is the app's own: the brown of the dark ink, for
+ * the settings and anything outside a game; the top of the menu is paper (menu.css).
  *
  *   --ground   the screen                     --act      act here: the one yolk-coloured thing
  *   --raised   sheets, dialogs (opaque)       --on-act   text on it
@@ -39,8 +39,8 @@
   /* A small spring for things that land (a card, a crow); browsers without linear() get the curve. */
   --spring: cubic-bezier(0.2, 0.9, 0.25, 1.08);
 
-  --ground: #33404a;
-  --raised: #455058;
+  --ground: #3b2a22;
+  --raised: #4c3a30;
   --tone: rgba(251, 245, 230, 0.18);
   --pressed: rgba(251, 245, 230, 0.25);
   --sheet-tone: rgba(251, 245, 230, 0.12);     /* the same two on a sheet, which is lighter already */
@@ -48,15 +48,15 @@
   --paper: #fbf5e6;      /* the drawings, on every ground */
   --coral: #ee5b3d;      /* once in a drawing; a destructive choice in a dialog */
   --ink: #fbf5e6;
-  --ink-2: #e7e4d9;
-  --edge: #9b9e9b;
-  --shade: #242d34;
+  --ink-2: #e9dfcd;
+  --edge: #a8988a;
+  --shade: #2a1c15;
   --act: #f6b92c;
   --act-press: #dd9f12;
   --on-act: #231203;
   --focus: #fbf5e6;
-  --scrim: rgba(18, 23, 27, 0.66);
-  --bg: #33404a;         /* the page behind the column, and the browser's and phone's own bars */
+  --scrim: rgba(24, 15, 10, 0.66);
+  --bg: #3b2a22;         /* the page behind the column, and the browser's and phone's own bars */
   color-scheme: dark;
 }
 @supports (transition-timing-function: linear(0, 1)) {

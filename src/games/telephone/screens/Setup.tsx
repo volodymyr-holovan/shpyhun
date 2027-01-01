@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { BottomBar, Button, Say, Screen, Segmented, Sheet, TopBar } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { roster } from '../../../core/state/roster';
 import { t, tn } from '../../../core/i18n';
@@ -61,6 +62,7 @@ export function SetupScreen() {
     <Screen name="telephone-setup" game="telephone">
       <TopBar title={t('telephone.setup.title')} />
       <div class="setup">
+        <Ways game="telephone" />
         <PeopleCount {...people} />
         <div class="says">
           <TimeSaid sec={setup.value.sec} onOpen={() => setSheet('time')} />

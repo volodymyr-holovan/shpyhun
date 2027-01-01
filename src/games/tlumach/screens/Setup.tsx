@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BottomBar, Button, Choice, Say, Screen, Segmented, Sheet, Stepper, Toggle, TopBar } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { LEVELS, type Level } from '../content/lint';
@@ -104,6 +105,7 @@ export function SetupScreen() {
     <Screen name="tlumach-setup" game="tlumach" class="screen--setup">
       <TopBar title={t('tlumach.setup.title')} />
       <div class="setup">
+        <Ways game="tlumach" />
         <div class="people-count">
           <Stepper size="lg" label={t('tlumach.setup.teamsStepper')} value={s.teams.length} min={MIN_TEAMS} max={max} onChange={setTeamCount} />
           <p class="people-count__unit">{tn('tlumach.setup.teamsUnit', s.teams.length, { bare: true })}</p>

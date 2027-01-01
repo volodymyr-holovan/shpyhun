@@ -6,6 +6,8 @@ export const online = {
   title: 'З різних пристроїв',
   create: 'Створити кімнату',
   join: 'Приєднатися',
+  /** On the menu: back into the room this phone is or was in. */
+  backTo: 'Повернутися до {code}, «{game}»',
   codeLabel: 'Код кімнати',
   /** Placeholder of the code field: what a code looks like. */
   codeHint: 'A7K3M',

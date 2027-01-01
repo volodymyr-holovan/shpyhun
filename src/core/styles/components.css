@@ -499,6 +499,16 @@ button.say:active {
 .segmented__opt:active:not(.is-on) {
   background: var(--pressed);
 }
+/* One phone or a phone for each, at the head of a setup: quieter than the number under it. */
+.ways {
+  margin-bottom: 14px;
+}
+.setup > .ways {
+  padding-inline: var(--pad);
+}
+.ways .segmented__opt {
+  min-height: 48px;
+}
 /* Four or more options wrap into two columns instead of clipping their labels. */
 .segmented--wrap {
   grid-auto-flow: row;

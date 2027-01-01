@@ -1,4 +1,4 @@
-/** German: what the start needs (the same as `uk` in catalog.ts). «Брехалище» is not in the German version yet. */
+/** German: what the start needs (the same as `uk` in catalog.ts). «Брехалище» has only its name so far. */
 import type { Translation } from '../core/i18n';
 import type { uk } from './catalog';
 import { core } from '../core/i18n/de';
@@ -11,6 +11,6 @@ import { shell as telephone } from '../games/telephone/i18n/de/shell';
 import { shell as justone } from '../games/justone/i18n/de/shell';
 import { shell as codenames } from '../games/codenames/i18n/de/shell';
 import { shell as balderdash } from '../games/balderdash/i18n/de/shell';
-import { shell as fibs } from '../games/fibs/i18n/uk/shell';
+import { shell as fibs } from '../games/fibs/i18n/de/shell';
 
 export const shell: Translation<typeof uk> = { core, spy, mafia, bunker, tlumach, artist, telephone, justone, codenames, balderdash, fibs };

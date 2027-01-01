@@ -79,7 +79,7 @@ export function syncBarColour(): void {
  */
 export function Screen({ name, children, game, bright, stage, class: cls }: { name: string; children: ComponentChildren; game?: string; bright?: boolean; stage?: boolean; class?: string }) {
   useLayoutEffect(() => {
-    const on = [game && `game-${game}`, bright && 'is-bright', stage && 'on-stage'].filter((c): c is string => !!c);
+    const on = [game ? `game-${game}` : (name === 'menu' || name === 'games') && 'on-menu', bright && 'is-bright', stage && 'on-stage'].filter((c): c is string => !!c);
     const root = document.documentElement;
     root.classList.add(...on);
     syncBarColour();

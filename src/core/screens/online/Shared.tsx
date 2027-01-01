@@ -17,8 +17,10 @@ import { shareAddress } from '../../platform/address';
 import { appIntent, roomLink } from '../../platform/link';
 import { CODE_LENGTH, formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
 import { joinCode } from '../../state/join';
-import { openOtherGame } from '../../../room-link';
+import { joinError, openOtherGame } from '../../../room-link';
 import { t, tn } from '../../i18n';
+import { Ways } from '../../ui/ways';
+import './code-field.css';
 import './online.css';
 
 /** What the shared screens need from a game's online store. */
@@ -272,19 +274,13 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
   let error = '';
   if (bad) error = t('core.online.errors.badCode');
   else if (strayed) error = '';
-  else if (err === 'no-relay') error = t('core.online.errors.noRelay');
-  else if (err === 'not-found') error = t('core.online.errors.notFound');
-  else if (err === 'kicked') error = t('core.online.errors.kicked');
-  else if (err === 'denied') error = t('core.online.errors.denied');
-  else if (err === 'full') error = t('core.online.errors.full');
-  else if (err === 'moved') error = t('core.online.errors.moved');
-  else if (err === 'wrong-game') error = t('core.online.errors.wrongGame');
-  else if (err === 'other-version') error = t('core.online.errors.otherVersion');
+  else if (err) error = t(joinError(err));
 
   return (
     <div class="play online-entry">
       <Band shell={shell} meta={t('core.online.title')} onBack={goBack} />
       <div class="online__body">
+        <Ways game={game} rooms />
         {resumable && (
           <Button kind={complete ? 'secondary' : 'primary'} size="lg" block disabled={busy} onClick={() => void net.resume()}>
             {t('core.online.resume', { code: resumable.code })}

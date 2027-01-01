@@ -6,6 +6,8 @@ export const online = {
   title: 'Mehrere Handys',
   create: 'Raum erstellen',
   join: 'Beitreten',
+  /** On the menu: back into the room this phone is or was in. */
+  backTo: 'Zurück in {code}, „{game}“',
   codeLabel: 'Raumcode',
   /** Placeholder of the code field: what a code looks like. */
   codeHint: 'A7K3M',

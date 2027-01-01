@@ -4,6 +4,7 @@ import { BottomBar, Button, Say, Screen, Segmented, Sheet, TopBar } from '../../
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet } from '../../../core/ui/people';
 import { PeopleSaid, tooFew } from '../../../core/ui/turn';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
 import { CIRCLES, circlesFor } from '../logic/game';
@@ -43,6 +44,7 @@ export function SetupScreen() {
     <Screen name="fibs-setup" game="fibs">
       <TopBar title={t('fibs.setup.title')} />
       <div class="setup">
+        <Ways game="fibs" />
         <PeopleCount {...people} />
         <div class="says">
           <CirclesSaid circles={circles} onOpen={() => setSheet('circles')} />

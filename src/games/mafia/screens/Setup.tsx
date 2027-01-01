@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks';
 import { BottomBar, Button, Choice, Say, Screen, Segmented, Sheet, Stepper, Toggle, TopBar, toast } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { inSentence, t, tn, type TextKey } from '../../../core/i18n';
 import { daySecondsFor, patchSetup, players, setCount, setHost, setup, SetupError, startGame, table, TIMER_AUTO, toggleRole, type MafiaSetup } from '../state/store';
@@ -91,6 +92,7 @@ export function SetupScreen() {
     <Screen name="setup" game="mafia">
       <TopBar title={t('mafia.setup.title')} />
       <div class="setup">
+        <Ways game="mafia" />
         <PeopleCount {...peopleProps()} />
         <div class="says">
           <Say text={t('mafia.setup.sayMafia')} value={mafiaInWords(l.mafia, maniac)} note={n < COMFORT_PLAYERS ? t('mafia.setup.comfort') : undefined} onClick={open('mafia')} />

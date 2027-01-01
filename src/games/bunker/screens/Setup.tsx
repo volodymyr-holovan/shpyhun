@@ -6,6 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { BottomBar, Button, Choice, Dialog, Say, Screen, Segmented, Sheet, Toggle, TopBar, toast } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
+import { Ways } from '../../../core/ui/ways';
 import { navigate, useKept } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 import { DISCUSSION_OPTIONS, SPEECH_OPTIONS } from '../logic/persist';
@@ -114,6 +115,7 @@ export function SetupScreen() {
     <Screen name="setup" game="bunker">
       <TopBar title={t('bunker.setup.title')} />
       <div class="setup">
+        <Ways game="bunker" />
         <PeopleCount {...people} />
         <div class="says">
           <GameSaid kind={kind} long={isLong(n, kind)} speech={s.speech} discussion={s.discussion} sets={setNames()} onOpen={setSheet} />

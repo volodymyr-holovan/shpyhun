@@ -4,6 +4,7 @@ import { BottomBar, Button, Say, Screen, Segmented, Sheet, TopBar } from '../../
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet } from '../../../core/ui/people';
 import { PeopleSaid, tooFew } from '../../../core/ui/turn';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
 import { LENGTHS } from '../logic/game';
@@ -43,6 +44,7 @@ export function SetupScreen() {
     <Screen name="justone-setup" game="justone">
       <TopBar title={t('justone.setup.title')} />
       <div class="setup">
+        <Ways game="justone" />
         <PeopleCount {...people} />
         <div class="says">
           <TotalSaid total={setup.value.total} onOpen={() => setSheet('total')} />

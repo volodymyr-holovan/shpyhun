@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { BottomBar, Button, Choice, Say, Screen, Segmented, Sheet, TopBar } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { t, tn } from '../../../core/i18n';
 import { BEGIN, TIMES } from '../logic/persist';
@@ -34,6 +35,7 @@ export function SetupScreen() {
     <Screen name="codenames-setup" game="codenames">
       <TopBar title={t('codenames.setup.title')} />
       <div class="setup">
+        <Ways game="codenames" />
         <p class="lead cn-seat">{t('codenames.setup.note')}</p>
         <div class="says">
           <Say text={t('codenames.setup.sayFirst')} value={t(`codenames.setup.first.${BEGIN_KEY[first]}`)} onClick={() => setSheet('first')} />

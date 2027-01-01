@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks';
 import { BottomBar, Button, Say, Screen, Segmented, Sheet, Toggle, TopBar } from '../../../core/ui/components';
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
+import { Ways } from '../../../core/ui/ways';
 import { navigate } from '../../../core/ui/nav';
 import { roster } from '../../../core/state/roster';
 import { t, tn, type TextKey } from '../../../core/i18n';
@@ -71,6 +72,7 @@ export function SetupScreen() {
     <Screen name="artist-setup" game="artist">
       <TopBar title={t('artist.setup.title')} />
       <div class="setup">
+        <Ways game="artist" />
         <PeopleCount {...people} />
         <div class="says">
           <GameSaid odd={oddNow.value} laps={lapsNow.value} {...themesSaid(setup.value.off)} onOpen={setSheet} />

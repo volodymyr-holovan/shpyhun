@@ -5,6 +5,7 @@
  * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
 import type { ComponentType } from 'preact';
+import { signal } from '@preact/signals';
 import { gamesHere, playable, wakeAll } from '../../games/registry';
 import type { GameDefinition } from '../../games/types';
 import { navigate, route } from '../ui/nav';
@@ -19,6 +20,7 @@ import { shareText } from '../platform/platform';
 import { PUBLIC_ADDRESS } from '../platform/address';
 import { t, tn } from '../i18n';
 import { flood } from '../ui/flood';
+import { TwoDevices } from '../ui/home';
 import { FIELDS_MAX } from '../logic/shelf';
 import { lazyScreens } from '../ui/lazy-game';
 
@@ -27,7 +29,7 @@ export const gamesPage = lazyScreens('menu', () => import('./Games'));
 export const settingsPage = lazyScreens('settings', async () => (await Promise.all([import('./Settings'), wakeAll()]))[0]);
 
 /** The plain address, for someone who has no app yet. */
-function share(): void {
+export function shareApp(): void {
   void shareText(t('core.menu.gamesLabel'), `${t('core.menu.shareText')}\n${PUBLIC_ADDRESS}`).then((r) => {
     if (r === 'copied') toast(t('core.menu.shareCopied'));
   });
@@ -84,11 +86,34 @@ export function Notices() {
   );
 }
 
+const roomSheet = signal<ComponentType<{ open: boolean; onClose: () => void }> | null>(null);
+
+/** «Кімната»: into a room by its code, whatever is played there, and back into the one this phone was in. */
+function RoomButton() {
+  return (
+    <button type="button" class="menu__room" aria-haspopup="dialog" onClick={openRoomSheet}>
+      <TwoDevices />
+      {t('core.online.room')}
+    </button>
+  );
+}
+const roomOpen = signal(false);
+function openRoomSheet(): void {
+  roomOpen.value = true;
+  if (!roomSheet.peek()) void import('./RoomSheet').then((m) => (roomSheet.value = m.RoomSheet)).catch(() => ((roomOpen.value = false), toast(t('core.online.loadFailed'))));
+}
+/** Its sheet, outside the paper of the top. */
+export function RoomDoor() {
+  const View = roomSheet.value;
+  return View && <View open={roomOpen.value} onClose={() => (roomOpen.value = false)} />;
+}
+
 /** The app's own buttons, beside the search. */
 export function MenuTools() {
   return (
     <>
-      {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} onClick={share} />}
+      <RoomButton />
+      {PUBLIC_ADDRESS && <IconButton icon="share" label={t('core.menu.share')} class="menu__share" onClick={shareApp} />}
       <IconButton icon="sliders" label={t('core.menu.settings')} class="menu__settings" onClick={() => navigate({ name: 'settings' })} />
     </>
   );
@@ -104,9 +129,9 @@ async function find(): Promise<void> {
 /** Looks like the field that it leads to, and stands where that one will stand. */
 function FindField() {
   return (
-    <button type="button" class="search menu__find" onClick={find}>
+    <button type="button" class="search menu__find" aria-label={t('core.menu.find')} onClick={find}>
       <Icon name="search" class="search__icon" />
-      <span class="search__input">{t('core.menu.find')}</span>
+      <span class="search__input">{t('core.menu.findShort')}</span>
     </button>
   );
 }
@@ -139,6 +164,7 @@ export function MenuScreen() {
             <MenuTools />
           </div>
         </header>
+        <RoomDoor />
         {/* Empty unless something is wrong or new. */}
         <div class="menu__notices">
           <Notices />

@@ -19,7 +19,7 @@ import { favourites, lastPlayed, toggleFavourite, wanted } from '../state/games'
 import { PEOPLE_MAX, people, rememberPeople } from '../state/table';
 import { perLanguage, t, tn } from '../i18n';
 import type { GameScreens } from '../ui/lazy-game';
-import { ComingField, MenuTools, Notices } from './Menu';
+import { ComingField, MenuTools, Notices, RoomDoor } from './Menu';
 import '../styles/games.css';
 
 /* ─────────────────────────── Search ─────────────────────────── */
@@ -286,6 +286,7 @@ export function GamesScreen() {
           </section>
         ))
       )}
+      {!inside && <RoomDoor />}
       <PeopleFilter open={sheet === 'people'} onClose={() => setSheet(null)} value={us} onPick={(p) => change({ filter: { ...filter, people: p } })} />
       <KindFilter open={sheet === 'kind'} onClose={() => setSheet(null)} games={games.filter((g) => !us || seats(g, us))} filter={filter} onFilter={(f) => change({ filter: f })} />
     </Screen>

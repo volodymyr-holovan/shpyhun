@@ -52,7 +52,7 @@ function Name({ name }: { name: string }) {
 }
 
 /** An open laptop with a phone beside it: the game's own colour on both screens, so it is one game. */
-function TwoDevices() {
+export function TwoDevices() {
   return (
     <svg class="btn--rooms__art" viewBox="0 0 60 40" aria-hidden="true" focusable="false">
       <path d="M10.2 2.6 41 1.4a3.2 3.2 0 0 1 3.3 3.1l.8 22.7-37 1.2L7 6A3.2 3.2 0 0 1 10.2 2.6Z" fill="currentColor" />

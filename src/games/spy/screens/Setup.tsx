@@ -28,6 +28,7 @@ import { Button, BottomBar, Choice, Say, Screen, SearchField, Segmented, Sheet, 
 import { NextButton } from '../../../core/ui/deal';
 import { PeopleCount, PeopleSheet, type PeopleProps } from '../../../core/ui/people';
 import { Icon } from '../../../core/ui/icons';
+import { Ways } from '../../../core/ui/ways';
 import { navigate, useKept } from '../../../core/ui/nav';
 import { t, tn, type TextKey } from '../../../core/i18n';
 
@@ -136,6 +137,7 @@ export function SetupScreen() {
     <Screen name="setup" game="spy">
       <TopBar title={t('spy.setup.title')} />
       <div class="setup">
+        <Ways game="spy" />
         <PeopleCount {...people} />
         <div class="says">
           <GameSaid

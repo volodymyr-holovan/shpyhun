@@ -9,6 +9,20 @@
   height: 100vh;
   height: 100dvh;
 }
+/* The menu lies on light paper: it goes with all ten colours under it. The phone's own bar is of the same. */
+:root.on-menu {
+  --bg: #fbf0d9;
+}
+.games-top {
+  --ground: #fbf0d9;
+  --ink: #2b1a10;
+  --ink-2: #64503f;
+  --tone: rgba(43, 26, 16, 0.1);
+  --pressed: rgba(43, 26, 16, 0.17);
+  --edge: #927d69;
+  --focus: #2b1a10;
+  color: var(--ink);
+}
 /* The search and the app's own buttons: in the same place on both pages, under the status bar. */
 .games-top {
   position: sticky;
@@ -37,6 +51,35 @@
 }
 .games-top__row > .search + .icon-btn {
   margin-left: auto;
+}
+/* Into a room by its code (RoomSheet.tsx): the one dark cut on the paper. */
+.menu__room {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  margin: 0 2px 0 8px;
+  padding: 0 14px 2px 12px;
+  border-radius: var(--cut);
+  background: #2b1a10;
+  color: #fbf0d9;
+  font: 900 1.125rem/1 var(--face-text);
+}
+.menu__room:active {
+  background: #4c3a30;
+}
+.menu__room .btn--rooms__art {
+  --rooms: #2b1a10;
+  --rooms-on: #2b1a10;
+  width: 36px;
+  height: 24px;
+}
+/* Sharing the app is in the settings too; here only where there is room for it. */
+@media (max-width: 479px) {
+  .menu__share {
+    display: none;
+  }
 }
 .menu__find > .search__input {
   display: flex;
