@@ -9,7 +9,7 @@
  * silent clip, and later lines reuse it by swapping `src`.
  */
 import { locale, t, type TextKey } from '../../core/i18n';
-import { GERMAN } from '../../i18n/languages';
+import { REVIEW } from '../../i18n/languages';
 import silence from './assets/silence.m4a?url';
 
 const files = import.meta.glob<string>('./assets/voice/*/*.m4a', { eager: true, query: '?url', import: 'default' });
@@ -69,7 +69,7 @@ export function unlockVoice(): void {
 export function stopVoice(): void {
   token++;
   el?.pause();
-  if (GERMAN) window.speechSynthesis?.cancel();
+  if (REVIEW) window.speechSynthesis?.cancel();
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -83,8 +83,8 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * German has no recordings yet: on the page of its reviewer (docs/concepts/24-german.md) the browser's own voice
- * stands in for them, if it has one that speaks German.
+ * On the page of the reviewer (docs/concepts/24-german.md) a line without a recording is spoken by the browser's own
+ * voice, if it has one that speaks German.
  */
 function aloud(id: VoiceId, signal?: AbortSignal): Promise<void> {
   const speech = window.speechSynthesis as SpeechSynthesis | undefined;
@@ -106,7 +106,7 @@ export async function say(id: VoiceId, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return;
   const url = files[`./assets/voice/${locale.peek()}/${id}.m4a`];
   const a = element();
-  if (GERMAN && enabled && !url) return aloud(id, signal);
+  if (REVIEW && enabled && !url) return aloud(id, signal);
   if (!enabled || !url || !a) return wait(estimateMs(id), signal);
   const mine = ++token;
   a.pause();

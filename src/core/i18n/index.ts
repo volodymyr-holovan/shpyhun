@@ -15,7 +15,7 @@
  */
 import { batch, signal } from '@preact/signals';
 import { SHELLS, uk, type Catalog } from '../../i18n/catalog';
-import { FALLBACK_LANGUAGE, GERMAN, PSEUDO, READY } from '../../i18n/languages';
+import { FALLBACK_LANGUAGE, PSEUDO, READY, REVIEW } from '../../i18n/languages';
 import { pseudoOf } from './pseudo';
 
 /** A plural message: CLDR categories. Ukrainian uses one / few / many (+ other for fractions), German one / other. */
@@ -90,8 +90,8 @@ export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: strin
   const read = async (s: T | (() => Promise<T>)): Promise<T> => (typeof s === 'function' ? (s as () => Promise<T>)() : s);
   const accept = (value: T, lang: string) => {
     taken = lang;
-    if (GERMAN) last = value;
-    take(GERMAN && area ? corrected(value, area) : value, lang);
+    if (REVIEW) last = value;
+    take(REVIEW && area ? corrected(value, area) : value, lang);
   };
 
   parts.add({
@@ -248,7 +248,7 @@ function find(key: string): unknown {
 /** The message and the language it was found in (a missing key falls back to Ukrainian). */
 function findWithLang(key: string): { value: unknown; lang: string } {
   const lang = locale.value; // tracked: re-render on language change
-  if (GERMAN) void revision.value;
+  if (REVIEW) void revision.value;
   if (DEV && lang === PSEUDO) return { value: pseudoOf(lookup(FALLBACK_LANGUAGE, key)), lang: FALLBACK_LANGUAGE };
   const v = lookup(lang, key);
   return v !== undefined ? { value: v, lang } : { value: lookup(FALLBACK_LANGUAGE, key), lang: FALLBACK_LANGUAGE };
@@ -271,7 +271,7 @@ export function t(key: TextKey, params?: Params): string {
   const v = find(key);
   if (v === undefined) missing(key);
   const text = typeof v === 'string' ? interpolate(v, params) : key;
-  if (GERMAN) review.said?.(key, params, text);
+  if (REVIEW) review.said?.(key, params, text);
   return text;
 }
 
@@ -315,7 +315,7 @@ export function tn(key: PluralKey, n: number, params?: { [name: string]: string 
   for (const [k, v] of Object.entries(rest)) if (typeof v === 'string' || typeof v === 'number') vars[k] = v;
   const text = interpolate(form, vars);
   const whole = bare || form.includes('{n}') ? text : `${n} ${text}`;
-  if (GERMAN) review.said?.(key, { ...vars, ...(bare ? { bare: 1 } : {}) }, whole);
+  if (REVIEW) review.said?.(key, { ...vars, ...(bare ? { bare: 1 } : {}) }, whole);
   return whole;
 }
 

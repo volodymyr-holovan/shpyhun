@@ -1,7 +1,6 @@
 /** The words of «17%» and what they mean, «Word | Meaning» to a line (content/<lang>/words.txt); new ones go to the end of the list. */
 import { signal } from '@preact/signals';
 import { perLanguage } from '../../../core/i18n';
-import { GERMAN } from '../../../i18n/languages';
 import { drawIndex, type Deck } from '../../../core/logic/deck';
 import { cryptoU32, type U32Source } from '../../../core/logic/random';
 import { listOfLines } from '../../../core/logic/lines';
@@ -11,7 +10,7 @@ import { SPARE, type Word } from './game';
 export type Entry = readonly [text: string, means: string];
 const read = (text: string): Entry[] => listOfLines(text).map((l) => l.split(' | ') as [string, string]);
 export const words = signal<readonly Entry[]>(read(uk));
-void perLanguage<string>({ uk, ...(GERMAN ? { de: () => import('../content/de/words.txt?raw').then((m) => m.default) } : {}) }, (text) => (words.value = read(text)), 'balderdash').load();
+void perLanguage<string>({ uk, de: () => import('../content/de/words.txt?raw').then((m) => m.default) }, (text) => (words.value = read(text)), 'balderdash').load();
 
 /** A pack for one game: no word twice, and what this phone has played lately stays out. */
 export function drawPack(list: readonly Entry[], deck: Deck, total: number, rng: U32Source = cryptoU32): Word[] {

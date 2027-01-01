@@ -7,6 +7,8 @@ export const menu = {
   shareText: 'Spiele für die ganze Runde: „Spion“, „Mafia“, „Bunker“, „Alias“ und mehr. Laufen auf jedem Handy:',
   shareCopied: 'Link kopiert',
   unfinished: 'Offenes Spiel',
+  /** On a game that has no words in the language in use. */
+  coming: 'Noch in Arbeit',
   playersRange: '{min}–{max} {noun}',
   /** The page of games. The field of the search, and the name of the button that leads there. */
   find: 'Spiel suchen',

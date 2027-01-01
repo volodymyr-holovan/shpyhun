@@ -4,7 +4,6 @@
  */
 import { signal } from '@preact/signals';
 import { perLanguage } from '../../../core/i18n';
-import { GERMAN } from '../../../i18n/languages';
 import { drawIndex, type Deck } from '../../../core/logic/deck';
 import { cryptoU32, type U32Source } from '../../../core/logic/random';
 import uk from '../content/uk/tasks.json';
@@ -16,7 +15,7 @@ export interface TaskLists {
 }
 
 export const lists = signal<TaskLists>(uk);
-void perLanguage<TaskLists>({ uk, ...(GERMAN ? { de: () => import('../content/de/tasks.json').then((m) => m.default) } : {}) }, (l) => (lists.value = l), 'telephone').load();
+void perLanguage<TaskLists>({ uk, de: () => import('../content/de/tasks.json').then((m) => m.default) }, (l) => (lists.value = l), 'telephone').load();
 
 /** Letters by which two forms of a word are known: «Жирафа» and «жирафу». */
 const ROOT = 4;

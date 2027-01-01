@@ -3,7 +3,6 @@
  * the same word with a slip of the pen. Only an opinion; the table has the last word.
  */
 import { perLanguage } from '../../../core/i18n';
-import { GERMAN } from '../../../i18n/languages';
 import { dedupeKey } from '../../../core/logic/text';
 import { endings as uk } from '../content/uk/endings';
 
@@ -15,7 +14,7 @@ const use = (l: string, lang = '') => {
   compounds = lang === 'de';
 };
 use(uk);
-void perLanguage<string>({ uk, ...(GERMAN ? { de: () => import('../content/de/endings').then((m) => m.endings) } : {}) }, use).load();
+void perLanguage<string>({ uk, de: () => import('../content/de/endings').then((m) => m.endings) }, use).load();
 
 /** A root shorter than this says too little. */
 const ROOT_MIN = 3;

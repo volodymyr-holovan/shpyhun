@@ -140,6 +140,24 @@
 .game-tile:focus-visible {
   outline-offset: -6px;
 }
+/* Not there yet in this language (games/registry.ts): without its colour, and nothing to tap. */
+.game-tile.is-coming {
+  background: #8b8a86;
+  color: #191917;
+}
+.is-coming > .game-tile__art {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.game-tile__coming {
+  position: relative;
+  margin-top: 6px;
+  padding: 3px 10px 5px;
+  border-radius: 6px 5px 7px 5px;
+  background: var(--paper);
+  color: #191917;
+  font: 800 1rem/1.2 var(--face-text);
+}
 
 /* An odd one: the first game takes the whole row, its picture as high as the field. */
 .menu__games > .game-tile:first-child:nth-last-child(odd) {

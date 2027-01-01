@@ -131,7 +131,7 @@ const devServer = phones
 export default defineConfig({
   // Relative: the same build works at a domain root, in a subfolder (GitHub Pages) and in the apps.
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __DE__: JSON.stringify(process.env.REVIEW === '1') },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __REVIEW__: JSON.stringify(process.env.REVIEW === '1') },
   esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
   build: {
     target: ['es2020', 'safari14', 'chrome87', 'firefox78'],

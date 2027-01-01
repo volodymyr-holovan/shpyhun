@@ -12,7 +12,7 @@ import { isInstalled, screenCaptured } from '../../../core/platform/platform';
 import { presentNames, roster } from '../../../core/state/roster';
 import { rememberPeople } from '../../../core/state/table';
 import { perLanguage, perLangKey } from '../../../core/i18n';
-import { FALLBACK_LANGUAGE, GERMAN, LANGUAGES } from '../../../i18n/languages';
+import { FALLBACK_LANGUAGE, LANGUAGES } from '../../../i18n/languages';
 import type { Level } from '../content/lint';
 import {
   autoHat,
@@ -121,16 +121,12 @@ const lists = perLanguage<Words>(
         normal: parseWords(n.default),
         hard: parseWords(h.default),
       })),
-    ...(GERMAN
-      ? {
-          de: () =>
-            Promise.all([import('../content/de/words-easy.txt?raw'), import('../content/de/words-normal.txt?raw'), import('../content/de/words-hard.txt?raw')]).then(([e, n, h]) => ({
-              easy: parseWords(e.default),
-              normal: parseWords(n.default),
-              hard: parseWords(h.default),
-            })),
-        }
-      : {}),
+    de: () =>
+      Promise.all([import('../content/de/words-easy.txt?raw'), import('../content/de/words-normal.txt?raw'), import('../content/de/words-hard.txt?raw')]).then(([e, n, h]) => ({
+        easy: parseWords(e.default),
+        normal: parseWords(n.default),
+        hard: parseWords(h.default),
+      })),
   },
   (list, l) => {
     if (seen) stored[lang] = packSeen(seen);

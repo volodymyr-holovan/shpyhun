@@ -106,7 +106,7 @@ async function sweep() {
   const { allStates } = await import('./sweep/states.mjs');
   const server = await createServer({
     logLevel: 'error',
-    define: { __DE__: 'true' },
+    define: { __REVIEW__: 'true' },
     server: { port: 5199, strictPort: true, hmr: false, watch: null },
     plugins: [{
       name: 'still-missing',

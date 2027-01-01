@@ -110,6 +110,7 @@ export function lazyGame(id: string, from: { saved: string; state: () => Promise
   const wake = () =>
     (waking ??= from.state().then(
       async ({ state }) => {
+        await partsHere(); // what is saved is checked against words and cards: those of the language in use
         if (booted) {
           // What is saved now, not what was there when the app started: it may have slept for hours.
           const raw = await readStored('');

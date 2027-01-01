@@ -44,7 +44,7 @@ const bundle = (entry, name, extra = {}) =>
     configFile: false,
     root: ROOT,
     logLevel: 'warn',
-    define: { __APP_VERSION__: JSON.stringify(version), __VERSION__: JSON.stringify(version), __DE__: 'true', 'process.env.NODE_ENV': '"production"' },
+    define: { __APP_VERSION__: JSON.stringify(version), __VERSION__: JSON.stringify(version), __REVIEW__: 'true', 'process.env.NODE_ENV': '"production"' },
     esbuild: { jsx: 'automatic', jsxImportSource: 'preact', legalComments: 'none' },
     publicDir: false,
     build: {

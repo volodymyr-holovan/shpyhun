@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { gamesHere } from '../../games/registry';
+import { gamesHere, playable } from '../../games/registry';
 import type { GameDefinition } from '../../games/types';
 import { TAGS, type Kind, type Tag } from '../../games/kinds';
 import { Button, IconButton, Screen, SearchField, Sheet, Stepper } from '../ui/components';
@@ -18,15 +18,14 @@ import { isFiltered, matches, NO_FILTER, offered, seats, shelves, type Filter, t
 import { favourites, lastPlayed, toggleFavourite, wanted } from '../state/games';
 import { PEOPLE_MAX, people, rememberPeople } from '../state/table';
 import { perLanguage, t, tn } from '../i18n';
-import { GERMAN } from '../../i18n/languages';
 import type { GameScreens } from '../ui/lazy-game';
-import { MenuTools, Notices } from './Menu';
+import { ComingField, MenuTools, Notices } from './Menu';
 import '../styles/games.css';
 
 /* ─────────────────────────── Search ─────────────────────────── */
 
 const words = signal<{ language: FindLanguage; texts: Readonly<Record<string, FindTexts>> } | null>(null);
-const part = perLanguage<typeof import('../../i18n/find/uk')>({ uk: () => import('../../i18n/find/uk'), ...(GERMAN ? { de: () => import('../../i18n/find/de') } : {}) }, (m) => {
+const part = perLanguage<typeof import('../../i18n/find/uk')>({ uk: () => import('../../i18n/find/uk'), de: () => import('../../i18n/find/de') }, (m) => {
   words.value = m;
 });
 const NO_TEXTS: FindTexts = { other: '', about: '', look: '', does: '' };
@@ -98,9 +97,15 @@ function Field({ g, why }: { g: GameDefinition; why?: readonly string[] }) {
 
 const Fields = ({ games, why, label }: { games: readonly GameDefinition[]; why?: ReadonlyMap<string, readonly string[]>; label?: string }) => (
   <ul class="fields" aria-label={label}>
-    {games.map((g) => (
-      <Field key={g.id} g={g} why={why?.get(g.id)} />
-    ))}
+    {games.map((g) =>
+      playable(g) ? (
+        <Field key={g.id} g={g} why={why?.get(g.id)} />
+      ) : (
+        <li key={g.id}>
+          <ComingField g={g} low />
+        </li>
+      ),
+    )}
   </ul>
 );
 

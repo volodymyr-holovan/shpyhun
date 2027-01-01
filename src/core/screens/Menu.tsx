@@ -5,7 +5,8 @@
  * With more games than fit a screen the page of games takes its place (docs/concepts/17-many-games.md).
  */
 import type { ComponentType } from 'preact';
-import { gamesHere, wakeAll } from '../../games/registry';
+import { gamesHere, playable, wakeAll } from '../../games/registry';
+import type { GameDefinition } from '../../games/types';
 import { navigate, route } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
@@ -110,6 +111,21 @@ function FindField() {
   );
 }
 
+/** A game that is not there yet in the language in use: seen, but not opened. */
+export const ComingField = ({ g, low }: { g: GameDefinition; low?: boolean }) => (
+  <div class={`game-tile game-tile--${g.id} is-coming${low ? ' game-tile--low' : ''}`} role="group" aria-label={`${t(g.titleKey)}. ${t('core.menu.coming')}`}>
+    <span class="game-tile__art" aria-hidden="true">
+      {g.tile()}
+    </span>
+    <span class="game-tile__name" aria-hidden="true">
+      {t(g.titleKey)}
+    </span>
+    <span class="game-tile__coming" aria-hidden="true">
+      {t('core.menu.coming')}
+    </span>
+  </div>
+);
+
 export function MenuScreen() {
   const games = gamesHere();
   if (games.length > FIELDS_MAX) return gamesPage.render({ name: 'games' });
@@ -130,6 +146,7 @@ export function MenuScreen() {
         <nav class="menu__games" aria-label={t('core.menu.gamesLabel')} style={{ '--rows-2': Math.ceil(games.length / 2), '--rows-3': Math.ceil(games.length / 3) }}>
           {games.map((g) => {
             const [min, max] = g.players;
+            if (!playable(g)) return <ComingField key={g.id} g={g} />;
             return (
               <button
                 type="button"

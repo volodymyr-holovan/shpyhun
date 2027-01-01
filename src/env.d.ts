@@ -9,4 +9,4 @@ interface ImportMetaEnv {
 /** package.json "version", injected by vite.config.ts. */
 declare const __APP_VERSION__: string;
 /** A build for the German review (`REVIEW=1`, docs/concepts/24-german.md), injected by vite.config.ts. */
-declare const __DE__: boolean;
+declare const __REVIEW__: boolean;

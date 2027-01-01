@@ -22,11 +22,16 @@ export const GAMES: readonly GameDefinition[] = [spyGame, mafiaGame, bunkerGame,
 /** Stand-ins, to see the menu with thirty games (scripts/sweep/menu-states.mjs). Only the dev server knows them. */
 export const standIns = signal<readonly GameDefinition[]>([]);
 
-/** The games of the language in use. The others are not in the menu; a room link still opens them, for the host's phone brings the words. */
+/**
+ * Has this game its words and content in the language in use? One without them stands in the menu in grey and cannot
+ * be started there; a room link still opens it, for the host's phone brings the words.
+ */
+export const playable = (g: GameDefinition): boolean => locale.value === PSEUDO || (g.languages as readonly string[]).includes(locale.value);
+
+/** What the menu shows: first what can be played in the language in use. */
 export const gamesHere = (): readonly GameDefinition[] => {
-  const lang = locale.value;
-  const here = lang === PSEUDO ? GAMES : GAMES.filter((g) => (g.languages as readonly string[]).includes(lang));
-  return import.meta.env.DEV && standIns.value.length ? [...here, ...standIns.value] : here;
+  const all = import.meta.env.DEV && standIns.value.length ? [...GAMES, ...standIns.value] : GAMES;
+  return all.every(playable) ? all : [...all.filter(playable), ...all.filter((g) => !playable(g))];
 };
 
 /** The saved state of every game, for what asks all of them: a backup, «reset everything». */
