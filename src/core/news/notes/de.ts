@@ -40,6 +40,7 @@ export const notes: readonly Note[] = [
       '„Neues Spiel“ fragt, ob ihr ein Handy habt oder jeder sein eigenes.',
       'Das Menü ist hell geworden.',
       'Bei Codenames und „Kunstfälscher“ lässt sich auch ein Spiel im Raum früher beenden.',
+      'Leitet ein Mensch „Mafia“, ist sein Bildschirm nachts zuerst verdeckt.',
       '„Bunker“ hat jetzt für jede Gruppe drei Runden, fünf sind wählbar.',
       'Was in jeder Version neu ist, steht jetzt in den Einstellungen.',
     ],
