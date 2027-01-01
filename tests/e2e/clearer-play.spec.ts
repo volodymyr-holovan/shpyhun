@@ -126,6 +126,28 @@ test.describe('a German phone', () => {
   });
 });
 
+for (const [phone, lang, grey] of [['en-US', 'en', 'Not translated'], ['ru-RU', 'ru', 'Не переведено'], ['pl-PL', 'en', 'Not translated']] as const)
+  test.describe(`a phone that speaks ${phone}`, () => {
+    test.use({ locale: phone });
+
+    test('opens in its language or in English, and one tap leads to the games', async ({ page }) => {
+      await page.goto('/');
+      const html = page.locator('html');
+      await expect(html).toHaveAttribute('lang', lang);
+      await expect(page.locator('.game-tile').filter({ hasText: grey })).toHaveCount(10);
+      // The settings stay within reach: they wake every game.
+      await page.locator('.menu__settings').click();
+      await expect(page.getByRole('radio', { checked: true })).toContainText(lang === 'ru' ? 'Русский' : 'English');
+      await page.goBack();
+      await page.locator('.notice--speak').getByRole('button', { name: 'Українська' }).click();
+      await expect(page.getByRole('button', { name: /^Шпигун/ })).toBeVisible();
+      await expect(page.locator('.notice--speak')).toHaveCount(0);
+      await page.reload();
+      await expect(page.locator('.game-tile--spy')).toContainText('Шпигун');
+      await expect(html).toHaveAttribute('lang', 'uk');
+    });
+  });
+
 test('the strip: who has had the phone, all of the game at a tap, and an end that counts', async ({ page }) => {
   await page.goto('/');
   await page.locator('.game-tile--justone').click();

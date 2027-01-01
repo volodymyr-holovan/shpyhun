@@ -4,10 +4,10 @@
  */
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { locale, perLanguage, setLanguage, t } from '../i18n';
-import { patchSettings } from '../state/settings';
+import { locale, perLanguage, t } from '../i18n';
 import { newsSeen } from '../state/news';
-import { Button, IconButton, Screen, toast, TopBar } from '../ui/components';
+import { Button, IconButton, Screen, TopBar } from '../ui/components';
+import { speak } from '../ui/language';
 import { askFeedback } from '../ui/feedback';
 import { goBack, type Route } from '../ui/nav';
 import type { GameScreens } from '../ui/lazy-game';
@@ -22,11 +22,6 @@ void perLanguage<readonly Note[]>({ uk: () => import('./notes/uk').then((m) => m
   .catch(() => {});
 
 const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** The whole app changes at once, this page too. */
-function speak(language: string): void {
-  void setLanguage(language).then((ok) => (ok ? patchSettings({ language }) : toast(t('core.settings.languageFailed'))));
-}
 
 /** What can be done about it at once. */
 function Deed({ page }: { page: Page | undefined }) {

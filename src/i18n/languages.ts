@@ -7,6 +7,8 @@ export type Language = keyof typeof LANGUAGES;
 
 /** The language everything is written in first; a message missing elsewhere is shown in it. */
 export const FALLBACK_LANGUAGE = 'uk' satisfies Language;
+/** What a phone gets whose own languages the app does not speak. */
+export const DEFAULT_LANGUAGE = 'en' satisfies Language;
 
 /**
  * A build for the native speaker who reads a translation (`REVIEW=1`, docs/concepts/24-german.md): it speaks
@@ -14,9 +16,15 @@ export const FALLBACK_LANGUAGE = 'uk' satisfies Language;
  */
 export const REVIEW: boolean = typeof __REVIEW__ !== 'undefined' && __REVIEW__;
 
-/** Complete enough to be chosen: the shell and at least two games with their content. */
+/**
+ * Begun but without a single game: they can be chosen, the menu and the settings speak them (src/i18n/<lang>.ts), and
+ * every game stands in grey. What they lack, words and content, is the Ukrainian one, so that saved games and sets stay
+ * whole and a room can be joined.
+ */
+export const STUBS: readonly Language[] = ['en', 'ru'];
+/** Offered to players. Complete (the shell and at least two games with their content) or one of STUBS. */
 // On the dev server the review too has both: the states of the sweep are set up by their Ukrainian names (scripts/review-places.mjs).
-export const READY: readonly Language[] = !REVIEW ? ['uk', 'de'] : import.meta.env?.DEV ? ['de', 'uk'] : ['de'];
+export const READY: readonly Language[] = !REVIEW ? ['uk', 'de', ...STUBS] : import.meta.env?.DEV ? ['de', 'uk'] : ['de'];
 /** What a game says that has its German words and content (`GameDefinition.languages`). */
 export const WITH_GERMAN: readonly Language[] = ['uk', 'de'];
 

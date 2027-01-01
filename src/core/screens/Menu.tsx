@@ -7,7 +7,7 @@
 import type { ComponentType } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { gamesHere, playable, wakeAll } from '../../games/registry';
+import { GAMES, gamesHere, playable, wakeAll } from '../../games/registry';
 import type { GameDefinition } from '../../games/types';
 import { navigate, route } from '../ui/nav';
 import { Button, IconButton, Screen, toast } from '../ui/components';
@@ -20,7 +20,9 @@ import { returnToRoom, roomGameTitle } from '../../room-link';
 import { shareText } from '../platform/platform';
 import { PUBLIC_ADDRESS } from '../platform/address';
 import { t, tn } from '../i18n';
+import { LANGUAGES, READY, STUBS, type Language } from '../../i18n/languages';
 import { flood } from '../ui/flood';
+import { speak } from '../ui/language';
 import { TwoDevices } from '../ui/home';
 import { FIELDS_MAX } from '../logic/shelf';
 import { lazyScreens } from '../ui/lazy-game';
@@ -62,15 +64,40 @@ function WayBack() {
   );
 }
 
+/** The games in a language that has some: the phone's own ones first, in the order it names them. */
+function otherLanguages(): Language[] {
+  const wanted = (navigator.languages ?? []).map((l) => l.slice(0, 2));
+  const at = (l: Language) => wanted.indexOf(l) + 1 || 99;
+  return READY.filter((l) => !STUBS.includes(l)).sort((a, b) => at(a) - at(b));
+}
+
+/** A language without a game of its own (STUBS) is no dead end: one tap leads to one that has them. */
+function NoGames() {
+  if (GAMES.some(playable)) return null;
+  return (
+    <div class="notice notice--speak">
+      <p>{t('core.menu.noGames')}</p>
+      <div class="pair">
+        {otherLanguages().map((l, i) => (
+          <Button key={l} kind={i ? undefined : 'primary'} onClick={() => speak(l)}>
+            <span lang={l}>{LANGUAGES[l]}</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** What only the installed app has to say (an Android update); main.tsx puts it here before the menu is drawn. */
 export const shellNotice: { view: ComponentType | null } = { view: null };
 
-/** App-wide notices: the way back to a room, an Android update, a room link that failed, storage trouble. */
+/** App-wide notices: a language without games, the way back to a room, an Android update, a room link that failed, storage trouble. */
 export function Notices() {
   const issue = storageIssue.value;
   const badLink = linkError.value;
   return (
     <>
+      <NoGames />
       <WayBack />
       {badLink && (
         <div class="notice" role="alert">

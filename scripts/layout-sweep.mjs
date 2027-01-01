@@ -248,6 +248,7 @@ const worker = async () => {
       hasTouch: vp.mobile,
       deviceScaleFactor: 1,
       reducedMotion: CALM ? 'reduce' : 'no-preference',
+      locale: 'uk-UA',
     });
     ctx.setDefaultTimeout(8000);
     const p = await ctx.newPage();

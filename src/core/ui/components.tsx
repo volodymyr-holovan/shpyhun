@@ -351,7 +351,7 @@ export function Row({
 /** A choice that needs a sentence to explain itself (a radio inside `.choices`). */
 export function Choice({ on, title, hint, onPick }: { on: boolean; title: ComponentChildren; hint?: ComponentChildren; onPick: () => void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} class={on ? 'choice is-on' : 'choice'} onClick={onPick}>
+    <button type="button" role="radio" aria-checked={on} class={`choice${hint ? ' choice--hint' : ''}${on ? ' is-on' : ''}`} onClick={onPick}>
       <span class="choice__text">
         <span class="choice__title">{title}</span>
         {hint && <span class="choice__hint">{hint}</span>}

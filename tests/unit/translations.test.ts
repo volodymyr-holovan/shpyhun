@@ -6,10 +6,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { compareText, formatNumber, inSentence, locale, partsHere, perLanguage, perLangKey, setLanguage, t, tn } from '../../src/core/i18n';
+import { compareText, formatNumber, inSentence, locale, partsHere, perLanguage, perLangKey, resolveLanguage, setLanguage, supportedLanguages, t, tn } from '../../src/core/i18n';
 import { pseudo } from '../../src/core/i18n/pseudo';
 import { SHELLS, uk } from '../../src/i18n/catalog';
-import { LANGUAGES, READY } from '../../src/i18n/languages';
+import { LANGUAGES, READY, STUBS } from '../../src/i18n/languages';
 import { GAMES } from '../../src/games/registry';
 
 const src = fileURLToPath(new URL('../../src/', import.meta.url));
@@ -93,9 +93,17 @@ describe('perLanguage', () => {
   });
   it('leaves alone what nobody has asked for yet', async () => {
     let fetched = 0;
-    perLanguage({ uk: 1, en: () => (fetched++, Promise.resolve(2)) }, () => {});
-    await setLanguage('en'); // not offered: stays Ukrainian
-    expect([fetched, locale.value]).toEqual([0, 'uk']);
+    perLanguage({ uk: 1, de: () => (fetched++, Promise.resolve(2)) }, () => {});
+    await setLanguage('de');
+    expect([fetched, locale.value]).toEqual([0, 'de']);
+  });
+  it('a language that is only begun keeps the Ukrainian words and cards, and what is remembered about them', async () => {
+    const got: [string, string][] = [];
+    await perLanguage({ uk: 'слова', de: 'Wörter' }, (v, lang) => got.push([v, lang])).load();
+    for (const lang of ['en', 'de', 'ru']) expect(await setLanguage(lang)).toBe(true);
+    expect(got).toEqual([['слова', 'uk'], ['Wörter', 'de'], ['слова', 'uk']]);
+    expect(perLangKey('tlumach:seen', 'ru')).toBe('tlumach:seen');
+    expect([t('core.settings.title'), t('spy.title'), t('core.deal.passWord')]).toEqual(['Настройки', 'Шпион', 'Передати']);
   });
   it('says so when the language has nothing, and never deals Ukrainian words instead', async () => {
     const got: number[] = [];
@@ -113,6 +121,19 @@ describe('perLanguage', () => {
   });
   it('stores each language apart, Ukrainian where it always was', () => {
     expect([perLangKey('tlumach:seen', 'uk'), perLangKey('tlumach:seen', 'de')]).toEqual(['tlumach:seen', 'tlumach:seen:de']);
+  });
+});
+
+describe('the language of a new phone', () => {
+  const opens = (...phone: string[]) => resolveLanguage('system', phone, supportedLanguages());
+  it('is the one of the phone, and English when the app does not speak it', () => {
+    expect([opens('uk-UA'), opens('de-AT'), opens('ru'), opens('en-GB')]).toEqual(['uk', 'de', 'ru', 'en']);
+    expect([opens('pl-PL'), opens(), opens('fr-FR', 'it-IT')]).toEqual(['en', 'en', 'en']);
+    // The phone's second language is its owner's too.
+    expect(opens('pl-PL', 'uk-UA')).toBe('uk');
+  });
+  it('gives way to the one that was chosen', () => {
+    expect(resolveLanguage('uk', ['en-US'], supportedLanguages())).toBe('uk');
   });
 });
 
@@ -160,8 +181,15 @@ describe('translations', () => {
   it('Ukrainian has every plural form it needs', () => {
     expect(problems('uk', uk, uk)).toEqual([]);
   });
-  it('every language offered is complete, texts and content', async () => {
-    for (const lang of READY.filter((l) => l !== 'uk')) {
+  it('a language that is only begun says everything outside the games, and its games stand in grey', async () => {
+    const inside = /^core\.(course|deal|home|people)\.\S+: missing$|^(?!core\.)\w+\.(?!(title|description):)\S+: missing$/;
+    for (const lang of STUBS) {
+      expect(problems(lang, uk, await (SHELLS as Record<string, () => Promise<unknown>>)[lang]!()).filter((p) => !inside.test(p))).toEqual([]);
+      expect(GAMES.filter((g) => g.languages.includes(lang))).toEqual([]);
+    }
+  });
+  it('every other language offered is complete, texts and content', async () => {
+    for (const lang of READY.filter((l) => l !== 'uk' && !STUBS.includes(l))) {
       const shell = (SHELLS as Record<string, unknown>)[lang];
       expect(typeof shell, `${LANGUAGES[lang]}: src/i18n/${lang}.ts`).toBe('function');
       expect(problems(lang, uk, await (shell as () => Promise<unknown>)())).toEqual([]);

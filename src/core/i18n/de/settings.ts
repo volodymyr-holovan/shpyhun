@@ -9,9 +9,10 @@ export const settings = {
   sound: 'Töne im Spiel',
   keepAwake: 'Display beim Spielen anlassen',
 
-  /** Shown once the app has a second language; the languages call themselves by their own names. */
+  /** The languages call themselves by their own names. */
   languageTitle: 'Sprache',
-  languageSystem: 'Wie auf dem Handy',
+  /** Under a language that is only begun. */
+  languageNone: 'Spiele noch nicht übersetzt',
   languageFailed: 'Die Sprache lädt nicht. Prüf dein Internet.',
 
   /** Browsers only, hidden once the app is on the home screen. The quoted buttons are Safari's own. */

@@ -13,8 +13,9 @@ import { gameOf } from '../../games/registry';
 import type { GameScreens } from '../ui/lazy-game';
 import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
-import { setLanguage, t, tn } from '../i18n';
-import { LANGUAGES, READY, type Language } from '../../i18n/languages';
+import { locale, t, tn } from '../i18n';
+import { speak } from '../ui/language';
+import { LANGUAGES, READY, STUBS } from '../../i18n/languages';
 
 /** Opened from inside a game, the settings wear its colour. */
 function openedFrom(): string | undefined {
@@ -48,22 +49,22 @@ function LinkSettings() {
   );
 }
 
-/** Nothing to choose while there is one language. The words are fetched first; without them the old language stays. */
+/**
+ * First on the page, for it is looked for by somebody who may not read the rest: every language by its own name, the one
+ * in use marked. Until one is chosen that is the phone's.
+ */
 function LanguageSettings() {
   if (READY.length < 2) return null;
-  const pick = (language: string) =>
-    void setLanguage(language).then((ok) => {
-      if (ok) patchSettings({ language });
-      else toast(t('core.settings.languageFailed'));
-    });
-  const now = settings.value.language;
   return (
     <section class="block">
-      <h2 class="block__title">{t('core.settings.languageTitle')}</h2>
-      <Choice on={now === 'system'} title={t('core.settings.languageSystem')} onPick={() => pick('system')} />
-      {READY.map((l: Language) => (
-        <Choice key={l} on={now === l} title={LANGUAGES[l]} onPick={() => pick(l)} />
-      ))}
+      <h2 class="block__title" id="language">
+        {t('core.settings.languageTitle')}
+      </h2>
+      <div class="languages" role="radiogroup" aria-labelledby="language">
+        {READY.map((l) => (
+          <Choice key={l} on={locale.value === l} title={<span lang={l}>{LANGUAGES[l]}</span>} hint={STUBS.includes(l) ? t('core.settings.languageNone') : undefined} onPick={() => speak(l)} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -98,13 +99,12 @@ function SettingsScreen() {
     <Screen name="settings" game={openedFrom()}>
       <TopBar title={t('core.settings.title')} />
       <div class="settings">
+        <LanguageSettings />
         <section class="block">
           <Toggle checked={st.haptics} onChange={(haptics) => patchSettings({ haptics })} label={t('core.settings.haptics')} hint={native ? undefined : t('core.settings.hapticsHintWeb')} />
           <Toggle checked={st.sound} onChange={(sound) => patchSettings({ sound })} label={t('core.settings.sound')} />
           <Toggle checked={st.keepAwake} onChange={(keepAwake) => patchSettings({ keepAwake })} label={t('core.settings.keepAwake')} />
         </section>
-
-        <LanguageSettings />
 
         <section class="block">
           <Row label={t('core.feedback.button')} onClick={() => askFeedback(openedFrom())} />

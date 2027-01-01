@@ -29,7 +29,7 @@ const KINDS = [
 
 async function phone(i) {
   const kind = KINDS[(i - 1) % KINDS.length];
-  const context = await kind.browser.newContext({ ...kind.use, serviceWorkers: 'block' });
+  const context = await kind.browser.newContext({ ...kind.use, locale: 'uk-UA', serviceWorkers: 'block' });
   const p = await context.newPage();
   if (kind.typed) {
     await p.goto(`http://localhost:${PORT}/`);

@@ -53,6 +53,8 @@ const version = () => (adb('shell', 'dumpsys', 'package', PKG).match(/versionNam
 
 const before = version();
 console.log('installed:', before);
+// A new player gets the language of the phone, and the emulator's is English.
+adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--user', '0', '--locales', 'uk-UA');
 adb('shell', 'am', 'force-stop', PKG);
 execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
 

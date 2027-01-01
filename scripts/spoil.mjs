@@ -87,7 +87,7 @@ let starts = 0, resumed = 0;
 async function saved(id) {
   const state = STATES.find((x) => x.id === id) ?? STATES.find((x) => x.id.startsWith(id));
   if (!state) throw new Error(`no state ${id}`);
-  const p = await browser.newPage({ viewport: size });
+  const p = await browser.newPage({ viewport: size, locale: 'uk-UA' });
   await p.goto(DEV);
   await p.waitForFunction(() => window.__shpyhun?.store && document.querySelector('.screen'), null, { timeout: 60_000 });
   if (typeof state.go === 'string') await p.evaluate(state.go);
@@ -101,7 +101,7 @@ async function saved(id) {
 async function run([id, name]) {
   const all = await saved(id);
   const keys = all.map(([k]) => k).filter((k) => k.startsWith('shpyhun.'));
-  const ctx = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: size, locale: 'uk-UA', serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     if (!sessionStorage.getItem('spoiled') && window.name) {
       localStorage.clear();

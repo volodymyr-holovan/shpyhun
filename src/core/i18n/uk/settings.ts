@@ -9,9 +9,10 @@ export const settings = {
   sound: 'Звуки гри',
   keepAwake: 'Не гасити екран під час гри',
 
-  /** Shown once the app has a second language; the languages call themselves by their own names. */
+  /** The languages call themselves by their own names. */
   languageTitle: 'Мова',
-  languageSystem: 'Як у телефоні',
+  /** Under a language that is only begun. */
+  languageNone: 'ігри ще не перекладено',
   languageFailed: 'Не вдалося завантажити мову. Перевірте інтернет.',
 
   /** Browsers only, hidden once the app is on the home screen. */

@@ -43,7 +43,7 @@ const PARTS = 3;
 const found = new Map(SIZES.map(([w, h]) => [`${w}×${h}`, []]));
 const spyJobs = ONLY && ONLY !== 'spy' ? [] : SIZES.flatMap(([w, h]) => Array.from({ length: PARTS }, (_, k) => ({ w, h, locs: locs.filter((_l, i) => i % PARTS === k) })));
 await pool(spyJobs, async ({ w, h, locs: part }) => {
-  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.addInitScript(fastClock);
   await page.addInitScript(WAIT);
   await page.goto(BASE);
@@ -99,7 +99,7 @@ if (spyJobs.length) for (const [size, bad] of found) {
 /* ─────────────────────────── «Схоже слово» ─────────────────────────── */
 
 await pool(ONLY && ONLY !== 'spy' ? [] : SIZES.flatMap((z) => [0, 1].map((k) => [...z, k])), async ([w, h, side]) => {
-  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.addInitScript(fastClock);
   await page.addInitScript(WAIT);
   await page.goto(BASE);
@@ -163,7 +163,7 @@ const WIDE = 'Щжшюмщж шюмщжшю мщжшюмщ жшюмщжш';
 const WIDE_BODY = 'Чоловік, 18 років, щжшюмщжш шюмщжшюмщ'; // the longest «Вік і тіло»: sex, age, a 20-char detail
 
 await pool(ONLY && ONLY !== 'bunker' ? [] : SIZES, async ([w, h]) => {
-  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.addInitScript(fastClock);
   await page.addInitScript(WAIT);
   await page.goto(BASE);
@@ -347,7 +347,7 @@ await pool(ONLY && ONLY !== 'bunker' ? [] : SIZES, async ([w, h]) => {
 const allWords = ['easy', 'normal', 'hard'].flatMap((l) => readFileSync(`src/games/tlumach/content/uk/words-${l}.txt`, 'utf8').trimEnd().split('\n'));
 await Promise.all(
   (ONLY && ONLY !== 'tlumach' ? [] : SIZES).map(async ([w, h]) => {
-    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h } });
     await page.goto(BASE);
     await page.waitForFunction(() => window.__shpyhun?.tstore, null, { timeout: 15000 });
     const [bad, checked] = await page.evaluate(async (all) => {
@@ -407,7 +407,7 @@ await Promise.all(
 const themes = JSON.parse(readFileSync('src/games/artist/content/uk/themes.json', 'utf8'));
 const subjects = themes.flatMap((t) => t.words.map((word) => ({ word, theme: t.name, texts: t.words })));
 await pool(ONLY && ONLY !== 'artist' ? [] : SIZES.flatMap((s) => [0, 1].map((k) => [...s, k])), async ([w, h, half]) => {
-  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.addInitScript(fastClock);
   await page.addInitScript(WAIT);
   await page.goto(BASE);
@@ -462,7 +462,7 @@ const parts = JSON.parse(readFileSync('src/games/telephone/content/uk/tasks.json
 const longest = (xs) => [...xs].sort((a, b) => b.length - a.length)[0];
 const tasks = [...parts.who.map((w) => `${w} ${longest(parts.what)}`), ...parts.what.map((w) => `${longest(parts.who)} ${w}`)];
 await pool(ONLY && ONLY !== 'telephone' ? [] : SIZES, async ([w, h]) => {
-  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
   await page.addInitScript(fastClock);
   await page.addInitScript(WAIT);
   await page.goto(BASE);
@@ -529,7 +529,7 @@ const TABLES = {
 };
 await pool(Object.keys(TABLES).filter((g) => !ONLY || ONLY === g).flatMap((g) => SIZES.map((s) => [g, ...s])), async ([game, w, h]) => {
   const { hook, words } = TABLES[game];
-  const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await browser.newPage({ locale: 'uk-UA', viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   await page.addInitScript(fastClock);
   await page.addInitScript(WAIT);
   await page.goto(BASE);

@@ -15,7 +15,7 @@
  */
 import { batch, signal } from '@preact/signals';
 import { SHELLS, uk, type Catalog } from '../../i18n/catalog';
-import { FALLBACK_LANGUAGE, PSEUDO, READY, REVIEW } from '../../i18n/languages';
+import { DEFAULT_LANGUAGE, FALLBACK_LANGUAGE, PSEUDO, READY, REVIEW, STUBS } from '../../i18n/languages';
 import { pseudoOf } from './pseudo';
 
 /** A plural message: CLDR categories. Ukrainian uses one / few / many (+ other for fractions), German one / other. */
@@ -47,6 +47,9 @@ export type Params = Record<string, string | number>;
 /** The shape of the Ukrainian texts for another language: any wording, and the plural forms that language has. */
 export type Translation<T = Catalog> = { readonly [K in keyof T]: T[K] extends string ? string : IsPlural<T[K]> extends true ? Plural : Translation<T[K]> };
 
+/** The same as far as it has got: the rest is shown in Ukrainian (STUBS in src/i18n/languages.ts). */
+export type Begun<T = Catalog> = { readonly [K in keyof T]?: T[K] extends string ? string : IsPlural<T[K]> extends true ? Plural : Begun<T[K]> };
+
 /** The language in use (BCP 47). */
 export const locale = signal<string>(FALLBACK_LANGUAGE);
 
@@ -60,6 +63,9 @@ export function supportedLanguages(): string[] {
 
 /** One part of the app in each language it has: the thing itself (it is in the bundle) or how to fetch it. */
 export type Sources<T> = { readonly [lang: string]: T | (() => Promise<T>) };
+
+/** Whose words and cards a language has: a language that is only begun takes the Ukrainian ones. */
+export const contentOf = (lang: string): string => ((STUBS as readonly string[]).includes(lang) ? FALLBACK_LANGUAGE : lang);
 
 export interface Part {
   /** Fetch and take what the language in use has; nothing to do when it is here already. Rejects when there is none. */
@@ -86,6 +92,7 @@ export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: strin
   let last: T;
   let wanted = false;
   let running: Promise<void> | null = null;
+  const own = (lang: string) => (Object.hasOwn(sources, lang) ? lang : contentOf(lang));
   const source = (lang: string) => (Object.hasOwn(sources, lang) ? sources[lang] : DEV && lang === PSEUDO ? sources[FALLBACK_LANGUAGE] : undefined);
   const read = async (s: T | (() => Promise<T>)): Promise<T> => (typeof s === 'function' ? (s as () => Promise<T>)() : s);
   const accept = (value: T, lang: string) => {
@@ -97,7 +104,8 @@ export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: strin
   parts.add({
     area,
     again: () => taken !== null && accept(last, taken),
-    fetch(lang) {
+    fetch(language) {
+      const lang = own(language);
       const s = source(lang);
       if (!wanted || taken === lang || s === undefined) return null;
       return read(s).then((v) => () => accept(v, lang));
@@ -107,7 +115,7 @@ export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: strin
   const part: Part = {
     load() {
       wanted = true;
-      const lang = locale.peek();
+      const lang = own(locale.peek());
       if (taken === lang) return Promise.resolve();
       const s = source(lang);
       if (s === undefined) return Promise.reject(new Error(`nothing in ${lang}`));
@@ -120,7 +128,7 @@ export function perLanguage<T>(sources: Sources<T>, take: (value: T, lang: strin
         .then((v) => {
           running = null;
           // Switched meanwhile: the switch has brought its own, or this part starts again.
-          return locale.peek() === lang ? accept(v, lang) : part.load();
+          return own(locale.peek()) === lang ? accept(v, lang) : part.load();
         })
         .finally(() => {
           running = null;
@@ -165,7 +173,7 @@ export function correctContent(area: string, by: ReadonlyMap<string, string>): v
 }
 
 /** Where something of one language is stored: Ukrainian under the plain key, as before there were others. */
-export const perLangKey = (key: string, lang: string): string => (lang === FALLBACK_LANGUAGE || lang === PSEUDO ? key : `${key}:${lang}`);
+export const perLangKey = (key: string, lang: string): string => (contentOf(lang) === FALLBACK_LANGUAGE || lang === PSEUDO ? key : `${key}:${lang}`);
 
 /** Everything asked for so far has come, or has failed and said so to whoever asked. */
 export async function partsHere(): Promise<void> {
@@ -193,7 +201,8 @@ export function addTexts<K extends keyof Catalog>(game: K, sources: { readonly u
 
 /**
  * Pick the UI language: an explicit setting if supported, otherwise the first supported
- * system language (exact, then by base language), otherwise the fallback.
+ * system language (exact, then by base language), otherwise English
+ * (the page for a reviewer has none: Ukrainian or whatever there is).
  */
 export function resolveLanguage(setting: string, preferred: readonly string[], supported: readonly string[]): string {
   const has = (l: string) => supported.includes(l);
@@ -203,7 +212,7 @@ export function resolveLanguage(setting: string, preferred: readonly string[], s
     const base = p.toLowerCase().split('-')[0]!;
     if (has(base)) return base;
   }
-  return has(FALLBACK_LANGUAGE) ? FALLBACK_LANGUAGE : supported[0]!;
+  return [DEFAULT_LANGUAGE, FALLBACK_LANGUAGE].find(has) ?? supported[0]!;
 }
 
 /** Bumped by every switch, so that of two quick ones the later wins. */

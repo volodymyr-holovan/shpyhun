@@ -10,6 +10,8 @@ export const menu = {
   unfinished: 'Offenes Spiel',
   /** On a game that has no words in the language in use. */
   coming: 'Noch in Arbeit',
+  /** In a language that is only begun, over the languages that have games. */
+  noGames: 'In dieser Sprache gibt es noch keine Spiele. Wählt eine zum Spielen:',
   playersRange: '{min}–{max} {noun}',
   /** The page of games. The field of the search, and the name of the button that leads there. */
   find: 'Spiel suchen',

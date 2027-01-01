@@ -52,6 +52,8 @@ const front = () => /topResumedActivity[^\n]*shpyhun/.test(adb('shell', 'dumpsys
 
 adb('shell', 'am', 'force-stop', PKG);
 adb('shell', 'pm', 'clear', PKG);
+// The app speaks the language of the phone, and the emulator's is English.
+adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--user', '0', '--locales', 'uk-UA');
 adb('logcat', '-c');
 execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
 let menu = null;

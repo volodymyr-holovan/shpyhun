@@ -812,6 +812,17 @@ textarea {
     flex: none;
   }
 }
+/* A language without games yet: those that have them. */
+.notice--speak {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 12px 12px 16px;
+}
+.notice--speak .btn {
+  min-height: var(--bar-h);
+  padding-inline: 8px;
+}
 /* App update (Android): text + progress on the left, one button on the right. */
 .upd {
   flex: 1;

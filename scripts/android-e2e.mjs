@@ -14,6 +14,11 @@ mkdirSync(SHOTS, { recursive: true });
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 64 << 20 });
 const adbBin = (...a) => execFileSync(ADB, a, { maxBuffer: 64 << 20 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** A new player with a Ukrainian phone: the app speaks the language of the phone, and the emulator's is English. */
+const clear = () => {
+  adb('shell', 'pm', 'clear', PKG);
+  adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--user', '0', '--locales', 'uk-UA');
+};
 
 const results = [];
 function check(name, ok, info = '') {
@@ -194,9 +199,9 @@ function secureFlag() {
   return /\bSECURE\b/.test(chunk);
 }
 
-async function launch(clear = false) {
+async function launch(anew = false) {
   adb('shell', 'am', 'force-stop', PKG);
-  if (clear) adb('shell', 'pm', 'clear', PKG);
+  if (anew) clear();
   launcher();
   await sleep(2500);
   await connect();
@@ -425,7 +430,7 @@ const ONLINE = {
 async function online(game = 'spy', appRoot = process.cwd()) {
   const cfg = ONLINE[game];
   adb('shell', 'am', 'force-stop', PKG);
-  adb('shell', 'pm', 'clear', PKG);
+  clear();
   launcher();
   await sleep(2500);
   await connect();
@@ -518,7 +523,7 @@ async function online(game = 'spy', appRoot = process.cwd()) {
  */
 async function tlumach() {
   adb('shell', 'am', 'force-stop', PKG);
-  adb('shell', 'pm', 'clear', PKG);
+  clear();
   launcher();
   await sleep(2500);
   await connect();
@@ -590,7 +595,7 @@ async function stroke(x1, y1, x2, y2, sheet = '.paper__area') {
 }
 async function artist() {
   adb('shell', 'am', 'force-stop', PKG);
-  adb('shell', 'pm', 'clear', PKG);
+  clear();
   launcher();
   await sleep(2500);
   await connect();
@@ -658,7 +663,7 @@ async function artist() {
 /** «Зіпсований телефон»: a chain of three with a drawing, words typed on the phone's own keyboard, a drawing. */
 async function telephone() {
   adb('shell', 'am', 'force-stop', PKG);
-  adb('shell', 'pm', 'clear', PKG);
+  clear();
   launcher();
   await sleep(2500);
   await connect();
@@ -728,7 +733,7 @@ async function telephone() {
 /** A game of the menu from an empty phone to its first screen of play, with the fewest players it takes. */
 async function begin(game, players) {
   adb('shell', 'am', 'force-stop', PKG);
-  adb('shell', 'pm', 'clear', PKG);
+  clear();
   launcher();
   await sleep(2500);
   await connect();
