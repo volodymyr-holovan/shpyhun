@@ -63,7 +63,8 @@ const OFFLINE = [
   ['mafia-vote', at('begin();vote()', { names: true })],
   ['mafia-vote-24', at('begin();vote()', { count: 24 })],
   ['mafia-hands', then(at('begin();vote()', { names: true }), tap('Порахувати руки'))],
-  ['mafia-hands-alibi', then(at('begin();vote();g={...g,alibi:3}', { names: true }), tap('Порахувати руки'), async (p) => p.locator('.mg-hands li').nth(3).getByRole('button').nth(1).click())],
+  // From the home page: the count of hands of the state before would stay open.
+  ['mafia-hands-alibi', then(route('mafia/home'), at('begin();vote();g={...g,alibi:3}', { names: true }), tap('Порахувати руки'), async (p) => p.locator('.mg-hands li').nth(3).getByRole('button').nth(1).click())],
   ['mafia-defence', at('begin();vote();g=c.countHands({...g,vote:{...g.vote,counts:{2:4,4:4}}})', { names: true })],
   ['mafia-verdict', at('begin();vote();g=c.verdict(g,4)', { names: true })],
   ['mafia-kamikaze', at('begin();vote();g=c.verdict(g,6)', { names: true })],
