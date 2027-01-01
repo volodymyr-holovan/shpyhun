@@ -100,6 +100,8 @@ export const telephone = {
     player: 'Spieler {n}',
     shareText: 'Raumcode für „Stille Post“: {code}',
     needPlayers: 'Es müssen {min} bis {max} Spieler verbunden sein.',
+    stepDraw: 'Zeichnen',
+    stepSay: 'Schreiben',
     count: 'Zug {n} von {total}',
     draw: 'Zeichne',
     say: 'Schreib, was du siehst',

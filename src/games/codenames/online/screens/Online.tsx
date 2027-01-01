@@ -17,6 +17,7 @@ import { Band, CodeBlock, keepInRoom, marksOf, NameSheet, PersonSheet } from '..
 import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
+import { courseOf } from '../../screens/course';
 import { HareCut, HareHead } from '../../drawings';
 import { mayStop, other, type Side } from '../../logic/game';
 import { CLUE_MAX } from '../../logic/persist';
@@ -215,7 +216,7 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
 
   const clock = v.ends > 0 && <TurnClock key={`${v.phase}-${v.clues.length}`} leftMs={a.msLeft} />;
   const band = (
-    <Band shell={a.shell} meta={over ? '' : hasKey(v) ? sided('cover', v.mySide as Side) : ''} onConn={openMenu} menu={admin ? t('codenames.menu.title') : undefined}>
+    <Band shell={a.shell} meta={over ? '' : hasKey(v) ? sided('cover', v.mySide as Side) : ''} course={over ? undefined : courseOf(v.round!, admin ? a.finish : undefined)} onConn={openMenu} menu={admin ? t('codenames.menu.title') : undefined}>
       {clock}
     </Band>
   );
@@ -234,7 +235,8 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
           note={(m) => (v.squads.flat().find((p) => p.pid === m.pid)?.captain ? t('codenames.online.captain') : '')}
           items={[
             !over && { label: t('codenames.online.skip'), run: a.skip },
-            { label: t(over ? 'codenames.online.toLobby' : 'codenames.online.finish'), run: a.toLobby, ask: over ? undefined : { title: t('codenames.online.finishTitle'), body: t('codenames.online.finishBody'), yes: t('codenames.online.finish') } },
+            !over && v.clues.length > 0 && { label: t('core.course.finish'), run: a.finish },
+            { label: t('codenames.online.toLobby'), run: a.toLobby, ask: over ? undefined : { title: t('codenames.online.finishTitle'), body: t('codenames.online.finishBody'), yes: t('codenames.online.toLobby') } },
           ]}
         />
       )}

@@ -251,7 +251,7 @@ const LINE_GUARD_MS = 250;
 
 type Table = Parameters<typeof linesInAll>[0];
 /** Who has drawn, whose line it is and who is next, to the last line of the drawing. */
-export const courseOf = (g: Table, onFinish: () => void): CourseOf => ({
+export const courseOf = (g: Table, onFinish?: () => void): CourseOf => ({
   title: t('core.course.people'),
   steps: Array.from({ length: linesInAll(g) }, (_, k) => ({ label: g.players[drawerOf(g, k)]! })),
   now: g.lines.length,
@@ -302,7 +302,7 @@ function Draw({ g }: { g: Game }) {
     <div class="play art art--draw">
       <Band text={t('artist.draw.count', { theme: g.theme, n: k + 1, total: linesInAll(g) })} course={courseOf(g, () => step(finish))} />
       <h1 class="art__who">
-        {t('artist.draw.who')}{' '}
+        {g.theme}. {t('artist.draw.who')}{' '}
         <span class="art__name" dir="auto">
           <FitText text={g.players[seat]!} max={84} min={28} />
         </span>

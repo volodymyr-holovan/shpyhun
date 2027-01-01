@@ -20,6 +20,7 @@ import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { cleanLine } from '../../../../core/logic/text';
 import { t } from '../../../../core/i18n';
+import type { CourseOf } from '../../../../core/ui/course';
 import { ElephantCut } from '../../drawings';
 import { ChainRow } from '../../chain-row';
 import { SAY_MAX } from '../../logic/chain';
@@ -105,7 +106,16 @@ function DealButton({ a, v, label }: Props & { label: string }) {
 
 /* ─────────────────────────── The round ─────────────────────────── */
 
-type BandOf = (meta: string, more?: ComponentChildren) => ComponentChildren;
+/** Everybody draws and writes by turns: what this step is, and what the next ones are. */
+const stepsOf = (v: TelephoneView, onFinish?: () => void): CourseOf => ({
+  steps: Array.from({ length: v.steps }, (_, k) => ({ label: t(k % 2 ? 'telephone.online.stepSay' : 'telephone.online.stepDraw') })),
+  now: v.k,
+  onFinish,
+  finishLabel: t('telephone.show.open'),
+  finishNote: t('telephone.online.stopBody'),
+});
+
+type BandOf = (meta: string, more?: ComponentChildren, course?: CourseOf) => ComponentChildren;
 
 function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
   const admin = a.net.amAdmin.value;
@@ -118,8 +128,8 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
     else doors.onConn();
   };
   // One button in the corner, with the room's code on it: the admin's opens the game's menu.
-  const band: BandOf = (meta, more) => (
-    <Band shell={a.shell} meta={meta} onConn={openMenu} menu={admin ? t('telephone.menu.title') : undefined}>
+  const band: BandOf = (meta, more, course) => (
+    <Band shell={a.shell} meta={meta} course={course} onConn={openMenu} menu={admin ? t('telephone.menu.title') : undefined}>
       {more}
     </Band>
   );
@@ -221,7 +231,7 @@ function Turn({ a, v, band }: Props & { band: BandOf }) {
     return () => clearTimeout(id);
   }, [missing]);
 
-  const head = band(t('telephone.online.count', { n: v.k + 1, total: v.steps }), clockOf(left));
+  const head = band(t('telephone.online.count', { n: v.k + 1, total: v.steps }), clockOf(left), stepsOf(v));
   if (!r.shown) {
     return (
       <div class="play deal deal--online">
@@ -264,7 +274,7 @@ function Wait({ a, v, band }: Props & { band: BandOf }) {
   useNow(v.until > 0);
   return (
     <div class="play tel tel--table">
-      {band(t('telephone.online.count', { n: v.k + 1, total: v.steps }), clockOf(leftOf(a, v)))}
+      {band(t('telephone.online.count', { n: v.k + 1, total: v.steps }), clockOf(leftOf(a, v)), stepsOf(v, a.net.amAdmin.value && v.mayStop ? a.stop : undefined))}
       <div class="tel-table" aria-live="polite">
         <ChainRow n={v.seats.length} step={v.seats.length} kindAt={(s) => (v.seats[s]!.given ? 'draw' : undefined)} open label={t('telephone.online.ready', { n: here.length - busy.length, total: here.length })} />
         <h1 class="big">{t('telephone.online.ready', { n: here.length - busy.length, total: here.length })}</h1>

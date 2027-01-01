@@ -8,7 +8,7 @@ import { Button, IconButton, Screen, Sheet, toast } from '../../../core/ui/compo
 import { GuardedButton, HANDOVER_GUARD_MS, PassButton } from '../../../core/ui/deal';
 import { PeopleSheet } from '../../../core/ui/people';
 import { coverUp, CoverTurn, EndedPage, TableBand, tooFew, type Opened } from '../../../core/ui/turn';
-import type { CourseOf } from '../../../core/ui/course';
+import { courseOf } from './course';
 import { haptic, useWakeLock } from '../../../core/ui/device';
 import { navigate, resetTo, route } from '../../../core/ui/nav';
 import { t } from '../../../core/i18n';
@@ -115,16 +115,7 @@ function Menu({ g }: { g: Game }) {
   );
 }
 
-/** Who guessed what, who guesses now and who will. */
-const courseOf = (g: Game): CourseOf => ({
-  steps: [
-    ...g.past.map((p) => ({ label: p.fate === 'gone' ? '–' : g.players[p.who]!, mark: p.fate === 'won' ? ('good' as const) : ('bad' as const) })),
-    ...Array.from({ length: g.total - g.past.length }, (_, k) => ({ label: k ? g.players[(guesserOf(g) + k) % g.n]! : t('justone.guess.title', { name: g.players[guesserOf(g)]! }) })),
-  ],
-  now: g.past.length,
-  onFinish: g.past.length ? () => step(finish) : undefined,
-});
-const Band = ({ g }: { g: Game }) => <TableBand text={t('justone.count', { n: g.past.length + 1, total: g.total })} course={courseOf(g)} onMenu={openMenu} />;
+const Band = ({ g }: { g: Game }) => <TableBand text={t('justone.count', { n: g.past.length + 1, total: g.total })} course={courseOf({ past: g.past, total: g.total, guesser: guesserOf(g), names: g.players }, () => step(finish))} onMenu={openMenu} />;
 
 /* ─────────────────────────── The hints ─────────────────────────── */
 

@@ -32,6 +32,8 @@ import {
   type Game,
   type History,
   type Line,
+  finish,
+  mayFinish,
 } from '../logic/engine';
 import { MAX_POINTS, SIDE, type Points } from '../../../core/logic/line';
 import { parseGameOf, parseHistory } from '../logic/persist';
@@ -252,6 +254,8 @@ function applyIntent(r: ArtistRoom, i: Intent, c: GameCtx): ArtistRoom {
       return withGame(r, startDrawing(g));
     case 'artist:skip':
       return withGame(r, addLine(g, ''));
+    case 'artist:finish':
+      return mayFinish(g) ? withGame(r, finish(g)) : r;
     case 'artist:back':
       return withGame(r, takeBack(g));
     case 'artist:ballot': {

@@ -34,6 +34,7 @@ export interface CodenamesOnline {
   stop(): void;
   /* The admin's. */
   skip(): void;
+  finish(): void;
   toLobby(): void;
 }
 
@@ -124,6 +125,7 @@ export async function build(opts: Partial<NetStoreOptions<CodenamesRoom>>): Prom
     open: (i) => act('open', { i }),
     stop: () => act('stop'),
     skip: () => act('skip'),
+    finish: () => act('finish'),
     toLobby: () => act('lobby'),
   };
   return o;

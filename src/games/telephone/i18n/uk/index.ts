@@ -117,6 +117,9 @@ export const telephone = {
     shareText: 'Код кімнати «Зіпсованого телефона»: {code}',
     needPlayers: 'Потрібно від {min} до {max} гравців на зв’язку.',
     /** In the band while everybody works: which step of how many. */
+    /** The strip at the top: what everybody does in a step. */
+    stepDraw: 'Малюємо',
+    stepSay: 'Пишемо',
     count: 'Хід {n} із {total}',
     /** On the cover: what waits under it. */
     draw: 'Малюй',

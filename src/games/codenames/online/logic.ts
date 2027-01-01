@@ -11,7 +11,7 @@ import { cleanLine, dedupeKey } from '../../../core/logic/text';
 import { keptNames, parseNames, renamed, ROSTER_MAX, rosterOf } from '../../../core/net/people';
 import type { GameCtx, GameRules, Intent, Pid } from '../../../core/net/types';
 import { t } from '../../../core/i18n';
-import { BOARD, clue, COUNT_MAX, createRound, left, mayStop, open, passOn, skip, type Card, type Clue, type Round, type Side } from '../logic/game';
+import { BOARD, clue, COUNT_MAX, createRound, finish, left, mayStop, open, passOn, skip, type Card, type Clue, type Round, type Side } from '../logic/game';
 import { CLUE_MAX, parseTime, readCards, readRound } from '../logic/persist';
 
 export const ONLINE_MIN = 4;
@@ -204,6 +204,8 @@ function applyIntent(r: CodenamesRoom, i: Intent, c: GameCtx): CodenamesRoom {
   switch (i.kind) {
     case 'codenames:skip':
       return to({ ...skip(g), points: [], last: -1 });
+    case 'codenames:finish':
+      return to({ ...finish(g), points: [] });
     case 'codenames:lobby':
       // After a game the lobby shows who leads the next one.
       return { ...r, caps: g.phase === 'end' ? nextCaps(r) : r.caps, game: null };

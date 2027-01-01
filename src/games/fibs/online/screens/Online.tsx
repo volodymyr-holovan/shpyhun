@@ -20,6 +20,7 @@ import { Band, CodeBlock, keepInRoom, NameSheet, PeopleList, PersonSheet } from 
 import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
+import { bluffCourse } from '../../../../core/bluff/course';
 import { HeadCut, OneBeast } from '../../drawings';
 import { circlesFor, LIE_MAX, openingNow, openings } from '../../logic/game';
 import { kit, setup } from '../../state/store';
@@ -119,7 +120,7 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
     else doors.onConn();
   };
   // One button in the corner, with the room's code on it: the admin's opens the game's menu.
-  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('fibs.count', { n: v.no + 1, total: v.total })} onConn={openMenu} menu={admin ? t('bluff.menu.title') : undefined} />;
+  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('fibs.count', { n: v.no + 1, total: v.total })} course={v.phase === 'end' ? undefined : bluffCourse(v, v.seats.map((s) => s.name), (k) => (k === v.no ? t('fibs.count', { n: k + 1, total: v.total }) : String(k + 1)), admin ? a.finish : undefined)} onConn={openMenu} menu={admin ? t('bluff.menu.title') : undefined} />;
   const page: RoomPage = { a, v, band };
   return (
     <>

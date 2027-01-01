@@ -16,6 +16,7 @@ import { Band, CodeBlock, ConnBadge, keepInRoom, marksOf, NameSheet, PersonSheet
 import { StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { t, tn } from '../../../../core/i18n';
+import { courseOf } from '../../screens/course';
 import { LAST_MS, MAX_TEAMS, MIN_TEAMS, teamNow, type Game } from '../../logic/engine';
 import { canRedraw } from '../../logic/names';
 import { retryWords, setup, wordsState } from '../../state/store';
@@ -260,7 +261,7 @@ function Play({ a, v, g, doors }: PlayProps & { doors: RoomDoors }) {
     else doors.onConn();
   };
   const menuLabel = admin ? t('tlumach.menu.title') : undefined;
-  const band: BandOf = (meta) => <Band shell={a.shell} meta={meta} onConn={onConn} menu={menuLabel} />;
+  const band: BandOf = (meta) => <Band shell={a.shell} meta={meta} course={v.phase === 'end' ? undefined : courseOf(g, admin ? a.finish : undefined)} onConn={onConn} menu={menuLabel} />;
   const corner = <ConnBadge shell={a.shell} onClick={onConn} menu={menuLabel} />;
 
   let body: ComponentChildren;

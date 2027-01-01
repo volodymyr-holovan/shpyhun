@@ -23,10 +23,10 @@ import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
 import { HenCut } from '../../drawings';
 import { PencilStrip } from '../../pencils';
-import { autoLaps, autoOdd, clampOdd, drawerOf, linesInAll, looksAgain, MIN_PLAYERS, type Game } from '../../logic/engine';
+import { autoLaps, autoOdd, clampOdd, drawerOf, linesInAll, looksAgain, mayFinish, MIN_PLAYERS, type Game } from '../../logic/engine';
 import { lineAt } from '../../../../core/logic/line';
 import { setup } from '../../state/store';
-import { face, Slips, useDraft } from '../../screens/Game';
+import { courseOf, face, Slips, useDraft } from '../../screens/Game';
 import { Paper } from '../../screens/Paper';
 import { GameSaid, LapsSheet, OddSheet, ThemesSheet, type SheetName } from '../../screens/Setup';
 import { ONLINE_MAX, ONLINE_MIN, pointsIn, type ArtistView } from '../logic';
@@ -130,7 +130,7 @@ function Round({ a, v, g, doors }: RoundProps & { doors: RoomDoors }) {
 
   // One button in the corner, with the room's code on it: the admin's opens the game's menu.
   const band = (meta: string, more?: ComponentChildren) => (
-    <Band shell={a.shell} meta={meta} onConn={admin ? () => setMenu(true) : doors.onConn} menu={admin ? t('artist.menu.title') : undefined}>
+    <Band shell={a.shell} meta={meta} course={v.phase === 'draw' ? courseOf(g, admin ? a.finish : undefined) : undefined} onConn={admin ? () => setMenu(true) : doors.onConn} menu={admin ? t('artist.menu.title') : undefined}>
       {more}
     </Band>
   );
@@ -201,6 +201,7 @@ function Round({ a, v, g, doors }: RoundProps & { doors: RoomDoors }) {
           items={[
             before && g.lines.length > 0 && !a.sending.value && { label: t('artist.menu.takeBack'), run: a.back },
             v.phase === 'draw' && !a.sending.value && { label: t('artist.menu.skip'), run: a.skip },
+            mayFinish(g) && !a.sending.value && { label: t('artist.menu.talkNow'), run: a.finish },
             (v.phase === 'ballot' || v.phase === 'tally') && { label: t('artist.vote.back'), run: a.talk },
             v.phase !== 'end' && {
               label: t('artist.online.toLobby'),
@@ -272,7 +273,7 @@ function Table({ a, v, g, band, onCard }: RoundProps & { band: (meta: string, mo
           only: null,
           title: (
             <h1 class="art__who">
-              {t(myTurn ? 'artist.online.yourTurn' : away ? 'artist.online.whoAway' : 'artist.draw.who')}{' '}
+              {g.theme}. {t(myTurn ? 'artist.online.yourTurn' : away ? 'artist.online.whoAway' : 'artist.draw.who')}{' '}
               <span class="art__name" dir="auto">
                 <FitText text={myTurn ? t('artist.online.draw') : g.players[v.drawer!]!} max={84} min={28} />
               </span>

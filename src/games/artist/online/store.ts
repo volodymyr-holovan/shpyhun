@@ -33,6 +33,7 @@ export interface ArtistOnline {
   /* The admin's. */
   start(): void;
   skip(): void;
+  finish(): void;
   /** «Стерти попередню лінію». */
   back(): void;
   /** Opens the ballot, or another one after a tie. */
@@ -150,6 +151,7 @@ export async function build(opts: Partial<NetStoreOptions<ArtistRoom>>): Promise
     vote: (seat) => act('vote', { seat }),
     start: () => act('start'),
     skip: () => act('skip'),
+    finish: () => act('finish'),
     back: () => act('back'),
     ballot: () => act('ballot'),
     count: () => act('count'),

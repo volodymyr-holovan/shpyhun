@@ -17,6 +17,7 @@ import { Band, CodeBlock, keepInRoom, NameSheet, PeopleList, PersonSheet } from 
 import { AdminLeads, StepButton } from '../../../../core/screens/online/Step';
 import { trackRoom } from '../../../../core/state/join';
 import { t } from '../../../../core/i18n';
+import { courseOf } from '../../screens/course';
 import { GoatCut } from '../../drawings';
 import { kit, setup } from '../../state/store';
 import { TotalSaid, TotalSheet } from '../../screens/Setup';
@@ -113,7 +114,7 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
     else doors.onConn();
   };
   // One button in the corner, with the room's code on it: the admin's opens the game's menu.
-  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('justone.count', { n: v.past.length + 1, total: v.total })} onConn={openMenu} menu={admin ? t('justone.menu.title') : undefined} />;
+  const band = <Band shell={a.shell} meta={v.phase === 'end' ? '' : t('justone.count', { n: v.past.length + 1, total: v.total })} course={v.phase === 'end' ? undefined : courseOf({ past: v.past, total: v.total, guesser: v.guesser, names: v.seats.map((s) => s.name) }, admin ? a.finish : undefined)} onConn={openMenu} menu={admin ? t('justone.menu.title') : undefined} />;
   const page: Page = { a, v, band };
   const written = v.phase === 'write' && v.role === 'writer' && !v.seats[v.mySeat]!.given;
   return (
