@@ -38,7 +38,7 @@ const ROOM: Record<Language, string> = {
 function answer(kind: Kind, lang: Language, game: string): string | null {
   if (game === 'room') return kind === 'bug' ? ROOM[lang] : null;
   if (!ASKED.includes(game) || (game === 'fibs' && NO_FIBS.includes(lang))) return null;
-  return t(`${game}.title` as TextKey).replace(/\u00a0/g, '');
+  return t(`${game}.title` as TextKey).replace(/\u00a0%/, '%').replace(/\u00a0/g, ' ');
 }
 
 /** «1.12.0, app, Android 14, 390×844»: what somebody who repairs a fault asks first, and nothing about the person. */

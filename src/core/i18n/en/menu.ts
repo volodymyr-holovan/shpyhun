@@ -16,7 +16,7 @@ export const menu = {
   /** The page of games. The field of the search, and the name of the button that leads there. */
   find: 'Find a game',
   findShort: 'Search',
-  howMany: 'How many of you?',
+  howMany: 'Players',
   us: '{min} of us',
   usRange: '{min}–{max} of us',
   usFrom: '{min}+ of us',
