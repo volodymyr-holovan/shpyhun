@@ -47,7 +47,7 @@ Not slate any more: warm paper, dark letters, the yolk only where one acts. The 
 
 ## 7. Feedback
 
-«Відгук» in the settings and at the end of a game: two ways, «Розповісти про гру» and «Повідомити про помилку». They open two Google forms in the browser; the version and the kind of device are filled in beforehand and can be read there. Nothing is sent by the app itself. The form for bugs takes screenshots and videos, for which Google wants a sign-in; the sheet says so. No other data: rule 5 of CLAUDE.md stays true, and the privacy notes name the forms.
+«Відгук» in the settings and at the end of a game: two ways, «Розповісти про гру» and «Повідомити про помилку». They open a Google form in the browser, in the language of the interface: two forms for each of the four languages, eight in all (`src/core/platform/forms.ts`; the forms of 1.12.0 were two for everybody and stay open for those who have that version). The version, the kind of device and the game are filled in beforehand and can be read there. The forms are copies of one, so the fields have the same numbers; the answers about games are the titles of the games letter for letter, so a renamed game has to be renamed in its form too. Nothing is sent by the app itself. The form for bugs takes screenshots and videos, for which Google wants a sign-in; the sheet says so. No other data: rule 5 of CLAUDE.md stays true, and the privacy notes name the forms.
 
 ## 8. Patch notes
 

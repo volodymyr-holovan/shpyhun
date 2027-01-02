@@ -9,6 +9,8 @@ import { newsSeen, newsWaits } from '../../src/core/state/news';
 import { settings } from '../../src/core/state/settings';
 import { currentVersion, isNewer } from '../../src/core/platform/update';
 import { deviceLine, formLink } from '../../src/core/platform/forms';
+import { partsHere, setLanguage } from '../../src/core/i18n';
+import { LANGUAGES, type Language } from '../../src/i18n/languages';
 import { GAMES } from '../../src/games/registry';
 
 const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
@@ -81,6 +83,7 @@ describe('whom they are shown to', () => {
 });
 
 describe('the links to the forms', () => {
+  const IDS = ['spy', 'mafia', 'bunker', 'tlumach', 'artist', 'telephone', 'justone', 'codenames', 'balderdash', 'fibs'];
   beforeEach(() => void vi.stubGlobal('window', { innerWidth: 390, innerHeight: 844 }));
   afterEach(() => void vi.unstubAllGlobals());
 
@@ -93,10 +96,31 @@ describe('the links to the forms', () => {
     expect(deviceLine('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', false)).toBe(`${currentVersion.value}, Safari 18, iOS 18.1, ${size}`);
   });
 
-  it('know every game', () => {
-    const games = (kind: 'story' | 'bug', id?: string) => [...new URL(formLink(kind, id)).searchParams].length;
-    for (const g of GAMES) for (const kind of ['story', 'bug'] as const) expect(games(kind, g.id)).toBe(3);
-    expect([games('bug', 'room'), games('story', 'room'), games('bug'), games('bug', 'constructor')]).toEqual([3, 2, 2, 2]);
-    expect(new URL(formLink('bug')).origin).toBe('https://docs.google.com');
+  /** The answers as the forms have them (2027-01-02): one that differs by a letter would not be filled in. */
+  const GAMES_ASKED = {
+    uk: ['Шпигун', 'Мафія', 'Бункер', 'Alias', 'Зайвий художник', 'Зіпсований телефон', 'Just One', 'Codenames', '17%', 'Брехалище'],
+    de: ['Spion', 'Mafia', 'Bunker', 'Alias', 'Kunstfälscher', 'Stille Post', 'Just One', 'Codenames', '17%'],
+    en: ['Spy', 'Mafia', 'Bunker', 'Alias', 'Odd Artist Out', 'Broken Telephone', 'Just One', 'Codenames', '17%'],
+    ru: ['Шпион', 'Мафия', 'Бункер', 'Alias', 'Лишний художник', 'Испорченный телефон', 'Just One', 'Codenames', '17%', 'Враньё'],
+  };
+  const ROOMS = { uk: 'Кімната, гра з кількох телефонів', de: 'Raum, mehrere Handys', en: 'A room, several phones', ru: 'Комната, игра с нескольких телефонов' };
+
+  it('lead to the forms of the language on the screen and know every game there', async () => {
+    const seen = new Set<string>();
+    for (const lang of Object.keys(LANGUAGES) as Language[]) {
+      await setLanguage(lang);
+      await partsHere();
+      for (const kind of ['story', 'bug'] as const) {
+        const filled = (game?: string) => [...new URL(formLink(kind, game)).searchParams.values()].slice(2);
+        expect(GAMES.flatMap((g) => filled(g.id))).toEqual(GAMES.map((g) => GAMES_ASKED.uk[IDS.indexOf(g.id)]!).flatMap((uk) => GAMES_ASKED[lang][GAMES_ASKED.uk.indexOf(uk)] ?? []));
+        expect(filled('room')).toEqual(kind === 'bug' ? [ROOMS[lang]] : []);
+        expect([filled(), filled('constructor')]).toEqual([[], []]);
+        const url = new URL(formLink(kind));
+        expect(url.origin).toBe('https://docs.google.com');
+        seen.add(url.pathname);
+      }
+    }
+    expect(seen.size).toBe(2 * Object.keys(LANGUAGES).length);
+    await setLanguage('uk');
   });
 });
