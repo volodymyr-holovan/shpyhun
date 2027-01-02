@@ -22,21 +22,26 @@ function serviceWorker(): Plugin {
     transformIndexHtml(html) {
       return html.replace('<!--BUILD-->', `<meta name="build" content="${BUILD}" />`);
     },
-    generateBundle(_opts, bundle) {
-      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      const assets = ['./', ...files.map((f) => './' + f)];
-      const hash = createHash('sha256');
-      for (const f of files.sort()) {
-        const item = bundle[f]!;
-        hash.update(f);
-        hash.update(item.type === 'chunk' ? item.code : typeof item.source === 'string' ? item.source : Buffer.from(item.source));
-      }
-      hash.update(String(BUILD));
-      const version = hash.digest('hex').slice(0, 12);
-      const template = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
-      const code = template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets)).replace('__BUILD__', String(BUILD));
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: code });
-      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build: BUILD }) });
+    // Last of all: Vite drops the empty script of a style that two chunks share, and one missing file would keep
+    // the whole offline copy from being made.
+    generateBundle: {
+      order: 'post',
+      handler(_opts, bundle) {
+        const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
+        const assets = ['./', ...files.map((f) => './' + f)];
+        const hash = createHash('sha256');
+        for (const f of files.sort()) {
+          const item = bundle[f]!;
+          hash.update(f);
+          hash.update(item.type === 'chunk' ? item.code : typeof item.source === 'string' ? item.source : Buffer.from(item.source));
+        }
+        hash.update(String(BUILD));
+        const version = hash.digest('hex').slice(0, 12);
+        const template = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
+        const code = template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets)).replace('__BUILD__', String(BUILD));
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: code });
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build: BUILD }) });
+      },
     },
   };
 }
