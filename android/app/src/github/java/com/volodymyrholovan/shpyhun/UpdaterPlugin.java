@@ -45,6 +45,9 @@ public class UpdaterPlugin extends Plugin {
     /** The same answer without the API: GitHub redirects this page to the newest release's own page. */
     private static final String LATEST = "https://github.com/" + REPO + "/releases/latest";
     private static final java.util.regex.Pattern LATEST_TAG = java.util.regex.Pattern.compile("https://github\\.com/" + java.util.regex.Pattern.quote(REPO) + "/releases/tag/(v\\d{1,4}\\.\\d{1,4}\\.\\d{1,4})");
+    /** The list of all releases, test versions among them, without the API and its limit. */
+    private static final String FEED = "https://github.com/" + REPO + "/releases.atom";
+    private static final java.util.regex.Pattern TEST_TAG = java.util.regex.Pattern.compile("/" + java.util.regex.Pattern.quote(REPO) + "/releases/tag/test-(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})\"");
     private static final long MAX_APK_BYTES = 60L * 1024 * 1024;
     private static final String UA = "Shpyhun-Android-Updater";
 
@@ -150,9 +153,60 @@ public class UpdaterPlugin extends Plugin {
         }
     }
 
-    /** Latest release: { tag, name, notes, apkUrl, apkSize } or { status: "none" }. */
+    /** The newest test version in the feed (tags test-x.y.z, scripts/android-release.sh), or { status: "none" }. */
+    static JSObject testRelease(String feed) {
+        java.util.regex.Matcher m = TEST_TAG.matcher(feed);
+        long best = -1;
+        String version = null;
+        while (m.find()) {
+            long code = Long.parseLong(m.group(1)) * 100_000_000L + Long.parseLong(m.group(2)) * 10_000L + Long.parseLong(m.group(3));
+            if (code <= best) continue;
+            best = code;
+            version = m.group(1) + "." + m.group(2) + "." + m.group(3);
+        }
+        JSObject r = new JSObject();
+        String url = "https://github.com/" + REPO + "/releases/download/test-" + version + "/Shpyhun-" + version + ".apk";
+        if (version == null || !isOwnAsset(url)) {
+            r.put("status", "none");
+            return r;
+        }
+        r.put("status", "ok");
+        r.put("tag", "test-" + version);
+        r.put("notes", "");
+        r.put("apkUrl", url);
+        r.put("apkSize", 0);
+        return r;
+    }
+
+    private void checkTest(PluginCall call) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(FEED).openConnection();
+            c.setConnectTimeout(10_000);
+            c.setReadTimeout(15_000);
+            c.setRequestProperty("User-Agent", UA);
+            int code = c.getResponseCode();
+            if (code != 200) {
+                call.reject("http " + code);
+                return;
+            }
+            try (InputStream in = c.getInputStream()) {
+                call.resolve(testRelease(readAll(in, 2_000_000)));
+            }
+        } catch (Exception e) {
+            call.reject("offline");
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /** Latest release: { tag, name, notes, apkUrl, apkSize } or { status: "none" }. `test`: the newest test version instead. */
     @PluginMethod
     public void check(PluginCall call) {
+        if (Boolean.TRUE.equals(call.getBoolean("test", false))) {
+            new Thread(() -> checkTest(call), "update-check-test").start();
+            return;
+        }
         // A thread of its own: the plugins' shared one must not wait up to 50 s for a slow network.
         new Thread(() -> {
             HttpURLConnection c = null;

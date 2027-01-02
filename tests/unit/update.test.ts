@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { appUpdate, checkForUpdate, currentVersion, installUpdater, isNewer, onAppResume, parseVersion, startUpdate, type Release, type UpdaterBackend } from '../../src/core/platform/update';
+import { appUpdate, checkForUpdate, currentVersion, installUpdater, isNewer, forgetOffer, onAppResume, parseVersion, startUpdate, type Release, type UpdaterBackend } from '../../src/core/platform/update';
 
 const rel = (version: string): Release => ({ version, url: `https://github.com/volodymyr-holovan/shpyhun/releases/download/v${version}/Shpyhun-${version}.apk`, size: 1_000_000, notes: '' });
 
@@ -151,7 +151,7 @@ describe('asking by itself', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: Date.UTC(2026, 11, 26, 12) });
     store = new Map();
-    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
     appUpdate.value = { kind: 'idle' };
     currentVersion.value = '1.1.0';
   });
@@ -188,6 +188,27 @@ describe('asking by itself', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(net.asked).toBe(2);
     expect(appUpdate.value).toMatchObject({ kind: 'available', release: { version: '1.2.0' } });
+  });
+
+  it('a tester is offered test versions, and no longer once back with the others', async () => {
+    const asked: unknown[] = [];
+    const { b } = fake({
+      latest: async (test) => {
+        asked.push(test);
+        return rel(test ? '1.2.50' : '1.1.0');
+      },
+    });
+    localStorage.setItem('shpyhun.channel', 'test');
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(appUpdate.value).toMatchObject({ kind: 'available', release: { version: '1.2.50' } });
+    localStorage.removeItem('shpyhun.channel');
+    forgetOffer();
+    expect(appUpdate.value.kind).toBe('idle');
+    await installUpdater(b);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(asked).toEqual([true, false]);
+    expect(appUpdate.value.kind).toBe('idle');
   });
 
   it('an app that is never closed finds the new version when it is brought back', async () => {

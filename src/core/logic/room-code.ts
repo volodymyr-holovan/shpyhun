@@ -64,6 +64,8 @@ export function newCode(length = CODE_LENGTH): string {
   }
 }
 
+/** Typed text in the one spelling of codes: what is no symbol of one is left out. */
+export const spelled = (text: string): string => canon(text);
 function canon(text: string): string {
   let s = '';
   for (const c of text.toUpperCase()) s += CANON.get(c) ?? '';

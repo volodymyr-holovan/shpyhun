@@ -7,6 +7,9 @@
 #   scripts/android-release.sh 2.0.0 "What changed"     exact version
 #   scripts/android-release.sh current "What changed"   publish package.json's version as is
 #
+# On the branch `test` it publishes a test version (docs/RELEASING.md): the tag is test-x.y.z with z from 50 on,
+# and the release a pre-release that only phones with the testers' code are offered.
+#
 # Needs: a clean git tree, gh logged in, android/keystore/ (the signing key; never in git).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,7 +25,13 @@ if [ "$BUMP" != "current" ]; then
   npm version "$BUMP" --no-git-tag-version >/dev/null
 fi
 V=$(node -p "require('./package.json').version")
-TAG="v$V"
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+case "$BRANCH:${V##*.}" in
+  test:[5-9][0-9]) TAG="test-$V"; KIND=(--prerelease --latest=false) ;;
+  test:*) echo "A test version ends in 50…99 (docs/RELEASING.md), not $V."; exit 1 ;;
+  *:[5-9][0-9]) echo "$V is the number of a test version: release it from the branch test."; exit 1 ;;
+  *) TAG="v$V"; KIND=(--latest) ;;
+esac
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
   echo "Tag $TAG already exists. Bump the version."
   exit 1
@@ -51,5 +60,5 @@ fi
 git tag -a "$TAG" -m "Shpyhun $V"
 git push -q origin HEAD
 git push -q origin "$TAG"
-gh release create "$TAG" "$APK" --title "Shpyhun $V" --notes "$NOTES"
+gh release create "$TAG" "$APK" "${KIND[@]}" --title "Shpyhun $V" --notes "$NOTES"
 echo "Done: $(gh release view "$TAG" --json url -q .url)"

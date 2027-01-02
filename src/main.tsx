@@ -15,6 +15,7 @@ import { bootApp } from './boot';
 import { newestVersion, registerServiceWorker } from './core/ui/sw-register';
 import { liveRoom } from './core/state/join';
 import { inNativeShell, nativeApi, requestPersistence } from './core/platform/platform';
+import { otherPage } from './core/platform/tester';
 import { inFrame, showFramed } from './core/platform/frame';
 import { fetchRoom, openRoomLink, takeRoomLink, watchRoomLinks } from './room-link';
 import { gamesPage, newsPage, newsStrip, settingsPage, shellNotice } from './core/screens/Menu';
@@ -27,6 +28,8 @@ import { REVIEW } from './i18n/languages';
 async function start(): Promise<void> {
   // The page for the German review is made of frames (docs/concepts/24-german.md).
   if (inFrame() && !REVIEW) return showFramed();
+  // A tester's page opens in the test version, everybody else's never does (core/platform/tester.ts).
+  if (await otherPage(location.hash)) return;
   // The web version opens from its own copy; is there a newer one on the server?
   const newest = newestVersion(location.hash);
   // First of all: the room code must not stay in the address bar or the history.

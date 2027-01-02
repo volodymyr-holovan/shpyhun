@@ -3,7 +3,11 @@ const VERSION = '__VERSION__';
 /** When this version was built: the page asks, to tell its own copy from a newer one. */
 const BUILD = __BUILD__;
 const ASSETS = __ASSETS__;
-const CACHE = 'shpyhun-' + VERSION;
+/** The test version lives in a folder of the site (docs/RELEASING.md) with a copy of its own; neither touches the other's. */
+const TEST = 'beta/';
+const MINE = new URL('./', self.location.href).pathname.endsWith('/' + TEST) ? 'shpyhun-test-' : 'shpyhun-';
+const CACHE = MINE + VERSION;
+const isMine = (name) => name.startsWith(MINE) && (MINE === 'shpyhun-test-' || !name.startsWith('shpyhun-test-'));
 
 /** The narrator's recordings, Mafia's portraits and the word lists of «Alias»: most of the weight, and the first screens do without them. */
 const isMedia = (url) => /\.(?:m4a|webp)$|\/words-[^/]*\.js$/.test(url);
@@ -72,7 +76,7 @@ async function prune() {
   // (A copy that waits to take over is newer, not older.)
   if (pages.length > 1 || self.registration.waiting || self.registration.installing) return;
   const keys = await caches.keys();
-  await Promise.all(keys.filter((k) => k.startsWith('shpyhun-') && k !== CACHE).map((k) => caches.delete(k)));
+  await Promise.all(keys.filter((k) => isMine(k) && k !== CACHE).map((k) => caches.delete(k)));
 }
 
 self.addEventListener('activate', (event) => {
@@ -99,8 +103,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // The one page beside the app.
-  if (req.mode === 'navigate' && !url.pathname.endsWith('/privacy.html')) {
+  if (url.pathname.startsWith(new URL(TEST, self.location.href).pathname)) return;
+
+  // The two pages beside the app.
+  if (req.mode === 'navigate' && !/\/(?:privacy\.html|licenses\.txt)$/.test(url.pathname)) {
     // The page comes from here, so the game opens at once and offline. `?v=…`: that page has found out
     // that the server has a newer one (core/ui/sw-register.ts).
     const own = () => caches.open(CACHE).then((cache) => cache.match('./').then((hit) => hit || fetch(req)));

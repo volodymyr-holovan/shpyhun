@@ -45,6 +45,18 @@ export const settings = {
   restoreSummary: 'Die Sicherung enthält {modules} und {players}. Sie ersetzt deine jetzigen Sets, die Spielerliste und die Einstellungen.',
   restoreDone: 'Alles wieder da.',
 
+  /** The test version (core/platform/tester.ts). */
+  testRow: 'Code für Tester',
+  testTitle: 'Testversion',
+  testHint: 'Neue Funktionen vor allen anderen. Es kann noch Fehler geben.',
+  testGo: 'Zur Testversion wechseln',
+  testWait: 'Code wird geprüft…',
+  testBad: 'Dieser Code passt nicht.',
+  testNone: 'Gerade gibt es keine Testversion.',
+  testSoon: 'Die Testversion ist noch nicht installiert. Das geht über „Updates“ weiter oben.',
+  testBack: 'Zurück zur normalen Version',
+  testBackLater: 'Die normale Version kommt mit dem nächsten Update.',
+
   resetTitle: 'Alles auf Anfang',
   resetHint: 'Löscht deine Sets, die Spielerliste, offene Spiele und alle Einstellungen. Ein Zurück gibt es nicht.',
   resetAsk: 'Alles löschen?',

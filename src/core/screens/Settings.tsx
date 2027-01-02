@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { settings, patchSettings } from '../state/settings';
 import { makeBackup, readBackup, applyBackup, type Backup } from '../../backup';
 import { resetApp } from '../../boot';
@@ -11,6 +11,7 @@ import { shareApp } from './Menu';
 import { navigate, resetTo, stack } from '../ui/nav';
 import { gameOf } from '../../games/registry';
 import type { GameScreens } from '../ui/lazy-game';
+import { TesterSettings } from './Tester';
 import { UpdateSettings } from './UpdateCard';
 import { currentVersion } from '../platform/update';
 import { locale, t, tn } from '../i18n';
@@ -72,7 +73,7 @@ function LanguageSettings() {
 /** Nothing brings the data back, so two taps are not enough: a word has to be written first. */
 function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [said, setSaid] = useState('');
-  useEffect(() => setSaid(''), [open]);
+  useLayoutEffect(() => setSaid(''), [open]); // before anybody can type
   const word = t('core.settings.resetWord');
   const plain = (s: string) => s.toLocaleLowerCase().replace(/[^\p{L}]/gu, '');
   const ready = plain(said) === plain(word);
@@ -173,6 +174,7 @@ function SettingsScreen() {
         )}
 
         <UpdateSettings />
+        <TesterSettings />
 
         <section class="block">
           <h2 class="block__title">{t('core.settings.resetTitle')}</h2>

@@ -54,7 +54,7 @@ Every phone in a room runs the rules, so two versions with different rules must 
 
 ## The web version
 
-Live since 23 December 2026 at <https://volodymyr-holovan.github.io/shpyhun/>. `.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages on every `v*` tag, so each Android release also updates the site. Visitors get the new version with their next visit, without being asked (docs/ARCHITECTURE.md, «Builds»). By hand: *Actions → Pages → Run workflow*.
+Live since 23 December 2026 at <https://volodymyr-holovan.github.io/shpyhun/>. `.github/workflows/pages.yml` runs the CI checks, builds `dist/` and deploys it to GitHub Pages on every `v*` tag, so each Android release also updates the site. Visitors get the new version with their next visit, without being asked (docs/ARCHITECTURE.md, «Builds»). By hand: *Actions → Pages → Run workflow*, with the tag of the release that is out.
 
 What makes it run, all in the repository's settings:
 
@@ -87,6 +87,29 @@ The file names the package `com.volodymyrholovan.shpyhun` and the SHA-256 of the
 Open pages keep running the version they started with. The new one installs in the background and the menu offers «Оновити», so a deployment never breaks a running round. `tests/e2e/web.spec.ts` checks this from a subfolder.
 
 After changing the crow or the colours, run `node scripts/render-icons.mjs`: every icon and launch picture (web, Android, iOS) comes from the one drawing. After changing the menu, a game's tile or the list of games, run `node scripts/render-web-assets.mjs` with the dev server up: `public/preview-en.jpg` is a picture of the real menu with the English names of the games.
+
+## The test version
+
+The branch `test` is `main` plus what is being tried out: since 2 January 2027 the English version, later bots. Nothing on it reaches `main` without the owner's word. Whoever has the **testers' code** (*Settings → Tester code*) is moved to it and finds the way back in the same place (`src/core/platform/tester.ts`).
+
+**The code.** One for everybody, ten symbols in two groups, written like room codes. The app holds only its PBKDF2 hash, and the code stands nowhere in this repository, commits and release notes included. `node scripts/tester-code.mjs` makes a new one, prints it once and writes its hash; commit that on `main` and release. Whoever is already in stays in. The app, the site and the branch are public, so the code is a sign on a door and not a lock: nothing secret goes on the branch.
+
+**Numbers.** From 50 on, the last number belongs to test versions: 1.13.50, 1.13.51… follow 1.13.0 and its fixes, and 1.14.0 is newer than all of them. So an ordinary release with a new middle number takes testers along, and a tester who goes back to the ordinary version gets it with that release: Android installs nothing older.
+
+| Where from | What the code does |
+|---|---|
+| Web | goes to `beta/` on the same site; every later start goes there too. The ordinary page and the test page share the saved data, so neither may write what the other cannot read |
+| APK from GitHub | the updater offers the newest release tagged `test-x.y.z` (read from the releases feed, `UpdaterPlugin.testRelease`), signed with the same key |
+| Google Play | nothing yet: an app from Play may not update itself past Play. Once the app is there, the code opens the page where testers join a testing track |
+| App Store | nothing yet: a beta belongs in TestFlight, the code will open its public link |
+
+To publish one:
+
+1. On `test`: `git merge main`, raise the version (`npm version 1.13.51 --no-git-tag-version`), write its patch notes in every language.
+2. `scripts/android-release.sh current "What is new"` from the branch `test`: it tags `test-x.y.z` and publishes a pre-release, which phones without the code are not offered.
+3. The site: `gh workflow run pages.yml --ref vX.Y.Z` with the tag of the release that is out. `pages.yml` always builds the branch `test` into `beta/` beside it.
+
+To end a test: delete the branch `test` on GitHub and run step 3. Testers' starts then open the ordinary page again.
 
 ## iOS
 

@@ -6,6 +6,7 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import { createServer, type Server } from 'node:http';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -28,13 +29,17 @@ interface Host {
   patch: Map<string, (s: string) => string>;
   /** Holds a file back for so many ms. */
   delay: Map<string, number>;
+  /** The same build once more under beta/, as the test version (docs/RELEASING.md). */
+  beta: boolean;
   close(): void;
 }
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const VERSION = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
 /** The folder playwright.config.ts builds into. */
 const BUILD = process.env.E2E_PORT ? `node_modules/.tmp/dist-${process.env.E2E_PORT}` : 'dist';
 
 async function pagesHost(dir = BUILD): Promise<Host> {
+  const host = { beta: false };
   const log: string[] = [];
   const patch: Host['patch'] = new Map();
   const delay: Host['delay'] = new Map();
@@ -44,11 +49,12 @@ async function pagesHost(dir = BUILD): Promise<Host> {
     req.on('end', () => {
       log.push(`${req.method} ${req.url} ${JSON.stringify(req.headers)} ${Buffer.concat(chunks).toString()}`);
       const path = new URL(req.url ?? '/', 'http://x').pathname;
-      const rel = path.startsWith('/shpyhun/') ? normalize(decodeURIComponent(path.slice(9)) || 'index.html') : '..';
+      const test = host.beta && path.startsWith('/shpyhun/beta/');
+      const rel = path.startsWith('/shpyhun/') ? normalize(decodeURIComponent(path.slice(test ? 14 : 9)) || 'index.html') : '..';
       if (rel.startsWith('..')) return void res.writeHead(404).end();
       readFile(join(dir, rel)).then(
         (body) => {
-          const p = patch.get(rel);
+          const p = patch.get(rel) ?? (test && rel.endsWith('.js') ? (js: string) => js.replaceAll(VERSION, VERSION.replace(/\d+$/, '50')) : undefined);
           const answer = () => res.writeHead(200, { 'content-type': TYPES[extname(rel)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(p ? p(body.toString('utf8')) : body);
           setTimeout(answer, delay.get(rel) ?? 0);
         },
@@ -57,7 +63,7 @@ async function pagesHost(dir = BUILD): Promise<Host> {
     });
   });
   await new Promise<void>((r) => server.listen(0, 'localhost', r));
-  return {
+  return Object.assign(host, {
     url: `http://localhost:${(server.address() as AddressInfo).port}/shpyhun/`,
     log,
     patch,
@@ -66,7 +72,7 @@ async function pagesHost(dir = BUILD): Promise<Host> {
       server.closeAllConnections();
       server.close();
     },
-  };
+  });
 }
 
 let relay: FakeRelay;
@@ -305,9 +311,57 @@ test('everything is deleted only after the word has been written', async ({ page
   await expect(yes).toBeDisabled();
   await word.fill(' Підтверджую ');
   await expect(yes).toBeEnabled();
+  await breathe(page); // a click right after another one answers nothing
   await yes.click();
   await expect(page.locator('.screen--menu')).toBeVisible();
   await expect(page.getByText('Усе скинуто')).toBeVisible();
+});
+
+test('the test version: only for whoever has the testers’ code, and the way back', async ({ browser }) => {
+  const host = await pagesHost();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(host.url);
+  await page.locator('.screen--menu').getByRole('button', { name: 'Налаштування' }).click();
+  await page.getByRole('button', { name: 'Код тестувальника' }).click();
+  const sheet = page.getByRole('dialog');
+  const go = sheet.getByRole('button', { name: 'Перейти на тестову версію' });
+  await sheet.getByRole('textbox').fill('22222 2222');
+  await expect(go).toBeDisabled();
+  await sheet.getByRole('textbox').fill('22222 22222');
+  await expect(sheet.getByRole('textbox')).toHaveValue('22222-22222');
+  await go.click();
+  await expect(sheet.getByText('Такий код не підходить.')).toBeVisible();
+  expect(page.url()).toBe(host.url);
+
+  // A tester, while there is no test version: the ordinary one, as for everybody.
+  await page.evaluate(() => localStorage.setItem('shpyhun.channel', 'test'));
+  await page.goto(`${host.url}privacy.html`);
+  await page.goto(host.url);
+  await expect(page.locator('.menu__games')).toBeVisible();
+  expect(page.url()).toBe(host.url);
+
+  // Once there is one, every start leads there, and a room link keeps its code.
+  host.beta = true;
+  await page.goto(`${host.url}privacy.html`);
+  await page.goto(`${host.url}#r=A7K3M&g=bunker`);
+  await expect(page.locator('#online-code')).toHaveValue('A7K3M');
+  expect(page.url()).toBe(`${host.url}beta/`);
+  expect(host.log.some((l) => l.includes('A7K3M'))).toBe(false);
+  await page.goto(`${host.url}privacy.html`);
+  await page.goto(host.url);
+  await page.locator('.screen--menu').getByRole('button', { name: 'Налаштування' }).click();
+  await expect(page.getByText(`Шпигун ${VERSION.replace(/\d+$/, '50')}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Повернутися до звичайної' }).click();
+  await expect(page.locator('.menu__games')).toBeVisible();
+  expect(page.url()).toBe(host.url);
+
+  // Nobody else gets in by the address.
+  await page.goto(`${host.url}beta/`);
+  await expect(page.locator('.menu__games')).toBeVisible();
+  expect(page.url()).toBe(host.url);
+  await context.close();
+  host.close();
 });
 
 test('the menu shares the plain address', async ({ page }) => {

@@ -33,12 +33,27 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Releases only: a run by hand names the tag of the release that is out (docs/RELEASING.md).
       # The same checks as ci.yml.
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run check:content
       - run: npm run build
+      # The test version (docs/RELEASING.md, «The test version»): the branch `test`, if there is one, in beta/.
+      - name: Build the test version
+        run: |
+          found=0; git ls-remote --exit-code origin refs/heads/test || found=$?
+          if [ "$found" = 0 ]; then
+            git fetch --depth=1 origin refs/heads/test
+            git worktree add --detach ../beta FETCH_HEAD
+            cd ../beta
+            npm ci
+            npm run build
+            mv dist "$GITHUB_WORKSPACE/dist/beta"
+          elif [ "$found" != 2 ]; then # 2: no such branch; anything else is no answer
+            exit 1
+          fi
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist

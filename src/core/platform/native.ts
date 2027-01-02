@@ -13,7 +13,7 @@ import { route, systemBack } from '../ui/nav';
 import { isSecretRoute } from '../../games/registry';
 import { flush } from '../state/storage';
 import { setScaleSource, type WindowSize } from '../ui/scale';
-import { installUpdater, onAppResume, type UpdaterBackend } from './update';
+import { installUpdater, isNewer, onAppResume, type Release, type UpdaterBackend } from './update';
 
 type WindowInfo = WindowSize;
 
@@ -37,7 +37,8 @@ const Device = registerPlugin<DevicePlugin>('Device');
 
 interface UpdaterPlugin {
   current(): Promise<{ version: string; code: number }>;
-  check(): Promise<{ status: 'ok' | 'none'; tag?: string; notes?: string; apkUrl?: string; apkSize?: number }>;
+  /** `test`: the newest test version instead of the newest release. */
+  check(o?: { test: boolean }): Promise<{ status: 'ok' | 'none'; tag?: string; notes?: string; apkUrl?: string; apkSize?: number }>;
   download(o: { url: string }): Promise<{ status: 'ready' | 'failed' | 'busy' }>;
   install(o: { ask: boolean }): Promise<{ status: 'installing' | 'permission' | 'invalid' | 'missing' }>;
   cleanup(): Promise<void>;
@@ -50,10 +51,16 @@ const updater: UpdaterBackend = {
   async current() {
     return (await Updater.current()).version;
   },
-  async latest() {
-    const r = await Updater.check();
-    if (r.status !== 'ok' || !r.tag || !r.apkUrl) return null;
-    return { version: r.tag.replace(/^v/, ''), url: r.apkUrl, size: r.apkSize ?? 0, notes: r.notes ?? '' };
+  async latest(test) {
+    const ask = async (o: { test: boolean }): Promise<Release | null> => {
+      const r = await Updater.check(o);
+      if (r.status !== 'ok' || !r.tag || !r.apkUrl) return null;
+      return { version: r.tag.replace(/^(?:v|test-)/, ''), url: r.apkUrl, size: r.apkSize ?? 0, notes: r.notes ?? '' };
+    };
+    if (!test) return ask({ test: false });
+    // A tester gets whichever is newer: a release may have overtaken the test version.
+    const [trial, release] = await Promise.all([ask({ test: true }), ask({ test: false }).catch(() => null)]);
+    return trial && release ? (isNewer(release.version, trial.version) ? release : trial) : (trial ?? release);
   },
   async download(url, onProgress) {
     const h = await Updater.addListener('progress', (p) => onProgress(p.loaded, p.total));

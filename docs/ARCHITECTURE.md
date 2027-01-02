@@ -150,6 +150,8 @@ Every edge uses the `--safe-t/b/l/r` tokens (`core/styles/tokens.css`, from `env
 
 `core/platform/platform.ts` is the seam between web and native: file save/open, share, copy, vibration, keep-awake. Inside Capacitor, `native.ts` (loaded with a dynamic import only there) installs native implementations backed by the local `Device` plugin (Android Java, iOS Swift, same JS interface) and, on Android, the `Updater` plugin. Tablets get a larger UI by setting the viewport width from the WebView's size (`core/ui/scale.ts`), which keeps viewport units, media queries and touch coordinates consistent.
 
+**The test version** (`tester.ts`, docs/RELEASING.md): the testers' code switches a device to the builds of the branch `test`. On the web those live in `beta/`, whose service worker keeps a copy of its own (`shpyhun-test-…`) and leaves the other one alone; in the Android app the updater looks for other releases.
+
 ## Internationalisation
 
 All user-visible text goes through `t()` / `tn()` with type-checked keys; see [I18N.md](I18N.md).

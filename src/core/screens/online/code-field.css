@@ -24,6 +24,11 @@
   font-size: 2.25rem;
   text-align: center;
 }
+/* Ten symbols and a dash between them. */
+.online-code--tester {
+  font-size: clamp(1.25rem, 6.6vw, 2rem);
+  letter-spacing: 0;
+}
 .online-code__said {
   min-height: 4.2em;
   margin-top: 12px;

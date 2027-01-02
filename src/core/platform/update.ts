@@ -15,8 +15,8 @@ export interface Release {
 
 export interface UpdaterBackend {
   current(): Promise<string>;
-  /** Latest published release, or null when there is none. Throws when offline. */
-  latest(): Promise<Release | null>;
+  /** Latest published release, or null when there is none. Throws when offline. `test`: test versions too. */
+  latest(test?: boolean): Promise<Release | null>;
   download(url: string, onProgress: (loaded: number, total: number) => void): Promise<boolean>;
   /** `ask`: open the "allow installs" settings page when the permission is missing. */
   install(ask: boolean): Promise<'installing' | 'permission' | 'invalid' | 'missing'>;
@@ -89,6 +89,15 @@ function writeCache(c: Cached): void {
   }
 }
 
+/** The device was switched to the test version (./tester.ts). */
+function testing(): boolean {
+  try {
+    return localStorage.getItem('shpyhun.channel') === 'test';
+  } catch {
+    return false;
+  }
+}
+
 let backend: UpdaterBackend | null = null;
 
 function offer(release: Release | null): boolean {
@@ -146,7 +155,7 @@ export async function checkForUpdate(manual = true): Promise<boolean> {
   const mark = appUpdate.value;
   let release: Release | null;
   try {
-    release = await backend.latest();
+    release = await backend.latest(testing());
   } catch {
     if (appUpdate.value === mark && manual) appUpdate.value = { kind: 'offline' };
     return false;
@@ -159,6 +168,17 @@ export async function checkForUpdate(manual = true): Promise<boolean> {
   // A quiet check takes back only an offer: the answer to a tap in Settings stays as it is.
   else if (mark.kind === 'available') appUpdate.value = { kind: 'idle' };
   return true;
+}
+
+/** The device went to other releases or back (./tester.ts): what was offered from the former ones is no longer offered. */
+export function forgetOffer(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* nothing was kept */
+  }
+  if (appUpdate.value.kind === 'downloading') return;
+  appUpdate.value = { kind: 'idle' };
 }
 
 /** Download (if needed) and hand the APK to the system installer. */

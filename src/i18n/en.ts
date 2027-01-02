@@ -211,6 +211,18 @@ export const shell: Begun<typeof uk> = {
       restoreConfirm: 'Restore',
       restoreSummary: 'The backup has {modules} and {players}. Your current sets, list of players and settings will be replaced.',
       restoreDone: 'Data restored.',
+      /** The test version (core/platform/tester.ts). */
+      testRow: 'Tester code',
+      testTitle: 'Test version',
+      testHint: 'New features before everybody else. There may be bugs.',
+      testGo: 'Switch to the test version',
+      testWait: 'Checking the code…',
+      testBad: 'That code does not work.',
+      testNone: 'There is no test version right now.',
+      testSoon: 'The test version is not installed yet. Use the update button above.',
+      testBack: 'Back to the regular version',
+      testBackLater: 'The regular version comes with the next update.',
+
       resetTitle: 'Start from scratch',
       resetHint: 'Deletes your sets, the list of players, unfinished games and all settings. This cannot be undone.',
       resetAsk: 'Reset everything?',
