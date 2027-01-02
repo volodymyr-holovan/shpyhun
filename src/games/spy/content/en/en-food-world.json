@@ -1,0 +1,33 @@
+{
+  "id": "en-food-world",
+  "name": "Dishes of the world",
+  "description": "",
+  "tag": "їжа",
+  "difficulty": 2,
+  "locations": [
+    "Sushi",
+    "Ramen",
+    "Fried rice",
+    "Spring rolls",
+    "Dumplings",
+    "Kimchi",
+    "Curry",
+    "Hummus",
+    "Couscous",
+    "Moussaka",
+    "Greek salad",
+    "Paella",
+    "Tapas",
+    "Risotto",
+    "Spaghetti",
+    "Lasagne",
+    "Cheese fondue",
+    "Schnitzel",
+    "Goulash",
+    "Borscht",
+    "Meatballs",
+    "Ratatouille",
+    "Guacamole",
+    "Steak"
+  ]
+}

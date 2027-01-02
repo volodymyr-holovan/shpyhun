@@ -1,0 +1,33 @@
+{
+  "id": "en-space",
+  "name": "Space",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 2,
+  "locations": [
+    "Sun",
+    "Moon",
+    "Earth",
+    "Mars",
+    "Jupiter",
+    "Saturn",
+    "Pluto",
+    "Milky Way",
+    "Black hole",
+    "Comet",
+    "Shooting star",
+    "Solar eclipse",
+    "Northern lights",
+    "Big Bang",
+    "Space station",
+    "Space rocket",
+    "Satellite",
+    "Mars rover",
+    "Spacesuit",
+    "Spacewalk",
+    "Mission control",
+    "Telescope",
+    "UFO",
+    "Planetarium"
+  ]
+}

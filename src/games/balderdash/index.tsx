@@ -3,14 +3,14 @@
  * Concept: docs/concepts/21-balderdash.md.
  */
 import type { GameDefinition } from '../types';
-import { WITH_GERMAN } from '../../i18n/languages';
+import { TRANSLATED } from '../../i18n/languages';
 import { lazyGame } from '../../core/ui/lazy-game';
 import { DucksTile } from './drawings';
 import './styles/theme.css';
 
 export const balderdashGame: GameDefinition = {
   id: 'balderdash',
-  languages: WITH_GERMAN,
+  languages: TRANSLATED,
   titleKey: 'balderdash.title',
   descriptionKey: 'balderdash.description',
   kind: 'words',

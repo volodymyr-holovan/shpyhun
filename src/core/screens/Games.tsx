@@ -25,7 +25,7 @@ import '../styles/games.css';
 /* ─────────────────────────── Search ─────────────────────────── */
 
 const words = signal<{ language: FindLanguage; texts: Readonly<Record<string, FindTexts>> } | null>(null);
-const part = perLanguage<typeof import('../../i18n/find/uk')>({ uk: () => import('../../i18n/find/uk'), de: () => import('../../i18n/find/de') }, (m) => {
+const part = perLanguage<typeof import('../../i18n/find/uk')>({ uk: () => import('../../i18n/find/uk'), de: () => import('../../i18n/find/de'), en: () => import('../../i18n/find/en') }, (m) => {
   words.value = m;
 });
 const NO_TEXTS: FindTexts = { other: '', about: '', look: '', does: '' };

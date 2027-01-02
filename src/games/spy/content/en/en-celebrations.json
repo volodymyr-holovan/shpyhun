@@ -1,0 +1,33 @@
+{
+  "id": "en-celebrations",
+  "name": "Celebrations",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Christmas",
+    "New Year’s Eve",
+    "Easter",
+    "Halloween",
+    "Valentine’s Day",
+    "Mother’s Day",
+    "April Fools’ Day",
+    "Thanksgiving",
+    "Lunar New Year",
+    "Carnival",
+    "Oktoberfest",
+    "Birthday party",
+    "Costume party",
+    "Sleepover",
+    "Wedding",
+    "Graduation",
+    "Class reunion",
+    "Housewarming party",
+    "First date",
+    "First day of school",
+    "Picnic",
+    "Music festival",
+    "World Cup final",
+    "Oscars ceremony"
+  ]
+}

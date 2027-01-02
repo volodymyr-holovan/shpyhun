@@ -1,0 +1,33 @@
+{
+  "id": "en-animals-small",
+  "name": "Wings and tiny legs",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Butterfly",
+    "Bee",
+    "Ant",
+    "Spider",
+    "Mosquito",
+    "Fly",
+    "Dragonfly",
+    "Grasshopper",
+    "Caterpillar",
+    "Snail",
+    "Earthworm",
+    "Firefly",
+    "Beetle",
+    "Scorpion",
+    "Frog",
+    "Bat",
+    "Owl",
+    "Eagle",
+    "Crow",
+    "Swan",
+    "Stork",
+    "Woodpecker",
+    "Hummingbird",
+    "Flamingo"
+  ]
+}

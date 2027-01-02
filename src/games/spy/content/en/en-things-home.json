@@ -1,0 +1,33 @@
+{
+  "id": "en-things-home",
+  "name": "Things at home",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Umbrella",
+    "Mirror",
+    "Alarm clock",
+    "Toothbrush",
+    "Fridge",
+    "Sofa",
+    "Bed",
+    "Washing machine",
+    "Vacuum cleaner",
+    "Television",
+    "Candle",
+    "Front door key",
+    "Remote control",
+    "Scissors",
+    "Pillow",
+    "Hairdryer",
+    "Kettle",
+    "Bathtub",
+    "Iron",
+    "Backpack",
+    "Glasses",
+    "Wallet",
+    "Photo album",
+    "Slippers"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "en-countries-europe",
+  "name": "Countries of Europe",
+  "description": "",
+  "tag": "країни",
+  "difficulty": 2,
+  "locations": [
+    "France",
+    "Germany",
+    "Italy",
+    "Spain",
+    "Portugal",
+    "United Kingdom",
+    "Ireland",
+    "Netherlands",
+    "Belgium",
+    "Switzerland",
+    "Austria",
+    "Poland",
+    "Ukraine",
+    "Czech Republic",
+    "Hungary",
+    "Romania",
+    "Greece",
+    "Croatia",
+    "Sweden",
+    "Norway",
+    "Denmark",
+    "Finland",
+    "Iceland",
+    "Vatican City"
+  ]
+}

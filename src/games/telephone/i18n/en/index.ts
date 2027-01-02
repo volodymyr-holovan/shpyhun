@@ -1,0 +1,158 @@
+/** English UI text of «Broken Telephone» (namespace `telephone`). */
+import { shell } from './shell';
+
+export const telephone = {
+  ...shell,
+
+  home: {
+    rules: 'Rules',
+    resumeTurn: 'Turn {current}\u00a0of\u00a0{total}.',
+    resumeShow: 'Only the result is left to see.',
+  },
+
+  setup: {
+    title: 'New game',
+    sayTime: 'Each turn has {value}',
+    noLimit: 'no time limit',
+    sayNoNames: 'We play {value}',
+    sayNoNamesValue: 'without names',
+    sayNames: '{value} are playing',
+    sayOneName: '{value} is playing',
+    listJoin: ', ',
+    listMore: '{names} and {n} more',
+    tooFew: 'Tick at least {min} people who are playing today.',
+    addNames: 'Add more names: you need at least {min}.',
+    start: 'Start',
+    done: 'Done',
+
+    timeTitle: 'Time per turn',
+    timeOff: 'No limit',
+    timeSec: '{n}\u00a0s',
+    timeHint: 'When time is up, whatever is there moves on.',
+  },
+
+  cover: {
+    open: 'Reveal',
+    again: 'Continue',
+    chain: 'Turn {n} of {total}',
+  },
+
+  turn: {
+    count: '{name}, {n}\u00a0of\u00a0{total}',
+    hint: 'Draw this. No letters or numbers',
+    swap: 'Another task',
+    swapped: 'Here’s another one.',
+    ask: 'What do you see here?',
+    undo: 'Undo the line',
+    thin: 'Thin line',
+    thick: 'Thick line',
+    tools: 'Pencils',
+    pens: { black: 'Black', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', brown: 'Brown', rubber: 'Eraser' },
+    coming: 'Drawing on its way…',
+    full: 'The sheet is full',
+    timeUp: 'Time’s up',
+    pass: 'Pass it on',
+    passSub: 'next: {name}',
+    passAria: 'Hide and pass it on. Next: {name}',
+    finish: 'Done',
+    finishSub: 'phone on the table',
+    sheet: 'Drawing, {lines}',
+    sheetEmpty: 'Empty sheet',
+    lines: { one: '{n} line', other: '{n} lines' },
+  },
+
+  show: {
+    tableTitle: 'All turns done',
+    tableText: 'Put the phone where everybody can see it.',
+    open: 'Show what came out',
+    task: 'Task',
+    draws: '{name} draws',
+    says: '{name} sees',
+    next: 'Next',
+    was: 'Before',
+    became: 'After',
+    nothing: 'Nobody drew anything',
+    enlarge: 'Enlarge. {name} draws: {words}',
+    again: 'New round',
+    replay: 'Show it again',
+    people: 'Players',
+    setup: 'Options',
+    toHome: 'Back to start',
+  },
+
+  menu: {
+    title: 'Game menu',
+    ended: 'Game over',
+    toHome: 'Back to start',
+    startOver: 'Start the drawing over',
+    skip: 'Skip this turn',
+    showNow: 'Show what there is',
+    redo: 'New task for everyone',
+    redoTitle: 'Start over?',
+    redoText: 'New task, and the drawings are lost.',
+    redone: 'New task. {name} starts.',
+    cancel: 'Cancel',
+    people: 'Change players',
+    exit: 'Leave the game',
+  },
+
+  online: {
+    player: 'Player {n}',
+    shareText: 'Room code for “Broken Telephone”: {code}',
+    needPlayers: 'You need {min} to {max} players online.',
+    stepDraw: 'Drawing',
+    stepSay: 'Writing',
+    count: 'Turn {n} of {total}',
+    draw: 'Draw',
+    say: 'Write what you see',
+    ready: '{n} of {total} ready',
+    go: 'Stop waiting',
+    everybody: 'All done',
+    together: 'Now let’s see what became of each task.',
+    chain: 'Chain {n} of {total}',
+    nextChain: 'Next chain',
+    toLeaf: 'End the show',
+    leafBack: 'Previous chain',
+    leafOn: 'Next chain',
+    all: 'Now look around on your own',
+    stopTitle: 'End the round?',
+    stopBody: 'You’ll see what’s there so far. You can’t go on after that.',
+    toLobby: 'To the room',
+    toLobbyTitle: 'End the round?',
+    toLobbyBody: 'The drawings are lost, but everybody stays in the room.',
+  },
+
+  rules: {
+    title: 'Rules',
+    sections: {
+      gist: {
+        h: 'What it’s about',
+        p: 'The first player gets a task and draws it. The next one sees only the drawing and writes what it shows. The one after that sees only those words and draws them. It goes on like this to the last player, and then you all look at what became of it.',
+      },
+      turn: {
+        h: 'Your turn',
+        p: 'Tap “Reveal” when nobody else can see the screen. If you get words, draw them. If you get a drawing, write what you see. Then tap “Pass it on”.',
+      },
+      draw: {
+        h: 'How to draw',
+        p: 'No letters, no numbers, no hints out loud. You don’t have to draw well: the worse, the funnier.',
+      },
+      say: {
+        h: 'How to write',
+        p: 'One sentence about what you really see. Don’t guess what it once was.',
+      },
+      time: {
+        h: 'Time',
+        p: 'Take as long as you need. If you like it faster, set 60, 90 or 120 seconds per turn before the game.',
+      },
+      show: {
+        h: 'The result',
+        p: 'When everybody has had a turn, put the phone on the table and tap “Next”. Nobody wins here.',
+      },
+      online: {
+        h: 'On several phones',
+        p: 'Everybody draws and writes at the same time, so there are as many chains as players. At the end you look at them one after another.',
+      },
+    },
+  },
+};

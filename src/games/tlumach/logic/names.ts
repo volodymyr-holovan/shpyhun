@@ -12,7 +12,7 @@ export const TEAM_NAME_MAX = 14;
 
 /** The names we give, in the language in use (until those have come, the Ukrainian ones: the state is made with some at once and again at boot). */
 let teamNames: readonly string[] = uk;
-void perLanguage<readonly string[]>({ uk, de: () => import('../content/de/teams').then((m) => m.TEAMS) }, (list) => void (teamNames = list), 'tlumach').load();
+void perLanguage<readonly string[]>({ uk, de: () => import('../content/de/teams').then((m) => m.TEAMS), en: () => import('../content/en/teams').then((m) => m.TEAMS) }, (list) => void (teamNames = list), 'tlumach').load();
 
 const lower = (s: string): string => s.toLowerCase();
 

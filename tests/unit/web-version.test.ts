@@ -26,9 +26,9 @@ describe('web version', () => {
   it('the page speaks English to chats and search engines, and names every game', () => {
     const page = text('index.html');
     const description = /<meta name="description" content="([^"]*)"/.exec(page)![1]!;
-    for (const g of GAMES) expect(description).toContain((en as Record<string, { title: string }>)[g.id]!.title);
-    expect(page).toContain(`<title>${en.core!.menu!.pageTitle}</title>`);
-    expect(page).toContain(`<meta property="og:title" content="${en.core!.menu!.pageTitle}" />`);
+    for (const g of GAMES) expect(description).toContain((en as unknown as Record<string, { title: string }>)[g.id]!.title);
+    expect(page).toContain(`<title>${en.core.menu.pageTitle}</title>`);
+    expect(page).toContain(`<meta property="og:title" content="${en.core.menu.pageTitle}" />`);
     expect(page).not.toMatch(/[Ѐ-ӿ]/);
   });
 

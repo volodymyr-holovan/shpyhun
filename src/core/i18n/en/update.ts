@@ -1,0 +1,22 @@
+/** English UI text: core.update (app updates in the Android app). */
+export const update = {
+  title: 'Updates',
+  hint: 'Version {version}. The app looks for new versions on GitHub and offers to update. It sends nothing else.',
+  check: 'Check for updates',
+  progressLabel: 'Downloading the update',
+  update: 'Update',
+  retry: 'Try again',
+  allowAndInstall: 'Allow and install',
+  install: 'Install',
+  available: 'Version {version} is out.',
+  availableWithSize: 'Version {version} is out, {size}.',
+  downloading: 'Downloading version {version}… {percent}%',
+  permission: 'Android asks you to let the app install updates. Turn the permission on and come back here.',
+  ready: 'Version {version} is downloaded. Confirm the installation in the Android window.',
+  checking: 'Checking…',
+  latest: 'You have the latest version.',
+  offline: 'GitHub can’t be reached. Check your internet.',
+  downloadFailed: 'The update couldn’t be downloaded. Check your internet and try again.',
+  invalidFile: 'The update file is damaged or signed with another key, so it was not installed.',
+  sizeMb: '{size} MB',
+};

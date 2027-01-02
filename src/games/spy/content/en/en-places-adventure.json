@@ -1,0 +1,33 @@
+{
+  "id": "en-places-adventure",
+  "name": "Adventure",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "Desert island",
+    "Pirate ship",
+    "Submarine",
+    "Jungle",
+    "Volcano",
+    "Haunted house",
+    "Knight’s castle",
+    "Secret laboratory",
+    "North Pole",
+    "Oasis",
+    "Cave",
+    "Gold mine",
+    "Pharaoh’s tomb",
+    "Maze",
+    "Wild West saloon",
+    "Shipwreck",
+    "Lighthouse",
+    "Mountain hut",
+    "Ghost town",
+    "Lost temple",
+    "Dragon’s lair",
+    "Igloo",
+    "Underwater city",
+    "School of magic"
+  ]
+}

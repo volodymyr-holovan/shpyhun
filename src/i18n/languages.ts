@@ -21,17 +21,12 @@ export const REVIEW: boolean = typeof __REVIEW__ !== 'undefined' && __REVIEW__;
  * every game stands in grey. What they lack, words and content, is the Ukrainian one, so that saved games and sets stay
  * whole and a room can be joined.
  */
-export const STUBS: readonly Language[] = ['en', 'ru'];
-/**
- * What a phone opens in until its language has games: an English one, and one the app has no language for, in German
- * (the owner's wish of 2 January 2027). English can still be chosen in the settings. Goes away with the English games.
- */
-export const INSTEAD: { readonly [lang: string]: Language } = { en: 'de' };
+export const STUBS: readonly Language[] = ['ru'];
 /** Offered to players. Complete (the shell and at least two games with their content) or one of STUBS. */
 // On the dev server the review too has both: the states of the sweep are set up by their Ukrainian names (scripts/review-places.mjs).
-export const READY: readonly Language[] = !REVIEW ? ['uk', 'de', ...STUBS] : import.meta.env?.DEV ? ['de', 'uk'] : ['de'];
-/** What a game says that has its German words and content (`GameDefinition.languages`). */
-export const WITH_GERMAN: readonly Language[] = ['uk', 'de'];
+export const READY: readonly Language[] = !REVIEW ? ['uk', 'de', 'en', ...STUBS] : import.meta.env?.DEV ? ['de', 'uk'] : ['de'];
+/** What a game says that is whole in every finished language, words and content (`GameDefinition.languages`). */
+export const TRANSLATED: readonly Language[] = ['uk', 'de', 'en'];
 
 /** Every message a third longer and in brackets; only on the dev server and in tests (core/i18n/pseudo.ts). */
 export const PSEUDO = 'qps';

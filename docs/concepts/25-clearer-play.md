@@ -41,7 +41,7 @@ Not slate any more: warm paper, dark letters, the yolk only where one acts. The 
 - The app speaks German where the phone does, or where it is chosen in the settings (Українська, Deutsch). Ukrainian stays what it is for everybody else.
 - Texts are those of `german-review-1`; the corrections of the reviewer come in later by §6 of `24-german.md`. New messages are written in both languages at once and count as unchecked.
 - A game without German («Брехалище») stands in the German menu in grey, cannot be opened and wears «Noch in Arbeit».
-- **English and Russian are only begun** (the owner's wish of the same evening): the menu, the settings and the rooms speak them, every game stands in grey as not translated. Over the games the menu says so and offers, in one tap, the languages that can be played. Inside a game everything is still Ukrainian, which a guest in somebody's room sees.
+- **English and Russian are only begun** (the owner's wish of the same evening; English has its games since January 2027, `26-english.md`): the menu, the settings and the rooms speak them, every game stands in grey as not translated. Over the games the menu says so and offers, in one tap, the languages that can be played. Inside a game everything is still Ukrainian, which a guest in somebody's room sees.
 - **The first start is in the language of the phone**, the web version's in that of the browser; a phone whose languages the app does not speak gets English. From the first choice in the settings on it is the chosen one. Whoever played before 1.12 goes on in Ukrainian.
 - **The switch** is the first thing in the settings: four large buttons, every language by its own name, the one in use marked, «ігри ще не перекладено» under the two that are only begun.
 

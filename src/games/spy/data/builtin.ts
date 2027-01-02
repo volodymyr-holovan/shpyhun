@@ -41,7 +41,7 @@ export const builtins = signal<readonly BuiltinModule[]>([]);
 export const startWith = signal<readonly string[]>([]);
 export const nearPairs = signal<SpyContent['pairs']>([]);
 
-void perLanguage<SpyContent>({ uk, de: () => import('../content/de').then((m) => m.de) }, (c) => {
+void perLanguage<SpyContent>({ uk, de: () => import('../content/de').then((m) => m.de), en: () => import('../content/en').then((m) => m.en) }, (c) => {
   builtins.value = sorted(c);
   startWith.value = c.start;
   nearPairs.value = c.pairs;

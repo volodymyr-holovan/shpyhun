@@ -130,17 +130,20 @@ for (const phone of ['en-US', 'pl-PL'])
   test.describe(`a phone that speaks ${phone}`, () => {
     test.use({ locale: phone });
 
-    test('opens in German until English has games; English can be chosen', async ({ page }) => {
+    test('opens in English, with words and cards of its own and one game in grey', async ({ page }) => {
       await page.goto('/');
-      const html = page.locator('html');
-      await expect(html).toHaveAttribute('lang', 'de');
-      await expect(page.locator('.game-tile.is-coming')).toHaveCount(1);
-      await page.locator('.menu__settings').click();
-      await page.getByRole('radio', { name: /English/ }).click();
-      await expect(html).toHaveAttribute('lang', 'en');
-      await page.reload();
-      await expect(html).toHaveAttribute('lang', 'en');
-      await expect(page.locator('.notice--speak')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page).toHaveTitle(/^Spy, Mafia/);
+      await expect(page.locator('.notice--speak')).toHaveCount(0);
+      const grey = page.locator('.game-tile.is-coming');
+      await expect(grey).toHaveCount(1);
+      await expect(grey).toContainText('Fib House');
+      await page.locator('.game-tile--spy').click();
+      await page.getByRole('button', { name: 'New game' }).click();
+      await page.getByRole('button', { name: /^Deal/ }).click();
+      await page.locator('.reveal-pad').click();
+      await expect(page.locator('.role-card:not(.role-card--cover)')).toBeVisible();
+      expect(await page.locator('main').innerText()).not.toMatch(/[а-яіїєґ]/i);
     });
   });
 

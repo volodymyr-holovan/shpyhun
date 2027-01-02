@@ -2,4 +2,4 @@
 import { addTexts } from '../../i18n';
 import { bluff } from './uk';
 
-addTexts('bluff', { uk: bluff, de: () => import('./de').then((m) => m.bluff) });
+addTexts('bluff', { uk: bluff, de: () => import('./de').then((m) => m.bluff), en: () => import('./en').then((m) => m.bluff) });

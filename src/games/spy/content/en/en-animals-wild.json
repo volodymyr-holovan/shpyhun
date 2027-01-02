@@ -1,0 +1,33 @@
+{
+  "id": "en-animals-wild",
+  "name": "Wild animals",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Lion",
+    "Tiger",
+    "Elephant",
+    "Giraffe",
+    "Zebra",
+    "Hippo",
+    "Rhino",
+    "Gorilla",
+    "Kangaroo",
+    "Koala",
+    "Panda",
+    "Polar bear",
+    "Wolf",
+    "Fox",
+    "Deer",
+    "Hedgehog",
+    "Squirrel",
+    "Camel",
+    "Crocodile",
+    "Cheetah",
+    "Raccoon",
+    "Sloth",
+    "Beaver",
+    "Snake"
+  ]
+}

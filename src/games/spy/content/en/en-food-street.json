@@ -1,0 +1,33 @@
+{
+  "id": "en-food-street",
+  "name": "Fast food and street food",
+  "description": "",
+  "tag": "їжа",
+  "difficulty": 1,
+  "locations": [
+    "Burger",
+    "Hot dog",
+    "Pizza",
+    "Kebab",
+    "Tacos",
+    "Burrito",
+    "Nachos",
+    "French fries",
+    "Fish and chips",
+    "Chicken nuggets",
+    "Chicken wings",
+    "Onion rings",
+    "Popcorn",
+    "Sandwich",
+    "Bagel",
+    "Falafel",
+    "Pretzel",
+    "Corn on the cob",
+    "Fried noodles",
+    "Roasted chestnuts",
+    "Crêpes",
+    "Bubble tea",
+    "Milkshake",
+    "Smoothie"
+  ]
+}

@@ -361,7 +361,7 @@ export const bunker = {
       rounds: {
         h: 'Runden',
         p1: 'In der ersten Runde zeigen alle ihren Beruf. Danach sucht jeder selbst aus, was er aufdeckt, und erklärt, warum er damit unbedingt in den Bunker muss.',
-        p2: 'Eine Karte bleibt bis zum Ende verdeckt. Bis 6 und ab 10 Leuten empfehlen wir drei Runden, sonst fünf.',
+        p2: 'Eine Karte bleibt bis zum Ende verdeckt. Üblich sind drei Runden, in der längeren Partie fünf.',
       },
       vote: {
         h: 'Abstimmung',

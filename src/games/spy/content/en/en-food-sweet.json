@@ -1,0 +1,33 @@
+{
+  "id": "en-food-sweet",
+  "name": "Sweet tooth",
+  "description": "",
+  "tag": "їжа",
+  "difficulty": 1,
+  "locations": [
+    "Ice cream",
+    "Chocolate",
+    "Birthday cake",
+    "Cheesecake",
+    "Apple pie",
+    "Tiramisu",
+    "Brownie",
+    "Muffin",
+    "Doughnut",
+    "Croissant",
+    "Cinnamon roll",
+    "Pancakes",
+    "Waffles",
+    "Gingerbread",
+    "Cookies",
+    "Macarons",
+    "Baklava",
+    "Churros",
+    "Marshmallows",
+    "Gummy bears",
+    "Lollipop",
+    "Chewing gum",
+    "Honey",
+    "Strawberry jam"
+  ]
+}

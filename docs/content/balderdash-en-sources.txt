@@ -1,0 +1,208 @@
+# The English words of «17%» (src/games/balderdash/content/en/words.txt) and where each was looked up.
+# Form: word — source(s): what the source says, shortened and in our own words.
+# Every word has Wiktionary; Wikipedia stands beside it where it gives a detail used in the meaning.
+# A spelling in brackets is the entry under which the dictionary has the word.
+#   Wiktionary             en.wiktionary.org, the English section of the page
+#   Wikipedia              en.wikipedia.org
+# Looked up on 2027-01-02. Merriam-Webster and Collins were not used: they refuse automated readers.
+
+Absquatulate — Wiktionary: to leave quickly or in a hurry
+Antimacassar — Wiktionary: cover for the back or arms of a chair; Wikipedia: prevents soiling of the fabric, hair oil
+Apricity — Wiktionary: warmth of the sun (obsolete); Wikipedia: warmth of the sun in winter
+Attercop — Wiktionary: spider (Northern England)
+Austringer — Wiktionary: keeper of goshawks; falconer who uses accipiters
+Baggywrinkle — Wiktionary: brush-like rope pad that prevents wear on sails
+Barleycorn — Wiktionary: about one third of an inch, still a basis for shoe sizes
+Battledore — Wiktionary: racket used in a forerunner of badminton
+Bewit — Wiktionary: small strip of leather by which bells are fastened to a hawk’s legs
+Bodger — Wiktionary: woodworker with pole lathe and green timber; Wikipedia: made chair legs close to where the tree was felled
+Bosky — Wiktionary: having abundant bushes, shrubs or trees
+Bugloss — Wiktionary: plant of the borage family; Wikipedia: rough, hairy leaves, vivid blue flowers
+Bullroarer — Wiktionary: slat of wood whirled on a string, makes a roaring noise
+Bumboat — Wiktionary: small boat carrying provisions to ships at anchor in a harbour
+Burgee — Wiktionary: flag flown by yachts to identify the owner’s yacht club
+Buttery — Wiktionary: room for keeping food or beverages
+Candytuft — Wiktionary: flowering plant of the genus Iberis; Wikipedia: clusters of white, pink or purple flowers
+Catawampus — Wiktionary: out of alignment, crooked, askew
+Catchpole — Wiktionary: sheriff’s officer, usually one who arrests debtors
+Charabanc — Wiktionary: early omnibus with open sides, often no roof; hired for pleasure outings
+Chatelaine — Wiktionary: chain or clasp worn at the waist with handkerchief, keys etc. attached
+Clapshot — Wiktionary: boiled potatoes and swede (Scottish turnip) mashed together
+Clarty — Wiktionary: sticky and dirty, muddy
+Clepsydra — Wiktionary: water clock
+Clishmaclaver — Wiktionary: gossip, silly chatter (Scotland)
+Clowder — Wiktionary: group of cats
+Cordwainer — Wiktionary: shoemaker (archaic)
+Corncockle — Wiktionary: flowering plant; Wikipedia: pink to purple flower, common weed of wheat fields
+Costmary — Wiktionary: aromatic plant once used to flavour ale before hops
+Costrel — Wiktionary: bottle with ears by which it can be suspended at the side
+Crambo — Wiktionary: guessing game with words that rhyme with a clue word
+Creance — Wiktionary: long leash that prevents the escape of a hawk during training flights
+Crinkum-crankum — Wiktionary: something elaborately convoluted
+Cullet — Wiktionary: scrap glass melted down for reuse
+Curglaff — Wiktionary: shock felt when one first plunges into cold water
+Dimpsy — Wiktionary: (dimpsey) evening just before dusk (Devon, Cornwall, Somerset)
+Dodder — Wiktionary: yellow or orange parasitic plant
+Dogvane — Wiktionary: small vane of bunting or feathers on a short staff, shows the helmsman the wind
+Donkeyman — Wiktionary: person in charge of a ship’s engine room; operator of a donkey engine
+Dottle — Wiktionary: still burning or burnt tobacco plug in a pipe
+Drey — Wiktionary: squirrel’s nest of twigs in a tree
+Drumlin — Wiktionary: elongated hill of glacial drift
+Dwile — Wiktionary: cloth for wiping or cleaning
+Emmet — Wiktionary: ant; in Cornwall, a tourist
+Eyot — Wiktionary: little island in a river or lake
+Farthingale — Wiktionary: hooped structure worn to extend the skirt
+Fettler — Wiktionary: person who maintains railway lines
+Fipple — Wiktionary: plug in the mouthpiece of a ducted flute
+Firebrat — Wiktionary: bristletail insect; Wikipedia: lives in the warm regions of homes
+Fishplate — Wiktionary: metal bar bolted to the ends of two rails
+Flummery — Wiktionary: custard, bland gelatinous food thickened with oatmeal or flour
+Foozle — Wiktionary: to do awkwardly, to bungle
+Fossick — Wiktionary: to search for something, to rummage
+Foxing — Wiktionary: discoloration of printed material with brown marks
+Frazil — Wiktionary: ice crystals that form in fast-moving water
+Frisket — Wiktionary: thin frame in a printing press that holds the sheet in position
+Frumenty — Wiktionary: porridge of hulled wheat with milk and egg yolks
+Fudgel — Wiktionary: to pretend to work when not doing anything
+Furbelow — Wiktionary: frill, flounce or ruffle on clothing
+Futtock — Wiktionary: curved rib-like timber in the frame of a wooden ship
+Gaberlunzie — Wiktionary: licensed beggar
+Galligaskins — Wiktionary: large, loose breeches of the 16th and 17th centuries
+Gallimaufry — Wiktionary: absurd medley, mishmash
+Gamboge — Wiktionary: resin of a tree used as a pigment; a deep yellow
+Garderobe — Wiktionary: lavatory in a castle, built into the outer wall
+Gardyloo — Wiktionary: cry that warns passers-by of waste water about to be emptied into the street
+Ginnel — Wiktionary: narrow passageway between terraced houses
+Gnomon — Wiktionary: rod that tells time by its shadow, the pointer on a sundial
+Gongoozler — Wiktionary: watches boats go by, especially from the bank of a canal
+Gowpen — Wiktionary: bowl made of the two hands cupped together
+Gricer — Wiktionary: railway enthusiast, trainspotter
+Grilse — Wiktionary: young salmon after its first return from the sea
+Groak — Wiktionary: to stare fixedly in anticipation of receiving food
+Gryke — Wiktionary: (grike) deep cleft in a limestone surface
+Guddle — Wiktionary: to catch fish with the hands under stones
+Gules — Wiktionary: red, as on a coat of arms
+Gunkhole — Wiktionary: small cove; to spend the nights at anchor in such coves
+Gurnard — Wiktionary: fish with fingerlike fins used for crawling along the sea bottom
+Ha-ha — Wiktionary: ditch with one vertical side as a sunken fence; Wikipedia: keeps the view uninterrupted
+Haar — Wiktionary: thick, cold, wet fog along the coast of north-east England and Scotland
+Handsel — Wiktionary: gift at New Year or at the start of an enterprise, to ensure good luck
+Heeltap — Wiktionary: small amount of drink remaining at the bottom of a glass
+Hellbender — Wiktionary: giant salamander of North America
+Hellbox — Wiktionary: receptacle where cast metal sorts were thrown after printing
+Higgler — Wiktionary: itinerant trader, especially in dairy produce and poultry
+Hinny — Wiktionary: offspring of a stallion and a she-ass
+Hobbledehoy — Wiktionary: awkward adolescent youth
+Hodmandod — Wiktionary: snail (Essex, Suffolk, Cambridgeshire)
+Hogget — Wiktionary: young sheep from about 9 to 18 months
+Holystone — Wiktionary: soft sandstone for scouring wooden decks
+Hugger-mugger — Wiktionary: secretly; confusedly, in a muddle
+Jarvey — Wiktionary: driver of a hackney coach or jaunting car
+Jentacular — Wiktionary: pertaining to breakfast
+Jirble — Wiktionary: to pour out liquid carelessly or messily
+Kenspeckle — Wiktionary: easily recognised, conspicuous
+Kentledge — Wiktionary: weights, often scrap or pig iron, used as permanent ballast
+Kickshaw — Wiktionary: dainty or delicacy
+Kissing-crust — Wiktionary: portion of the crust that has touched another loaf in baking
+Knocknobbler — Wiktionary: person engaged by a church to eject unruly dogs and children
+Lagan — Wiktionary: goods on the sea floor attached to a floating marker that shows ownership
+Lagniappe — Wiktionary: extra gift given to customers when they buy something
+Lickpenny — Wiktionary: something that devours lots of money
+Linkboy — Wiktionary: (link boy) boy employed to carry a torch at night to help people through the streets
+Liripipe — Wiktionary: (liripoop) pendent part of the clerical tippet; Wikipedia: tail of a hood or cloak
+Lobscouse — Wiktionary: meat stewed with vegetables and ship biscuit
+Loriner — Wiktionary: (lorimer) maker of bits and metal parts of a bridle; Wikipedia: bridles, harnesses, spurs and other horse apparel
+Lumpsucker — Wiktionary: fish with adhesive pelvic discs; Wikipedia: nearly spherical body, sticks with its sucker
+Martlet — Wiktionary: bird on a coat of arms, like a martin with stylised feet; Wikipedia: mythical bird without feet
+Mazer — Wiktionary: large drinking bowl made of maple wood
+Medlar — Wiktionary: small apple-like fruit; Wikipedia: eaten when bletted
+Messuage — Wiktionary: dwelling house with its outbuildings and land
+Misericord — Wiktionary: ledge on a folding church seat, supports a person standing for long
+Moonraker — Wiktionary: small light sail high on a mast, above the skysail
+Mouldwarp — Wiktionary: mole (regional, archaic)
+Muckender — Wiktionary: handkerchief (obsolete)
+Mulligrubs — Wiktionary: sullenness, sulky behaviour
+Mumchance — Wiktionary: mute, silent
+Mumpsimus — Wiktionary: obvious error obstinately repeated despite correction
+Mumruffin — Wiktionary: the long-tailed tit (Gloucestershire)
+Natterjack — Wiktionary: toad known for its running, lizard-like gait
+Nesh — Wiktionary: delicate, susceptible to cold weather
+Niblick — Wiktionary: old club with a lofted head, replaced by the sand iron or wedge
+Niddy-noddy — Wiktionary: tool for making skeins from yarn, a bar with crossbars
+Numnah — Wiktionary: pad, often sheepskin, under a horse’s saddle
+Nuncheon — Wiktionary: drink or light snack taken in the afternoon
+Oast — Wiktionary: kiln for drying hops
+Ogee — Wiktionary: double curve in the shape of an elongated S
+Orrery — Wiktionary: clockwork model of the solar system
+Orts — Wiktionary: (ort) scrap of leftover food, usually in the plural
+Oxter — Wiktionary: armpit (Scotland, Ireland, Northern England)
+Pademelon — Wiktionary: small wallaby; Wikipedia: one of the smallest of the kangaroo family, dense forest undergrowth
+Paduasoy — Wiktionary: rich and heavy silk material; a garment made from it
+Pandiculation — Wiktionary: stretching on waking, often with yawning
+Pandowdy — Wiktionary: sliced apples, sugar and butter baked with a crumble topping
+Pannage — Wiktionary: right to feed pigs on acorns and beech mast in the woods
+Pantofle — Wiktionary: slipper (archaic)
+Parbuckle — Wiktionary: purchase for hoisting or lowering a cask, the rope looped under and over the cylinder
+Pettitoes — Wiktionary: pig’s trotters, especially as food
+Piggin — Wiktionary: small pail with the handle on the side, one stave left extra long
+Pightle — Wiktionary: small piece of enclosed land, often by a hedge
+Pilcrow — Wiktionary: the symbol ¶, beginning of a new paragraph
+Pinchbeck — Wiktionary: alloy of copper and zinc used as imitation gold
+Pinfold — Wiktionary: enclosure where stray animals were rounded up
+Pleach — Wiktionary: to unite by interweaving branches to create a hedge
+Puddingstone — Wiktionary: conglomerate of pebbles surrounded by cement
+Purlicue — Wiktionary: space between forefinger and thumb
+Quagga — Wiktionary: extinct zebra, paler behind, only head, neck and front with stripes
+Quidnunc — Wiktionary: person eager to learn news and scandal
+Quire — Wiktionary: twenty-four or twenty-five sheets of the same size and quality
+Quockerwodger — Wiktionary: jumping jack, a toy figure with jointed limbs; a puppet
+Rigadoon — Wiktionary: quickstep dance for two people
+Rumbledethumps — Wiktionary: traditional Scottish dish of potato, cabbage and onion
+Sackbut — Wiktionary: Renaissance brass instrument, ancestor of the trombone
+Sennit — Wiktionary: plaited straw or grass used for making hats; braided cord
+Shandrydan — Wiktionary: rickety old-fashioned vehicle
+Shivaree — Wiktionary: (charivari) noisy banging of pots and pans as a mock serenade to a newly married couple
+Shoogly — Wiktionary: shaky, unsteady, rickety
+Skep — Wiktionary: beehive made of straw or wicker
+Skewbald — Wiktionary: horse with patches of white and a colour other than black
+Slype — Wiktionary: covered passageway from the transept to the chapter house
+Smeuse — Wiktionary: hole in a hedge made by the passing of a hare or other animal
+Smew — Wiktionary: small diving duck that breeds in the northern taiga
+Sough — Wiktionary: to make a soft rustling or murmuring sound
+Sparrowgrass — Wiktionary: asparagus, a name known since 1652
+Spillikins — Wiktionary: removing sticks from a pile without disturbing any other
+Spraint — Wiktionary: piece of otter dung
+Spurtle — Wiktionary: Scottish wooden stick for stirring porridge
+Squidger — Wiktionary: round disc used to play winks in tiddlywinks
+Squinch — Wiktionary: structure between two adjacent walls that carries a dome on a square room; Wikipedia: spans the corner diagonally
+Stet — Wiktionary: proofreader’s mark that something crossed out should remain as it was
+Stook — Wiktionary: group of sheaves stacked upright to dry
+Stravaig — Wiktionary: to wander aimlessly
+Swither — Wiktionary: to be indecisive, to dither (Scotland)
+Tantalus — Wiktionary: stand in which to lock up decanters while keeping them visible
+Taradiddle — Wiktionary: (tarradiddle) trivial lie, a fib
+Thimblerigger — Wiktionary: one who cheats by thimblerigging; Wikipedia: shell game, a marker hidden under one of several covers
+Tiercel — Wiktionary: male hawk or falcon
+Tipcat — Wiktionary: children’s game, a pointed piece of wood struck with a bat
+Tommyknocker — Wiktionary: creature like a brownie, lives in underground tunnels; Wikipedia: gnome-like being of the mines
+Tosher — Wiktionary: scavenger of valuables lost in the sewers of London
+Treen — Wiktionary: household articles made of wood
+Tumblehome — Wiktionary: inward curve of the topsides of some ship hulls
+Turbary — Wiktionary: right to cut peat or turf on a common or another’s land
+Ullage — Wiktionary: empty space between cork and wine, or in a cask not completely filled
+Usufruct — Wiktionary: legal right to use and profit from another person’s property
+Vatman — Wiktionary: gathers pulp from the vat on the mould in papermaking
+Wamble — Wiktionary: rumble of the stomach
+Wapentake — Wiktionary: administrative subdivision in northern English counties
+Wayzgoose — Wiktionary: holiday or party for printers, held in August
+Wheatear — Wiktionary: small bird that feeds on insects; Wikipedia: both sexes have a white rump and tail
+Whiffler — Wiktionary: officer who went before a procession to clear the way
+Whippletree — Wiktionary: wooden crossbar of a carriage to which the animal’s traces are fastened
+Whitesmith — Wiktionary: person who forges things out of tin or pewter
+Williwaw — Wiktionary: strong gust of cold wind; Wikipedia: sudden blast descending from a mountainous coast to the sea
+Wryneck — Wiktionary: small woodpecker that turns its head almost 180 degrees
+Yaffle — Wiktionary: the European green woodpecker
+Yarak — Wiktionary: super-alert state, hungry but not weak, ready to hunt
+Yarborough — Wiktionary: hand in bridge or whist with no card above nine
+Zarf — Wiktionary: ornamental container that holds a coffee cup and insulates the hand
+Zorilla — Wiktionary: (zorille) small African mammal resembling a skunk; Wikipedia: striped polecat

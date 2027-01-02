@@ -1,0 +1,33 @@
+{
+  "id": "en-tales",
+  "name": "Fairy tales and legends",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 2,
+  "locations": [
+    "Cinderella",
+    "Snow White",
+    "Little Red Riding Hood",
+    "Hansel and Gretel",
+    "Rapunzel",
+    "Sleeping Beauty",
+    "The Three Little Pigs",
+    "Puss in Boots",
+    "The Frog Prince",
+    "The Little Mermaid",
+    "The Ugly Duckling",
+    "The Snow Queen",
+    "The Princess and the Pea",
+    "The Emperor’s New Clothes",
+    "Beauty and the Beast",
+    "Jack and the Beanstalk",
+    "Pinocchio",
+    "Peter Pan",
+    "Alice in Wonderland",
+    "Aladdin",
+    "Robin Hood",
+    "King Arthur",
+    "The Trojan Horse",
+    "Medusa"
+  ]
+}

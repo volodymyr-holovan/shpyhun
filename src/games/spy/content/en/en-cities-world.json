@@ -1,0 +1,33 @@
+{
+  "id": "en-cities-world",
+  "name": "Famous cities",
+  "description": "",
+  "tag": "країни",
+  "difficulty": 2,
+  "locations": [
+    "New York",
+    "Los Angeles",
+    "Las Vegas",
+    "San Francisco",
+    "Mexico City",
+    "Rio de Janeiro",
+    "London",
+    "Paris",
+    "Rome",
+    "Venice",
+    "Barcelona",
+    "Lisbon",
+    "Amsterdam",
+    "Berlin",
+    "Vienna",
+    "Kyiv",
+    "Athens",
+    "Istanbul",
+    "Cairo",
+    "Dubai",
+    "Bangkok",
+    "Hong Kong",
+    "Tokyo",
+    "Sydney"
+  ]
+}

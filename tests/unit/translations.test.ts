@@ -100,7 +100,7 @@ describe('perLanguage', () => {
   it('a language that is only begun keeps the Ukrainian words and cards, and what is remembered about them', async () => {
     const got: [string, string][] = [];
     await perLanguage({ uk: 'слова', de: 'Wörter' }, (v, lang) => got.push([v, lang])).load();
-    for (const lang of ['en', 'de', 'ru']) expect(await setLanguage(lang)).toBe(true);
+    for (const lang of ['de', 'ru']) expect(await setLanguage(lang)).toBe(true);
     expect(got).toEqual([['слова', 'uk'], ['Wörter', 'de'], ['слова', 'uk']]);
     expect(perLangKey('tlumach:seen', 'ru')).toBe('tlumach:seen');
     expect([t('core.settings.title'), t('spy.title'), t('core.deal.passWord')]).toEqual(['Настройки', 'Шпион', 'Передати']);
@@ -126,9 +126,9 @@ describe('perLanguage', () => {
 
 describe('the language of a new phone', () => {
   const opens = (...phone: string[]) => resolveLanguage('system', phone, supportedLanguages());
-  it('is the one of the phone; German instead of English and of what the app does not speak, until English has games', () => {
-    expect([opens('uk-UA'), opens('de-AT'), opens('ru'), opens('en-GB')]).toEqual(['uk', 'de', 'ru', 'de']);
-    expect([opens('pl-PL'), opens(), opens('fr-FR', 'it-IT')]).toEqual(['de', 'de', 'de']);
+  it('is the one of the phone, and English where the app does not speak it', () => {
+    expect([opens('uk-UA'), opens('de-AT'), opens('ru'), opens('en-GB')]).toEqual(['uk', 'de', 'ru', 'en']);
+    expect([opens('pl-PL'), opens(), opens('fr-FR', 'it-IT')]).toEqual(['en', 'en', 'en']);
     // The phone's second language is its owner's too.
     expect(opens('pl-PL', 'uk-UA')).toBe('uk');
   });

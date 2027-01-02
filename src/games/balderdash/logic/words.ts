@@ -10,7 +10,7 @@ import { SPARE, type Word } from './game';
 export type Entry = readonly [text: string, means: string];
 const read = (text: string): Entry[] => listOfLines(text).map((l) => l.split(' | ') as [string, string]);
 export const words = signal<readonly Entry[]>(read(uk));
-void perLanguage<string>({ uk, de: () => import('../content/de/words.txt?raw').then((m) => m.default) }, (text) => (words.value = read(text)), 'balderdash').load();
+void perLanguage<string>({ uk, de: () => import('../content/de/words.txt?raw').then((m) => m.default), en: () => import('../content/en/words.txt?raw').then((m) => m.default) }, (text) => (words.value = read(text)), 'balderdash').load();
 
 /** A pack for one game: no word twice, and what this phone has played lately stays out. */
 export function drawPack(list: readonly Entry[], deck: Deck, total: number, rng: U32Source = cryptoU32): Word[] {
