@@ -1,6 +1,8 @@
 // End-to-end update test on the emulator: an older signed build must find the latest GitHub
 // release, download it, ask for the install permission once, and install it.
 // Usage: install an older release-signed APK first, then: node scripts/android-update-test.mjs <expected-version>
+// With the testers' code as a second word it goes the way of a tester instead: from the settings to the newest
+// test version (docs/RELEASING.md, «The test version»).
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
@@ -9,6 +11,7 @@ const ADB = SDK ? `${SDK}/platform-tools/adb${process.platform === 'win32' ? '.e
 const SHOTS_ROOT = process.env.DEVICE_SHOTS ?? '.device-shots';
 const PKG = 'com.volodymyrholovan.shpyhun';
 const EXPECT = process.argv[2] ?? '';
+const CODE = process.argv[3] ?? '';
 const SHOTS = `${SHOTS_ROOT}/update`;
 mkdirSync(SHOTS, { recursive: true });
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -58,11 +61,29 @@ adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--user', '0', '--locales'
 adb('shell', 'am', 'force-stop', PKG);
 execFileSync(ADB, ['shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'], { stdio: 'ignore' });
 
-const notice = await waitFor(/Вийшла версія/);
-shot('1-notice');
-check('home shows the new release', !!notice, notice?.text);
-const btn = await waitFor(/^Оновити$/i, 5000);
-if (btn) await tap(btn);
+if (CODE) {
+  await tap(await waitFor(/^Налаштування$/));
+  let row = null;
+  const low = Number(/(\d+)x(\d+)/.exec(adb('shell', 'wm', 'size'))[2]) * 0.9;
+  // The tree lists what is still below the screen too, at 0,0.
+  for (let i = 0; i < 14 && !((row = find(/^Код тестувальника$/)) && row.y > 0 && row.y < low); i++) {
+    adb('shell', 'input', 'swipe', '500', '1500', '500', '900', '400');
+    await sleep(700);
+  }
+  check('the settings ask for the testers’ code', !!row);
+  await tap(row);
+  adb('shell', 'input', 'text', CODE);
+  await sleep(800);
+  shot('1-code');
+  const go = await waitFor(/^Перейти на тестову версію$/, 5000);
+  await tap(go);
+} else {
+  const notice = await waitFor(/Вийшла версія/);
+  shot('1-notice');
+  check('home shows the new release', !!notice, notice?.text);
+  const btn = await waitFor(/^Оновити$/i, 5000);
+  if (btn) await tap(btn);
+}
 
 // Download, then Android's "install unknown apps" page (first time only).
 const perm = await waitFor(/Allow from this source|Дозволити з цього джерела/i, 60000);
