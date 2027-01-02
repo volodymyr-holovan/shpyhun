@@ -245,7 +245,8 @@ export interface NetStore<G> {
   strayed: Signal<{ game: string; code: string } | null>;
   /** Room time now (ms): timers. */
   roomNow(): number;
-  create(code: string, game: G): Promise<void>;
+  /** `onTaken`: another room has this code (./open.ts). */
+  create(code: string, game: G, onTaken?: () => void): Promise<void>;
   join(input: string): Promise<boolean>;
   resume(): Promise<void>;
   leave(): Promise<void>;
@@ -373,7 +374,7 @@ export async function createNetStore<G>(o: NetStoreOptions<G>): Promise<NetStore
     resumable: signal(storedSession ? { game: storedSession.game, code: formatCode(storedSession.code), savedAt: storedSession.savedAt } : null),
     strayed: signal(null),
     roomNow: () => (session ? session.node.roomNow(session.clock()) : Date.now()),
-    create: async (code, game) => start(code, { create: { game } }),
+    create: async (code, game, onTaken) => start(code, { create: { game }, onTaken }),
     join: async (input) => {
       const code = readCode(input);
       if (!code) return false;

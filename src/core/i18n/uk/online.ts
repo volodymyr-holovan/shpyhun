@@ -10,7 +10,7 @@ export const online = {
   backTo: 'До кімнати {code}, «{game}»',
   codeLabel: 'Код кімнати',
   /** Placeholder of the code field: what a code looks like. */
-  codeHint: 'A7K3M',
+  codeHint: 'XXXXX',
   nameLabel: 'Твоє ім’я',
   nameHint: 'Необов’язково',
   share: 'Поділитися',
@@ -57,7 +57,7 @@ export const online = {
     noRelay: 'Немає зв’язку з сервером кімнат. Перевір інтернет.',
     notFound: 'Кімнату не знайдено. Перевір код.',
     kicked: 'Адмін вилучив тебе з кімнати.',
-    badCode: 'У коді має бути 5 літер і цифр.',
+    badCode: 'У коді щонайменше 5 літер і цифр.',
     clock: 'Перевір час на пристрої: він помітно відстає або поспішає.',
     denied: 'Адмін не пустив тебе в кімнату.',
     full: 'У кімнаті вже немає вільних місць.',

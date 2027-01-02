@@ -5,7 +5,7 @@
 import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';
 import { readStored, schedule } from '../../../core/state/storage';
-import { newCode } from '../../../core/logic/room-code';
+import { openRoom } from '../../../core/net/open';
 import type { Pid } from '../../../core/net/types';
 import type { OnlineShell } from '../../../core/screens/online/Shared';
 import { t } from '../../../core/i18n';
@@ -342,11 +342,10 @@ async function build(opts: Partial<NetStoreOptions<MafiaRoom>>): Promise<MafiaOn
       return true;
     },
     async createRoom() {
-      const code = newCode();
-      await net.create(code, EMPTY_ROOM);
-      o.pushSettings();
-      sendName();
-      return code;
+      return openRoom(net, EMPTY_ROOM, () => {
+        o.pushSettings();
+        sendName();
+      });
     },
     async joinRoom(code) {
       const ok = await net.join(code);

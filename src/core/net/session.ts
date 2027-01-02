@@ -32,6 +32,8 @@ export interface SessionOptions<G> {
   rules: GameRules<G>;
   /** Present when this device creates the room. */
   create?: { game: G };
+  /** Somebody plays under this code already, and nobody has come in here yet. */
+  onTaken?: () => void;
   /** Members a host admits at most (the game's online limit). */
   maxMembers?: number;
   /** Relay URLs to rank (default: relays.ts). */
@@ -90,6 +92,9 @@ export interface SessionStatus {
 }
 
 const WELCOME_GAP = 3_000;
+/** When a new room asks whether its code is free (ms after the start), and how long an answer counts. */
+const KNOCKS = [0, 1_500, 4_000];
+const KNOCKS_UNTIL = 10_000;
 const WELCOMED_MAX = 64;
 const KEY_REQUEST_GAP = 3_000;
 /** Clock corrections below this are not worth applying (relays allow 60 s for ephemeral events). */
@@ -199,7 +204,14 @@ export class OnlineSession<G> {
     this.daysFor = today.day;
     this.updateTopics();
     void this.refreshDays();
+    const began = this.now();
+    this.mayMove = !!o.create && !!o.onTaken;
     this.timer = setInterval(() => {
+      if (this.mayMove && this.now() - began >= KNOCKS_UNTIL) this.mayMove = false;
+      if (this.mayMove && this.now() - began >= (KNOCKS[this.knocks] ?? Infinity) && this.transport.status().open > 0) {
+        this.knocks++;
+        void this.sendJoin({ t: 'knock', from: this.id.pid }, this.today);
+      }
       // The system froze this app for a while: as after any pause, ask and listen before speaking.
       const at = this.now();
       if (at - this.tickedAt > FROZEN_AFTER) this.resume();
@@ -259,6 +271,10 @@ export class OnlineSession<G> {
       returning: !this.node.room && this.now() - this.returningAt < ASKING_FOR,
     };
   }
+
+  /** A new room, still empty and seconds old, may go to another code. */
+  private mayMove: boolean;
+  private knocks = 0;
 
   /** The node has taken an action that the screen has not been told about. */
   private told = true;
@@ -532,7 +548,13 @@ export class OnlineSession<G> {
       const msg = plain && this.parse(plain, e.pubkey);
       if (!msg) return;
       if (msg.t === 'welcome') await this.onWelcome(msg, e.pubkey);
-      else if (msg.t === 'gone') {
+      else if (msg.t === 'knock') {
+        if (this.node.isHost && msg.from !== this.id.pid) await this.sendJoin({ t: 'taken', from: this.id.pid, to: msg.from }, day);
+      } else if (msg.t === 'taken') {
+        if (msg.to !== this.id.pid || !this.mayMove || (this.node.room?.members.length ?? 1) > 1) return;
+        this.mayMove = false;
+        this.o.onTaken?.();
+      } else if (msg.t === 'gone') {
         // Only our current host can tell us we were removed.
         const room = this.node.room;
         if (msg.to === this.id.pid && room && e.pubkey === room.host && !this.node.isHost) this.node.markKicked();
@@ -575,7 +597,7 @@ export class OnlineSession<G> {
     }
     const plain = await open(k.kEnc, raw.subarray(1), utf8(topic + e.pubkey));
     const msg = plain && this.parse(plain, e.pubkey);
-    if (!msg || msg.t === 'welcome' || msg.t === 'gone' || msg.t === 'wait') return;
+    if (!msg || msg.t === 'welcome' || msg.t === 'gone' || msg.t === 'wait' || msg.t === 'knock' || msg.t === 'taken') return;
     // The inbox is the host's: other members ignore it (the simulator's model).
     if (topic === k.topicInbox && !this.node.isHost) return;
     if (msg.t === 'snap' && this.welcomer && !this.node.room) {

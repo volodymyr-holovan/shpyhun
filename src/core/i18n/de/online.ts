@@ -10,7 +10,7 @@ export const online = {
   backTo: 'Zurück in Raum {code}, „{game}“',
   codeLabel: 'Raumcode',
   /** Placeholder of the code field: what a code looks like. */
-  codeHint: 'A7K3M',
+  codeHint: 'XXXXX',
   nameLabel: 'Dein Name',
   nameHint: 'Muss nicht sein',
   share: 'Teilen',
@@ -57,7 +57,7 @@ export const online = {
     noRelay: 'Der Raumserver antwortet nicht. Hast du Internet?',
     notFound: 'Raum nicht gefunden. Stimmt der Code?',
     kicked: 'Der Admin hat dich rausgeworfen.',
-    badCode: 'Ein Code hat 5 Zeichen: Buchstaben und Ziffern.',
+    badCode: 'Ein Code hat mindestens 5 Zeichen: Buchstaben und Ziffern.',
     clock: 'Prüf die Uhr auf deinem Gerät: Sie geht deutlich vor oder nach.',
     denied: 'Der Admin hat dich nicht reingelassen.',
     full: 'Der Raum ist schon voll.',

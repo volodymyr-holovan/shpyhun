@@ -1,6 +1,6 @@
 /** Room codes: what is generated, what may be typed or pasted, and codes of versions before 1.6.1. */
 import { describe, expect, it } from 'vitest';
-import { formatCode, isRoomCode, newCode, readCode, typedCode } from '../../src/core/logic/room-code';
+import { CODE_LENGTH, CODE_MAX, formatCode, isRoomCode, newCode, readCode, typedCode } from '../../src/core/logic/room-code';
 
 const OLD = '482109375512';
 
@@ -9,7 +9,7 @@ describe('newCode', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 5000; i++) {
       const c = newCode();
-      expect(c).toMatch(/^[ABCEKMPTX0-9]{5}$/);
+      expect(c).toMatch(/^[ABCEKMPTX2345679]{5}$/);
       expect(c).toMatch(/[A-Z]/);
       expect(c).not.toMatch(/[A-Z]{3}/);
       expect(isRoomCode(c)).toBe(true);
@@ -23,8 +23,18 @@ describe('newCode', () => {
     const count = new Map<string, number>();
     for (let i = 0; i < 4000; i++) for (const c of newCode()) if (/\d/.test(c)) count.set(c, (count.get(c) ?? 0) + 1);
     const n = [...count.values()];
-    expect(n).toHaveLength(10);
+    expect(n).toHaveLength(7);
     expect(Math.max(...n) / Math.min(...n)).toBeLessThan(1.4);
+  });
+
+  it('has nothing in it that passes for something else, and grows when asked to', () => {
+    for (let n = CODE_LENGTH; n <= CODE_MAX; n++)
+      for (let i = 0; i < 300; i++) {
+        const c = newCode(n);
+        expect(c).toHaveLength(n);
+        expect(c).not.toMatch(/[0O1IL8QDSZ]/);
+        expect([isRoomCode(c), readCode(c), typedCode(c), formatCode(c), readCode(`Код: ${c}`)]).toEqual([true, c, c, c, c]);
+      }
   });
 });
 
@@ -44,14 +54,14 @@ describe('what is typed', () => {
   it('keeps the field to known symbols and to the length of a code', () => {
     expect(typedCode('')).toBe('');
     expect(typedCode('a?!ж')).toBe('A');
-    expect(typedCode('A7K3M9999')).toBe('A7K3M');
+    expect(typedCode('A7K3M99999')).toBe('A7K3M999');
     expect(typedCode('4821')).toBe('4821');
     expect(typedCode('4821-0937-5512-77')).toBe(OLD);
-    expect(typedCode('A'.repeat(1_000_000))).toBe('AAAAA');
+    expect(typedCode('A'.repeat(1_000_000))).toBe('AAAAAAAA');
   });
 
   it('is not a code before it is whole', () => {
-    for (const s of ['', 'A7K3', '48210', '4821-0937-551', 'A7K3MM', 'QWDFG', 'секта', '*****']) expect(readCode(s), s).toBeNull();
+    for (const s of ['', 'A7K3', '48210', '4821-0937-551', 'A7K3M99999', 'QWDFG', 'секта', '*****']) expect(readCode(s), s).toBeNull();
   });
 });
 

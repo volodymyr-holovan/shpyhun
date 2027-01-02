@@ -16,7 +16,7 @@ The rules of the games do not change. The offline engines run on the host unchan
 
 ### Common rules
 
-- The room is as in the other games: a five-character code, the admin, coming back under the same name, the code in the corner of every screen.
+- The room is as in the other games: a code of five characters (longer only when that one is taken, `07-online.md` §4.1), the admin, coming back under the same name, the code in the corner of every screen.
 - Every step carries the scene it was made at (`step`), so a double tap or a late resend never acts on the next scene.
 - Whoever joins during a game waits for the next round («Зайвий художник» shows them the drawing meanwhile) or, in «Alias», is seated in the smallest team at the next hand-over. The room is not locked: nothing they can see tells a secret.
 - Somebody whose phone is gone is not dealt in. A player removed from the room no longer holds anything up.

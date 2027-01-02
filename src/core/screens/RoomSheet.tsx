@@ -115,7 +115,7 @@ export function RoomSheet({ open, onClose }: { open: boolean; onClose: () => voi
     >
       <input
         ref={field}
-        class={code.length > 5 ? 'field online-code online-code--old online-code--sheet' : 'field online-code online-code--sheet'}
+        class={code.length > 8 ? 'field online-code online-code--old online-code--sheet' : 'field online-code online-code--sheet'}
         aria-label={t('core.online.codeLabel')}
         autocomplete="off"
         autocapitalize="characters"

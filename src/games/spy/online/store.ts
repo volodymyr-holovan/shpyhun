@@ -5,7 +5,7 @@
  */
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { createNetStore, type NetStore, type NetStoreOptions } from '../../../core/net/store';
-import { newCode } from '../../../core/logic/room-code';
+import { openRoom } from '../../../core/net/open';
 import { activeModules, activePool, getModule, setup } from '../state/store';
 import { EMPTY_ROOM, ONLINE_MAX, ONLINE_MIN, SPY_ONLINE_V, cannotNear, createDeal, nameOf, parseSpyRoom, phaseOf, spyRules, viewFor, type SpyRoom, type SpySettings, type SpyView } from './logic';
 import { nearPairs } from '../data/builtin';
@@ -130,10 +130,7 @@ async function build(opts: Partial<NetStoreOptions<SpyRoom>>): Promise<SpyOnline
     canDeal,
     tooOld,
     async createRoom() {
-      const code = newCode();
-      await net.create(code, EMPTY_ROOM);
-      o.pushSettings();
-      return code;
+      return openRoom(net, EMPTY_ROOM, () => o.pushSettings());
     },
     joinRoom: (code) => net.join(code),
     setName(name) {

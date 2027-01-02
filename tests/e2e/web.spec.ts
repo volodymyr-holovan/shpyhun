@@ -150,10 +150,10 @@ test('a link opens the join screen; back leads to the game and the menu; a reloa
 });
 
 test('damaged links show the normal join errors', async ({ page }) => {
-  for (const bad of ['123', 'A7K3', 'A7K3MM', '4821093755121234', OLD_LOOK]) {
+  for (const bad of ['123', 'A7K3', 'A7K3MMM', '4821093755121234', OLD_LOOK]) {
     await page.goto('about:blank');
     await page.goto(`/#r=${bad}&g=bunker`);
-    await expect(page.getByRole('alert')).toHaveText('У коді має бути 5 літер і цифр.');
+    await expect(page.getByRole('alert')).toHaveText('У коді щонайменше 5 літер і цифр.');
     await expect(page.locator('#online-code')).toHaveValue('');
     await expectStripped(page);
   }
@@ -242,7 +242,7 @@ test('«Приєднатися» is always there: it leads to the field, then sa
     await field.pressSequentially('ав3');
     await expect(field).toHaveValue('AB3');
     await join.click();
-    await expect(page.getByRole('alert')).toHaveText('У коді має бути 5 літер і цифр.');
+    await expect(page.getByRole('alert')).toHaveText('У коді щонайменше 5 літер і цифр.');
     await expect(field).toBeFocused();
   }
 });
@@ -280,6 +280,34 @@ test('a room link in an Android browser offers the installed app', async ({ page
   await page.getByRole('button', { name: 'Грати з різних пристроїв' }).click();
   await expect(page.locator('#online-code')).toBeVisible();
   await expect(app).toHaveCount(0);
+});
+
+test('everything is deleted only after the word has been written', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('kept', '1'));
+  await page.locator('.screen--menu').getByRole('button', { name: 'Налаштування' }).click();
+  await page.getByRole('button', { name: 'Скинути все' }).click();
+  const box = page.getByRole('alertdialog');
+  const yes = box.getByRole('button', { name: 'Скинути' });
+  const word = box.getByRole('textbox');
+  await expect(yes).toBeDisabled();
+  for (const no of ['так', 'підтвердж', 'підтверджуюю']) {
+    await word.fill(no);
+    await expect(yes).toBeDisabled();
+    await word.press('Enter');
+    await expect(box).toBeVisible();
+  }
+  // Closed and opened again, it starts from nothing.
+  await word.fill('підтверджую');
+  await box.getByRole('button', { name: 'Скасувати' }).click();
+  await page.getByRole('button', { name: 'Скинути все' }).click();
+  await expect(word).toHaveValue('');
+  await expect(yes).toBeDisabled();
+  await word.fill(' Підтверджую ');
+  await expect(yes).toBeEnabled();
+  await yes.click();
+  await expect(page.locator('.screen--menu')).toBeVisible();
+  await expect(page.getByText('Усе скинуто')).toBeVisible();
 });
 
 test('the menu shares the plain address', async ({ page }) => {

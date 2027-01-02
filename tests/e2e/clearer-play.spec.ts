@@ -27,7 +27,7 @@ test.describe('«Кімната» on the menu', () => {
     // A damaged code is said at once, one without a room after asking for it.
     await sheet.getByRole('textbox').fill('A7');
     await sheet.getByRole('button', { name: 'Приєднатися' }).click();
-    await expect(sheet.getByRole('status')).toHaveText('У коді має бути 5 літер і цифр.');
+    await expect(sheet.getByRole('status')).toHaveText('У коді щонайменше 5 літер і цифр.');
     await sheet.getByRole('textbox').fill('A9K0X');
     await sheet.getByRole('button', { name: 'Приєднатися' }).click();
     await expect(sheet.getByRole('button', { name: 'Скасувати' })).toBeVisible();

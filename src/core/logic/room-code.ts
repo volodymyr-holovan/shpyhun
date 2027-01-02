@@ -2,21 +2,29 @@
  * Room codes (docs/concepts/07-online.md §4.1): five characters such as A7K3M, read aloud across a
  * table and typed on any keyboard. The letters are the ones drawn alike in Latin and Cyrillic, so what
  * is seen can be pressed on a Ukrainian or an English layout; everything typed is turned into the one
- * spelling (Latin capitals). Codes of versions before 1.6.1 were twelve digits and still open a room.
+ * spelling (Latin capitals). Nothing in a new code passes for something else: no O, Q, D or I in it, and
+ * since 1.13 no 0, 1 and 8 either (read as O, I and B). Codes with those, of older apps, still open a room,
+ * and so do the twelve digits of versions before 1.6.1.
+ *
+ * A code is five long as long as that is enough: one that somebody plays under already gives way to a
+ * longer one (src/core/net/open.ts), up to eight.
  *
  * Pure and small: the boot path, vite.config.ts and the online screens share it.
  */
 export const CODE_LENGTH = 5;
+export const CODE_MAX = 8;
 const OLD_LENGTH = 12;
 
 const LETTERS = 'ABCEKMPTX';
 const SYMBOLS = `${LETTERS}0123456789`;
+/** What new codes are made of. */
+const CLEAR = `${LETTERS}2345679`;
 
 /**
  * A letter, so that a new code is never taken for the start of an old one, and never three letters in a
- * row, so that it spells no word in either alphabet. That leaves 1.8 million of them.
+ * row, so that it spells no word in either alphabet. That leaves 680,000 of five, 9.7 million of six.
  */
-const NEW_CODE = /^(?=.*[A-Z])(?!.*[A-Z]{3})[ABCEKMPTX0-9]{5}$/;
+const NEW_CODE = /^(?=.*[A-Z])(?!.*[A-Z]{3})[ABCEKMPTX0-9]{5,8}$/;
 const OLD_CODE = /^[0-9]{12}$/; // not \d with the u flag or a locale: ASCII digits only
 
 /**
@@ -45,13 +53,13 @@ export function isRoomCode(s: string): boolean {
   return NEW_CODE.test(s) || OLD_CODE.test(s);
 }
 
-export function newCode(): string {
+export function newCode(length = CODE_LENGTH): string {
   const buf = new Uint8Array(32);
-  const limit = 256 - (256 % SYMBOLS.length); // rejection sampling: no symbol is likelier than another
+  const limit = 256 - (256 % CLEAR.length); // rejection sampling: no symbol is likelier than another
   for (;;) {
     let s = '';
     crypto.getRandomValues(buf);
-    for (const b of buf) if (b < limit && s.length < CODE_LENGTH) s += SYMBOLS[b % SYMBOLS.length];
+    for (const b of buf) if (b < limit && s.length < length) s += CLEAR[b % CLEAR.length];
     if (NEW_CODE.test(s)) return s;
   }
 }
@@ -65,7 +73,7 @@ function canon(text: string): string {
 /** What stands in the code field after `text` was typed there: known symbols only, never too many. */
 export function typedCode(text: string): string {
   const s = canon(text.slice(0, 200));
-  return s.slice(0, /[A-Z]/.test(s.slice(0, CODE_LENGTH)) ? CODE_LENGTH : OLD_LENGTH);
+  return s.slice(0, /[A-Z]/.test(s.slice(0, CODE_LENGTH)) ? CODE_MAX : OLD_LENGTH);
 }
 
 /** The code in typed or pasted text: a whole invitation, a room link, or just the code. Null without one. */
@@ -85,5 +93,5 @@ export function readCode(text: string): string | null {
 
 /** As shown: a new code as it is, an old one in groups of four (partial input too). */
 export function formatCode(code: string): string {
-  return code.length > CODE_LENGTH ? (code.match(/.{1,4}/g) ?? []).join('-') : code;
+  return code.length > CODE_LENGTH && !/[A-Z]/.test(code) ? (code.match(/.{1,4}/g) ?? []).join('-') : code;
 }

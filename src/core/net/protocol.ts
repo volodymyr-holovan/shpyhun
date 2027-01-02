@@ -47,7 +47,18 @@ export interface Wait {
   why?: 'seat' | 'host' | 'full';
 }
 
-export type WireMsg = Msg<unknown> | Welcome | Gone | Wait;
+/** Whoever opens a room asks whether somebody plays under its code already; a host of such a room says so. (Apps before 1.13 drop both.) */
+export interface Knock {
+  t: 'knock';
+  from: Pid;
+}
+export interface Taken {
+  t: 'taken';
+  from: Pid;
+  to: Pid;
+}
+
+export type WireMsg = Msg<unknown> | Welcome | Gone | Wait | Knock | Taken;
 
 const isPid = (x: unknown): x is Pid => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
 const isInt = (x: unknown): x is number => Number.isSafeInteger(x);
@@ -166,6 +177,10 @@ export function parseMsg(raw: unknown): WireMsg | null {
     case 'handover':
       ok = ep && isPid(m.to);
       break;
+    case 'knock':
+      ok = true;
+      break;
+    case 'taken':
     case 'gone':
     case 'ping':
       ok = isPid(m.to);

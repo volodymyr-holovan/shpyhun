@@ -146,7 +146,9 @@ coturn is not needed while there is no WebRTC lane.
 
 **The code**
 
-- **Five letters and digits**, such as `A7K3M` (`src/core/logic/room-code.ts`; the owner's decision in 1.6.1, until then 12 digits). The letters are the ones drawn alike in Latin and Cyrillic (A B C E K M P T X), so a code is pressed as it is seen on either keyboard. There is always a letter in it and never three in a row, so it spells no word: 1.8 million codes (≈ 21 bits).
+- **Five letters and digits**, such as `A7K3M` (`src/core/logic/room-code.ts`; the owner's decision in 1.6.1, until then 12 digits). The letters are the ones drawn alike in Latin and Cyrillic (A B C E K M P T X), so a code is pressed as it is seen on either keyboard. There is always a letter in it and never three in a row, so it spells no word.
+- **Nothing in a code passes for something else** (1.13, the owner's wish). O, I, Q and D were never used; 0, 1 and 8, which are read as O, I and B, are no longer given out either. That leaves 680,000 codes of five symbols. A code with them from an older app still opens its room, and a typed O, I or З is still taken for the digit it looks like.
+- **The code grows when it has to** (1.13). Nobody hands codes out, so a new room asks on its own join topic whether somebody plays under that code (`knock`, three times in its first seconds); the host of such a room answers `taken`, and the new room, still empty, moves to a code one symbol longer, up to eight (`src/core/net/open.ts`). Six symbols are 9.7 million codes, eight are two billion. With ten thousand rooms at once one new room in seventy meets a taken code, so almost all codes stay at five. Apps before 1.13 do not answer a `knock` and cannot type more than five symbols: they can neither be warned of nor enter a longer one.
 - The field takes capitals and small letters, both alphabets, a letter that sounds the same («бе», «ве») and O, I, З for 0, 1, 3; it shows the one spelling. A whole invitation or link can be pasted.
 - Old 12-digit codes still open a room, so a phone with 1.6.0 can create one that a newer phone joins. The other way round does not work: 1.6.0 cannot type a letter.
 - Read aloud or pasted into Discord. «Поділитися» uses the system share sheet. The code is never put in a URL query; since the web version, a room link carries it in the fragment (`#r=…&g=…`), which is not sent to the host.
@@ -292,6 +294,8 @@ The admin has the rights: settings, start and end, kick, «Віддати міс
 | type | from → topic | payload | when |
 |---|---|---|---|
 | `hello` | anyone → join | name, app version, `p`, last `(ep, rev)` | join, resume, reconnect, missing key |
+| `knock` | a new room's host → join | — | in the first 10 s of a room, until somebody has come in: is this code free? |
+| `taken` | host → join | `to` | the answer of a room that has the code |
 | `welcome` | host → join | ECDH-encrypted `K`, `kg` for one `pid` | admission, rekey, re-admission |
 | `phb` | player → inbox (+ room in watch mode), **one relay in rotation**; all relays when reporting in | `(ep, rev)`, foreground flag, `seen` (ms since it last heard the host) | §7.1; at once after a gap, a resume or a demotion |
 | `intent` | player → inbox, all relays | `seq`, kind, data, signature | on action; resend 3/5/10 s |

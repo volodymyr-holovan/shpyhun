@@ -16,7 +16,7 @@ import { goBack } from '../../ui/nav';
 import { copyText, phoneBrowser, shareText } from '../../platform/platform';
 import { shareAddress } from '../../platform/address';
 import { appIntent, roomLink } from '../../platform/link';
-import { CODE_LENGTH, formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
+import { CODE_MAX, formatCode, isRoomCode, readCode, typedCode } from '../../logic/room-code';
 import { joinCode } from '../../state/join';
 import { joinError, openOtherGame } from '../../../room-link';
 import { RulesLink } from '../../ui/rules-link';
@@ -141,11 +141,11 @@ export function ConnBadge<G>({ shell, onClick, menu }: { shell: OnlineShell<G>; 
   const trouble = troubleWith(shell.net as NetStore<unknown>);
   const code = shell.net.code.value ?? '';
   // The long codes of old rooms are in the sheet.
-  const short = isRoomCode(code) && code.length === CODE_LENGTH;
+  const short = isRoomCode(code) && code.length <= CODE_MAX;
   const label = `${menu ? `${menu}. ` : ''}${t('core.online.room')}${code ? ` ${code}` : ''}: ${trouble || t('core.online.presence.online')}`;
   return (
     <button type="button" class={trouble ? 'conn conn--trouble' : 'conn conn--ok'} onClick={onClick} aria-label={label}>
-      {short && <span class={codeInSight.value ? 'conn__code is-away' : 'conn__code'}>{code}</span>}
+      {short && <span class={codeInSight.value ? 'conn__code is-away' : code.length > 6 ? 'conn__code conn__code--long' : 'conn__code'}>{code}</span>}
       <Icon name="more" />
     </button>
   );
@@ -298,7 +298,7 @@ export function Entry<G>({ shell, privacy, onPrivacySeen }: { shell: OnlineShell
           <input
             id="online-code"
             ref={field}
-            class={code.length > 5 ? 'field online-code online-code--old' : 'field online-code'}
+            class={code.length > 6 ? 'field online-code online-code--old' : 'field online-code'}
             autocomplete="off"
             autocapitalize="characters"
             autocorrect="off"

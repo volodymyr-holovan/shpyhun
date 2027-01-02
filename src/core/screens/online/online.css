@@ -175,6 +175,10 @@
   letter-spacing: 0.04em;
   transition: opacity 160ms var(--ease);
 }
+.conn__code--long {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
 .conn__code.is-away {
   opacity: 0;
 }

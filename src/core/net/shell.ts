@@ -1,5 +1,5 @@
 /** What every game with a `step` in its room does the same way: the doors, the name, the actions. */
-import { newCode } from '../logic/room-code';
+import { openRoom } from './open';
 import type { OnlineShell } from '../screens/online/Shared';
 import type { NetStore } from './store';
 import type { Pid } from './types';
@@ -30,11 +30,10 @@ export function shellFor<G>(net: NetStore<G>, o: ShellOptions<G>): OnlineShell<G
       if (net.room.value && net.profileName.value !== was) net.act(`${o.game}:name`, { name: net.profileName.value });
     },
     async createRoom() {
-      const code = newCode();
-      await net.create(code, o.empty);
-      o.opened();
-      sendName();
-      return code;
+      return openRoom(net, o.empty, () => {
+        o.opened();
+        sendName();
+      });
     },
     async joinRoom(code) {
       const ok = await net.join(code);

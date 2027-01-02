@@ -20,7 +20,7 @@ describe('parseRoomLink', () => {
   });
 
   it('refuses malformed codes and keeps the game, so its join screen can show the error', () => {
-    for (const c of ['', '1', 'A7K3', 'A7K3MM', 'A7-K3M', 'QWERT', 'А7К3М' /* Cyrillic */, '48210', '48210937551', '4821093755123', '4821-0937-5512', '48210937551a', ' 48210937551', '%34821093755', '-82109375512', '4.2109375e11'])
+    for (const c of ['', '1', 'A7K3', 'A7K3MMM', 'A7K3M9999', 'A7-K3M', 'QWERT', 'А7К3М' /* Cyrillic */, '48210', '48210937551', '4821093755123', '4821-0937-5512', '48210937551a', ' 48210937551', '%34821093755', '-82109375512', '4.2109375e11'])
       expect(parseRoomLink(`#r=${c}&g=spy`), c).toEqual({ game: 'spy', code: null });
   });
 

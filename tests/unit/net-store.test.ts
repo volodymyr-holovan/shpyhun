@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeRelay, until } from './fake-relay';
 import { createNetStore, parseStoredSession, type NetStore, type NetStoreOptions } from '../../src/core/net/store';
+import { openRoom } from '../../src/core/net/open';
 import { EMPTY_ROOM, parseSpyRoom, spyRules, type SpyRoom } from '../../src/games/spy/online/logic';
 import { bootDropped, bootHushed, dropped, hushDropped, hushed, parseDropped, SESSION_MAX_AGE } from '../../src/core/state/dropped';
 
@@ -47,6 +48,44 @@ describe('net store', () => {
     expect(b.error.value).toBe('kicked');
     expect(b.resumable.value).toBeNull();
   }, 20_000);
+
+  it('a new room gives a code somebody plays under back, and nobody in the old one notices', async () => {
+    const r = await fakeRelay();
+    cleanup.push(() => r.close());
+    const a = await store(r.url);
+    const b = await store(r.url);
+    const c = await store(r.url);
+    await a.create('A7K3M', EMPTY_ROOM);
+    await c.join('A7K3M');
+    await until(() => a.members.value.length === 2, 10_000, 'two in the old room');
+    let taken = 0;
+    await b.create('A7K3M', EMPTY_ROOM, () => taken++);
+    await until(() => taken === 1, 10_000, 'the answer of the old room');
+    expect(b.members.value).toHaveLength(1);
+    expect(a.members.value).toHaveLength(2);
+    // Under a code of its own it is left alone.
+    await b.create('B4K3M', EMPTY_ROOM, () => taken++);
+    await new Promise((f) => setTimeout(f, 2000));
+    expect(taken).toBe(1);
+    expect(a.phase.value).toBe('joined');
+  }, 30_000);
+
+  it('a room is opened under a longer code when the short one is taken', async () => {
+    const codes: string[] = [];
+    let opened = 0;
+    const net = {
+      create: async (code: string, _game: unknown, onTaken?: () => void) => {
+        codes.push(code);
+        if (codes.length < 3) queueMicrotask(() => onTaken!());
+      },
+    };
+    await openRoom(net as never, null, () => opened++);
+    await until(() => codes.length === 3 && opened === 3, 2000, 'the third code');
+    expect(codes.map((c) => c.length)).toEqual([5, 6, 7]);
+    // The next room of this visit does not try the short ones again.
+    await openRoom(net as never, null, () => {});
+    expect(codes[3]).toHaveLength(7);
+  });
 
   it('a phone that left and typed the code again is heard from its first action on', async () => {
     const r = await fakeRelay();
