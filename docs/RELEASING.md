@@ -27,7 +27,7 @@ Release notes are written in **English** (the repository language). Keep them sh
 
 ## Before releasing
 
-- [ ] **Patch notes** of the version stand first in `src/core/news/notes/uk.ts` and `de.ts`, and `core.news.strip` names its main news (`src/core/i18n/*/news.ts`). A list of lines is enough; a large version may have pages with pictures (`src/core/news/scenes.tsx`). The tests fail without them.
+- [ ] **Patch notes** of the version stand first in `src/core/news/notes/uk.ts`, `de.ts` and `en.ts`, and `core.news.strip` names its main news (`src/core/i18n/*/news.ts`). A list of lines is enough; a large version may have pages with pictures (`src/core/news/scenes.tsx`). The tests fail without them.
 - [ ] Unit, content and web e2e tests pass.
 - [ ] `node scripts/layout-sweep.mjs` shows no new issues.
 - [ ] `node scripts/monkey.mjs` and `node scripts/monkey-online.mjs <game>` find nothing wrong (thousands of taps, on one phone and in a room); so does `node scripts/spoil.mjs` (starts with broken saved data).
