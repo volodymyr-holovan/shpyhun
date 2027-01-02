@@ -22,6 +22,7 @@
 }
 /* A hole in the back of the card, and the ground shows through it. */
 .tel-cut {
+  max-height: calc(100% - 206px); /* under a name of two lines and the words below it */
   position: absolute;
   right: 3%;
   bottom: 0;
