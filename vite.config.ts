@@ -4,7 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cspConnectSrc } from './src/core/net/relays';
 import { cleanAddress } from './src/core/platform/link';
-import { uk } from './src/i18n/catalog';
+import { shell as de } from './src/i18n/de';
+import { shell as en } from './src/i18n/en';
+import { shell as ru } from './src/i18n/ru';
 
 /** The moment of this build. It orders versions: a page takes over from the copy a browser keeps only when it is newer. */
 const BUILD = Date.now();
@@ -65,8 +67,24 @@ function csp(): Plugin {
   };
 }
 
-/** Every game with its name and its line from the menu, for those who read the page without running it. */
-const games = Object.entries(uk).flatMap(([id, words]) => ('title' in words ? [{ id, title: words.title, description: words.description }] : []));
+/**
+ * Every game with its name and its line from the menu, for those who read the page without running it. In English, as
+ * the whole of index.html: a link goes to people of any language, and the app itself then speaks the one of the browser.
+ */
+const games = Object.values(en).flatMap((words) => ('title' in words ? [{ title: words.title, description: words.description }] : []));
+
+/** What the app is called on a home screen in the other languages (app.tsx names the file): public/manifest.webmanifest with other words. */
+function manifests(): Plugin {
+  return {
+    name: 'shpyhun-manifests',
+    apply: 'build',
+    generateBundle() {
+      const { description: _ukrainian, ...base } = JSON.parse(readFileSync(fileURLToPath(new URL('./public/manifest.webmanifest', import.meta.url)), 'utf8')) as Record<string, unknown>;
+      for (const [lang, words] of Object.entries({ de, en, ru }))
+        this.emitFile({ type: 'asset', fileName: `manifest-${lang}.webmanifest`, source: JSON.stringify({ ...base, lang, name: words.core?.menu?.pageTitle, short_name: words.spy?.title }) });
+    },
+  };
+}
 
 /**
  * What other sites read: the list of games in <noscript> and, when the build knows its public address
@@ -89,7 +107,7 @@ function publicPage(): Plugin {
         ? [
             `<link rel="canonical" href="${address}" />`,
             `<meta property="og:url" content="${address}" />`,
-            `<meta property="og:image" content="${address}preview.jpg" />`,
+            `<meta property="og:image" content="${address}preview-en.jpg" />`,
             '<meta property="og:image:width" content="1200" />',
             '<meta property="og:image:height" content="630" />',
             '<meta name="twitter:card" content="summary_large_image" />',
@@ -99,12 +117,12 @@ function publicPage(): Plugin {
               name: content('og:title'),
               description: content('description'),
               url: address,
-              image: `${address}preview.jpg`,
-              inLanguage: 'uk',
+              image: `${address}preview-en.jpg`,
+              inLanguage: ['uk', 'de'], // what the games can be played in
               applicationCategory: 'GameApplication',
               operatingSystem: 'Any',
               isAccessibleForFree: true,
-              offers: { '@type': 'Offer', price: '0', priceCurrency: 'UAH' },
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
               hasPart: games.map((g) => ({ '@type': 'Game', name: g.title, description: g.description })),
             }).replace(/</g, '\\u003c')}</script>`,
           ]
@@ -140,7 +158,7 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     reportCompressedSize: true,
   },
-  plugins: [serviceWorker(), csp(), publicPage()],
+  plugins: [serviceWorker(), csp(), publicPage(), manifests()],
   // The folders that tests and the native builds write to: watching them reloads the page mid-check and burns the CPU.
   server: { ...devServer, watch: { ignored: ['**/test-results*/**', '**/playwright-report/**', '**/dist/**', '**/android/**', '**/ios/**', '**/.device-shots/**'] } },
   // No `Vary: Origin`: the offline copy would not know its own files again (docs/RELEASING.md, «The web version»).

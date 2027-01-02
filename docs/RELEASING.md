@@ -72,6 +72,10 @@ Not checked yet on real phones: open the address on an iPhone and an Android pho
 
 `VITE_PUBLIC_URL` is the build's public address, set in `.env.production` for every build, the Android app included. It goes into shared links, the preview tags for chats and the menu's share button. The build uses relative paths, so the same `dist/` works at a domain root or in a subfolder. For a custom domain set the repository variable `PUBLIC_URL` (*Settings → Secrets and variables → Actions → Variables*), which overrides the default in `pages.yml`, and update `.env.production`. Players' modules are stored per address: after a move they stay behind at the old one, so decide on a domain early.
 
+### What a link shows
+
+`index.html` is in **English**: the title, the description, the list for readers without JavaScript and the preview picture, for a messenger reads the page once and shows everybody the same, whatever their language. The app itself then opens in the language of the browser and takes the title, the name under the icon and the manifest (`manifest-<lang>.webmanifest`, made by the build) from it. Messengers keep a preview for days; Telegram's is renewed by sending the address to [@WebpageBot](https://t.me/WebpageBot).
+
 ### Links that open the app
 
 Android opens a link to the site in the app by itself only when the site says the app is its own, in a file at the **root of the host**: `https://volodymyr-holovan.github.io/.well-known/assetlinks.json`. The root of a `github.io` address belongs to a repository named `volodymyr-holovan.github.io`, which does not exist yet. Until it does, players allow the links in the app's settings, and «Відкрити в застосунку» on the web join screen works without that.
@@ -82,7 +86,7 @@ The file names the package `com.volodymyrholovan.shpyhun` and the SHA-256 of the
 
 Open pages keep running the version they started with. The new one installs in the background and the menu offers «Оновити», so a deployment never breaks a running round. `tests/e2e/web.spec.ts` checks this from a subfolder.
 
-After changing the crow or the colours, run `node scripts/render-icons.mjs`: every icon and launch picture (web, Android, iOS) comes from the one drawing. After changing the menu, a game's tile or the list of games, run `node scripts/render-web-assets.mjs` with the dev server up: `public/preview.jpg` is a picture of the real menu.
+After changing the crow or the colours, run `node scripts/render-icons.mjs`: every icon and launch picture (web, Android, iOS) comes from the one drawing. After changing the menu, a game's tile or the list of games, run `node scripts/render-web-assets.mjs` with the dev server up: `public/preview-en.jpg` is a picture of the real menu with the English names of the games.
 
 ## iOS
 

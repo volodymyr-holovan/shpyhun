@@ -5,7 +5,8 @@ import { gamesPage, MenuScreen, newsPage, settingsPage } from './core/screens/Me
 import { gameOf } from './games/registry';
 import { FeedbackDoor } from './core/ui/feedback';
 import { JoinAsk } from './core/screens/JoinAsk';
-import { t } from './core/i18n';
+import { locale, t } from './core/i18n';
+import { FALLBACK_LANGUAGE } from './i18n/languages';
 
 /** App-level screens first, then the game the route belongs to. */
 function renderRoute(r: Route) {
@@ -20,7 +21,14 @@ export function App() {
   const r = route.value;
 
   const title = t('core.menu.pageTitle');
-  useEffect(() => void (document.title = title), [title]);
+  const name = t('spy.title');
+  useEffect(() => {
+    document.title = title;
+    // What a browser writes under the icon on the home screen. The manifests of the other languages are made by the build.
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', name);
+    const lang = locale.peek();
+    if (!import.meta.env.DEV) document.querySelector('link[rel="manifest"]')?.setAttribute('href', `./manifest${lang === FALLBACK_LANGUAGE ? '' : `-${lang}`}.webmanifest`);
+  }, [title]);
 
   // Escape = back on desktop (sheets/dialogs handle Escape first and stop it).
   useEffect(() => {

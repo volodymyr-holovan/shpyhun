@@ -1,7 +1,8 @@
 /** The web version's static parts: the manifest and its icons, the page's tags, the Pages workflow. */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { uk } from '../../src/i18n/catalog';
+import { shell as en } from '../../src/i18n/en';
+import { GAMES } from '../../src/games/registry';
 
 const root = new URL('../../', import.meta.url);
 const text = (f: string) => readFileSync(new URL(f, root), 'utf8');
@@ -22,15 +23,17 @@ describe('web version', () => {
     expect(pngSize('public/icon-180.png')).toBe('180x180');
   });
 
-  it('the page names every game to those who search for one', () => {
-    const description = /<meta name="description" content="([^"]*)"/.exec(text('index.html'))![1]!;
-    const titles = Object.values(uk).flatMap((words) => ('title' in words ? [words.title] : []));
-    expect(titles).toContain('Мафія');
-    for (const title of titles) expect(description).toContain(title);
+  it('the page speaks English to chats and search engines, and names every game', () => {
+    const page = text('index.html');
+    const description = /<meta name="description" content="([^"]*)"/.exec(page)![1]!;
+    for (const g of GAMES) expect(description).toContain((en as Record<string, { title: string }>)[g.id]!.title);
+    expect(page).toContain(`<title>${en.core!.menu!.pageTitle}</title>`);
+    expect(page).toContain(`<meta property="og:title" content="${en.core!.menu!.pageTitle}" />`);
+    expect(page).not.toMatch(/[Ѐ-ӿ]/);
   });
 
   it('the preview picture is small enough for messengers', () => {
-    expect(readFileSync(new URL('public/preview.jpg', root)).length).toBeLessThan(200_000);
+    expect(readFileSync(new URL('public/preview-en.jpg', root)).length).toBeLessThan(200_000);
   });
 
   it('the Pages workflow pins its actions and only the deploy job may write', () => {

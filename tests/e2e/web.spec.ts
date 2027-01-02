@@ -461,7 +461,8 @@ test('a build with online Mafia turned off: a Mafia link ends in the normal erro
   env['VITE_MAFIA_ONLINE'] = '0';
   execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--logLevel', 'error'], { env });
   const html = await readFile(join(dir, 'index.html'), 'utf8');
-  expect(html).toContain('<meta property="og:image" content="https://games.example/shpyhun/preview.jpg" />');
+  expect(html).toContain('<meta property="og:image" content="https://games.example/shpyhun/preview-en.jpg" />');
+  expect(html, 'a link is read by people of any language').not.toMatch(/[Ѐ-ӿ]/);
   expect(html).not.toContain('<!--');
   const host = await pagesHost(dir);
   const page = await browser.newPage();

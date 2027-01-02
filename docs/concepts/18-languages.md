@@ -76,8 +76,8 @@ Recordings are content of Mafia: `assets/voice/<lang>/`. A language without reco
 |---|---|---|
 | Android | `values/strings.xml` | `values-de/…` and `locale_config.xml` (per-app language in Android 13+) |
 | iOS | `Info.plist` | `InfoPlist.strings` per language |
-| Web page | one `index.html` in Ukrainian | `…/shpyhun/de/` with its own title, description, manifest and `hreflang` links, made at build time from the shell texts; the same script |
-| Preview picture | `preview.jpg` | one per language, from the same script |
+| Web page | one `index.html` in English since January 2027 (a link goes to people of any language), a manifest per language | `…/shpyhun/de/` with its own title, description, manifest and `hreflang` links, made at build time from the shell texts; the same script |
+| Preview picture | `preview-en.jpg` | one per language, from the same script |
 | Releases | English | English |
 
 ## 10. Order of work for a language

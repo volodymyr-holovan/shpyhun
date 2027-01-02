@@ -118,9 +118,9 @@ From the thirteenth game on the menu is the page of games (`core/screens/Games.t
 (`FindTexts` in `core/logic/find.ts`, which also weighs them). Then write five
 descriptions a person might type, with a mistake or two, into `tests/unit/find.test.ts`.
 
-The web version tells search engines and chats what is in it: the description in `index.html` names every game
+The web version tells search engines and chats what is in it: the description in `index.html`, in English, names every game
 (`tests/unit/web-version.test.ts` checks it), the lists for `<noscript>` and schema.org are written by `vite.config.ts`
-from the messages, and the preview picture is rendered again with `scripts/render-web-assets.mjs`.
+from the English messages (`src/i18n/en.ts`), and the preview picture is rendered again with `scripts/render-web-assets.mjs`.
 
 Shared pieces a game should reuse rather than copy:
 

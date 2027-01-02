@@ -135,6 +135,9 @@ for (const [phone, lang, grey] of [['en-US', 'en', 'Not translated'], ['ru-RU', 
       const html = page.locator('html');
       await expect(html).toHaveAttribute('lang', lang);
       await expect(page.locator('.game-tile').filter({ hasText: grey })).toHaveCount(10);
+      // What the browser would call it on the home screen.
+      const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
+      expect(((await (await page.request.get(new URL(manifest!, page.url()).href)).json()) as { lang: string }).lang).toBe(lang);
       // The settings stay within reach: they wake every game.
       await page.locator('.menu__settings').click();
       await expect(page.getByRole('radio', { checked: true })).toContainText(lang === 'ru' ? 'Русский' : 'English');
@@ -145,6 +148,7 @@ for (const [phone, lang, grey] of [['en-US', 'en', 'Not translated'], ['ru-RU', 
       await page.reload();
       await expect(page.locator('.game-tile--spy')).toContainText('Шпигун');
       await expect(html).toHaveAttribute('lang', 'uk');
+      await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.webmanifest');
     });
   });
 
