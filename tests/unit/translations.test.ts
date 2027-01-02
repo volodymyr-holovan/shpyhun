@@ -126,14 +126,14 @@ describe('perLanguage', () => {
 
 describe('the language of a new phone', () => {
   const opens = (...phone: string[]) => resolveLanguage('system', phone, supportedLanguages());
-  it('is the one of the phone, and English when the app does not speak it', () => {
-    expect([opens('uk-UA'), opens('de-AT'), opens('ru'), opens('en-GB')]).toEqual(['uk', 'de', 'ru', 'en']);
-    expect([opens('pl-PL'), opens(), opens('fr-FR', 'it-IT')]).toEqual(['en', 'en', 'en']);
+  it('is the one of the phone; German instead of English and of what the app does not speak, until English has games', () => {
+    expect([opens('uk-UA'), opens('de-AT'), opens('ru'), opens('en-GB')]).toEqual(['uk', 'de', 'ru', 'de']);
+    expect([opens('pl-PL'), opens(), opens('fr-FR', 'it-IT')]).toEqual(['de', 'de', 'de']);
     // The phone's second language is its owner's too.
     expect(opens('pl-PL', 'uk-UA')).toBe('uk');
   });
   it('gives way to the one that was chosen', () => {
-    expect(resolveLanguage('uk', ['en-US'], supportedLanguages())).toBe('uk');
+    expect(['uk', 'en'].map((l) => resolveLanguage(l, ['en-US'], supportedLanguages()))).toEqual(['uk', 'en']);
   });
 });
 

@@ -15,7 +15,7 @@
  */
 import { batch, signal } from '@preact/signals';
 import { SHELLS, uk, type Catalog } from '../../i18n/catalog';
-import { DEFAULT_LANGUAGE, FALLBACK_LANGUAGE, PSEUDO, READY, REVIEW, STUBS } from '../../i18n/languages';
+import { DEFAULT_LANGUAGE, FALLBACK_LANGUAGE, INSTEAD, PSEUDO, READY, REVIEW, STUBS } from '../../i18n/languages';
 import { pseudoOf } from './pseudo';
 
 /** A plural message: CLDR categories. Ukrainian uses one / few / many (+ other for fractions), German one / other. */
@@ -201,18 +201,20 @@ export function addTexts<K extends keyof Catalog>(game: K, sources: { readonly u
 
 /**
  * Pick the UI language: an explicit setting if supported, otherwise the first supported
- * system language (exact, then by base language), otherwise English
+ * system language (exact, then by base language), otherwise English,
+ * and German where that is still empty (INSTEAD)
  * (the page for a reviewer has none: Ukrainian or whatever there is).
  */
 export function resolveLanguage(setting: string, preferred: readonly string[], supported: readonly string[]): string {
   const has = (l: string) => supported.includes(l);
   if (setting !== 'system' && has(setting)) return setting;
+  const opens = (l: string) => (has(INSTEAD[l] ?? '') ? INSTEAD[l]! : l);
   for (const p of preferred) {
-    if (has(p)) return p;
+    if (has(p)) return opens(p);
     const base = p.toLowerCase().split('-')[0]!;
-    if (has(base)) return base;
+    if (has(base)) return opens(base);
   }
-  return [DEFAULT_LANGUAGE, FALLBACK_LANGUAGE].find(has) ?? supported[0]!;
+  return opens([DEFAULT_LANGUAGE, FALLBACK_LANGUAGE].find(has) ?? supported[0]!);
 }
 
 /** Bumped by every switch, so that of two quick ones the later wins. */

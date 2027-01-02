@@ -126,11 +126,29 @@ test.describe('a German phone', () => {
   });
 });
 
-for (const [phone, lang, grey] of [['en-US', 'en', 'Not translated'], ['ru-RU', 'ru', 'Не переведено'], ['pl-PL', 'en', 'Not translated']] as const)
+for (const phone of ['en-US', 'pl-PL'])
   test.describe(`a phone that speaks ${phone}`, () => {
     test.use({ locale: phone });
 
-    test('opens in its language or in English, and one tap leads to the games', async ({ page }) => {
+    test('opens in German until English has games; English can be chosen', async ({ page }) => {
+      await page.goto('/');
+      const html = page.locator('html');
+      await expect(html).toHaveAttribute('lang', 'de');
+      await expect(page.locator('.game-tile.is-coming')).toHaveCount(1);
+      await page.locator('.menu__settings').click();
+      await page.getByRole('radio', { name: /English/ }).click();
+      await expect(html).toHaveAttribute('lang', 'en');
+      await page.reload();
+      await expect(html).toHaveAttribute('lang', 'en');
+      await expect(page.locator('.notice--speak')).toBeVisible();
+    });
+  });
+
+for (const [phone, lang, grey] of [['ru-RU', 'ru', 'Не переведено']] as const)
+  test.describe(`a phone that speaks ${phone}`, () => {
+    test.use({ locale: phone });
+
+    test('opens in its language, and one tap leads to the games', async ({ page }) => {
       await page.goto('/');
       const html = page.locator('html');
       await expect(html).toHaveAttribute('lang', lang);
@@ -140,7 +158,7 @@ for (const [phone, lang, grey] of [['en-US', 'en', 'Not translated'], ['ru-RU', 
       expect(((await (await page.request.get(new URL(manifest!, page.url()).href)).json()) as { lang: string }).lang).toBe(lang);
       // The settings stay within reach: they wake every game.
       await page.locator('.menu__settings').click();
-      await expect(page.getByRole('radio', { checked: true })).toContainText(lang === 'ru' ? 'Русский' : 'English');
+      await expect(page.getByRole('radio', { checked: true })).toContainText('Русский');
       await page.goBack();
       await page.locator('.notice--speak').getByRole('button', { name: 'Українська' }).click();
       await expect(page.getByRole('button', { name: /^Шпигун/ })).toBeVisible();
