@@ -32,7 +32,7 @@ function insetsFor(vp) {
   return vp.height >= 800 ? { t: 59, b: 34, l: 0, r: 0 } : { t: 24, b: 16, l: 0, r: 0 };
 }
 /**
- * `lang=qps`: every message a third longer (docs/I18N.md). `lang=de`: German;
+ * `lang=qps`: every message a third longer (docs/I18N.md). `lang=de`, `lang=en`: German, English;
  * the states press buttons by their Ukrainian names, so each is set up in Ukrainian and then switched.
  */
 const LANG = list('lang')?.[0];
@@ -274,7 +274,7 @@ const worker = async () => {
     await p.waitForSelector('main.screen');
     await p.waitForFunction(() => !!window.__shpyhun);
     const speak = (l) => p.evaluate((x) => window.__shpyhun.i18n.setLanguage(x), l);
-    const turn = LANG === 'de';
+    const turn = !!LANG && LANG !== 'qps';
     if (LANG) await speak(LANG);
     const ins = INSETS ? insetsFor(vp) : null;
     /** A reload of the dev server takes the pretended insets away: put them back before every state. */
@@ -297,7 +297,7 @@ const worker = async () => {
         await st.go(p);
         if (turn) {
           await p.waitForTimeout(260);
-          await speak('de');
+          await speak(LANG);
         }
         await p.waitForTimeout(st.id.startsWith('sheet') || st.id === 'leave' ? 450 : 300);
         issues = await p.evaluate(audit, [MUST_FIT.has(st.id), ins]);

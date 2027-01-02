@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notes as uk } from '../../src/core/news/notes/uk';
 import { notes as de } from '../../src/core/news/notes/de';
+import { notes as en } from '../../src/core/news/notes/en';
 import { bootApp } from '../../src/boot';
 import { flush, type Backend } from '../../src/core/state/storage';
 import { newsSeen, newsWaits } from '../../src/core/state/news';
@@ -17,12 +18,12 @@ const version = (JSON.parse(readFileSync(new URL('../../package.json', import.me
 
 describe('the notes', () => {
   it('this version has them, in every language', () => {
-    for (const list of [uk, de]) expect(list[0]!.version).toBe(version);
+    for (const list of [uk, de, en]) expect(list[0]!.version).toBe(version);
   });
 
-  it('tell of the same versions and show the same pictures in both languages, newest first', () => {
+  it('tell of the same versions and show the same pictures in every language, newest first', () => {
     const shape = (list: typeof uk) => list.map((n) => [n.version, n.pages?.map((p) => p.scene), n.lines.length > 0]);
-    expect(shape(de)).toEqual(shape(uk));
+    for (const list of [de, en]) expect(shape(list)).toEqual(shape(uk));
     for (let i = 1; i < uk.length; i++) expect(isNewer(uk[i - 1]!.version, uk[i]!.version)).toBe(true);
   });
 
@@ -30,6 +31,7 @@ describe('the notes', () => {
     const all = (list: typeof uk) => list.flatMap((n) => [n.title, ...n.lines, ...(n.pages ?? []).flatMap((p) => [p.title, p.text])]);
     for (const s of all(uk)) expect(s).not.toMatch(/['"ʼ`“”„]| - /);
     for (const s of all(de)) expect(s).not.toMatch(/['"ʼ`«»”]| - /);
+    for (const s of all(en)) expect(s).not.toMatch(/['"ʼ`«»„—]| [-–] /);
     for (const s of [...all(uk), ...all(de)]) expect(s.length).toBeLessThanOrEqual(190);
   });
 });

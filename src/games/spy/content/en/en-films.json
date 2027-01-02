@@ -1,0 +1,33 @@
+{
+  "id": "en-films",
+  "name": "Films and shows",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 2,
+  "locations": [
+    "Western",
+    "Horror film",
+    "Romantic comedy",
+    "Musical",
+    "Detective story",
+    "Science fiction",
+    "Fantasy",
+    "Cartoon",
+    "Superhero film",
+    "Silent film",
+    "Nature documentary",
+    "Disaster film",
+    "Zombie film",
+    "Time travel story",
+    "Martial arts film",
+    "Christmas film",
+    "Stand-up comedy",
+    "Soap opera",
+    "Reality show",
+    "Quiz show",
+    "Talent show",
+    "Cooking show",
+    "Talk show",
+    "Weather forecast"
+  ]
+}

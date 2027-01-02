@@ -5,7 +5,7 @@ import uk from '../content/uk/themes.json';
 import type { Theme } from './engine';
 
 export const allThemes = signal<readonly Theme[]>(uk);
-void perLanguage<readonly Theme[]>({ uk, de: () => import('../content/de/themes.json').then((m) => m.default) }, (list) => (allThemes.value = list), 'artist').load();
+void perLanguage<readonly Theme[]>({ uk, de: () => import('../content/de/themes.json').then((m) => m.default), en: () => import('../content/en/themes.json').then((m) => m.default) }, (list) => (allThemes.value = list), 'artist').load();
 
 /** The themes in play: everything that is not switched off, and never nothing. */
 export function themesOn(off: readonly string[]): readonly Theme[] {

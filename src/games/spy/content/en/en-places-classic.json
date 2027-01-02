@@ -1,0 +1,33 @@
+{
+  "id": "en-places-classic",
+  "name": "Classics",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "School",
+    "Hospital",
+    "Airport",
+    "Train station",
+    "Restaurant",
+    "Cinema",
+    "Theatre",
+    "Supermarket",
+    "Beach",
+    "Library",
+    "Museum",
+    "Zoo",
+    "Hotel",
+    "Stadium",
+    "Gym",
+    "Circus",
+    "Fire station",
+    "Police station",
+    "Bank",
+    "Theme park",
+    "Swimming pool",
+    "Campsite",
+    "Farm",
+    "Cruise ship"
+  ]
+}

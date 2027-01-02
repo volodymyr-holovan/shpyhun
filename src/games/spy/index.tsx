@@ -2,14 +2,14 @@
  * «Шпигун» (Spy): everyone but the spy sees the same location; the spy has to blend in.
  */
 import type { GameDefinition } from '../types';
-import { WITH_GERMAN } from '../../i18n/languages';
+import { TRANSLATED } from '../../i18n/languages';
 import { lazyGame } from '../../core/ui/lazy-game';
 import { WireTile } from './drawings';
 import './styles/theme.css';
 
 export const spyGame: GameDefinition = {
   id: 'spy',
-  languages: WITH_GERMAN,
+  languages: TRANSLATED,
   titleKey: 'spy.title',
   descriptionKey: 'spy.description',
   kind: 'roles',

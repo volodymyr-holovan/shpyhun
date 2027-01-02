@@ -1,0 +1,33 @@
+{
+  "id": "en-places-around",
+  "name": "Around the corner",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "Kitchen",
+    "Bathroom",
+    "Attic",
+    "Basement",
+    "Balcony",
+    "Garden",
+    "Garage",
+    "Treehouse",
+    "Laundry room",
+    "Kindergarten",
+    "Pharmacy",
+    "Flower shop",
+    "Car wash",
+    "Skate park",
+    "Bowling alley",
+    "Ice rink",
+    "Ice cream parlour",
+    "Pizzeria",
+    "Karaoke bar",
+    "Escape room",
+    "Dance school",
+    "Driving school",
+    "Flea market",
+    "Bus stop"
+  ]
+}

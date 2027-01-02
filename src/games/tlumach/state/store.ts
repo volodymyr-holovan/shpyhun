@@ -127,6 +127,12 @@ const lists = perLanguage<Words>(
         normal: parseWords(n.default),
         hard: parseWords(h.default),
       })),
+    en: () =>
+      Promise.all([import('../content/en/words-easy.txt?raw'), import('../content/en/words-normal.txt?raw'), import('../content/en/words-hard.txt?raw')]).then(([e, n, h]) => ({
+        easy: parseWords(e.default),
+        normal: parseWords(n.default),
+        hard: parseWords(h.default),
+      })),
   },
   (list, l) => {
     if (seen) stored[lang] = packSeen(seen);

@@ -1,0 +1,33 @@
+{
+  "id": "en-animals-farm",
+  "name": "Farm and pets",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Cat",
+    "Dog",
+    "Hamster",
+    "Canary",
+    "Parrot",
+    "Rabbit",
+    "Guinea pig",
+    "Goldfish",
+    "Tortoise",
+    "Mouse",
+    "Horse",
+    "Donkey",
+    "Cow",
+    "Bull",
+    "Pig",
+    "Sheep",
+    "Goat",
+    "Hen",
+    "Rooster",
+    "Duck",
+    "Goose",
+    "Turkey",
+    "Llama",
+    "Peacock"
+  ]
+}

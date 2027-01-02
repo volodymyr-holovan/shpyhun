@@ -1,0 +1,33 @@
+{
+  "id": "en-jobs",
+  "name": "Jobs",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Teacher",
+    "Surgeon",
+    "Dentist",
+    "Vet",
+    "Police officer",
+    "Firefighter",
+    "Judge",
+    "Pilot",
+    "Astronaut",
+    "Bus driver",
+    "Chef",
+    "Waiter",
+    "Hairdresser",
+    "Farmer",
+    "Gardener",
+    "Plumber",
+    "Electrician",
+    "Photographer",
+    "Journalist",
+    "Actor",
+    "Fashion designer",
+    "Tattoo artist",
+    "Lifeguard",
+    "Tour guide"
+  ]
+}

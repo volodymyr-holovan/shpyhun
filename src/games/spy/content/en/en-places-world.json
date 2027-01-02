@@ -1,0 +1,33 @@
+{
+  "id": "en-places-world",
+  "name": "Around the world",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 2,
+  "locations": [
+    "Eiffel Tower",
+    "Statue of Liberty",
+    "Niagara Falls",
+    "Grand Canyon",
+    "Golden Gate Bridge",
+    "Hollywood",
+    "Times Square",
+    "Christ the Redeemer",
+    "Machu Picchu",
+    "Amazon rainforest",
+    "Big Ben",
+    "Stonehenge",
+    "Loch Ness",
+    "Colosseum",
+    "Leaning Tower of Pisa",
+    "Acropolis",
+    "Louvre",
+    "Pyramids of Giza",
+    "Sahara",
+    "Taj Mahal",
+    "Mount Everest",
+    "Great Wall of China",
+    "Mount Fuji",
+    "Sydney Opera House"
+  ]
+}

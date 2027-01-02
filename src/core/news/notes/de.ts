@@ -2,6 +2,15 @@ import type { Note } from './types';
 
 export const notes: readonly Note[] = [
   {
+    version: '1.13.50',
+    title: 'Testversion: Englisch',
+    lines: [
+      'Neun Spiele haben englische Wörter, Sets und Karten, und die Spielleitung in „Mafia“ spricht Englisch.',
+      'Die Sprache wechselst du in den Einstellungen.',
+      'Etwas stimmt nicht? Schreib uns über „Feedback“ in den Einstellungen.',
+    ],
+  },
+  {
     version: '1.13.0',
     title: 'Dein Team auf einen Blick',
     lines: [

@@ -3,14 +3,14 @@
  * being drawn. Concept: docs/concepts/13-artist.md, online docs/concepts/15-online-all.md §3.
  */
 import type { GameDefinition } from '../types';
-import { WITH_GERMAN } from '../../i18n/languages';
+import { TRANSLATED } from '../../i18n/languages';
 import { lazyGame } from '../../core/ui/lazy-game';
 import { HenTile } from './drawings';
 import './styles/theme.css';
 
 export const artistGame: GameDefinition = {
   id: 'artist',
-  languages: WITH_GERMAN,
+  languages: TRANSLATED,
   titleKey: 'artist.title',
   descriptionKey: 'artist.description',
   kind: 'draw',

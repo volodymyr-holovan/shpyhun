@@ -1,0 +1,33 @@
+{
+  "id": "en-places-city",
+  "name": "In the city",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 1,
+  "locations": [
+    "Café",
+    "Bakery",
+    "Hair salon",
+    "Post office",
+    "Dentist’s waiting room",
+    "Park",
+    "Playground",
+    "Bookshop",
+    "Nightclub",
+    "Art gallery",
+    "Shopping centre",
+    "Office",
+    "University",
+    "Town hall",
+    "Courtroom",
+    "Church",
+    "Concert hall",
+    "Casino",
+    "Construction site",
+    "Street market",
+    "Toy shop",
+    "Pet shop",
+    "Metro station",
+    "Skyscraper"
+  ]
+}

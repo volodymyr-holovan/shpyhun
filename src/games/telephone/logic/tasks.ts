@@ -15,7 +15,7 @@ export interface TaskLists {
 }
 
 export const lists = signal<TaskLists>(uk);
-void perLanguage<TaskLists>({ uk, de: () => import('../content/de/tasks.json').then((m) => m.default) }, (l) => (lists.value = l), 'telephone').load();
+void perLanguage<TaskLists>({ uk, de: () => import('../content/de/tasks.json').then((m) => m.default), en: () => import('../content/en/tasks.json').then((m) => m.default) }, (l) => (lists.value = l), 'telephone').load();
 
 /** Letters by which two forms of a word are known: «Жирафа» and «жирафу». */
 const ROOT = 4;

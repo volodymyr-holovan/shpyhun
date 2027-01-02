@@ -26,8 +26,8 @@ the one from Play without losing anything, both must be signed with the same key
 1. **Account.** <https://play.google.com/console>, one payment of 25 USD and a check of identity. The name of the
    account becomes public. In the EU the account says whether it is a trader: a free game without ads or sales is
    not.
-2. **Create the app.** Default language Ukrainian, game, free. Add German as a translation. Leave other languages
-   out while the app speaks only these two.
+2. **Create the app.** Default language Ukrainian, game, free. Add German and English as translations. Leave Russian
+   out while the app has no game in it.
 3. **Signing, before any upload to open testing or production.** *Play app signing → Change key → Provide a copy of
    your app signing key* and follow the instructions for `android/keystore/shpyhun-release.jks`
    ([help](https://support.google.com/googleplay/android-developer/answer/9842756)). If Google makes its own key

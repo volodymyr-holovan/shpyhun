@@ -17,7 +17,7 @@ import { NewestField, short } from './strip';
 import './news.css';
 
 const notes = signal<readonly Note[]>([]);
-void perLanguage<readonly Note[]>({ uk: () => import('./notes/uk').then((m) => m.notes), de: () => import('./notes/de').then((m) => m.notes) }, (v) => (notes.value = v))
+void perLanguage<readonly Note[]>({ uk: () => import('./notes/uk').then((m) => m.notes), de: () => import('./notes/de').then((m) => m.notes), en: () => import('./notes/en').then((m) => m.notes) }, (v) => (notes.value = v))
   .load()
   .catch(() => {});
 

@@ -1,0 +1,33 @@
+{
+  "id": "en-places-islands",
+  "name": "Islands and beaches",
+  "description": "",
+  "tag": "місця",
+  "difficulty": 3,
+  "locations": [
+    "Hawaii",
+    "Bali",
+    "Greenland",
+    "Madagascar",
+    "Easter Island",
+    "Galápagos Islands",
+    "Jamaica",
+    "Cuba",
+    "Sicily",
+    "Ibiza",
+    "Mallorca",
+    "Santorini",
+    "Canary Islands",
+    "Maldives",
+    "Tahiti",
+    "Zanzibar",
+    "Copacabana",
+    "Miami Beach",
+    "Malibu",
+    "Alcatraz",
+    "Manhattan",
+    "Bermuda Triangle",
+    "Atlantis",
+    "Treasure Island"
+  ]
+}

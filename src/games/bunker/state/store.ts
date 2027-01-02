@@ -108,6 +108,7 @@ const cards = perLanguage(
   {
     uk: () => Promise.all([import('../content/uk/base.json'), import('../content/uk/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]),
     de: () => Promise.all([import('../content/de/base.json'), import('../content/de/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]),
+    en: () => Promise.all([import('../content/en/base.json'), import('../content/en/adult.json')]).then(([b, a]): unknown[] => [b.default, a.default]),
   },
   ([b, a]) => {
     const base = sanitizeModule(b, { id: 'base' })?.module;

@@ -1,0 +1,33 @@
+{
+  "id": "en-animals-sea",
+  "name": "Ocean life",
+  "description": "",
+  "tag": "тварини",
+  "difficulty": 1,
+  "locations": [
+    "Dolphin",
+    "Shark",
+    "Blue whale",
+    "Killer whale",
+    "Octopus",
+    "Jellyfish",
+    "Seahorse",
+    "Starfish",
+    "Crab",
+    "Lobster",
+    "Sea turtle",
+    "Seal",
+    "Walrus",
+    "Penguin",
+    "Clownfish",
+    "Swordfish",
+    "Stingray",
+    "Oyster",
+    "Eel",
+    "Pufferfish",
+    "Salmon",
+    "Sea urchin",
+    "Flying fish",
+    "Seagull"
+  ]
+}

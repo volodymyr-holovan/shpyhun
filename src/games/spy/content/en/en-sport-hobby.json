@@ -1,0 +1,33 @@
+{
+  "id": "en-sport-hobby",
+  "name": "Sport and hobbies",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Basketball",
+    "Volleyball",
+    "Tennis",
+    "Table tennis",
+    "Golf",
+    "Boxing",
+    "Karate",
+    "Swimming",
+    "Surfing",
+    "Scuba diving",
+    "Skiing",
+    "Ice skating",
+    "Skateboarding",
+    "Rock climbing",
+    "Horse riding",
+    "Yoga",
+    "Fishing",
+    "Birdwatching",
+    "Chess",
+    "Darts",
+    "Video games",
+    "Jigsaw puzzles",
+    "Knitting",
+    "Playing the guitar"
+  ]
+}

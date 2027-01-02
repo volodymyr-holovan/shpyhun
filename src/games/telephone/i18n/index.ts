@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { telephone } from './uk';
 
-addTexts('telephone', { uk: telephone, de: () => import('./de').then((m) => m.telephone) });
+addTexts('telephone', { uk: telephone, de: () => import('./de').then((m) => m.telephone), en: () => import('./en').then((m) => m.telephone) });

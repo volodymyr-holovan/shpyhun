@@ -86,7 +86,7 @@ Recordings are content of Mafia: `assets/voice/<lang>/`. A language without reco
 2. The interface, game by game; `npm test` says what is missing.
 3. The pseudo-language has already shown the screens that need care; look at those in the real one.
 4. The content: Spy's sets first, then the lists of the drawing games, then Alias (20,000 words are months of work; 3,000 are enough to start), «Бункер» last: its humour cannot be carried over.
-5. The language is switched on in `languages.ts` when the shell and at least two games are complete. (Since 1.12 English and Russian are on without a game, as `STUBS`, by the owner's wish: [I18N.md](../I18N.md), «A language that is only begun».)
+5. The language is switched on in `languages.ts` when the shell and at least two games are complete. (Since 1.12 Russian, and until January 2027 English, are on without a game, as `STUBS`, by the owner's wish: [I18N.md](../I18N.md), «A language that is only begun».)
 
 ## 11. What the reading of v1 changed
 

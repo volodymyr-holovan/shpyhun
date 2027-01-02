@@ -2,4 +2,4 @@
 import { addTexts } from '../../../core/i18n';
 import { artist } from './uk';
 
-addTexts('artist', { uk: artist, de: () => import('./de').then((m) => m.artist) });
+addTexts('artist', { uk: artist, de: () => import('./de').then((m) => m.artist), en: () => import('./en').then((m) => m.artist) });

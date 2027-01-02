@@ -34,7 +34,7 @@ The app deals the roles secretly, runs an optional timer and keeps your location
 - **Offline, private**: no accounts, no ads, no analytics. The network is used for the Android update check against this repository's releases and for online rooms, which players open themselves.
 - **The course of the game** at the top of every page on one phone: who has played, whose turn it is, who comes; a tap shows all of it, and «Завершити й порахувати» ends the game there with winners ([concept](docs/concepts/25-clearer-play.md)).
 - **Patch notes** in the app after every update and in the settings; Google forms in the player’s language for a story about a game or a fault, which the app only opens.
-- **Ukrainian and German.** The German words, sets and cards are chosen for German, not translated; «Брехалище» has none yet and stands grey in the German menu. A native speaker is still checking the texts ([concept](docs/concepts/24-german.md)). The app opens in the language of the phone, in English when it does not speak that one, and then in whichever was chosen in the settings. **English and Russian are only begun**: the menu and the settings speak them, every game still stands there in grey ([docs/I18N.md](docs/I18N.md)). The code is ready for more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
+- **Ukrainian, German and English.** The words, sets and cards are chosen for each language, not translated; «Брехалище» is in Ukrainian only so far and stands grey in the other two. A native speaker is still checking the German ([concept](docs/concepts/24-german.md)); nobody has checked the English yet ([concept](docs/concepts/26-english.md)). The app opens in the language of the phone, in English when it does not speak that one, and then in whichever was chosen in the settings. **Russian is only begun**: the menu and the settings speak it, every game still stands there in grey ([docs/I18N.md](docs/I18N.md)). The code is ready for more games ([docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)).
 
 ## Install
 
@@ -94,7 +94,7 @@ All rights reserved. The source is public for transparency and review; contact t
 
 ## Credits
 
-- **Mafia narrator**: generated locally with [VoiceStudio](https://github.com/debpalash/VoiceStudio) (k2-fsa OmniVoice, model weights **CC BY-NC**: the recordings may only be used non-commercially) from the voice «Mykyta» of the Ukrainian [OpenTTS-UK](https://huggingface.co/datasets/Yehor/opentts-uk) dataset (Apache-2.0). Details and the commands to re-make a line: [docs/research/mafia-voice.md](docs/research/mafia-voice.md).
+- **Mafia narrator**: generated locally with [VoiceStudio](https://github.com/debpalash/VoiceStudio) (k2-fsa OmniVoice, model weights **CC BY-NC**: the recordings may only be used non-commercially) from the voice «Mykyta» of the Ukrainian [OpenTTS-UK](https://huggingface.co/datasets/Yehor/opentts-uk) dataset (Apache-2.0). The German and the English narrator are designed voices, nobody's own. Details and the commands to re-make a line: [docs/research/mafia-voice.md](docs/research/mafia-voice.md).
 - **Mafia role cards**: drawn for this app in VectorCraft from generated SVG scenes ([docs/research/mafia-art.md](docs/research/mafia-art.md)).
 - **Fonts**: Alegreya Sans and Alegreya by Juan Pablo del Peral, Huerta Tipográfica (SIL Open Font License).
 - The full texts of the licences ship with every copy of the app: [public/licenses.txt](public/licenses.txt), written by `npm run licenses` after a dependency changes.

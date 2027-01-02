@@ -123,7 +123,7 @@ function publicPage(): Plugin {
               description: content('description'),
               url: address,
               image: `${address}preview-en.jpg`,
-              inLanguage: ['uk', 'de'], // what the games can be played in
+              inLanguage: ['uk', 'de', 'en'], // what the games can be played in
               applicationCategory: 'GameApplication',
               operatingSystem: 'Any',
               isAccessibleForFree: true,

@@ -1,0 +1,33 @@
+{
+  "id": "en-countries-world",
+  "name": "Countries of the world",
+  "description": "",
+  "tag": "країни",
+  "difficulty": 2,
+  "locations": [
+    "USA",
+    "Canada",
+    "Mexico",
+    "Brazil",
+    "Argentina",
+    "Peru",
+    "Chile",
+    "Colombia",
+    "Egypt",
+    "Morocco",
+    "Kenya",
+    "Nigeria",
+    "South Africa",
+    "Saudi Arabia",
+    "India",
+    "Nepal",
+    "China",
+    "Mongolia",
+    "Japan",
+    "South Korea",
+    "Thailand",
+    "Vietnam",
+    "Australia",
+    "New Zealand"
+  ]
+}

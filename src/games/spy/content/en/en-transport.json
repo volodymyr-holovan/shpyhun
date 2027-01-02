@@ -1,0 +1,33 @@
+{
+  "id": "en-transport",
+  "name": "All aboard",
+  "description": "",
+  "tag": "інше",
+  "difficulty": 1,
+  "locations": [
+    "Bicycle",
+    "Electric scooter",
+    "Motorbike",
+    "Taxi",
+    "Limousine",
+    "Tram",
+    "Double-decker bus",
+    "Night train",
+    "Steam train",
+    "Plane",
+    "Helicopter",
+    "Hot-air balloon",
+    "Parachute",
+    "Sailing boat",
+    "Ferry",
+    "Canoe",
+    "Gondola",
+    "Cable car",
+    "Tractor",
+    "Ambulance",
+    "Camper van",
+    "Racing car",
+    "Horse-drawn carriage",
+    "Dog sled"
+  ]
+}

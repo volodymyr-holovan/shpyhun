@@ -91,7 +91,7 @@ node scripts/build-review.mjs page        only the page anew, with the app as it
 node scripts/review-places.mjs            record the places: bots play; `sweep`: the states of the layout sweep
 node scripts/review-check.mjs room        bots play every game in a room (`phone`: on one phone); errors, Ukrainian left, too wide
 node scripts/review-flow.mjs              the reviewer's way: change, approve, close, come back, another browser
-npm run check:content                     the rules for the German content too (scripts/check-content-de.mjs)
+npm run check:content                     the rules for the German content too (scripts/check-content-languages.mjs)
 ```
 
 ## 5. While the review goes on
@@ -106,7 +106,7 @@ The commit builds that very page again, byte for byte, as long as `review/places
 
 So that nothing breaks meanwhile:
 
-- **New work on the app is done on `main`**; `german` was merged into it for 1.12.0. New Ukrainian messages get their German in the same commit: `tests/unit/german.test.ts` lists the messages German lacks; it does not see a Ukrainian text that changed under the same key. For those: `git diff german-review-1 -- 'src/**/uk/**' 'src/**/uk.ts'`.
+- **New work on the app is done on `main`**; `german` was merged into it for 1.12.0. New Ukrainian messages get their German in the same commit: `tests/unit/languages.test.ts` lists the messages German lacks; it does not see a Ukrainian text that changed under the same key. For those: `git diff german-review-1 -- 'src/**/uk/**' 'src/**/uk.ts'`.
 - **Keys of messages and words of the content are the reviewer's addresses.** Renaming a key or replacing a word is allowed, but the correction must then be carried over by hand; `git diff german-review-1` shows what became of it.
 - **No second page without a plan for the first one's work.** The page keeps an approval as «this key is fine», without the wording it was given for. Opened with the old `zwischenstand.json`, a newer page would count changed texts as approved and drop approvals of words that are gone. Take in `korrekturen.json` first, or teach the page to compare with the texts of the tag.
 

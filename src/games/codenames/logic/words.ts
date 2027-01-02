@@ -9,7 +9,7 @@ import uk from '../content/uk/words.txt?raw';
 import { BLACK, BOARD, FIRST_WORDS, NOBODY, SECOND_WORDS, other, type Card, type Owner, type Side } from './game';
 
 export const words = signal<readonly string[]>(listOfLines(uk));
-void perLanguage<string>({ uk, de: () => import('../content/de/words.txt?raw').then((m) => m.default) }, (text) => (words.value = listOfLines(text)), 'codenames').load();
+void perLanguage<string>({ uk, de: () => import('../content/de/words.txt?raw').then((m) => m.default), en: () => import('../content/en/words.txt?raw').then((m) => m.default) }, (text) => (words.value = listOfLines(text)), 'codenames').load();
 
 /**
  * On a phone upright the board has four columns, and three places are twice as wide: the first, the middle
