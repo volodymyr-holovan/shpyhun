@@ -318,6 +318,7 @@ test('everything is deleted only after the word has been written', async ({ page
 });
 
 test('the test version: only for whoever has the testers’ code, and the way back', async ({ browser }) => {
+  test.skip(/\.[5-9]\d$/.test(VERSION), 'on the branch `test` every build is one');
   const host = await pagesHost();
   const context = await browser.newContext();
   const page = await context.newPage();
