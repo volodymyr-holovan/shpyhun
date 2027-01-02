@@ -146,3 +146,11 @@ Recorded on 1 January 2027 with the same program, offline: `src/games/mafia/asse
 - **A designed voice, nobody's own.** VoiceStudio made it from the description «male, very low pitch, middle-aged» (seed 23); that clip is the reference for all lines. Nobody was cloned.
 - **Checked by ear of a machine**: Whisper (large-v3, German) wrote down every file, and all 73 match their lines. `win_suicide` (seed 8) and `courtesan_choose` (seed 42) were taken again. No German speaker has listened to them yet.
 - The weights are the same as for Ukrainian, so the same condition holds: fine for a free app without ads, to be made anew for a commercial one.
+
+## English (January 2027)
+
+Recorded on 2 January 2027 in the same way: `src/games/mafia/assets/voice/en/`, the same 73 names, the lines of `src/games/mafia/i18n/en/voice.ts`.
+
+- **Again a designed voice**: «male, very low pitch, middle-aged», seed 25; that clip is the reference for all lines (seed 11). Five lines were too high and were taken from other seeds: `courtesan_choose`, `maniac_choose`, `maniac_wake` (12), `cupid_wake` (14), `timer_end` (15).
+- Whisper (large-v3, English) wrote down every file, and all 73 match their lines. Nobody has listened to them yet.
+- The same condition as above: fine for a free app without ads.

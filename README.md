@@ -94,6 +94,6 @@ All rights reserved. The source is public for transparency and review; contact t
 
 ## Credits
 
-- **Mafia narrator**: generated locally with [VoiceStudio](https://github.com/debpalash/VoiceStudio) (k2-fsa OmniVoice, model weights **CC BY-NC**: the recordings may only be used non-commercially) from the voice «Mykyta» of the Ukrainian [OpenTTS-UK](https://huggingface.co/datasets/Yehor/opentts-uk) dataset (Apache-2.0). Details and the commands to re-make a line: [docs/research/mafia-voice.md](docs/research/mafia-voice.md).
+- **Mafia narrator**: generated locally with [VoiceStudio](https://github.com/debpalash/VoiceStudio) (k2-fsa OmniVoice, model weights **CC BY-NC**: the recordings may only be used non-commercially) from the voice «Mykyta» of the Ukrainian [OpenTTS-UK](https://huggingface.co/datasets/Yehor/opentts-uk) dataset (Apache-2.0). The German and the English narrator are designed voices, nobody's own. Details and the commands to re-make a line: [docs/research/mafia-voice.md](docs/research/mafia-voice.md).
 - **Mafia role cards**: drawn for this app in VectorCraft from generated SVG scenes ([docs/research/mafia-art.md](docs/research/mafia-art.md)).
 - **Fonts**: Alegreya Sans and Alegreya by Juan Pablo del Peral, Huerta Tipográfica (SIL Open Font License).
