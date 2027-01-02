@@ -9,3 +9,6 @@ import '../../src/games/justone/i18n';
 import '../../src/games/codenames/i18n';
 import '../../src/games/balderdash/i18n';
 import '../../src/games/fibs/i18n';
+
+// Node takes its language from the computer (English on GitHub), and the app opens in it: the tests speak Ukrainian.
+Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ['uk-UA'] });
