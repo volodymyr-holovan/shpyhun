@@ -142,8 +142,9 @@ describe('net store', () => {
     const r = await fakeRelay();
     cleanup.push(() => r.close());
     const a = await store(r.url);
-    const b = await store(r.url, undefined, 2000, () => 'over');
-    const c = await store(r.url, undefined, 2000, () => 'game');
+    // Longer than the 3 s after which the host answers the same phone again: a busy computer may miss the first answer.
+    const b = await store(r.url, undefined, 5000, () => 'over');
+    const c = await store(r.url, undefined, 5000, () => 'game');
     await a.create('A7K3M', EMPTY_ROOM);
     await b.join('A7K3M');
     await c.join('A7K3M');
