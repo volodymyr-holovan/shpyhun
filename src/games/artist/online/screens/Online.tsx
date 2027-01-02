@@ -260,7 +260,7 @@ function Table({ a, v, g, band, onCard }: RoundProps & { band: (meta: string, mo
   );
   const watching = !seated && <p class="note online__wait">{t('core.online.waitRound')}</p>;
   const admins = (label: string, run: () => void, kind?: 'secondary') => (admin ? <StepButton step={v.step} label={label} run={run} kind={kind} /> : <AdminLeads />);
-  const slips = (only: readonly number[] | null, count?: (seat: number) => number | undefined) => <Slips g={g} only={only} onPick={pick} count={count} />;
+  const slips = (only: readonly number[] | null, count?: (seat: number) => number | undefined) => <Slips g={g} only={only} onPick={pick} count={count} me={v.mySeat} />;
   const looks = auditList(looksAgain(g));
 
   const scene = (): Around => {

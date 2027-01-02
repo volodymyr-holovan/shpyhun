@@ -46,6 +46,7 @@ The places never move: opening a word changes only its colour, on the key as on 
 
 - The lobby: everybody stands in one of two columns, sorted by themselves in the order they come. A tap on the own name moves to the other side, or makes one a captain. The host can move anybody and shuffle. Each side needs a captain and one more.
 - Each captain has the key on their own phone, under a cover, all the time. The clue is typed and carries its number: in a call nobody hears everything, and in one room it reminds.
+- **The whole phone is of its team's colour** (1.13): pale blue or pale red over the board, deep blue or deep red over the key, from the first second to the last. At a table with six phones nobody knew whose they were until a word would not open. Under the board stands «Ти за синіх» with what the others are doing; whose turn it is is said as «Ваш хід» and «Хід суперників».
 - Anybody of the team points at a word, everybody sees who points where; anybody of the team who has not been the captain opens it. As at a table: whoever touches it first.
 - The clues so far stand in a sheet behind the present one.
 - A captain who leaves: the next of the team becomes one, with a cover first. If a team has no people left, the room says so and the host ends the round.

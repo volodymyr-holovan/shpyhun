@@ -30,7 +30,7 @@ export function useFontSize(measure: () => number): number {
  * (`next`) or that has won (`won`) runs in paper; the bird stands where the longest bar ends. The bars
  * grow from where they were before the last turn.
  */
-export function Race({ g, next, won }: { g: Game; next?: boolean; won?: number | null }) {
+export function Race({ g, next, won, mine }: { g: Game; next?: boolean; won?: number | null; /** In a room: the team of this phone. */ mine?: number }) {
   const [grown, setGrown] = useState(!g.back);
   useEffect(() => {
     if (grown) return;
@@ -60,11 +60,13 @@ export function Race({ g, next, won }: { g: Game; next?: boolean; won?: number |
               <span class="lane__name" dir="auto">
                 {name}
               </span>
+              {i === mine && <span class="lane__me">{t('tlumach.online.mineMark')}</span>}
               <span class="lane__n">{g.scores[i]}</span>
               {/* The same words once more in the other colour, seen where the bar has reached them. */}
               <span class="lane__bar" aria-hidden="true">
                 <span class="lane__over">
                   <span class="lane__name" data-text={name} dir="auto" />
+                  {i === mine && <span class="lane__me" data-text={t('tlumach.online.mineMark')} />}
                   <span class="lane__n" data-text={g.scores[i]} />
                 </span>
               </span>

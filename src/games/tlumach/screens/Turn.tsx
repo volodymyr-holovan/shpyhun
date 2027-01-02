@@ -52,7 +52,7 @@ interface ReadyProps {
    * In a room: how whoever explains is said («Пояснюєш ти»), and what stands in the place of the button on
    * the phones of those who listen. The rule has nobody looking over a shoulder.
    */
-  online?: { who: string; dock?: ComponentChildren };
+  online?: { who: string; dock?: ComponentChildren; /** The team of this phone, −1 without one. */ team: number };
 }
 
 export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
@@ -156,7 +156,7 @@ export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
       <div class="tl-main">
         <div class="tl-ready__who">
           <h1 class="tl-ready__h">
-            {t('tlumach.ready.turnOf')}{' '}
+            {t(online?.team === teamNow(g) ? 'tlumach.online.turnMine' : 'tlumach.ready.turnOf')}{' '}
             <span class="tl-ready__name">
               <FitText text={team} max={size} min={30} />
             </span>
@@ -173,7 +173,7 @@ export function Ready({ g, band, start, onPerson, online }: ReadyProps) {
           {standing && <p class="lead tl-ready__state">{standing}</p>}
           {rule && <p class={g.hat ? 'lead tl-ready__rule is-hat' : 'lead tl-ready__rule'}>{rule}</p>}
         </div>
-        <Race g={g} next />
+        <Race g={g} next mine={online?.team} />
       </div>
       <div class="dock">
         {online?.dock ?? (

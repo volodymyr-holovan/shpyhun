@@ -126,6 +126,12 @@
   padding-inline: 10px 14px;
   font-variant-numeric: tabular-nums;
 }
+/* «твоя», in a room. */
+.lane__me {
+  flex: none;
+  padding: 0 0 2px 10px;
+  font: 800 1rem/1 var(--face-text);
+}
 .lane [data-text]::before {
   content: attr(data-text);
 }

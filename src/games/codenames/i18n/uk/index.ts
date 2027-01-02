@@ -136,7 +136,17 @@ export const codenames = {
     clueTitle: 'Підказка',
     ask: 'Одне слово',
     onBoard: 'Це слово лежить на дошці.',
-    /** While the captain of a side thinks. */
+    /** Said on every phone of a team for as long as the game goes on; {name}: the captain. */
+    mine: { blue: 'Ти за синіх', red: 'Ти за червоних' },
+    mineLed: { blue: 'Ти за синіх, капітан {name}', red: 'Ти за червоних, капітан {name}' },
+    /** Whose turn it is, for a phone that belongs to a team. */
+    turnOwn: 'Ваш хід',
+    turnTheirs: 'Хід суперників',
+    thinksOwn: 'Твій капітан думає',
+    thinksTheirs: 'Капітан суперників думає',
+    waitOwn: 'Твоя команда відкриває',
+    waitTheirs: 'Відкривають суперники',
+    /** While the captain of a side thinks (on a phone without a team). */
     thinks: { blue: 'Капітан синіх думає', red: 'Капітан червоних думає' },
     /** Instead of the buttons, on the phones whose turn it is not. */
     wait: { blue: 'Відкривають сині', red: 'Відкривають червоні' },

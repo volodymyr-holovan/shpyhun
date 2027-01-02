@@ -203,7 +203,7 @@ export function End({ g, onExit, onSetup }: { g: Game; onExit: () => void; onSet
 }
 
 /** Who has won, over the race that shows by how much; `children` is what can be done now. */
-export function Finale({ g, band, children }: { g: Game; band: ComponentChildren; children: ComponentChildren }) {
+export function Finale({ g, band, mine, children }: { g: Game; band: ComponentChildren; /** In a room: the team of this phone. */ mine?: number; children: ComponentChildren }) {
   const win = winner(g);
   const size = useFontSize(nameSize);
   return (
@@ -228,7 +228,7 @@ export function Finale({ g, band, children }: { g: Game; band: ComponentChildren
           )}
           {unequal(g) && <p class="lead">{t('tlumach.end.unequal')}</p>}
         </div>
-        <Race g={g} won={win} />
+        <Race g={g} won={win} mine={mine} />
       </div>
       <div class="dock">{children}</div>
     </div>

@@ -31,6 +31,14 @@
   margin-left: -4px;
 }
 
+/* ───────────── Whose team this phone is of ───────────── */
+
+.cn-mine {
+  display: block;
+  color: var(--ink);
+  font-weight: 900;
+}
+
 /* ───────────── The clues ───────────── */
 
 .cn-said {

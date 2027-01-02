@@ -14,7 +14,7 @@ import { LONG, WIDE } from '../logic/words';
 
 const SIDES = ['blue', 'red'] as const;
 /** A sentence about a side: `codenames.<key>.blue` or `.red`. */
-export const sided = (key: string, s: Side): string => t(`codenames.${key}.${SIDES[s]}` as TextKey);
+export const sided = (key: string, s: Side, params?: Record<string, string>): string => t(`codenames.${key}.${SIDES[s]}` as TextKey, params);
 const ownerKey = (o: Owner) => (o === BLACK ? 'black' : o === NOBODY ? 'nobody' : SIDES[o]);
 export const quoted = (word: string): string => t('codenames.quoted', { word });
 
@@ -109,7 +109,7 @@ export function Board({ cards, mode, point = -1, who, onTap, last = -1 }: { card
 /* ─────────────────────────── What stands over it ─────────────────────────── */
 
 /** Two hares, how many words each has left, and whose turn it is. */
-export function Score({ left: n, turn, tries }: { left: readonly [number, number]; turn: Side; /** How many words the team may still open. */ tries?: string }) {
+export function Score({ left: n, turn, tries, mine = -1 }: { left: readonly [number, number]; turn: Side; /** How many words the team may still open. */ tries?: string; /** In a room: the side of this phone. */ mine?: Side | -1 }) {
   const team = (s: Side) => (
     <span class={`cn-team cn-team--${SIDES[s]}${turn === s ? ' is-on' : ''}`} aria-hidden="true">
       <HareHead side={s} />
@@ -120,7 +120,7 @@ export function Score({ left: n, turn, tries }: { left: readonly [number, number
     <div class="cn-score">
       {team(0)}
       <p class="cn-score__turn">
-        <span>{sided('turn', turn)}</span>
+        <span>{mine < 0 ? sided('turn', turn) : t(turn === mine ? 'codenames.online.turnOwn' : 'codenames.online.turnTheirs')}</span>
         {tries && <small>{tries}</small>}
         <span class="visually-hidden">{t('codenames.score', { blue: n[0], red: n[1] })}</span>
       </p>
@@ -211,7 +211,7 @@ export function feel(g: Pick<Round, 'cards' | 'last'>, turn: Side): void {
 
 /* ─────────────────────────── The end ─────────────────────────── */
 
-export function EndPage({ band, g, children }: { band: ComponentChildren; g: Pick<Round, 'cards' | 'turn' | 'won' | 'last' | 'phase'>; children: ComponentChildren }) {
+export function EndPage({ band, g, mine = -1, children }: { band: ComponentChildren; /** In a room: the side of this phone. */ mine?: Side | -1; g: Pick<Round, 'cards' | 'turn' | 'won' | 'last' | 'phase'>; children: ComponentChildren }) {
   const won = g.won!;
   // The black word is opened by the side whose turn it was.
   const all = g.cards.every((c) => c.owner !== won || c.open);
@@ -223,7 +223,10 @@ export function EndPage({ band, g, children }: { band: ComponentChildren; g: Pic
         <HareHead side={won} />
         <div>
           <h1 class="cn-won__title">{sided('end', won)}</h1>
-          <p class="cn-won__why">{why}</p>
+          <p class="cn-won__why">
+            {mine >= 0 && <b>{sided('online.mine', mine as Side)}. </b>}
+            {why}
+          </p>
         </div>
       </div>
       <Board cards={g.cards} mode="end" last={g.last} />

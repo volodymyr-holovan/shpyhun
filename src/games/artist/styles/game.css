@@ -15,6 +15,7 @@
 }
 /* The hen is a hole in the back of the card, and the ground shows through it. */
 .role-card__hen {
+  max-height: calc(100% - 206px); /* under a name of two lines and the words below it */
   position: absolute;
   right: 4%;
   bottom: 0;
@@ -131,6 +132,12 @@
   white-space: nowrap;
   padding-bottom: 4px;
   border-bottom: 4px solid var(--pencil);
+}
+.art-slip small {
+  flex: none;
+  margin-left: 6px;
+  padding-bottom: 8px;
+  font-size: 0.875rem;
 }
 .art-slip.is-faded {
   opacity: 0.55;

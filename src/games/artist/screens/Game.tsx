@@ -332,7 +332,7 @@ function Draw({ g }: { g: Game }) {
 /* ─────────────────────────── The talk ─────────────────────────── */
 
 /** The players as slips of paper, in the order they draw, each underlined with its own pencil. */
-export function Slips({ g, only, onPick, count }: { g: Game; /** The ones whose lines are in colour; null = everybody. */ only: readonly number[] | null; onPick: (seat: number) => void; /** Votes, once they are counted. */ count?: (seat: number) => number | undefined }) {
+export function Slips({ g, only, onPick, count, me }: { g: Game; /** In a room: the seat of this phone. */ me?: number; /** The ones whose lines are in colour; null = everybody. */ only: readonly number[] | null; onPick: (seat: number) => void; /** Votes, once they are counted. */ count?: (seat: number) => number | undefined }) {
   return (
     <div class="art__names" role="group" aria-label={t('artist.talk.names')}>
       {turnOrder(g).map((i) => {
@@ -349,6 +349,7 @@ export function Slips({ g, only, onPick, count }: { g: Game; /** The ones whose 
             onClick={() => onPick(i)}
           >
             <span dir="auto">{g.players[i]}</span>
+            {i === me && <small>{t('core.online.youMark')}</small>}
             {!!votes && <Tally n={votes} />}
           </button>
         );

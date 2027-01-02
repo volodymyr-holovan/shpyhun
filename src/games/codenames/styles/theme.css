@@ -44,3 +44,38 @@
   --blue: #2350bc;
   --red: #b5382a;
 }
+
+/*
+ * In a room everybody belongs to a side, and their whole phone is of its colour: over the key deep, over the
+ * board bright (online/screens/Online.tsx puts the class on the root, so sheets and the browser bar follow).
+ */
+:root.game-codenames.cn-for-blue,
+:root.game-codenames.cn-for-blue .layer {
+  --ground: #1d3470;
+  --raised: #2d468c;
+  --card: #14265a;
+  --deep: #1d3470;
+  --bg: #1d3470;
+}
+:root.game-codenames.cn-for-red,
+:root.game-codenames.cn-for-red .layer {
+  --ground: #4f211c;
+  --raised: #6b332b;
+  --tone: rgba(251, 245, 230, 0.16);
+  --edge: #bf958b;
+  --card: #3a1713;
+  --deep: #4f211c;
+  --bg: #4f211c;
+}
+:root.game-codenames.is-bright.cn-for-blue,
+:root.game-codenames.cn-for-blue .screen--bright {
+  --ground: #b6c9ef;
+  --edge: #4f668f;
+  --bg: #b6c9ef;
+}
+:root.game-codenames.is-bright.cn-for-red,
+:root.game-codenames.cn-for-red .screen--bright {
+  --ground: #efc4b6;
+  --edge: #83584c;
+  --bg: #efc4b6;
+}

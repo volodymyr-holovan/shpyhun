@@ -207,6 +207,8 @@ export const tlumach = {
     empty: 'noch niemand',
     moveTo: 'Ins Team „{name}“ schicken',
 
+    turnMine: 'Dein Team ist dran:',
+    mineMark: 'deins',
     youExplain: 'Du erklärst',
     away: '{value} soll erklären, ist aber offline',
     rule: 'Tabu sind das Wort, Teile davon, derselbe Wortstamm und Übersetzungen.',

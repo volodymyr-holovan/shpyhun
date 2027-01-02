@@ -268,7 +268,7 @@ function Play({ a, v, g, doors }: PlayProps & { doors: RoomDoors }) {
   if (v.phase === 'ready') body = <Before a={a} v={v} g={g} band={band} key={scene} />;
   else if (v.phase === 'end')
     body = (
-      <Finale g={g} band={band('')}>
+      <Finale g={g} band={band('')} mine={v.myTeam}>
         {admin && (
           <div class="pair">
             {g.back && <StepButton step={v.step} label={t('tlumach.end.list')} run={a.list} kind="secondary" />}
@@ -368,7 +368,7 @@ function Before({ a, v, g, band }: PlayProps & { band: BandOf }) {
   else if (v.mine) dock = undefined;
   else if (myPlace >= 0) dock = <StepButton step={v.step} label={t('tlumach.online.takeOver')} run={() => a.call(myPlace)} kind={away ? 'primary' : 'secondary'} />;
   else if (admin && away && spare >= 0) dock = <StepButton step={v.step} label={t('tlumach.online.call', { name: crew[spare]!.name })} run={() => a.call(spare)} />;
-  return <Ready g={g} band={band} start={a.start} online={{ who: v.mine ? t('tlumach.online.youExplain') : t(away ? 'tlumach.online.away' : 'tlumach.ready.explains'), dock }} />;
+  return <Ready g={g} band={band} start={a.start} online={{ who: v.mine ? t('tlumach.online.youExplain') : t(away ? 'tlumach.online.away' : 'tlumach.ready.explains'), dock, team: v.myTeam }} />;
 }
 
 /** Whole seconds until `ends` by the room's clock; what the paused turn had left while it stands. */
@@ -418,7 +418,7 @@ function Listen({ a, v, g, band }: PlayProps & { band: BandOf }) {
       <div class="tl-listen__main">
         <div class="tl-listen__top">
           <h1 class="tl-ready__h">
-            {last ? t(alone ? 'tlumach.last.titleOwn' : 'tlumach.last.title') : t('tlumach.ready.turnOf')}{' '}
+            {last ? t(alone ? 'tlumach.last.titleOwn' : 'tlumach.last.title') : t(own ? 'tlumach.online.turnMine' : 'tlumach.ready.turnOf')}{' '}
             {!last && (
               <span class="tl-listen__team" dir="auto">
                 {g.teams[teamNow(g)]}

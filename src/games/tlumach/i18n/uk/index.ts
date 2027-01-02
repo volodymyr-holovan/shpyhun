@@ -236,6 +236,9 @@ export const tlumach = {
     moveTo: 'Перевести в команду «{name}»',
 
     /** Before a turn. */
+    /** In the place of «Хід команди» and beside the name in the race, on the phones of that team. */
+    turnMine: 'Хід твоєї команди',
+    mineMark: 'твоя',
     youExplain: 'Пояснюєш ти',
     away: 'Пояснює {value}, але зараз офлайн',
     rule: 'Саме слово, спільнокореневі й переклад казати не можна.',

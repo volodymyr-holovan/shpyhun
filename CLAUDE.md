@@ -19,7 +19,7 @@ These rules apply to every task in this repository unless the owner's request ex
 
 ## Design
 
-- Visual direction «Звіринець» (the menagerie, `docs/concepts/12-redesign.md`): every game is a saying about somebody who is not what they seem, told as a paper cut (a white crow, a wolf in sheep's clothing, a hamster in its burrow, a parrot with a pegged beak). Each game owns **one colour that fills the whole screen**: bright on screens for everybody, deep once cards are dealt. There is one appearance, no light and dark themes.
+- Visual direction «Звіринець» (the menagerie, `docs/concepts/12-redesign.md`): every game is a saying about somebody who is not what they seem, told as a paper cut (a white crow, a wolf in sheep's clothing, a hamster in its burrow, a parrot with a pegged beak). Each game owns **one colour that fills the whole screen**: bright on screens for everybody, deep once cards are dealt (only in a room of Codenames the phone wears the colour of its team). There is one appearance, no light and dark themes.
 - **Yolk yellow always means "act here"** and is used for nothing else. Coral appears once in a drawing and on destructive choices. Quiet buttons are a step of tone.
 - Drawings are flat silhouettes in three inks, written as code. On game screens they show the state of the game (one crow per player, one lit window per living player), never decoration. Mafia's painted portraits stay as they are.
 - Type: Alegreya Sans, and Alegreya for Mafia's headings. Sentence case, no capitals for style, no small label above a heading. The setup is said in short clauses, not filled in as a form.

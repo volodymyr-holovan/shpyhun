@@ -124,6 +124,12 @@ test.describe('a room', () => {
     await expect(a.locator('.crew').first().getByRole('button', { name: /^Юрко.*капітан/ })).toBeVisible(SLOW);
     await press(a, 'Почати', SLOW);
     for (const p of phones) await expect(p.locator('.cn-score')).toBeVisible(SLOW);
+    // Nobody has to ask which team they are in: the phone wears its colour, and says it with the captain's name.
+    for (const [p, side, captain] of [[a, 'blue', 'синіх, капітан Юрко'], [c, 'blue', 'синіх, капітан Юрко'], [d, 'red', 'червоних, капітан Тарас']] as const) {
+      await expect(p.locator(`html.cn-for-${side}`)).toHaveCount(1);
+      await expect(p.locator('.cn-say')).toHaveText(`Ти за ${captain}`);
+      await expect(p.locator('.online__wait')).toContainText(side === 'blue' ? 'Ти за синіх' : 'Ти за червоних');
+    }
     const blue = (await a.locator('.cn-team--blue.is-on').count()) > 0;
     const [captain, one, two, theirs, theirCaptain] = blue ? [e, a, c, d, b] : [b, d, d, a, e];
     await uncover(captain);
@@ -156,7 +162,10 @@ test.describe('a room', () => {
     for (const p of [a, d, two]) await expect(p.getByRole('img', { name: `${mine[0]}, ${blue ? 'синіх' : 'червоних'}` })).toBeVisible(SLOW);
     await press(one, 'Досить', SLOW);
     await expect(theirCaptain.getByRole('button', { name: 'Дати підказку' })).toBeVisible(SLOW);
-    await expect(one.getByText(/^Капітан .* думає$/)).toBeVisible(SLOW);
+    await expect(one.locator('.online__wait')).toContainText('Капітан суперників думає', SLOW);
+    await expect(theirs.locator('.online__wait')).toContainText('Твій капітан думає', SLOW);
+    await expect(one.locator('.cn-score__turn')).toContainText('Хід суперників');
+    await expect(theirs.locator('.cn-score__turn')).toContainText('Ваш хід');
 
     // A phone that comes back finds the game, and the key under its cover.
     await captain.waitForTimeout(600);

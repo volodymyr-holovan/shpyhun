@@ -5,9 +5,9 @@
  * → turns (the captains over their keys, everybody else over the board) → the end → lobby.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Member } from '../../../../core/net/store';
-import { Button, IconButton, Sheet } from '../../../../core/ui/components';
+import { Button, IconButton, Sheet, syncBarColour } from '../../../../core/ui/components';
 import { coverUp, CoverTurn } from '../../../../core/ui/turn';
 import { haptic, primeAudio } from '../../../../core/ui/device';
 import { cleanLine } from '../../../../core/logic/text';
@@ -45,10 +45,26 @@ interface Props {
 /** They have the key before them. */
 const hasKey = (v: CodenamesView) => v.role === 'captain' || v.role === 'knows';
 
+/** The whole phone is of its team's colour (styles/theme.css), so that nobody has to ask which one is theirs. */
+function useTeamGround(side: Side | -1): void {
+  useLayoutEffect(() => {
+    if (side < 0) return;
+    const root = document.documentElement;
+    const cls = side === 0 ? 'cn-for-blue' : 'cn-for-red';
+    root.classList.add(cls);
+    syncBarColour();
+    return () => {
+      root.classList.remove(cls);
+      syncBarColour();
+    };
+  }, [side]);
+}
+
 export function OnlineScreen({ a }: { a: CodenamesOnline }) {
   const v = a.view.value;
   const on = !!v && v.phase !== 'lobby';
   const deep = on && v!.phase !== 'end' && hasKey(v!);
+  useTeamGround(on ? v!.mySide : -1);
   return (
     <RoomScreen shell={a.shell} ready={!!v} stage={on} secret={deep} awake={on && v!.phase !== 'end'} bright={on && !deep} class={on ? 'screen--fixed screen--cn' : undefined}>
       {(doors) => (!v ? null : on ? <Round a={a} v={v} doors={doors} key={v.id} /> : <Lobby a={a} v={v} doors={doors} />)}
@@ -245,10 +261,31 @@ function Round({ a, v, doors }: Props & { doors: RoomDoors }) {
   );
 }
 
-const ScoreOf = ({ v }: { v: CodenamesView }) => <Score left={v.left} turn={v.round!.turn} tries={triesText(v.round!)} />;
+const ScoreOf = ({ v }: { v: CodenamesView }) => <Score left={v.left} turn={v.round!.turn} tries={triesText(v.round!)} mine={v.mySide} />;
+
+/** Until something has been said: whose team this phone is of, and who leads it. */
+function openingOf(v: CodenamesView): string {
+  const side = v.mySide;
+  if (side < 0) return '';
+  const captain = v.squads[side as Side].find((p) => p.captain);
+  return captain && captain.i !== v.me ? sided('online.mineLed', side as Side, { name: captain.name }) : sided('online.mine', side as Side);
+}
+/** What the others do, in the place of the buttons. The team of this phone is always said with it. */
+function Waiting({ v }: { v: CodenamesView }) {
+  const { turn } = v.round!;
+  const side = v.mySide;
+  const what = v.phase === 'key' ? 'thinks' : 'wait';
+  if (side < 0) return <Wait>{sided(`online.${what}`, turn)}</Wait>;
+  return (
+    <Wait>
+      <b class="cn-mine">{sided('online.mine', side as Side)}</b>{' '}
+      {t(`codenames.online.${what}${turn === side ? 'Own' : 'Theirs'}`)}
+    </Wait>
+  );
+}
 
 /** The line over the board, and behind it all the clues of the game. */
-function Said({ v, text = sayOf(v.round!) }: { v: CodenamesView; text?: string }) {
+function Said({ v, text = sayOf(v.round!) || openingOf(v) }: { v: CodenamesView; text?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -309,7 +346,7 @@ function Captain({ a, v, band }: Page) {
                 {t('codenames.online.give')}
               </Button>
             ) : (
-              <Wait>{v.phase === 'key' ? sided('online.thinks', g.turn) : sided('online.wait', g.turn)}</Wait>
+              <Waiting v={v} />
             )}
           </div>
           <ClueSheet a={a} v={v} open={giving && mine} onClose={() => setGiving(false)} />
@@ -407,7 +444,7 @@ function Table({ a, v, band }: Page) {
         ) : mine ? (
           <OpenDock word={g.cards[point]?.text} mayStop={mayStop(g)} busy={busy} onOpen={send(() => a.open(point))} onStop={send(a.stop)} />
         ) : (
-          <Wait>{v.phase === 'key' ? sided('online.thinks', g.turn) : sided('online.wait', g.turn)}</Wait>
+          <Waiting v={v} />
         )}
       </div>
     </div>
@@ -416,7 +453,7 @@ function Table({ a, v, band }: Page) {
 
 function End({ a, v, band }: Page) {
   return (
-    <EndPage g={v.round!} band={band}>
+    <EndPage g={v.round!} band={band} mine={v.mySide}>
       {a.net.amAdmin.value ? (
         <div class="pair">
           <StepButton step={v.step} label={t('codenames.online.toLobby')} run={a.toLobby} kind="secondary" />
