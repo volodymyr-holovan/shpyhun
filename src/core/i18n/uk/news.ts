@@ -2,7 +2,7 @@
 export const news = {
   title: 'Що нового',
   /** On the menu after an update, with the picture beside it. Written anew for each version. */
-  strip: 'Нове в {version}: Deutsch',
+  strip: 'Нове в {version}: команди',
   look: 'Подивитися',
   count: '{n} з {total}',
   next: 'Далі',

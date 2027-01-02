@@ -2,6 +2,18 @@ import type { Note } from './types';
 
 export const notes: readonly Note[] = [
   {
+    version: '1.13.0',
+    title: 'Dein Team auf einen Blick',
+    lines: [
+      'Codenames im Raum: Das ganze Handy hat die Farbe deines Teams, und über dem Feld steht, wer dran ist.',
+      'In Alias steht „deins“ bei deinem Team, in „Kunstfälscher“ steht „du“ bei deinem Namen.',
+      'Neue Raumcodes kommen ohne 0, 1 und 8 aus, die man leicht verwechselt. Alte Codes gelten weiter.',
+      '„Alles löschen“ klappt erst, wenn du ein Wort eingetippt hast.',
+      'Lange Namen auf den Karten laufen nicht mehr in die Zeichnung.',
+      'Du hast einen Code für Tester? Gib ihn in den Einstellungen ein und sieh neue Funktionen als Erstes.',
+    ],
+  },
+  {
     version: '1.12.0',
     title: 'Deutsch',
     pages: [

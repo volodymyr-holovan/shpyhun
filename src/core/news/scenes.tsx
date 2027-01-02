@@ -46,13 +46,6 @@ const Letters = () => (
   </>
 );
 
-/** Small, for the line on the menu. */
-export const DotsCut = () => (
-  <Pic id="dots" box="44 -18 256 232">
-    <Letters />
-  </Pic>
-);
-
 const Dots = () => (
   <Pic id="dots">
     <Letters />
@@ -180,6 +173,16 @@ const Room = () => (
         </g>
       </g>
     ))}
+  </Pic>
+);
+
+/** Beside the line on the menu: three people, and one sees which side they are on. Drawn anew for each version. */
+export const NewestCut = () => (
+  <Pic id="newest" box="84 76 200 136">
+    {[0, 1, 2].map((i) => (
+      <One key={i} x={94 + i * 62} y={206} s={0.86} head={i !== 1} />
+    ))}
+    <path class="sc-red" d={HEAD} transform={put(156, 206, 0.86)} />
   </Pic>
 );
 

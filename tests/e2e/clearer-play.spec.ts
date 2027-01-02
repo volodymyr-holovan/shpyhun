@@ -1,5 +1,6 @@
 /** What came with 1.12 (docs/concepts/25-clearer-play.md): rooms from the menu, patch notes, German, the strip, feedback. */
 import { test, expect, type Page } from '@playwright/test';
+import { notes } from '../../src/core/news/notes/uk';
 import { startRelay, type FakeRelay } from './relay';
 import { device, entry, hangUp, openTable, SLOW } from './rooms';
 
@@ -68,7 +69,7 @@ test.describe('«Кімната» on the menu', () => {
   });
 });
 
-test('patch notes: a quiet line after an update, a story to swipe, and the other language', async ({ page }) => {
+test('patch notes: a quiet line after an update, shown once, and all of them in the settings', async ({ page }) => {
   await kept(page, 'settings', { v: 1, haptics: false });
   await page.goto('/');
   const strip = page.getByRole('complementary', { name: 'Що нового' });
@@ -77,11 +78,14 @@ test('patch notes: a quiet line after an update, a story to swipe, and the other
   const [s, games] = [await strip.boundingBox(), await page.locator('.menu__games').boundingBox()];
   expect(s!.y + s!.height).toBeLessThanOrEqual(games!.y + 1);
   await strip.getByRole('button', { name: /Подивитися/ }).click();
-  await expect(page.getByRole('heading', { name: 'Застосунок заговорив німецькою' })).toBeVisible();
-  for (let i = 0; i < 6; i++) {
+  const newest = notes[0]!;
+  const pages = newest.pages ?? [];
+  await expect(page.getByRole('heading', { name: pages[0]?.title ?? newest.title })).toBeVisible();
+  for (let i = 0; i < pages.length; i++) {
     await page.getByRole('button', { name: 'Далі' }).click();
     await page.waitForTimeout(500);
   }
+  await expect(page.getByText(newest.lines[0]!)).toBeVisible();
   await page.getByRole('button', { name: 'Готово' }).click();
   await expect(page.locator('.menu__games')).toBeVisible();
   await expect(strip).toHaveCount(0);
@@ -94,9 +98,9 @@ test('patch notes: a quiet line after an update, a story to swipe, and the other
   await page.getByRole('button', { name: 'Налаштування' }).click();
   await page.getByRole('button', { name: 'Що нового' }).click();
   await expect(page.getByRole('heading', { name: /1\.1\.?0?\b.*Оновлення/ }).or(page.getByText('Про нову версію тепер дізнаєтеся'))).not.toHaveCount(0);
+  await expect(page.getByText(notes[1]!.lines[0]!)).toBeVisible();
   await page.getByRole('button', { name: /Подивитися/ }).click();
-  await page.getByRole('button', { name: 'Auf Deutsch umstellen' }).click();
-  await expect(page.getByRole('heading', { name: 'Die App spricht jetzt Deutsch' })).toBeVisible();
+  await expect(page.getByText(newest.lines[0]!)).toBeVisible();
 });
 
 test.describe('a German phone', () => {

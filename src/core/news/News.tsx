@@ -66,7 +66,7 @@ function Story({ note }: { note: Note }) {
     <div class="news">
       <header class="news__top">
         <span class="news__dots" role="img" aria-label={t('core.news.count', { n: at + 1, total })}>
-          {Array.from({ length: total }, (_, i) => (
+          {Array.from({ length: pages.length ? total : 0 }, (_, i) => (
             <i key={i} class={i === at ? 'is-on' : undefined} />
           ))}
         </span>
@@ -97,7 +97,7 @@ function Story({ note }: { note: Note }) {
         })}
         <section class="news__page" aria-hidden={!last}>
           <div class="news__more">
-            <h1>{t('core.news.also')}</h1>
+            <h1>{pages.length ? t('core.news.also') : note.title}</h1>
             <Lines of={note.lines} />
           </div>
         </section>

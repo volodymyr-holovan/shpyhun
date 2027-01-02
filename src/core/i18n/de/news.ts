@@ -1,7 +1,7 @@
 /** German UI text: core.news and core.feedback. */
 export const news = {
   title: 'Was ist neu',
-  strip: 'Neu in {version}: Deutsch',
+  strip: 'Neu in {version}: dein Team',
   look: 'Ansehen',
   count: '{n} von {total}',
   next: 'Weiter',

@@ -6,7 +6,7 @@ import { navigate } from '../ui/nav';
 import { flood } from '../ui/flood';
 import { t } from '../i18n';
 import { newsPage } from '../screens/Menu';
-import { DotsCut } from './scenes';
+import { NewestCut } from './scenes';
 import './news.css';
 
 /** «1.12» of 1.12.0, and all of 1.12.1. */
@@ -16,7 +16,7 @@ export const short = (v: string): string => v.replace(/\.0$/, '');
 export const NewestField = ({ label }: { label: string }) => (
   <button type="button" class="news-field is-here" onClick={(e) => void flood(e.currentTarget as HTMLElement, () => newsPage.load(), () => navigate({ name: 'news' }))}>
     <span class="news-field__pic">
-      <DotsCut />
+      <NewestCut />
     </span>
     <span class="news-field__words">
       <b>{label}</b>
