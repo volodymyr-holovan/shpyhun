@@ -970,6 +970,14 @@ textarea {
   margin-top: 8px;
   color: var(--ink-2);
 }
+.dialog__word {
+  display: block;
+  margin-top: 14px;
+  color: var(--ink);
+}
+.dialog__word .field {
+  margin-top: 8px;
+}
 .dialog__actions {
   display: flex;
   flex-direction: column;

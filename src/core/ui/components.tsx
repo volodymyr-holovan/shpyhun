@@ -477,6 +477,7 @@ export function Sheet({
 export interface DialogAction {
   label: string;
   kind?: BtnKind;
+  disabled?: boolean;
   onClick: () => void;
 }
 
@@ -492,7 +493,7 @@ export function Dialog({ open, title, children, actions, onClose }: { open: bool
         {children && <div class="dialog__body">{children}</div>}
         <div class="dialog__actions">
           {actions.map((a, i) => (
-            <Button key={a.label} kind={a.kind ?? (i === 0 ? 'primary' : 'secondary')} block onClick={() => !isMashing() && a.onClick()} data-autofocus={i === 0 ? '' : undefined}>
+            <Button key={a.label} kind={a.kind ?? (i === 0 ? 'primary' : 'secondary')} block disabled={a.disabled} onClick={() => !isMashing() && a.onClick()} data-autofocus={i === 0 ? '' : undefined}>
               {a.label}
             </Button>
           ))}

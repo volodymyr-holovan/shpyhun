@@ -79,6 +79,7 @@ const STATES = [
   { id: 'sheet-people', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/setup'})})()`); await clickText(p, 'Граємо'); } },
   { id: 'rules', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/rules'})})()`) },
   { id: 'settings', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'settings'})})()`) },
+  { id: 'settings-reset', go: async (p) => { await p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'settings'})})()`); await p.getByRole('button', { name: 'Скинути все' }).click(); } },
   { id: 'library', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'})})()`) },
   { id: 'builtin', go: async (p) => p.evaluate(`(async()=>{const n=${nav};n.resetTo({name:'spy/library'});n.navigate({name:'spy/module',id:'places-classic'})})()`) },
   {

@@ -48,6 +48,9 @@ export const settings = {
   resetTitle: 'Alles auf Anfang',
   resetHint: 'Löscht deine Sets, die Spielerliste, offene Spiele und alle Einstellungen. Ein Zurück gibt es nicht.',
   resetAsk: 'Alles löschen?',
+  /** What has to be written before everything is deleted, and the word itself. */
+  resetType: 'Schreib „{word}“, um fortzufahren.',
+  resetWord: 'bestätigen',
   resetCancel: 'Abbrechen',
   resetConfirm: 'Löschen',
   resetButton: 'Alles löschen',

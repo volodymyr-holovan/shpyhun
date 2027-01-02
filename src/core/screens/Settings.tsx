@@ -69,6 +69,40 @@ function LanguageSettings() {
   );
 }
 
+/** Nothing brings the data back, so two taps are not enough: a word has to be written first. */
+function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [said, setSaid] = useState('');
+  useEffect(() => setSaid(''), [open]);
+  const word = t('core.settings.resetWord');
+  const plain = (s: string) => s.toLocaleLowerCase().replace(/[^\p{L}]/gu, '');
+  const ready = plain(said) === plain(word);
+  const reset = () => {
+    if (!ready) return;
+    onClose();
+    void resetApp().then(() => {
+      toast(t('core.settings.resetDone'));
+      resetTo(START_ROUTE);
+    });
+  };
+  return (
+    <Dialog
+      open={open}
+      title={t('core.settings.resetAsk')}
+      onClose={onClose}
+      actions={[
+        { label: t('core.settings.resetCancel'), kind: 'secondary', onClick: onClose },
+        { label: t('core.settings.resetConfirm'), kind: 'danger', disabled: !ready, onClick: reset },
+      ]}
+    >
+      <p>{t('core.settings.resetHint')}</p>
+      <label class="dialog__word">
+        <span>{t('core.settings.resetType', { word })}</span>
+        <input class="field" value={said} maxLength={40} autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck={false} onInput={(e) => setSaid((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => e.key === 'Enter' && reset()} />
+      </label>
+    </Dialog>
+  );
+}
+
 function SettingsScreen() {
   const st = settings.value;
   const native = inNativeShell();
@@ -146,27 +180,7 @@ function SettingsScreen() {
           <Button block onClick={() => setResetAsk(true)}>
             {t('core.settings.resetButton')}
           </Button>
-          <Dialog
-            open={resetAsk}
-            title={t('core.settings.resetAsk')}
-            onClose={() => setResetAsk(false)}
-            actions={[
-              { label: t('core.settings.resetCancel'), kind: 'secondary', onClick: () => setResetAsk(false) },
-              {
-                label: t('core.settings.resetConfirm'),
-                kind: 'danger',
-                onClick: () => {
-                  setResetAsk(false);
-                  void resetApp().then(() => {
-                    toast(t('core.settings.resetDone'));
-                    resetTo(START_ROUTE);
-                  });
-                },
-              },
-            ]}
-          >
-            <p>{t('core.settings.resetHint')}</p>
-          </Dialog>
+          <ResetDialog open={resetAsk} onClose={() => setResetAsk(false)} />
         </section>
 
         <footer class="about">

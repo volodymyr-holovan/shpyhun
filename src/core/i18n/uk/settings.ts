@@ -48,6 +48,9 @@ export const settings = {
   resetTitle: 'Почати з чистого аркуша',
   resetHint: 'Видалить ваші набори, список гравців, незавершені ігри й усі налаштування. Повернути не вийде.',
   resetAsk: 'Скинути все?',
+  /** What has to be written before everything is deleted, and the word itself. */
+  resetType: 'Щоб продовжити, напишіть «{word}».',
+  resetWord: 'підтверджую',
   resetCancel: 'Скасувати',
   resetConfirm: 'Скинути',
   resetButton: 'Скинути все',
