@@ -89,7 +89,7 @@ export const setup = {
   timerTitleQuestions: 'Time for questions',
   timerLabel: 'Round length',
   noTimer: 'No timer',
-  timerAuto: 'Suggested: {n}\u00a0min',
+  timerAuto: 'Usual: {n}\u00a0min',
   timerOwn: 'Our own time',
   minutesStepperLabel: 'minutes',
   timerHintWords: 'Clues go round fast, so you can skip the timer.',

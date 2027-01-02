@@ -107,6 +107,11 @@
   top: 4px;
   width: 150px;
 }
+/* Nothing to open there: the words stand in the tile itself. */
+.game-tile--low.is-coming {
+  justify-content: center;
+  padding: 4px 0 9px var(--left);
+}
 /* The words stay in the sky, above the ground line. */
 .game-tile--bunker > .game-tile__open {
   padding-top: 0;

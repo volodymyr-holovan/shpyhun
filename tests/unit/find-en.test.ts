@@ -66,7 +66,10 @@ describe('a description in English', () => {
     expect(finder.find('big group')!.people).toEqual({ min: 8, max: 99 });
   });
   it('by what it is not', () => {
-    for (const q of ['chess', 'football', 'asdfgh', 'weather forecast', 'how was your day', 'what time is it']) expect([q, first(q)]).toEqual([q, null]);
+    for (const q of ['chess', 'football', 'asdfgh', 'weather forecast', 'a recipe for soup']) expect([q, first(q)]).toEqual([q, null]);
+  });
+  it('a question that says nothing leaves every game on the page', () => {
+    for (const q of ['how are you', 'what should we play']) expect([q, finder.find(q)!.games.length]).toEqual([q, 9]);
   });
   it('typed with the Ukrainian keyboard on', () => {
     expect(first('ьфашф')).toBe('mafia');

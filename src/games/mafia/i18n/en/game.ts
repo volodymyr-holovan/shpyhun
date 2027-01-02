@@ -112,7 +112,7 @@ export const game = {
 
   night: {
     title: 'Night {n}',
-    acquaintance: 'Meeting night',
+    acquaintance: 'Night\u00a00',
     placePhone: 'Put the phone in the middle. When you hear your role, open your eyes and tap your choice.',
     hostTimed: 'The phone does the talking. You only mark who was chosen.',
     begin: 'Start the night',
@@ -175,7 +175,7 @@ export const game = {
 
   day: {
     title: 'Day {n}',
-    question: 'Who among\u00a0you is\u00a0mafia?',
+    question: 'Who’s in\u00a0the\u00a0mafia?',
     clockLabel: 'Time left today',
     start: 'Start the timer',
     pause: 'Pause',

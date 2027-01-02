@@ -65,7 +65,7 @@ export const rules = {
     courtesanGuestQ: 'Is the femme fatale’s guest safe?',
     courtesanGuestA: 'From an attack, yes: they are not at home, and the next day they have an alibi. But they can’t shoot, treat or protect that night; checks still work. And if the femme fatale is killed, the guest dies too, unless the doctor saves one of them.',
     loversMeetQ: 'How do the lovers find out about each other?',
-    loversMeetA: 'On the meeting night, when Cupid is in the game. While everyone else sleeps, Cupid taps the two lovers on the shoulder. If a person hosts, Cupid points them out, and the host taps them instead. Then the lovers open their eyes and see each other.',
+    loversMeetA: 'On night\u00a00, before the killing starts, if Cupid is in the game. While everyone else sleeps, Cupid taps the two lovers on the shoulder. If a person hosts, Cupid points them out, and the host taps them instead. Then the lovers open their eyes and see each other.',
     loversTeamQ: 'Do the lovers share a team?',
     loversTeamA: 'No. Each has their own team, but they can’t vote against each other. If one dies, the other dies at once, and no doctor can stop that.',
     maniacQ: 'Is the serial killer mafia?',

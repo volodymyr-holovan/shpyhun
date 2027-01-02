@@ -56,7 +56,7 @@ export const codenames = {
     looks: 'key again: {n}',
     open: 'Reveal',
     pick: 'Tap a word',
-    stop: 'Enough',
+    stop: 'End turn',
     timeUp: 'Time’s up',
   },
 

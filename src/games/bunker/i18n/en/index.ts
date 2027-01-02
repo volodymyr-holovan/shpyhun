@@ -262,7 +262,7 @@ export const bunker = {
     player: 'Player {n}',
     shareText: 'Room code for “Bunker”: {code}',
     /** The band: the round and this phone's own seat. */
-    band: '{meta}, you’re {seat}',
+    band: '{meta}. You: {seat}',
     lobby: {
       needPlayers: 'You need {min} to {max} players.',
       sayVote: 'We vote {value}',

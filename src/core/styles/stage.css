@@ -121,6 +121,13 @@
   text-wrap: pretty;
 }
 
+/* Over the animal of the game: a name of two lines reaches down to it. */
+.cover__name,
+.cover__hint,
+.cover__write {
+  position: relative;
+  z-index: 1;
+}
 .cover__name {
   width: 100%;
   overflow: hidden;

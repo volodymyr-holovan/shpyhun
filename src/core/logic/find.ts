@@ -373,9 +373,9 @@ export class Finder {
         roots.add(root);
       }
     });
-    // «зі» says nothing in a sentence; alone it is the beginning of a name.
+    // «зі» says nothing in a sentence; alone, or after «гра», it is the beginning of a name.
     const end = tokens[tokens.length - 1]!;
-    if (!q.words.length && !q.not.length && q.typing && !used.has(tokens.length - 1) && this.look(end, true).best) q.words.push(end);
+    if (tokens.length < 3 && !q.words.length && !q.not.length && q.typing && !used.has(tokens.length - 1) && this.look(end, true).best) q.words.push(end);
     return q;
   }
 

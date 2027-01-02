@@ -75,7 +75,7 @@ export const setup = {
   // The day
   timerTitle: 'How long do we talk by day?',
   timerOff: 'No timer',
-  timerAuto: 'Suggested: {n}\u00a0min',
+  timerAuto: 'Usual: {n}\u00a0min',
   timerManual: 'Our own time',
   timerStepper: 'minutes',
 

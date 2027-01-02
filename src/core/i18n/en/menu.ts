@@ -22,7 +22,7 @@ export const menu = {
   usFrom: '{min}+ of us',
   showForUs: 'Show games',
   anyNumber: 'Any number',
-  which: 'Which games',
+  which: 'Category',
   andAlso: 'And also',
   show: { one: 'Show {n} game', other: 'Show {n} games' },
   noneSuch: 'No such games yet',
